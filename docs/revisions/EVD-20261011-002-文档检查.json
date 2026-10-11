@@ -170,5 +170,22 @@
       }
     ]
   },
-  "delivery_record": "STA-20261011-002-文档修订记录-v1.0.md"
+  "delivery_record": "STA-20261011-002-文档修订记录-v1.0.md",
+  "git_history_scan": {
+    "baseline_commit": "8f7026cbc083f88d3004905b37364022424edc1a",
+    "subject_commit": "f121533db2979a63ffa520607aca37085e93811a",
+    "commits_checked": 1,
+    "file_versions_checked": 29,
+    "commit_messages_checked": 1,
+    "credential_findings": 0,
+    "scope": "本轮主体提交推送前扫描，不包含之后补记同步事实的提交"
+  },
+  "subject_remote_verification": {
+    "date": "2026-10-11",
+    "repository": "https://github.com/fuchenwuhky/myprojecttool",
+    "main": "f121533db2979a63ffa520607aca37085e93811a",
+    "document_branch": "f121533db2979a63ffa520607aca37085e93811a",
+    "method": "推送成功后读取远端两个分支实际引用",
+    "enterprise_repository": "disabled"
+  }
 }
