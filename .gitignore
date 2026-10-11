@@ -1,0 +1,32 @@
+# Local secrets and machine-specific settings must never enter Git history.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+secrets.json
+.local/
+.runtime/
+.cache/
+
+# Raw logs, live data and backups require a separate protected location.
+/logs/
+/runtime/
+/backups/
+/artifacts/raw/
+
+# Dependencies and generated output are not authored project source.
+node_modules/
+.venv/
+__pycache__/
+dist/
+build/
+
+# Operating system files.
+.DS_Store
+Thumbs.db

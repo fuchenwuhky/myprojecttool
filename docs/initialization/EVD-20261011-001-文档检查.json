@@ -1,0 +1,88 @@
+{
+  "id": "EVD-20261011-001",
+  "kind": "documentation_initialization_checks",
+  "date": "2026-10-11",
+  "timezone": "Asia/Shanghai",
+  "scope": "All current files checked; no product code or product tests. Content snapshot excludes the changing INI record, this evidence report, and .git internals. UTF-8 and LF normalized before hashing.",
+  "markdown_files": 16,
+  "files_checked_before_report": 19,
+  "directories_with_readme": 8,
+  "local_links_checked": 64,
+  "broken_local_links": [],
+  "missing_readmes": [],
+  "credential_check_method": "Common token, private-key, credential URL and assigned-secret patterns, plus manual content review. No dedicated secret scanner available. No findings is not an absolute guarantee.",
+  "credential_findings": [],
+  "unique_requirement_ids": 20,
+  "unique_acceptance_ids": 40,
+  "review": "Product draft status, two approvals, in-scope rework, enabled repository policy, control limitations and implementation-report versus formal-completion semantics reviewed.",
+  "snapshots": [
+    {
+      "path": ".gitattributes",
+      "sha256": "6faa0a8861ce7b3793d40d34264140befc11f9e888ae496934d8a1c95b77c40d"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "472e4a579d129ed74f42e1730e1d475ee98b37ad4a888e5f53ae2f64e914dcd6"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "7806c67d31898df02f24466fbe5e881993615be4952626cbfc6afa263443d0be"
+    },
+    {
+      "path": "README.md",
+      "sha256": "788729c922fb804a44907d795dcf3419f6c1cc55582ac97e9d690890d51857ea"
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "963d7e13a425cd0b7f4e7e463d0b87b68f124d2f2614b8acf5ff3346415461e5"
+    },
+    {
+      "path": "docs/collaboration/GOV-0001-协作约定-v1.0.md",
+      "sha256": "529437108449f7f69b361751ae7fa516259729b88a27dc715929a48ce291833d"
+    },
+    {
+      "path": "docs/collaboration/README.md",
+      "sha256": "5714a6d9ded5895123d70ef600faf4f656bb7c27392fe254f01eada0d23ac1a6"
+    },
+    {
+      "path": "docs/collaboration/templates/README.md",
+      "sha256": "80e3f76b2a8c993643daec441c91cadf487a5714a85662ea3b837ed8d52f2bdc"
+    },
+    {
+      "path": "docs/collaboration/templates/TPL-0001-任务流程表单-v1.0.md",
+      "sha256": "d3f60c227d033f447a23d6e4189822c287ba5c608e2f5e82bd4116ad2e4b9bf4"
+    },
+    {
+      "path": "docs/decisions/DEC-20261011-001-协作与角色确认-v1.0.md",
+      "sha256": "cb29f7ccddeb7ea2a5c8058b259cee6fb9c34c5342eb4cad0885f87fde07bdab"
+    },
+    {
+      "path": "docs/decisions/README.md",
+      "sha256": "5be9c1ec51a3a2ee852fcff99f5393479974870eee86c40ffe219e64e9f5ab68"
+    },
+    {
+      "path": "docs/initialization/README.md",
+      "sha256": "566eef09ec9dce4838c828abb0c7c6dc64e30077100efcd908d7c5f4e47be314"
+    },
+    {
+      "path": "docs/product/BRD-0001-业务需求-v0.1.md",
+      "sha256": "d80cbed53496790746b6da732b7d6ba011b3efad99fcc3ccef5aae05faa3077e"
+    },
+    {
+      "path": "docs/product/POS-0001-产品定位-v0.1.md",
+      "sha256": "b7f15f02b49da98fef0ace7fb3d324d9d3ce4b6b7719385b909aca89bcf2981f"
+    },
+    {
+      "path": "docs/product/README.md",
+      "sha256": "66880ab98e3fc0e916043817364afccff38f146d0787f4c6bdccba54c1c4b669"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "5af74eb1e8cfe3904db9a101dcb9607c4ef7682656cc47d48c7c0fe3b55f145f"
+    },
+    {
+      "path": "docs/research/RES-20261011-001-开发过程监控调研-v0.1.md",
+      "sha256": "a2341641d66adc8d236ed9e080021669afd0f8ef2aa7689af23eb5e3be657d07"
+    }
+  ]
+}
