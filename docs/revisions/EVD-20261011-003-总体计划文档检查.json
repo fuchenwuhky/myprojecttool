@@ -221,5 +221,22 @@
       }
     ]
   },
-  "delivery_record": "STA-20261011-003-总体规划归档记录-v1.0.md"
+  "delivery_record": "STA-20261011-003-总体规划归档记录-v1.0.md",
+  "subject_history_scan": {
+    "baseline_commit": "4c63950e5efae90ac44171df9e875d8ec4a691b4",
+    "subject_commit": "3f68ceb389644d0efc19884b2f62b7c7af4bab76",
+    "commits_checked": 1,
+    "file_versions_checked": 38,
+    "commit_messages_checked": 1,
+    "credential_findings": 0,
+    "scope": "主体提交上传前检查，不包含之后补记同步事实的收尾提交"
+  },
+  "subject_remote_verification": {
+    "date": "2026-10-11",
+    "repository": "https://github.com/fuchenwuhky/myprojecttool",
+    "main": "3f68ceb389644d0efc19884b2f62b7c7af4bab76",
+    "document_branch": "3f68ceb389644d0efc19884b2f62b7c7af4bab76",
+    "method": "推送成功后逐一读取远端分支引用",
+    "enterprise_repository": "disabled"
+  }
 }
