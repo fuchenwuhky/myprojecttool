@@ -84,5 +84,23 @@
       "path": "docs/research/RES-20261011-001-开发过程监控调研-v0.1.md",
       "sha256": "a2341641d66adc8d236ed9e080021669afd0f8ef2aa7689af23eb5e3be657d07"
     }
-  ]
+  ],
+  "git_history_check": {
+    "through_commit": "36faaeaeb25b0e496ca2a5cca50576544e271d53",
+    "commits_scanned": 1,
+    "file_versions_scanned": 19,
+    "commit_messages_scanned": 1,
+    "credential_findings": []
+  },
+  "verified_initial_remote_snapshot": {
+    "repository": "https://github.com/fuchenwuhky/myprojecttool",
+    "private": true,
+    "default_branch": "main",
+    "main": "36faaeaeb25b0e496ca2a5cca50576544e271d53",
+    "documentation_branch": "codex/docs-foundation-20261011",
+    "documentation_commit": "36faaeaeb25b0e496ca2a5cca50576544e271d53",
+    "enterprise": "not_enabled_by_user",
+    "date": "2026-10-11",
+    "note": "Snapshot after first push. Later bookkeeping commits record these observed facts without changing product drafts."
+  }
 }
