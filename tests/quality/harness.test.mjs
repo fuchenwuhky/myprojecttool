@@ -101,6 +101,19 @@ test('四十一至六十行只提示目标，六十行为合法硬边界', /** �
   }
 });
 
+test('PowerShell 多行字符串的空行不计入函数有效行', /** 核验多行字面量的空行不会被整个令牌跨度误计为代码行。 */ () => {
+  const source = '# 校验只含少量有效行的无执行样例\nfunction Sample {\n$value = @"\n' +
+    '\n'.repeat(80) + '无敏感文字\n"@\nreturn $value\n}';
+  const root = createFixture({ 'sample.ps1': source });
+  try {
+    const result = checkStructure(root);
+    assert.deepEqual(result.issues, []);
+    assert.deepEqual(result.warnings, []);
+  } finally {
+    removeFixture(root);
+  }
+});
+
 test('连续 else if 同层，子函数复杂度独立', /** 验证分支链及嵌套实现的计数不会污染父函数。 */ () => {
   const source = `/** 执行分支链，并独立定义内层函数。 */
 function outer(v) {

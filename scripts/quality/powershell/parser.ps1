@@ -39,14 +39,15 @@ function Get-BranchCost($Node) {
 }
 
 # 对实现体统计有效令牌行数；注释和空行不计，不输出令牌文字。
-function Get-CodeLineCount($Body, $Tokens) {
+function Get-CodeLineCount($Body, $Tokens, $Source) {
     $lines = New-Object 'System.Collections.Generic.HashSet[int]'
+    $sourceLines = $Source.Split("`n")
     foreach ($token in $Tokens) {
         if (@('Comment', 'NewLine', 'EndOfInput') -contains $token.Kind.ToString()) { continue }
         if ($token.Extent.EndOffset -le $Body.Extent.StartOffset) { continue }
         if ($token.Extent.StartOffset -ge $Body.Extent.EndOffset) { continue }
         for ($line = $token.Extent.StartLineNumber; $line -le $token.Extent.EndLineNumber; $line += 1) {
-            [void]$lines.Add($line)
+            if ($sourceLines[$line - 1].Trim().Length -gt 0) { [void]$lines.Add($line) }
         }
     }
     return $lines.Count
@@ -103,7 +104,7 @@ function Measure-Implementation($Node, $Tokens, $Source) {
     if ($null -ne $body.ParamBlock) { $parameters += $body.ParamBlock.Parameters.Count }
     return [PSCustomObject]@{
         line = $Node.Extent.StartLineNumber
-        lines = Get-CodeLineCount $body $Tokens
+        lines = Get-CodeLineCount $body $Tokens $Source
         depth = $depth
         complexity = $complexity
         parameters = $parameters
