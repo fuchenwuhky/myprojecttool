@@ -444,5 +444,31 @@
       }
     ]
   },
-  "delivery_record": "../work-items/2026/C01/handoff/STA-20261012-003-C01-BE交接说明-v1.0.md"
+  "delivery_record": "../work-items/2026/C01/handoff/STA-20261012-003-C01-BE交接说明-v1.0.md",
+  "subject_history_scan": {
+    "baseline_commit": "87f47a67336bb05e56cbf66b75672739dceca238",
+    "subject_commit": "7d536766047ffaf178145dd7b9e6b26421bf7320",
+    "commits_checked": 1,
+    "file_versions_checked": 65,
+    "commit_messages_checked": 1,
+    "credential_findings": 0,
+    "status": "passed_before_subject_push"
+  },
+  "remote_snapshot": {
+    "checked_at": "2026-10-12 15:12:02 +08:00",
+    "remote": "origin",
+    "repository": "https://github.com/fuchenwuhky/myprojecttool",
+    "subject_commit": "7d536766047ffaf178145dd7b9e6b26421bf7320",
+    "verified_refs": [
+      "refs/heads/main",
+      "refs/heads/codex/c01-backend-start-20261012",
+      "refs/heads/backend/C01"
+    ],
+    "all_matched": true,
+    "backend_upstream": "origin/backend/C01",
+    "backend_clean_at_check": true,
+    "planning_clean_at_check": true,
+    "enterprise": "not_enabled",
+    "note": "实际主体同步快照，不含随后形成的本补记；最终接班核对本地和远端backend/C01一致HEAD，不编造自身未来哈希"
+  }
 }
