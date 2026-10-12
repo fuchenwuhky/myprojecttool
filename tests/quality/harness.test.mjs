@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { checkStructure } from '../../scripts/quality/structure.mjs';
 import { createFixture, removeFixture, functionLines } from './fixtures.mjs';
 import './secrets.test.mjs';
+import './license-source.test.mjs';
 
 const checker = fileURLToPath(new URL('../../scripts/quality/structure.mjs', import.meta.url));
 const described = '/** 返回输入，验证合法函数能通过。 */\nfunction sample(value) { return value; }';

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { declaredStandardNotice } from './license-source.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const supplementPath = join(root, 'docs/work-items/2026/C01/delivery/S01/license-supplements.json');
@@ -46,14 +47,25 @@ function describePackage(path, entry) {
   const directory = join(root, path);
   const present = existsSync(join(directory, 'package.json'));
   const installed = present ? readJson(join(directory, 'package.json')) : null;
+  const expected = { name, version: entry.version, integrity: entry.integrity,
+    license: installed?.license ?? entry.license ?? null };
   return {
     path, name, version: entry.version, resolved: entry.resolved ?? null,
-    integrity: entry.integrity ?? null, declaredLicense: installed?.license ?? entry.license ?? null,
+    integrity: entry.integrity ?? null, declaredLicense: expected.license,
     optional: entry.optional === true, development: entry.dev === true,
     installed: present, installedVersion: installed?.version ?? null,
-    notices: present ? packageNotices(directory, `${name}@${entry.version}`) : [],
+    notices: present ? allNotices(directory, expected) : [],
     recordScope: present ? '下载包的实际许可与声明' : '锁定但当前平台未安装；打包前复核是否进入产物'
   };
+}
+
+/** 优先保留上游原文；只有已核对发布声明的标准许可可关联 SPDX 正文，未声明仍失败。 */
+function allNotices(directory, expected) {
+  const notices = packageNotices(directory, `${expected.name}@${expected.version}`);
+  if (notices.length) return notices;
+  const standard = declaredStandardNotice(directory, expected);
+  if (standard) notices.push(standard);
+  return notices;
 }
 
 /** 核查根直接依赖与锁定版本，并逐包检查完整性及许可声明；不把安装元数据当运行成功。 */

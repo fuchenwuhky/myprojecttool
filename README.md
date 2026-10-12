@@ -17,7 +17,7 @@
 | 阶段计划 | 后端及共同约定 v0.1 已批准；UI 按补充形成 v0.2，用户授权本次直接编路线 |
 | 业务施工路线和开工许可 | 两端路线、清单和证明要求 v0.1 已批准；本次先启动后端 |
 | 后端工作位置 | `backend/C01`；`D:/myprojecttool-worktrees/C01-BE`，接班后从 S01 开始 |
-| 当前后端施工 | S01 工程基础已建立；第三方许可材料仍有缺项，尚未关闭，不推进 S02 |
+| 当前后端施工 | S01 工程基础及许可材料已补齐；新候选正在正式复验、记录和同步，完成前不推进 S02 |
 | UI 风格和页面草案 | 施工者先用 Figma 等工具制作并交用户确认；当前未制作、未确认 |
 | 仓库策略 | [个人 GitHub 私有仓库](https://github.com/fuchenwuhky/myprojecttool)为主记录；企业仓库按用户决定不启用 |
 | 初始化与同步事实 | 以项目初始化记录和实际 Git 状态为准 |
@@ -71,6 +71,6 @@ myprojecttool/
 
 在后端独立目录执行 `npm run deps:install`，按锁文件准备包并核验官方预构建资源。项目 .npmrc 禁用隐式第三方安装脚本；裸 `npm ci` 不能代表 Electron 运行时已准备。此设置只属于本工程，不改全局工具；准备动作及首次失败见 S01 COD／EVD。
 
-`npm run typecheck`、`npm run check:structure`、`npm run test:unit` 和 `npm run check:secrets` 检查当前基础。`npm run check:licenses` 当前会因 5 项许可材料缺失返回失败。integration、installed、performance 测试组尚未施工，缺少真实测试时返回非零；package:internal 是真实 Forge 入口，但当前尚无安装工程，不宣称已打包。
+`npm run typecheck`、`npm run check:structure`、`npm run test:unit` 和 `npm run check:secrets` 检查当前基础。`npm run check:licenses` 保留实际包／上游原文，并对正式 SPDX 声明关联固定标准正文及原始元信息；缺少有效声明、正文或完整性不符时仍失败。integration、installed、performance 测试组尚未施工，缺少真实测试时返回非零；package:internal 是真实 Forge 入口，但当前尚无安装工程，不宣称已打包。
 
 用户已批准两端具体施工材料，并要求先启动后端。UI 本次不启动，写界面代码前仍须确认页面风格和草案，并接手已验收后端。旧版文件保留供追查，当前状态以最新决定和交接为准。独立目录共享本机账号和 Git 仓库资料；主分支当前未启用保护，不能宣称角色已受权限强制隔离。

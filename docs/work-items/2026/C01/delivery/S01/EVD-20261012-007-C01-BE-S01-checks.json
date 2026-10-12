@@ -1,0 +1,140 @@
+{
+  "format": "C01-BE-E01/1",
+  "executor": "Codex，用户在本次会话指定的后端工程师",
+  "timezone": "Asia/Shanghai",
+  "category": "自动检查及受控模拟边界测试",
+  "branch": "backend/C01",
+  "codeCommit": "ed8c397d6716ef7228c2a3f444ca250dfc48380d",
+  "sourceUnchanged": true,
+  "developmentNode": "v24.14.0",
+  "npm": "11.9.0",
+  "protocol": "C01/1",
+  "lockSha256": "2a82f0238a93f92ccdd98b645e9dd503678bf6bdb18735f0c0c0d784ba5aec37",
+  "modelVerificationInstructionsUsed": 0,
+  "newlyPurchasedServices": 0,
+  "productInstallOrRealDshVerification": "未执行，不能用本记录代替",
+  "checks": [
+    {
+      "command": "npm run deps:install",
+      "startedAt": "2026-10-12T08:24:51.707Z",
+      "finishedAt": "2026-10-12T08:25:03.182Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "04acb58f060beb8bda1c36d01dd00ad0ead680dbd3b16dddf749e29efb505769",
+      "stderrSha256": "2f2bf368fe179538aa7bfc8dd38f897bed2c35f98cf5cd0a33a29c0d40fb13fd",
+      "observations": {
+        "prepared": true,
+        "electron": "44.7.0",
+        "developmentNode": "v24.14.0",
+        "sqlite": "3.53.4",
+        "electronExeSha256": "2529b494f4123f152bce346051f7bd855ef95006424a561953cf17c49a3d1ba8",
+        "scope": "仅开发依赖准备；包内业务进程与安装仍待 S02"
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run typecheck",
+      "startedAt": "2026-10-12T08:25:03.183Z",
+      "finishedAt": "2026-10-12T08:25:03.744Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "b58e263c13e56110cd31600e68072094c4c86806b68c470f326e29391ffaae5d",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "scope": "退出码证明此检查结果；没有原始输出入库"
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:structure",
+      "startedAt": "2026-10-12T08:25:03.744Z",
+      "finishedAt": "2026-10-12T08:25:05.180Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "f95ebff803b78adb70d83760149d61e5032812e19b472c19d7a39db5f0639511",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "directories": 30,
+        "files": 21,
+        "functions": 82,
+        "issues": [],
+        "warnings": []
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run test:unit",
+      "startedAt": "2026-10-12T08:25:05.181Z",
+      "finishedAt": "2026-10-12T08:25:12.319Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "d9a4fae080d04163d7c0449c51763235cca6cf68a39218faec3542e7612b68b6",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "tests": 24,
+        "pass": 24,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:licenses",
+      "startedAt": "2026-10-12T08:25:12.320Z",
+      "finishedAt": "2026-10-12T08:25:12.942Z",
+      "exitCode": 1,
+      "processError": null,
+      "stdoutSha256": "b56e51e2aa13a9d59ee4d0fcfef1b4850c769d7c633a09c933e459669b735419",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "packages": 230,
+        "missingTexts": 5,
+        "issues": [
+          {
+            "name": "@electron-internal/extract-zip",
+            "version": "1.0.5",
+            "rule": "license-text-missing"
+          },
+          {
+            "name": "cross-dirname",
+            "version": "0.1.0",
+            "rule": "license-text-missing"
+          },
+          {
+            "name": "err-code",
+            "version": "2.0.3",
+            "rule": "license-text-missing"
+          },
+          {
+            "name": "node-api-version",
+            "version": "0.2.1",
+            "rule": "license-text-missing"
+          },
+          {
+            "name": "read-binary-file-arch",
+            "version": "1.0.6",
+            "rule": "license-text-missing"
+          }
+        ]
+      },
+      "passed": false
+    },
+    {
+      "command": "npm run check:secrets",
+      "startedAt": "2026-10-12T08:25:12.943Z",
+      "finishedAt": "2026-10-12T08:25:13.670Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "b27afcf9f6d2b6521f63150d4d8f14fa7881a99cb2dfd15b65b566027e08f2d5",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "versions": 110,
+        "commits": 0,
+        "findings": []
+      },
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "format": "C01-S01/1",
+  "basis": "https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#license",
+  "records": [
+    {
+      "name": "@electron-internal/extract-zip",
+      "version": "1.0.5",
+      "licenseId": "BSD-2-Clause",
+      "integrity": "sha512-+bqFCP98pLI0Tt0XQo1TmlXtwjWchISndDOxCkEcIuUgXWpBnLyRI+2DU+mesvnMMX6L1XDqYNA0lXNDHd/yiA==",
+      "packageJsonSha256": "438071218e7acba31a460d5c8ebb9a7dc4a8ce5c0cb05f9c706f5b4e1323884c",
+      "source": "https://registry.npmjs.org/%40electron-internal%2Fextract-zip/1.0.5",
+      "publishedDeclaration": {
+        "name": "@electron-internal/extract-zip",
+        "version": "1.0.5",
+        "license": "BSD-2-Clause",
+        "integrity": "sha512-+bqFCP98pLI0Tt0XQo1TmlXtwjWchISndDOxCkEcIuUgXWpBnLyRI+2DU+mesvnMMX6L1XDqYNA0lXNDHd/yiA=="
+      },
+      "publishedDeclarationSha256": "a0ba008b1b28253b60f702d93421ebce35100ccf389474ab75c49a41e497ed89",
+      "providedAuthor": null,
+      "providedContributors": null,
+      "repository": {
+        "url": "https://github.com/electron/extract-zip"
+      },
+      "copyrightNotice": null,
+      "copyrightStatus": "精确发布包未提供独立版权声明；不把作者字段推定为版权所有者，不填写年份",
+      "scope": "精确发布声明与其明确采用的 SPDX 标准正文关联；不是补写上游独立 LICENSE 文件"
+    },
+    {
+      "name": "cross-dirname",
+      "version": "0.1.0",
+      "licenseId": "MIT",
+      "integrity": "sha512-+R08/oI0nl3vfPcqftZRpytksBXDzOUveBq/NBVx0sUp1axwzPQrKinNx5yd5sxPu8j1wIy8AfnVQ+5eFdha6Q==",
+      "packageJsonSha256": "5949f6cab465c633493e1de63c484be7516d9f945d3803c2db6d0e5ba442005c",
+      "source": "https://registry.npmjs.org/cross-dirname/0.1.0",
+      "publishedDeclaration": {
+        "name": "cross-dirname",
+        "version": "0.1.0",
+        "license": "MIT",
+        "integrity": "sha512-+R08/oI0nl3vfPcqftZRpytksBXDzOUveBq/NBVx0sUp1axwzPQrKinNx5yd5sxPu8j1wIy8AfnVQ+5eFdha6Q=="
+      },
+      "publishedDeclarationSha256": "97394436b359234cd01d146f5e9c10f0b7245f3e64a93b295506d925f61b9eb2",
+      "providedAuthor": null,
+      "providedContributors": null,
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/JumpLink/cross-dirname.git"
+      },
+      "copyrightNotice": null,
+      "copyrightStatus": "精确发布包未提供独立版权声明；不把作者字段推定为版权所有者，不填写年份",
+      "scope": "精确发布声明与其明确采用的 SPDX 标准正文关联；不是补写上游独立 LICENSE 文件"
+    },
+    {
+      "name": "err-code",
+      "version": "2.0.3",
+      "licenseId": "MIT",
+      "integrity": "sha512-2bmlRpNKBxT/CRmPOlyISQpNj+qSeYvcym/uT0Jx2bMOlKLtSy1ZmLuVxSEKKyor/N5yhvp/ZiG1oE3DEYMSFA==",
+      "packageJsonSha256": "ff5360c17c3e197fc4a4a4fa0d07640292556d585a49c8651fd198e926d47bcc",
+      "source": "https://registry.npmjs.org/err-code/2.0.3",
+      "publishedDeclaration": {
+        "name": "err-code",
+        "version": "2.0.3",
+        "license": "MIT",
+        "integrity": "sha512-2bmlRpNKBxT/CRmPOlyISQpNj+qSeYvcym/uT0Jx2bMOlKLtSy1ZmLuVxSEKKyor/N5yhvp/ZiG1oE3DEYMSFA=="
+      },
+      "publishedDeclarationSha256": "08ea4318dd921b6969374c0ea01b5d6a01f03c8b0f030336f84352d09fc744ba",
+      "providedAuthor": "IndigoUnited <hello@indigounited.com> (http://indigounited.com)",
+      "providedContributors": null,
+      "repository": {
+        "type": "git",
+        "url": "git://github.com/IndigoUnited/js-err-code.git"
+      },
+      "copyrightNotice": null,
+      "copyrightStatus": "精确发布包未提供独立版权声明；不把作者字段推定为版权所有者，不填写年份",
+      "scope": "精确发布声明与其明确采用的 SPDX 标准正文关联；不是补写上游独立 LICENSE 文件"
+    },
+    {
+      "name": "node-api-version",
+      "version": "0.2.1",
+      "licenseId": "MIT",
+      "integrity": "sha512-2xP/IGGMmmSQpI1+O/k72jF/ykvZ89JeuKX3TLJAYPDVLUalrshrLHkeVcCCZqG/eEa635cr8IBYzgnDvM2O8Q==",
+      "packageJsonSha256": "22b8f138e9eff852a031161a351e8973d2abb4cd8813a9939d79fcc3746f7677",
+      "source": "https://registry.npmjs.org/node-api-version/0.2.1",
+      "publishedDeclaration": {
+        "name": "node-api-version",
+        "version": "0.2.1",
+        "license": "MIT",
+        "integrity": "sha512-2xP/IGGMmmSQpI1+O/k72jF/ykvZ89JeuKX3TLJAYPDVLUalrshrLHkeVcCCZqG/eEa635cr8IBYzgnDvM2O8Q=="
+      },
+      "publishedDeclarationSha256": "021bf788b362a5e82566982f2289d387a81de50bc25d7801474766774340c82d",
+      "providedAuthor": "Tim Fish <tim@timfish.uk>",
+      "providedContributors": null,
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/timfish/node-api-version"
+      },
+      "copyrightNotice": null,
+      "copyrightStatus": "精确发布包未提供独立版权声明；不把作者字段推定为版权所有者，不填写年份",
+      "scope": "精确发布声明与其明确采用的 SPDX 标准正文关联；不是补写上游独立 LICENSE 文件"
+    },
+    {
+      "name": "read-binary-file-arch",
+      "version": "1.0.6",
+      "licenseId": "MIT",
+      "integrity": "sha512-BNg9EN3DD3GsDXX7Aa8O4p92sryjkmzYYgmgTAc6CA4uGLEDzFfxOxugu21akOxpcXHiEgsYkC6nPsQvLLLmEg==",
+      "packageJsonSha256": "5cda10e2f5841c971884218c1f7023e4461571edbd3de941bfc72b8eadb357ed",
+      "source": "https://registry.npmjs.org/read-binary-file-arch/1.0.6",
+      "publishedDeclaration": {
+        "name": "read-binary-file-arch",
+        "version": "1.0.6",
+        "license": "MIT",
+        "integrity": "sha512-BNg9EN3DD3GsDXX7Aa8O4p92sryjkmzYYgmgTAc6CA4uGLEDzFfxOxugu21akOxpcXHiEgsYkC6nPsQvLLLmEg=="
+      },
+      "publishedDeclarationSha256": "5b31a4487838975d3d26c6052c16fd7aefad3533a6b1faa742d35ab8c4483d29",
+      "providedAuthor": "Samuel Maddock",
+      "providedContributors": null,
+      "repository": {
+        "type": "git",
+        "url": "git+ssh://git@github.com/samuelmaddock/read-binary-file-arch.git"
+      },
+      "copyrightNotice": null,
+      "copyrightStatus": "精确发布包未提供独立版权声明；不把作者字段推定为版权所有者，不填写年份",
+      "scope": "精确发布声明与其明确采用的 SPDX 标准正文关联；不是补写上游独立 LICENSE 文件"
+    }
+  ]
+}
