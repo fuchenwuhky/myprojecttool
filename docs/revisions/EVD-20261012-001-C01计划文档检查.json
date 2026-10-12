@@ -1,0 +1,319 @@
+{
+  "document_id": "EVD-20261012-001",
+  "version": "v1.0",
+  "date": "2026-10-12",
+  "timezone": "Asia/Shanghai",
+  "status": "passed_document_checks",
+  "maintainer": "本项目当前 Codex 计划智能体",
+  "scope": "C01 UI、后端与共同约定的文档检查；不是施工路线、业务测试或阶段批准",
+  "authorization": "../decisions/DEC-20261012-001-总体计划批准与C01规划授权-v1.0.md",
+  "baseline_commit": "ac8d13c2303949bc5629532922e65ce160ec8869",
+  "branch": "codex/c01-plans-20261012",
+  "markdown_links": {
+    "checked": 277,
+    "broken": []
+  },
+  "directory_readmes": {
+    "checked": 14,
+    "missing": []
+  },
+  "stage_plans": [
+    {
+      "path": "docs/work-items/2026/C01/plan/PLN-20261012-001-C01-UI-v0.1.md",
+      "acceptance_definitions": 12,
+      "expected": 12,
+      "contiguous_unique": true,
+      "stage_approval": "pending_first_approval"
+    },
+    {
+      "path": "docs/work-items/2026/C01/plan/PLN-20261012-001-C01-BE-v0.1.md",
+      "acceptance_definitions": 13,
+      "expected": 13,
+      "contiguous_unique": true,
+      "stage_approval": "pending_first_approval"
+    },
+    {
+      "path": "docs/work-items/2026/C01/plan/PLN-20261012-001-C01-ALL-v0.1.md",
+      "acceptance_definitions": 8,
+      "expected": 8,
+      "contiguous_unique": true,
+      "stage_approval": "pending_first_approval"
+    }
+  ],
+  "approved_master_plan": {
+    "sha256": "9ed6ba7d97ef26055fd69a4bb05c388a7194137ff9f71ab9cff5495a64908bd4",
+    "git_blob": "5defa4c771b1c15f9a6346338ca07ef3a4b4ac4d",
+    "approval": "DEC-20261012-001",
+    "matches_approved_snapshot": true,
+    "path": "docs/plans/MPL-0001-总体计划-v0.1.md"
+  },
+  "preserved_history": [
+    {
+      "path": "docs/collaboration/GOV-0001-协作约定-v1.0.md",
+      "baseline_blob": "b69031ad6c06d98592ab9c9a00d0c73768a40101",
+      "current_blob": "b69031ad6c06d98592ab9c9a00d0c73768a40101",
+      "unchanged": true
+    },
+    {
+      "path": "docs/collaboration/GOV-0001-协作约定-v1.1.md",
+      "baseline_blob": "bca8f2067c04af4bf8182a510f804f3bf10acb9a",
+      "current_blob": "bca8f2067c04af4bf8182a510f804f3bf10acb9a",
+      "unchanged": true
+    },
+    {
+      "path": "docs/collaboration/templates/TPL-0001-任务流程表单-v1.0.md",
+      "baseline_blob": "5e60084b0e5ccd0bac338bdefe14f7f3ab84f726",
+      "current_blob": "5e60084b0e5ccd0bac338bdefe14f7f3ab84f726",
+      "unchanged": true
+    },
+    {
+      "path": "docs/collaboration/templates/TPL-0001-任务流程表单-v1.1.md",
+      "baseline_blob": "6fc345e94cbd7123ef01e13d6cbfde517547999f",
+      "current_blob": "6fc345e94cbd7123ef01e13d6cbfde517547999f",
+      "unchanged": true
+    },
+    {
+      "path": "docs/decisions/DEC-20261011-001-协作与角色确认-v1.0.md",
+      "baseline_blob": "0829404f41f960fea82c609092657463dc77dc21",
+      "current_blob": "0829404f41f960fea82c609092657463dc77dc21",
+      "unchanged": true
+    },
+    {
+      "path": "docs/decisions/DEC-20261011-002-产品方向与角色边界确认-v1.0.md",
+      "baseline_blob": "90ddae984b28b5bebb8ae1ff14f42ad5235a4d5f",
+      "current_blob": "90ddae984b28b5bebb8ae1ff14f42ad5235a4d5f",
+      "unchanged": true
+    },
+    {
+      "path": "docs/decisions/DEC-20261011-003-首版规划与电脑服务端确认-v1.0.md",
+      "baseline_blob": "d5d62c3458c8b061036a22ecd048d05b74b43e57",
+      "current_blob": "d5d62c3458c8b061036a22ecd048d05b74b43e57",
+      "unchanged": true
+    },
+    {
+      "path": "docs/initialization/EVD-20261011-001-文档检查.json",
+      "baseline_blob": "7f5394f3836c0e4a2bf465078f2fd95234d9a716",
+      "current_blob": "7f5394f3836c0e4a2bf465078f2fd95234d9a716",
+      "unchanged": true
+    },
+    {
+      "path": "docs/initialization/INI-0001-项目初始化记录-v1.0.md",
+      "baseline_blob": "6d7a5bbbbb4711f8f00be9a35ec593f4e6c4a7fa",
+      "current_blob": "6d7a5bbbbb4711f8f00be9a35ec593f4e6c4a7fa",
+      "unchanged": true
+    },
+    {
+      "path": "docs/plans/MPL-0001-总体计划-v0.1.md",
+      "baseline_blob": "5defa4c771b1c15f9a6346338ca07ef3a4b4ac4d",
+      "current_blob": "5defa4c771b1c15f9a6346338ca07ef3a4b4ac4d",
+      "unchanged": true
+    },
+    {
+      "path": "docs/product/BRD-0001-业务需求-v0.1.md",
+      "baseline_blob": "6d7387643a525dec81cfc7175c6e48479e3ac47d",
+      "current_blob": "6d7387643a525dec81cfc7175c6e48479e3ac47d",
+      "unchanged": true
+    },
+    {
+      "path": "docs/product/BRD-0001-业务需求-v0.2.md",
+      "baseline_blob": "0fac7ca86d62e74242a16f3dc09e1eedabc4914d",
+      "current_blob": "0fac7ca86d62e74242a16f3dc09e1eedabc4914d",
+      "unchanged": true
+    },
+    {
+      "path": "docs/product/BRD-0001-业务需求-v0.3.md",
+      "baseline_blob": "b8227ca260f1684fb486b1e7caa1b481db17e9db",
+      "current_blob": "b8227ca260f1684fb486b1e7caa1b481db17e9db",
+      "unchanged": true
+    },
+    {
+      "path": "docs/product/POS-0001-产品定位-v0.1.md",
+      "baseline_blob": "5ffe15c58f4fb49ffeaced81cd3bbd4e4b073437",
+      "current_blob": "5ffe15c58f4fb49ffeaced81cd3bbd4e4b073437",
+      "unchanged": true
+    },
+    {
+      "path": "docs/product/POS-0001-产品定位-v0.2.md",
+      "baseline_blob": "fde3cec364141577515fe68f55784e0ea0c90c09",
+      "current_blob": "fde3cec364141577515fe68f55784e0ea0c90c09",
+      "unchanged": true
+    },
+    {
+      "path": "docs/product/POS-0001-产品定位-v0.3.md",
+      "baseline_blob": "9b355f9c11f08dea7c4a3cd6d10e9956436b4908",
+      "current_blob": "9b355f9c11f08dea7c4a3cd6d10e9956436b4908",
+      "unchanged": true
+    },
+    {
+      "path": "docs/research/RES-20261011-001-开发过程监控调研-v0.1.md",
+      "baseline_blob": "28df5aa5a6177b9244f15fae20d02fe9c834b064",
+      "current_blob": "28df5aa5a6177b9244f15fae20d02fe9c834b064",
+      "unchanged": true
+    },
+    {
+      "path": "docs/research/RES-20261011-002-进度采集方式比较-v0.1.md",
+      "baseline_blob": "10745fdae326c91b26a0ae22d0257254bf26b74f",
+      "current_blob": "10745fdae326c91b26a0ae22d0257254bf26b74f",
+      "unchanged": true
+    },
+    {
+      "path": "docs/research/RES-20261011-003-电脑安卓软件交付调研-v0.1.md",
+      "baseline_blob": "aa7559a6af47ea0ea6dc613ca0a46513885ced4b",
+      "current_blob": "aa7559a6af47ea0ea6dc613ca0a46513885ced4b",
+      "unchanged": true
+    },
+    {
+      "path": "docs/research/RES-20261011-004-电脑服务端与首版架构补充-v0.1.md",
+      "baseline_blob": "3ddf6f6fb7d68532fd7294d3e9ad805a2aa3dad5",
+      "current_blob": "3ddf6f6fb7d68532fd7294d3e9ad805a2aa3dad5",
+      "unchanged": true
+    },
+    {
+      "path": "docs/research/RES-20261011-005-本机开发工具与接入核查-v0.1.md",
+      "baseline_blob": "98321d162c25625636c392ab69ce93b37987356e",
+      "current_blob": "98321d162c25625636c392ab69ce93b37987356e",
+      "unchanged": true
+    },
+    {
+      "path": "docs/revisions/EVD-20261011-002-文档检查.json",
+      "baseline_blob": "16378d80011b6f2ab80a591cf0a84487eb211464",
+      "current_blob": "16378d80011b6f2ab80a591cf0a84487eb211464",
+      "unchanged": true
+    },
+    {
+      "path": "docs/revisions/EVD-20261011-003-总体计划文档检查.json",
+      "baseline_blob": "377c38c4876a318e1b1853d2ed456d3432eb193d",
+      "current_blob": "377c38c4876a318e1b1853d2ed456d3432eb193d",
+      "unchanged": true
+    },
+    {
+      "path": "docs/revisions/STA-20261011-002-文档修订记录-v1.0.md",
+      "baseline_blob": "492e784d200b0cac7b1dfa59def7c149d7b65c0d",
+      "current_blob": "492e784d200b0cac7b1dfa59def7c149d7b65c0d",
+      "unchanged": true
+    },
+    {
+      "path": "docs/revisions/STA-20261011-003-总体规划归档记录-v1.0.md",
+      "baseline_blob": "1cfded497fb3c95b61bddf7204565b8179749b93",
+      "current_blob": "1cfded497fb3c95b61bddf7204565b8179749b93",
+      "unchanged": true
+    }
+  ],
+  "scope_check": {
+    "unexpected_file_types": [],
+    "actual_route_or_checklist_files": [],
+    "dependencies_installed": false,
+    "product_tests_run": false,
+    "changed_files": 20,
+    "real_collector_run": false
+  },
+  "text_format": {
+    "encoding": "UTF-8 without BOM",
+    "issues": [],
+    "line_endings": "LF"
+  },
+  "content_review": {
+    "method": "计划方逐项检查，前后端规划助手交叉核对，研究助手独立只读复核",
+    "items": [
+      "MPL批准对象可定位且原文不覆盖；C01三份文件均待第一次批准",
+      "前后端共用职责、操作、角色停用、任职和能力含义",
+      "B1提供B2的最小合法对象，先后端验收再前端与安装联动",
+      "dsh真实开始与实际操作必须实测，人工阶段绑定单独显示",
+      "C01当前设备和30分钟测量不替代C04最低配置、完整材料和8小时负载",
+      "没有实际施工路线、勾选清单或软件测试结论"
+    ],
+    "status": "passed"
+  },
+  "credential_scan": {
+    "file_count": 49,
+    "limitations": "模式及人工检查不是绝对保证；未读取用户认证材料或私密配置，不保存命中原文",
+    "findings": [],
+    "rule_names": [
+      "private_key",
+      "known_token",
+      "credential_url",
+      "assigned_secret"
+    ],
+    "scope": "仓库全部当前文件，不含.git内部；上传前另检查新增提交历史",
+    "manual_review": "检查新增及修改的计划、研究链接、示例、引用和导航，未发现真实凭证"
+  },
+  "content_snapshots": {
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "sha256": "5bbd3c02aa841adc1da6c2c751ab4972a9fe75fa652acbe00db1ec87543ff628"
+      },
+      {
+        "path": "docs/collaboration/README.md",
+        "sha256": "53642d1c3f9505984d641e73114142a9361c3170b81d11b81dc6d5fc4582ee44"
+      },
+      {
+        "path": "docs/decisions/DEC-20261012-001-总体计划批准与C01规划授权-v1.0.md",
+        "sha256": "6f5b5b978abc8513dc21db1d0c8abfac407e1af653a183a9d9d0ed6e1fb08ba5"
+      },
+      {
+        "path": "docs/decisions/README.md",
+        "sha256": "e31fac980d4e06ba68f5d116fcd7c92cc68b86dfbd3fc86630626a3941239a07"
+      },
+      {
+        "path": "docs/plans/README.md",
+        "sha256": "a325632e451f7858ec87232cbb7b6b7e960095fc5d257947d9feea9c3f5ff9c2"
+      },
+      {
+        "path": "docs/product/README.md",
+        "sha256": "7a2629683517234a9ad84f5587d2a19b249b98ea49f4759a0e10d31b6a9bc27b"
+      },
+      {
+        "path": "docs/README.md",
+        "sha256": "e0194bd5b2746d8dee7a7f9ec7733770159c5f8c22e0d4eb5f3125a002aa110d"
+      },
+      {
+        "path": "docs/research/README.md",
+        "sha256": "d44eb3d54fe99a1212b8a95be7d8c750bef87f111e9c0e8a68fa21a44de5d79f"
+      },
+      {
+        "path": "docs/research/RES-20261012-001-C01实施条件核查-v0.1.md",
+        "sha256": "9ef8177f589e812075afdd76d887a0a203b28a4154708893e8ee227b3d773901"
+      },
+      {
+        "path": "docs/revisions/README.md",
+        "sha256": "1e965fe32476312999119a2b333daf7b25956e7161c0ee92bb701f73da978046"
+      },
+      {
+        "path": "docs/work-items/2026/C01/plan/PLN-20261012-001-C01-ALL-v0.1.md",
+        "sha256": "1de008c27e0f48c7ee415615ec91c2ef7dde504c2c91061bcdb3d15ae551da3b"
+      },
+      {
+        "path": "docs/work-items/2026/C01/plan/PLN-20261012-001-C01-BE-v0.1.md",
+        "sha256": "5de47857a8e976215da3176001c2356a59263702746fb7a932a466ab6fe6cae3"
+      },
+      {
+        "path": "docs/work-items/2026/C01/plan/PLN-20261012-001-C01-UI-v0.1.md",
+        "sha256": "bb4d58c74faf2a35d8d3b9cfab05beb9d3ec04803f4b2fbad3b34d1635922e23"
+      },
+      {
+        "path": "docs/work-items/2026/C01/plan/README.md",
+        "sha256": "aeaa6bcb3063bb36d956f60d5149273e1bbe6279cd2f1507b39c21d076abdd07"
+      },
+      {
+        "path": "docs/work-items/2026/C01/README.md",
+        "sha256": "10e88819869928a6c5370e82fc52efeb74287f2e3516d61330d7c5073993bbec"
+      },
+      {
+        "path": "docs/work-items/2026/README.md",
+        "sha256": "a71aacff3f0e7a396c135578c79402154c4910ee42ffba93ec64a1599d6e0e28"
+      },
+      {
+        "path": "docs/work-items/README.md",
+        "sha256": "bc79c84ef64934a1e475a3c02ad962045ad21d125c2f22f0c66208f02643bf6e"
+      },
+      {
+        "path": "README.md",
+        "sha256": "f243dacd53b4ac9a7fde22ccf8dd6fa83dbc8d0273e0984093947fd7335f87bb"
+      }
+    ],
+    "exclusion": "本EVD及持续补记同步事实的STA不参与自引用，由Git历史留痕",
+    "algorithm": "SHA-256"
+  },
+  "delivery_record": "STA-20261012-001-C01计划归档记录-v1.0.md"
+}
