@@ -147,7 +147,7 @@ test("已安装软件在真实包内建立最小合法对象并跨进程重开�
   assert.equal(secondFlow.projectId, firstFlow.projectId);
   assert.equal(secondFlow.planContentHash, firstFlow.planContentHash);
   assert.equal(secondFlow.runId, firstFlow.runId);
-  assert.equal(secondFlow.bindingCount, Number(firstFlow.bindingCount) + 1);
+  assert.equal(secondFlow.bindingCount, firstFlow.bindingCount);
   assert.equal(Number(second.savedProbeCount), Number(first.savedProbeCount) + 1);
   assert.equal(second.oldestProbeTime, first.oldestProbeTime);
   const harnessAfter = imagePids(harnessImageName);

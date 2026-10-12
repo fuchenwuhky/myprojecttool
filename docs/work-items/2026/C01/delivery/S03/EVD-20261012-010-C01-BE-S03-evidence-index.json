@@ -1,0 +1,84 @@
+﻿{
+    "format":  "C01-BE-EVIDENCE-INDEX/1",
+    "stage":  "S03",
+    "codeCommit":  "193b3f7105b36b3e6640e183075b89854b4068f1",
+    "branch":  "backend/C01",
+    "controlledRoot":  "D:/myprojecttool-local/C01/evidence/S03",
+    "generatedAt":  "2026-10-12T14:13:11Z",
+    "generatedBy":  "Codex，用户在本次会话指定的后端工程师；由实际文件系统读取生成，未手改",
+    "note":  "仓库外受控证明索引；Git 只保留本索引与检查 JSON，不复制安装包、截图或数据库原件。",
+    "materials":  [
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\checks-2026-10-12T14-06-42-936Z.json",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\checks-2026-10-12T14-06-42-936Z.json",
+                          "bytes":  4572,
+                          "sha256":  "901e1a9fb863e5658047a1ed955edc0f05eb857cd68893d5f1d94f01370968ee"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run1\\2026-10-12T14-11-36-070Z-34400\\diagnostic.png",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run1\\2026-10-12T14-11-36-070Z-34400\\diagnostic.png",
+                          "bytes":  98721,
+                          "sha256":  "b75b2147295a9aa70912dbb81d438e43b9dd1e9aa875a3a6e59f61fc65fdaee2"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run1\\2026-10-12T14-11-36-070Z-34400\\installed-check.json",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run1\\2026-10-12T14-11-36-070Z-34400\\installed-check.json",
+                          "bytes":  2980,
+                          "sha256":  "f532503e008a972450d5545926285ffc425cdf64b4115e7b35dc8898b46cfdb3"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run2\\2026-10-12T14-11-40-748Z-14424\\diagnostic.png",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run2\\2026-10-12T14-11-40-748Z-14424\\diagnostic.png",
+                          "bytes":  99008,
+                          "sha256":  "6fd49b7707ecdbd4dbf609fccd428075d765fd993933ec407a282ca16d812bec"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run2\\2026-10-12T14-11-40-748Z-14424\\installed-check.json",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run2\\2026-10-12T14-11-40-748Z-14424\\installed-check.json",
+                          "bytes":  2980,
+                          "sha256":  "f0d0583ccbc29c0ba19e5a9e5cd8dbfc1daccac28bad132e8585dcf558c85c3c"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run3\\2026-10-12T14-12-27-398Z-24792\\diagnostic.png",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run3\\2026-10-12T14-12-27-398Z-24792\\diagnostic.png",
+                          "bytes":  99030,
+                          "sha256":  "dde1de34ef07422d2a5425e55fa0dd95c129036f94b471aeb1132685a87a4c7d"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run3\\2026-10-12T14-12-27-398Z-24792\\installed-check.json",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run3\\2026-10-12T14-12-27-398Z-24792\\installed-check.json",
+                          "bytes":  2980,
+                          "sha256":  "c99a62db265e4bc9583c860dccdd9b222a853f134f6202519abc598b7be4deb5"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run4\\2026-10-12T14-12-32-597Z-256\\diagnostic.png",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run4\\2026-10-12T14-12-32-597Z-256\\diagnostic.png",
+                          "bytes":  99075,
+                          "sha256":  "839e88b8109e950c44be44bfd1e9f640466dfc1cfd2f8fe847826a7d5f5baed7"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run4\\2026-10-12T14-12-32-597Z-256\\installed-check.json",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installed-run4\\2026-10-12T14-12-32-597Z-256\\installed-check.json",
+                          "bytes":  2978,
+                          "sha256":  "be2a059d4fe05183b887847981ce8d9fc1f68e7165183535c30225b2dd494afd"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installer-artifacts.txt",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\installer-artifacts.txt",
+                          "bytes":  1128,
+                          "sha256":  "03bde338376189bb993070208e97848ac85e1006f22a69a847bb4acc02bc4b7f"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\packaged-asar-list.txt",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\packaged-asar-list.txt",
+                          "bytes":  22580,
+                          "sha256":  "404eb1124149cf1fa53384b75ec5bf9a1d0684a69e94646c71b14fe2a5b1f094"
+                      },
+                      {
+                          "path":  "D:\\myprojecttool-local\\C01\\evidence\\S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\verify-installed-2026-10-12T14-12-11.txt",
+                          "relative":  "S03\\193b3f7105b36b3e6640e183075b89854b4068f1\\verify-installed-2026-10-12T14-12-11.txt",
+                          "bytes":  730,
+                          "sha256":  "351a4759c8090a4572ef6cde3be6ac963d32e8e1c0fd2e4498b06bcfeec7ce36"
+                      }
+                  ]
+}
