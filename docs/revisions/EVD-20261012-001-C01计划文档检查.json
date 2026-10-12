@@ -315,5 +315,22 @@
     "exclusion": "本EVD及持续补记同步事实的STA不参与自引用，由Git历史留痕",
     "algorithm": "SHA-256"
   },
-  "delivery_record": "STA-20261012-001-C01计划归档记录-v1.0.md"
+  "delivery_record": "STA-20261012-001-C01计划归档记录-v1.0.md",
+  "subject_history_scan": {
+    "baseline_commit": "ac8d13c2303949bc5629532922e65ce160ec8869",
+    "subject_commit": "c997af438f453e2ed652f96b382df556cb3e7844",
+    "commits_checked": 1,
+    "file_versions_checked": 49,
+    "commit_messages_checked": 1,
+    "credential_findings": 0,
+    "scope": "主体提交上传前检查；不包含随后记录本结果的收尾提交"
+  },
+  "subject_remote_verification": {
+    "date": "2026-10-12",
+    "repository": "https://github.com/fuchenwuhky/myprojecttool",
+    "main": "c997af438f453e2ed652f96b382df556cb3e7844",
+    "document_branch": "c997af438f453e2ed652f96b382df556cb3e7844",
+    "method": "推送成功后逐一读取远端分支引用",
+    "enterprise_repository": "disabled"
+  }
 }
