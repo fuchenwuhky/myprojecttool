@@ -10,6 +10,17 @@ import { requireEffectiveAssignment, requirePlanRevision, requireProject, requir
 import type { ServiceDatabase } from "../storage/database.js";
 import type { OperationOutcome } from "../operations/result.js";
 
+/** 已核验的绑定目标；每个编号都经服务重新核对，页面自报的编号不产生权限。 */
+interface BindingTarget {
+  readonly projectId: string;
+  readonly taskId: string;
+  readonly sourceId: string;
+  readonly sessionRef: string;
+  readonly planRevisionId: string;
+  readonly stageId: string;
+  readonly assignmentId: string;
+}
+
 /** 把存储行映射成共用运行类型；会话核对性质按实际存储值返回。 */
 function toRun(row: RunRow): Run {
   return { id: row.id, projectId: row.project_id, taskId: row.task_id, sourceId: row.source_id,
@@ -30,8 +41,8 @@ export function toRunView(database: ServiceDatabase, row: RunRow): RunView {
   return { run: toRun(row), bindings: bindings.map(toBinding) };
 }
 
-/** 建立或切换绑定：核验来源、任务、计划版本、阶段与有效任职，旧区间只关闭不回写。 */
-export function bindRun(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<RunView> {
+/** 读取并核验绑定目标：来源必须启用，任务、计划版本、阶段与任职都必须属于同一任务且有效。 */
+function readBindingTarget(database: ServiceDatabase, request: RequestEnvelope): BindingTarget {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
   const taskId = requireText(request.params.taskId, 64);
@@ -39,27 +50,52 @@ export function bindRun(database: ServiceDatabase, request: RequestEnvelope, ent
   const sourceId = requireText(request.params.sourceId, 64);
   const source = requireSource(database, projectId, sourceId);
   if (source.enabled !== 1) fail("SOURCE_UNAVAILABLE");
-  const sessionRef = requireText(request.params.sessionRef, 200);
   const planRevisionId = requireText(request.params.planRevisionId, 64);
   const revision = requirePlanRevision(database, taskId, planRevisionId);
   const stageId = requireText(request.params.stageId, 64);
   requireStage(database, revision.id, stageId);
   const assignmentId = requireText(request.params.assignmentId, 64);
+  requireEffectiveAssignment(database, assignmentId, taskId, new Date().toISOString());
+  return { projectId, taskId, sourceId, sessionRef: requireText(request.params.sessionRef, 200),
+    planRevisionId, stageId, assignmentId };
+}
+
+/** 读取指定运行当前仍生效的绑定区间；没有区间时返回 undefined。 */
+function currentBinding(database: ServiceDatabase, run: RunRow): RunBindingRow | undefined {
+  return database.get<RunBindingRow>("SELECT * FROM run_binding WHERE run_id = ? AND effective_to IS NULL", [run.id]);
+}
+
+/** 判断当前绑定是否已经是同一计划版本、阶段与任职；没有绑定时不视为相同。 */
+function isSameBinding(binding: RunBindingRow | undefined, target: BindingTarget): boolean {
+  if (binding === undefined) return false;
+  return binding.plan_revision_id === target.planRevisionId && binding.stage_id === target.stageId
+    && binding.assignment_id === target.assignmentId;
+}
+
+/** 建立或切换绑定：核验来源、任务、计划版本、阶段与有效任职，旧区间只关闭不回写。 */
+export function bindRun(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<RunView> {
+  const target = readBindingTarget(database, request);
+  const existing = database.get<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_ref = ?",
+    [target.sourceId, target.sessionRef]);
+  const open = existing === undefined ? undefined : currentBinding(database, existing);
+  if (existing !== undefined && isSameBinding(open, target)) {
+    return { objectId: existing.id, revision: existing.revision, data: toRunView(database, existing) };
+  }
+  const runId = existing === undefined ? randomUUID() : existing.id;
   const now = new Date().toISOString();
-  requireEffectiveAssignment(database, assignmentId, taskId, now);
-  const existing = database.get<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_ref = ?", [sourceId, sessionRef]);
-  const runId = existing?.id ?? randomUUID();
-  if (!existing) {
+  if (existing === undefined) {
     database.run(`INSERT INTO run (id, project_id, task_id, source_id, session_ref, session_check, created_at, revision)
-      VALUES (?, ?, ?, ?, ?, 'declared', ?, 1)`, [runId, projectId, taskId, sourceId, sessionRef, now]);
+      VALUES (?, ?, ?, ?, ?, 'declared', ?, 1)`,
+      [runId, target.projectId, target.taskId, target.sourceId, target.sessionRef, now]);
   }
   database.run("UPDATE run_binding SET effective_to = ? WHERE run_id = ? AND effective_to IS NULL", [now, runId]);
   database.run(`INSERT INTO run_binding
     (id, run_id, plan_revision_id, stage_id, assignment_id, origin, effective_from, effective_to, bound_at, revision)
     VALUES (?, ?, ?, ?, ?, 'manual', ?, NULL, ?, 1)`,
-    [randomUUID(), runId, planRevisionId, stageId, assignmentId, now, now]);
-  recordChange(database, { projectId, entry, action: "run.bind", objectType: "run", objectId: runId,
-    fromRevision: existing?.revision ?? null, toRevision: existing?.revision ?? 1, result: "succeeded", reason: null });
+    [randomUUID(), runId, target.planRevisionId, target.stageId, target.assignmentId, now, now]);
+  recordChange(database, { projectId: target.projectId, entry, action: "run.bind", objectType: "run", objectId: runId,
+    fromRevision: existing === undefined ? null : existing.revision,
+    toRevision: existing === undefined ? 1 : existing.revision, result: "succeeded", reason: null });
   const saved = database.get<RunRow>("SELECT * FROM run WHERE id = ?", [runId]);
   if (!saved) fail("STORAGE_UNAVAILABLE");
   return { objectId: runId, revision: saved.revision, data: toRunView(database, saved) };

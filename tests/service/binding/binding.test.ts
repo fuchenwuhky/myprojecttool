@@ -88,6 +88,8 @@ test("绑定产生运行与区间，重复绑定只关闭旧区间并追加新�
     assert.notEqual(second.bindings[0]?.effectiveTo, null);
     assert.equal(second.bindings[1]?.stageId, prepared.plan.stageIds[1]);
     assert.equal(second.bindings[1]?.effectiveTo, null);
+    const repeat = expectSuccess<RunView>(call(harness.deps, "run.bind", { ...base, stageId: prepared.plan.stageIds[1] ?? "" }));
+    assert.equal(repeat.bindings.length, 2);
     const read = expectSuccess<RunView>(call(harness.deps, "run.read", { projectId: prepared.projectId, runId: first.run.id }));
     assert.equal(read.bindings.length, 2);
     expectFailure(call(harness.deps, "run.read", { projectId: "其他项目", runId: first.run.id }), "NOT_FOUND");
