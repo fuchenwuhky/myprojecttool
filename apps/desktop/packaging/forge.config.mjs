@@ -1,0 +1,81 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = fileURLToPath(new URL('../../../', import.meta.url));
+
+/** 从根清单出发递归收集生产依赖名；未安装的项直接跳过，不猜测版本范围。 */
+function collectProductionModules() {
+  const modules = new Set();
+  const pending = Object.keys(JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8')).dependencies ?? {});
+  while (pending.length > 0) {
+    const name = pending.pop();
+    if (typeof name !== 'string' || modules.has(name)) continue;
+    const manifest = join(projectRoot, 'node_modules', name, 'package.json');
+    if (!existsSync(manifest)) continue;
+    modules.add(name);
+    const item = JSON.parse(readFileSync(manifest, 'utf8'));
+    pending.push(...Object.keys(item.dependencies ?? {}), ...Object.keys(item.optionalDependencies ?? {}));
+  }
+  return modules;
+}
+
+const productionModules = collectProductionModules();
+
+/**
+ * 判定一个项目相对路径是否进入安装包。
+ * Vite 插件默认只保留 /.vite，会把 node_modules 一起排除，导致包内业务进程
+ * 无法加载 better-sqlite3 原生绑定。这里只放行清单、Vite 产物和上面按清单图
+ * 算出的生产依赖，开发依赖、作用域空目录和 node_modules 生成内容都不进包。
+ */
+function keepInPackage(file) {
+  if (file === '/package.json') return true;
+  if (file.startsWith('/.vite')) return true;
+  if (file === '/node_modules') return true;
+  if (!file.startsWith('/node_modules/') || file.startsWith('/node_modules/.')) return false;
+  const parts = file.split('/').filter(Boolean);
+  const scope = parts[1];
+  if (scope === undefined) return true;
+  return productionModules.has(scope.startsWith('@') ? `${scope}/${parts[2] ?? ''}` : scope);
+}
+
+/** 打包器逐项询问是否忽略一个项目相对路径；空路径代表项目根，必须放行才能继续遍历。 */
+function ignorePath(file) {
+  if (!file) return false;
+  return !keepInPackage(file);
+}
+
+export default {
+  packagerConfig: {
+    asar: true,
+    executableName: 'MyProjectToolC01Internal',
+    appBundleId: 'com.myprojecttool.c01.internal',
+    ignore: ignorePath,
+    // 关闭打包器自带的生产依赖裁剪，只由上面的清单图过滤决定包内模块；
+    // 该裁剪会漏掉 react-dom 的运行期依赖 scheduler，两套规则并存会让包内容不可预期。
+    prune: false,
+    extraResource: [
+      'docs/work-items/2026/C01/delivery/S01/THIRD_PARTY_NOTICES.json',
+      'docs/work-items/2026/C01/delivery/S01/license-declarations.json',
+      'docs/work-items/2026/C01/delivery/S01/license-standard-texts.json'
+    ]
+  },
+  // 使用已锁定的 Node-API 预构建物；S02 必须在实际 utilityProcess 验证，不能以跳过重编译代替兼容结论。
+  rebuildConfig: { onlyModules: [] },
+  makers: [{ name: '@electron-forge/maker-squirrel', config: {
+    name: 'MyProjectToolC01Internal', authors: 'myprojecttool contributors',
+    description: 'C01 内部验证：安装壳与本机数据库，不是完整软件'
+  } }],
+  plugins: [
+    { name: '@electron-forge/plugin-vite', config: {
+      concurrent: false,
+      build: [
+        { entry: 'apps/desktop/main/bootstrap.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'main' },
+        { entry: 'apps/desktop/preload/bridge.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'preload' },
+        { entry: 'packages/service/runtime/entry.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'main' }
+      ],
+      renderer: [{ name: 'diagnostic', config: 'apps/desktop/packaging/vite.diagnostic.config.mjs' }]
+    } },
+    { name: '@electron-forge/plugin-auto-unpack-natives', config: {} }
+  ]
+};

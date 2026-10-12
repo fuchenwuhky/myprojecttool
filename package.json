@@ -4,6 +4,10 @@
   "private": true,
   "description": "C01 Windows 内部验证构建",
   "type": "module",
+  "main": ".vite/build/bootstrap.cjs",
+  "productName": "MyProjectTool C01 内部验证",
+  "author": "myprojecttool contributors",
+  "config": { "forge": "apps/desktop/packaging/forge.config.mjs" },
   "engines": { "node": "24.14.0", "npm": "11.9.0" },
   "packageManager": "npm@11.9.0",
   "scripts": {
@@ -16,6 +20,7 @@
     "test:unit": "npm run build:tests && node scripts/verification/run-tests.mjs unit",
     "test:integration": "npm run build:tests && node scripts/verification/run-tests.mjs integration",
     "package:internal": "electron-forge make --platform=win32 --arch=x64",
+    "package:directory": "electron-forge package --platform=win32 --arch=x64",
     "verify:installed": "npm run build:tests && node scripts/verification/run-tests.mjs installed",
     "verify:performance": "npm run build:tests && node scripts/verification/run-tests.mjs performance"
   },

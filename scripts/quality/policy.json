@@ -7,7 +7,7 @@
   "maxDepth": 3,
   "maxComplexity": 10,
   "maxParameters": 4,
-  "excludedDirectories": [".git", "node_modules", "build", "dist", "out", ".cache"],
+  "excludedDirectories": [".git", "node_modules", "build", "dist", "out", ".cache", ".vite"],
   "generatedFiles": ["package-lock.json"],
   "authoredExtensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".ps1", ".psm1", ".css", ".scss", ".html", ".sql", ".cmd", ".bat", ".sh", ".vue", ".svelte", ".yml", ".yaml"]
 }

@@ -3,7 +3,7 @@
     "target": "ES2023",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -11,11 +11,11 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": false,
-    "types": [],
+    "types": ["node"],
     "rootDir": ".",
     "outDir": "build/tests",
     "declaration": true,
     "sourceMap": true
   },
-  "include": ["packages/contracts/common/**/*.ts", "tests/contracts/**/*.ts"]
+  "include": ["packages/contracts/**/*.ts", "packages/service/**/*.ts", "apps/desktop/**/*.ts", "tests/contracts/**/*.ts", "tests/service/**/*.ts", "tests/installed/**/*.ts"]
 }

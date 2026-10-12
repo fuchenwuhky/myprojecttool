@@ -1,2 +1,2 @@
-# 信封验证
-envelope.cases.ts 是会编译的测试函数，harness.test.mjs 把编译产物交给 Node 测试运行器。验证合法输入、旧协议、伪造信封字段及错误修订；不代表已实现可信身份或业务服务。
+# 共同约定与受限入口测试
+harness.test.mjs 把已编译的请求信封用例和受限调用路由用例交给 Node 自带测试运行器。envelope.cases.ts 验证 C01/1 信封的形状、版本与修订；bridge-router.cases.ts 用受控替身验证可信窗口才被转交、伪造来源与未公开操作被拒绝且不执行写入。两者都不启动 Electron，也不代表安装产物或真实工具已验证。

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyProjectTool C01 内部诊断</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <h1>C01 内部诊断</h1>
+    <p>用于验证安装壳、独立业务进程及真实 SQLite 保存。正式业务页面尚未交付。</p>
+    <p>关闭窗口后仍在托盘运行；通过托盘选择“彻底退出本软件”停止自己的后台。</p>
+    <button id="refresh" type="button">重新读取真实状态</button>
+    <p id="state" role="status">正在等待后台</p>
+    <table><caption>实际运行与无敏感探针</caption><tbody id="values"></tbody></table>
+  </main>
+  <script type="module" src="./page.ts"></script>
+</body>
+</html>

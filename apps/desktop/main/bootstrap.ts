@@ -1,0 +1,61 @@
+import { app, Menu, Tray } from 'electron';
+import { join } from 'node:path';
+import { ServiceClient } from './service-client.js';
+import { createWindow, showWindow, installBridge, allowWindowExit } from './window.js';
+import { handleInstallerEvents } from './squirrel.js';
+import { prepareDataDirectory } from '../../../packages/service/storage/directory.js';
+import { verifyInstalled } from './verification/installed.js';
+
+let service: ServiceClient | undefined;
+let tray: Tray | undefined;
+let quitRequested = false;
+
+/** 正常保存并退出自己的子进程与窗口；不关闭 dsh，不删除数据。 */
+async function quit(): Promise<void> {
+  if (quitRequested) return;
+  quitRequested = true;
+  allowWindowExit();
+  await service?.stop();
+  tray?.destroy();
+  app.quit();
+}
+
+/** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
+async function ready(): Promise<void> {
+  app.setAppUserModelId('com.myprojecttool.c01.internal');
+  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'));
+  installBridge(service);
+  const icon = await app.getFileIcon(process.execPath, { size: 'small' });
+  tray = new Tray(icon);
+  tray.setToolTip('MyProjectTool C01 内部验证：关窗后后台仍运行');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: '打开内部诊断', click: showWindow },
+    { label: '彻底退出本软件', click: /** 只退出本应用，并完成业务进程收尾。 */ () => { void quit(); } }
+  ]));
+  tray.on('double-click', showWindow);
+  const window = createWindow();
+  const verified = await verifyInstalled(window, service);
+  if (verified) await quit();
+}
+
+/** 限定当前用户单实例及本应用数据目录；特殊安装事件不运行数据库或诊断。 */
+function start(): void {
+  if (handleInstallerEvents()) return;
+  app.setName('MyProjectTool C01 内部验证');
+  const profile = join(app.getPath('appData'), 'myprojecttool C01 内部验证');
+  prepareDataDirectory(profile);
+  app.setPath('userData', profile);
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+  app.on('second-instance', showWindow);
+  app.on('before-quit', /** 退出先收尾，仅对自己的后台进程生效。 */ (event) => {
+    if (quitRequested) return;
+    event.preventDefault();
+    void quit();
+  });
+  app.whenReady().then(ready).catch(/** 初始化失败正常退出，不展示原始异常或清空数据。 */ () => { void quit(); });
+}
+
+start();

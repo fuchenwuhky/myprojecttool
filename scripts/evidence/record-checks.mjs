@@ -6,7 +6,10 @@ import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const evidenceRoot = 'D:/myprojecttool-local/C01/evidence';
-const commands = ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'check:licenses', 'check:secrets'];
+const stageCommands = {
+  S01: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'check:licenses', 'check:secrets'],
+  S02: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'test:integration', 'check:licenses', 'check:secrets']
+};
 
 /** 取得只读 Git 状态；不把错误消息、身份材料或配置写入证明。 */
 function git(args) {
@@ -53,12 +56,12 @@ function runCheck(name) {
 }
 
 /** 为本次候选建立新的受控证明目录；拒绝链接、越界和覆盖既有材料。 */
-function prepareOutput(commit) {
+function prepareOutput(stage, commit) {
   const base = resolve(evidenceRoot);
-  const directory = resolve(base, 'S01', commit);
+  const directory = resolve(base, stage, commit);
   const child = relative(base, directory);
   if (child.startsWith('..') || isAbsolute(child)) throw new Error('EVIDENCE_SCOPE_DENIED');
-  for (const path of [base, join(base, 'S01'), directory]) {
+  for (const path of [base, join(base, stage), directory]) {
     if (existsSync(path) && lstatSync(path).isSymbolicLink()) throw new Error('EVIDENCE_LINK_DENIED');
   }
   mkdirSync(directory, { recursive: true });
@@ -67,26 +70,29 @@ function prepareOutput(commit) {
   return path;
 }
 
-/** 在干净的 backend/C01 候选上留证；每项真实执行，许可失败使整体失败且不关闭阶段。 */
+/** 在干净的 backend/C01 候选上留证；每项真实执行，任一项失败使整体失败且不关闭阶段。 */
 function main() {
   try {
+    const stage = process.argv[2];
+    const commands = stageCommands[stage];
+    if (!commands) throw new Error('STAGE_NOT_SUPPORTED');
     if (git(['branch', '--show-current']) !== 'backend/C01') throw new Error('BRANCH_MISMATCH');
     if (git(['status', '--porcelain=v1'])) throw new Error('DIRTY_CANDIDATE');
     const commit = git(['rev-parse', 'HEAD']);
     const checks = [];
     for (const name of commands) checks.push(runCheck(name));
     const sourceUnchanged = git(['status', '--porcelain=v1']) === '';
-    const data = { format: 'C01-BE-E01/1', executor: 'Codex，用户在本次会话指定的后端工程师',
+    const data = { format: 'C01-BE-CHECKS/1', stage, executor: 'Codex，用户在本次会话指定的后端工程师',
       timezone: 'Asia/Shanghai', category: '自动检查及受控模拟边界测试', branch: 'backend/C01', codeCommit: commit,
       sourceUnchanged, developmentNode: process.version, npm: '11.9.0', protocol: 'C01/1',
       lockSha256: sha256(readFileSync(join(root, 'package-lock.json'))),
       modelVerificationInstructionsUsed: 0, newlyPurchasedServices: 0,
       productInstallOrRealDshVerification: '未执行，不能用本记录代替', checks };
     const output = `${JSON.stringify(data, null, 2)}\n`;
-    const path = prepareOutput(commit);
+    const path = prepareOutput(stage, commit);
     writeFileSync(path, output, { encoding: 'utf8', flag: 'wx' });
     const passed = sourceUnchanged && checks.every(/** 全部必需检查成功才可判本次整体成功。 */ (check) => check.passed);
-    process.stdout.write(`${JSON.stringify({ path, bytes: Buffer.byteLength(output), sha256: sha256(output), codeCommit: commit, passed })}\n`);
+    process.stdout.write(`${JSON.stringify({ path, bytes: Buffer.byteLength(output), sha256: sha256(output), stage, codeCommit: commit, passed })}\n`);
     process.exitCode = passed ? 0 : 1;
   } catch {
     process.stderr.write('EVIDENCE_RECORD_UNAVAILABLE\n');
