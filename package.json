@@ -1,0 +1,38 @@
+{
+  "name": "myprojecttool",
+  "version": "0.1.0-internal.1",
+  "private": true,
+  "description": "C01 Windows 内部验证构建",
+  "type": "module",
+  "engines": { "node": "24.14.0", "npm": "11.9.0" },
+  "packageManager": "npm@11.9.0",
+  "scripts": {
+    "deps:install": "npm ci --registry=https://registry.npmjs.org --no-fund --no-audit && node scripts/verification/install-runtime.mjs",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "build:tests": "tsc --project tsconfig.json",
+    "check:structure": "node scripts/quality/structure.mjs",
+    "check:secrets": "node scripts/quality/secrets.mjs",
+    "check:licenses": "node scripts/evidence/dependencies.mjs",
+    "test:unit": "npm run build:tests && node scripts/verification/run-tests.mjs unit",
+    "test:integration": "npm run build:tests && node scripts/verification/run-tests.mjs integration",
+    "package:internal": "electron-forge make --platform=win32 --arch=x64",
+    "verify:installed": "npm run build:tests && node scripts/verification/run-tests.mjs installed",
+    "verify:performance": "npm run build:tests && node scripts/verification/run-tests.mjs performance"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.0.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@babel/parser": "8.0.7",
+    "@electron-forge/cli": "8.0.1",
+    "@electron-forge/maker-squirrel": "8.0.1",
+    "@electron-forge/plugin-auto-unpack-natives": "8.0.1",
+    "@electron-forge/plugin-vite": "8.0.1",
+    "@vitejs/plugin-react": "6.1.2",
+    "electron": "44.7.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.4"
+  }
+}

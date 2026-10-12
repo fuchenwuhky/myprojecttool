@@ -26,6 +26,7 @@ node_modules/
 __pycache__/
 dist/
 build/
+out/
 
 # Operating system files.
 .DS_Store
