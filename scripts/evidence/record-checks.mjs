@@ -23,13 +23,14 @@ function sha256(bytes) {
 
 /** 从自有检查的输出抽取结构化计数或 Node 汇总；不保存第三方日志或测试输入原文。 */
 function summarize(name, output) {
-  if (name === 'test:unit') {
+  if (name.startsWith('test:')) {
     const summary = {};
     for (const key of ['tests', 'pass', 'fail', 'skipped', 'cancelled', 'todo']) {
       const match = output.match(new RegExp(`(?:#|ℹ)\\s*${key}\\s+(\\d+)`));
       if (match) summary[key] = Number(match[1]);
     }
-    return summary;
+    if (Object.keys(summary).length > 0) return summary;
+    return { scope: '本组没有可解析的用例计数，退出码是唯一结果依据' };
   }
   for (const line of output.split(/\r?\n/)) {
     if (!line.startsWith('{') || !line.endsWith('}')) continue;
