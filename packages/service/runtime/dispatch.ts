@@ -1,0 +1,121 @@
+import { PROTOCOL_VERSION, type Method, type RequestEnvelope } from "../../contracts/common/protocol.js";
+import { failure, OperationError, success, type OperationResult } from "../../contracts/common/result.js";
+import type { SystemStatus } from "../../contracts/common/status.js";
+import { optionalText, readLimit, requireText } from "../../contracts/common/validate.js";
+import type { AuditPage } from "../../contracts/observation/audit.js";
+import type { ProjectSnapshot, Task } from "../../contracts/project/project.js";
+import { listChanges } from "../audit/audit.js";
+import { endAssignment, listAssignments, saveAssignment } from "../identity/assignments/assignment.js";
+import { readRoles, saveRole } from "../identity/roles/role.js";
+import { listObservations } from "../observations/observation.js";
+import { executeOperation, readOperationResult, type OperationOutcome } from "../operations/result.js";
+import type { TrustedContext } from "../permissions/context.js";
+import { requireProject } from "../permissions/scope.js";
+import { readPlan, savePlanRevision } from "../projects/plans/plan.js";
+import { registerDirectoryGrant, saveProject } from "../projects/project.js";
+import { readProjectSnapshot } from "../projects/snapshot.js";
+import { listTasks, saveTask } from "../projects/tasks/task.js";
+import { bindRun, readRun } from "../runs/run.js";
+import { readSources, registerSource, setSourceEnabled } from "../sources/source.js";
+import type { ServiceDatabase } from "../storage/database.js";
+import { readProbeSummary } from "../storage/probe.js";
+
+/** 服务依赖：真实数据库与运行环境信息，由业务进程入口提供。 */
+export interface ServiceDeps {
+  readonly database: ServiceDatabase;
+  readonly runtime: { readonly servicePid: number; readonly nodeVersion: string; readonly electronVersion: string };
+}
+
+type Handler = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationResult<unknown>;
+type WriteAction = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationOutcome<unknown>;
+
+/** 把写入动作包装成统一入口：请求去重、事务内保存结果、失败另记稳定编号。 */
+function write(action: WriteAction): Handler {
+  return /** 执行一次写入动作并返回已保存的结果。 */ (deps, request, context) =>
+    executeOperation(deps.database, request, context.entry, /** 调用实际写入动作。 */ () => action(deps, request, context));
+}
+
+/** 只读操作直接返回已取得的数据；读取不产生对象，也不写操作结果表。 */
+function readOnly(request: RequestEnvelope, data: unknown): OperationResult<unknown> {
+  return success(request.requestId, null, null, data);
+}
+
+/** 读取项目、周期与任务的关系快照。 */
+function projectRead(deps: ServiceDeps): ProjectSnapshot {
+  return readProjectSnapshot(deps.database);
+}
+
+/** 读取项目下的任务列表，条数按列表上限校验。 */
+function taskList(deps: ServiceDeps, request: RequestEnvelope): Task[] {
+  const projectId = requireText(request.params.projectId, 64);
+  requireProject(deps.database, projectId);
+  return listTasks(deps.database, projectId, readLimit(request.params.limit));
+}
+
+/** 读取更改历史；未提供对象编号时返回项目全部记录。 */
+function auditList(deps: ServiceDeps, request: RequestEnvelope): AuditPage {
+  const projectId = requireText(request.params.projectId, 64);
+  requireProject(deps.database, projectId);
+  const objectId = optionalText(request.params.objectId, 64);
+  return { items: listChanges(deps.database, projectId, objectId, readLimit(request.params.limit)), nextCursor: null };
+}
+
+/** 读取已保存的操作结果；未找到不触发任何写入。 */
+function operationRead(deps: ServiceDeps, request: RequestEnvelope): OperationResult<unknown> {
+  return readOperationResult(deps.database, requireText(request.params.requestId, 64));
+}
+
+/** 读取固定状态：真实引擎、结构版本与探针统计。 */
+function getStatus(deps: ServiceDeps, request: RequestEnvelope): OperationResult<unknown> {
+  const probe = readProbeSummary(deps.database);
+  const status: SystemStatus = { protocolVersion: PROTOCOL_VERSION, servicePid: deps.runtime.servicePid,
+    nodeVersion: deps.runtime.nodeVersion, electronVersion: deps.runtime.electronVersion,
+    sqliteVersion: probe.sqliteVersion, schemaVersion: probe.schemaVersion, savedProbeCount: probe.savedProbeCount,
+    oldestProbeTime: probe.oldestProbeTime, receivedAt: new Date().toISOString() };
+  return success(request.requestId, null, null, status);
+}
+
+/** 目录选择：只有主进程原生选择器给出路径时才登记授权引用，取消返回明确结果。 */
+function chooseDirectory(deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext): OperationOutcome<unknown> {
+  const purpose = optionalText(request.params.purpose, 50) ?? "project-directory";
+  if (context.nativeDirectoryChoice === null) {
+    return { objectId: null, revision: null, data: { cancelled: true, grant: null } };
+  }
+  const grant = registerDirectoryGrant(deps.database, purpose, context.nativeDirectoryChoice, context.entry);
+  return { objectId: grant.id, revision: null, data: { cancelled: false, grant } };
+}
+
+const handlers: Readonly<Record<Method, Handler>> = {
+  "system.getStatus": getStatus,
+  "system.chooseProjectDirectory": write(chooseDirectory),
+  "operation.getResult": operationRead,
+  "project.save": write(/** 保存唯一项目与周期。 */ (deps, request, context) => saveProject(deps.database, request, context.entry)),
+  "project.read": /** 转交项目关系快照读取。 */ (deps, request) => readOnly(request, projectRead(deps)),
+  "task.save": write(/** 保存任务及其依赖。 */ (deps, request, context) => saveTask(deps.database, request, context.entry)),
+  "task.list": /** 转交任务列表读取。 */ (deps, request) => readOnly(request, taskList(deps, request)),
+  "plan.saveRevision": write(/** 追加计划新版本。 */ (deps, request, context) => savePlanRevision(deps.database, request, context.entry)),
+  "plan.read": /** 转交计划版本读取。 */ (deps, request) => readOnly(request, readPlan(deps.database, request)),
+  "role.save": write(/** 保存角色。 */ (deps, request, context) => saveRole(deps.database, request, context.entry)),
+  "role.list": /** 转交角色列表读取。 */ (deps, request) => readOnly(request, readRoles(deps.database, request)),
+  "assignment.save": write(/** 建立任职。 */ (deps, request, context) => saveAssignment(deps.database, request, context.entry)),
+  "assignment.end": write(/** 结束任职。 */ (deps, request, context) => endAssignment(deps.database, request, context.entry)),
+  "assignment.list": /** 转交任职列表读取。 */ (deps, request) => readOnly(request, listAssignments(deps.database, request)),
+  "source.register": write(/** 登记来源。 */ (deps, request, context) => registerSource(deps.database, request, context.entry)),
+  "source.read": /** 转交来源读取。 */ (deps, request) => readOnly(request, readSources(deps.database, request)),
+  "source.setEnabled": write(/** 启停来源。 */ (deps, request, context) => setSourceEnabled(deps.database, request, context.entry)),
+  "run.bind": write(/** 绑定运行与阶段。 */ (deps, request, context) => bindRun(deps.database, request, context.entry)),
+  "run.read": /** 转交运行与绑定区间读取。 */ (deps, request) => readOnly(request, readRun(deps.database, request)),
+  "observation.list": /** 转交观察摘要读取。 */ (deps, request) => readOnly(request, listObservations(deps.database, request)),
+  "audit.list": /** 转交更改历史读取。 */ (deps, request) => readOnly(request, auditList(deps, request))
+};
+
+/** 把已批准方法转交对应处理函数；任何稳定错误都转成失败结果，不让异常越过进程边界。 */
+export function dispatch(deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext): OperationResult<unknown> {
+  const handler: Handler | undefined = handlers[request.method];
+  if (!handler) return failure(request.requestId, "UNSUPPORTED_VERSION");
+  try {
+    return handler(deps, request, context);
+  } catch (error) {
+    return failure(request.requestId, error instanceof OperationError ? error.code : "STORAGE_UNAVAILABLE");
+  }
+}

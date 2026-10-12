@@ -1,17 +1,52 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import type { DiagnosticBridge, StatusResult } from '../../../packages/contracts/common/status.js';
+import { contextBridge, ipcRenderer } from "electron";
+import type { DiagnosticBridge } from "../../../packages/contracts/bridge.js";
+import type { OperationResult } from "../../../packages/contracts/common/result.js";
+import { failure } from "../../../packages/contracts/common/result.js";
+import type { Method } from "../../../packages/contracts/common/protocol.js";
 
-/** 只读取固定状态，生成独立请求编号；不让页面获得任意 IPC、命令或文件系统。 */
-async function getStatus(): Promise<StatusResult> {
+/** 固定通道名；页面只能发到这里，其他通道与方法都由主进程拒绝。 */
+const channel = "myprojecttool:request";
+
+/** 只发送一次受限调用：自行生成请求编号，异常返回稳定失败，不把异常交给页面。 */
+async function send(method: Method, params: Record<string, unknown>, expectedRevision?: number): Promise<OperationResult<unknown>> {
   const requestId = globalThis.crypto.randomUUID();
+  const request = expectedRevision === undefined
+    ? { protocolVersion: "C01/1", requestId, method, params }
+    : { protocolVersion: "C01/1", requestId, method, params, expectedRevision };
   try {
-    return await ipcRenderer.invoke('myprojecttool:request', {
-      protocolVersion: 'C01/1', requestId, method: 'system.getStatus', params: {}
-    }) as StatusResult;
+    return await ipcRenderer.invoke(channel, request) as OperationResult<unknown>;
   } catch {
-    return { ok: false, requestId, error: 'SERVICE_UNAVAILABLE', message: '后台没有返回已确认结果，请稍后重读。' };
+    return failure(requestId, "SERVICE_UNAVAILABLE");
   }
 }
 
-const bridge: DiagnosticBridge = Object.freeze({ getStatus });
-contextBridge.exposeInMainWorld('myprojecttool', bridge);
+/** 把结果按调用方声明的类型返回；形状由主进程与业务进程校验，页面不做信任判断。 */
+function typed<T>(result: Promise<OperationResult<unknown>>): Promise<OperationResult<T>> {
+  return result as Promise<OperationResult<T>>;
+}
+
+const bridge: DiagnosticBridge = {
+  getStatus: /** 读取实际运行与保存状态。 */ () => typed(send("system.getStatus", {})),
+  chooseProjectDirectory: /** 请求可信原生目录选择器登记目录。 */ (params) => typed(send("system.chooseProjectDirectory", { purpose: params.purpose })),
+  getOperationResult: /** 用原请求编号查询已保存结果。 */ (params) => typed(send("operation.getResult", { requestId: params.requestId })),
+  saveProject: /** 保存唯一项目与周期。 */ (params, expectedRevision) => typed(send("project.save", params, expectedRevision)),
+  readProject: /** 读取项目关系快照。 */ () => typed(send("project.read", {})),
+  saveTask: /** 保存任务及其依赖。 */ (params, expectedRevision) => typed(send("task.save", params, expectedRevision)),
+  listTasks: /** 读取任务列表。 */ (params) => typed(send("task.list", { ...params })),
+  savePlanRevision: /** 追加计划版本。 */ (params) => typed(send("plan.saveRevision", params)),
+  readPlan: /** 读取计划版本或最新版本。 */ (params) => typed(send("plan.read", { ...params })),
+  saveRole: /** 保存角色。 */ (params, expectedRevision) => typed(send("role.save", params, expectedRevision)),
+  listRoles: /** 读取角色列表。 */ (params) => typed(send("role.list", { ...params })),
+  saveAssignment: /** 建立任职。 */ (params) => typed(send("assignment.save", params)),
+  endAssignment: /** 结束任职。 */ (params, expectedRevision) => typed(send("assignment.end", params, expectedRevision)),
+  listAssignments: /** 读取任职列表。 */ (params) => typed(send("assignment.list", { ...params })),
+  registerSource: /** 登记来源。 */ (params) => typed(send("source.register", params)),
+  readSources: /** 读取来源。 */ (params) => typed(send("source.read", { ...params })),
+  setSourceEnabled: /** 启用或停用来源。 */ (params, expectedRevision) => typed(send("source.setEnabled", params, expectedRevision)),
+  bindRun: /** 建立运行与阶段绑定。 */ (params) => typed(send("run.bind", params)),
+  readRun: /** 读取运行与绑定区间。 */ (params) => typed(send("run.read", { ...params })),
+  listObservations: /** 读取观察摘要。 */ (params) => typed(send("observation.list", { ...params })),
+  listAudit: /** 读取更改历史。 */ (params) => typed(send("audit.list", { ...params }))
+};
+
+contextBridge.exposeInMainWorld("myprojecttool", Object.freeze(bridge));

@@ -1,5 +1,5 @@
 export interface SystemStatus {
-  readonly protocolVersion: 'C01/1';
+  readonly protocolVersion: "C01/1";
   readonly servicePid: number;
   readonly nodeVersion: string;
   readonly electronVersion: string;
@@ -10,10 +10,5 @@ export interface SystemStatus {
   readonly receivedAt: string;
 }
 
-export type StatusResult =
-  | { readonly ok: true; readonly requestId: string; readonly data: SystemStatus }
-  | { readonly ok: false; readonly requestId: string; readonly error: string; readonly message: string };
-
-export interface DiagnosticBridge {
-  readonly getStatus: () => Promise<StatusResult>;
-}
+/** 固定状态读取的结果形状；与业务操作共用同一结果约定。 */
+export type StatusResult = import("./result.js").OperationResult<SystemStatus>;

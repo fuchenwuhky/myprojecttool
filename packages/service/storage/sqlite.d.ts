@@ -3,6 +3,8 @@ declare module 'better-sqlite3' {
   interface Statement {
     /** 根据绑定参数返回实际行；不存在行时为 undefined。 */
     get(...values: unknown[]): unknown;
+    /** 根据绑定参数返回全部实际行；没有行时为空数组。 */
+    all(...values: unknown[]): unknown[];
     /** 执行绑定写入；失败抛出，事务由实际数据库管理。 */
     run(...values: unknown[]): { changes: number; lastInsertRowid: number | bigint };
   }

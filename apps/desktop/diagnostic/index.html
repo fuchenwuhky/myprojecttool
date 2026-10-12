@@ -10,11 +10,37 @@
 <body>
   <main>
     <h1>C01 内部诊断</h1>
-    <p>用于验证安装壳、独立业务进程及真实 SQLite 保存。正式业务页面尚未交付。</p>
+    <p>用于验证安装壳、独立业务进程、真实 SQLite 保存与最小业务对象。正式业务页面尚未交付。</p>
     <p>关闭窗口后仍在托盘运行；通过托盘选择“彻底退出本软件”停止自己的后台。</p>
-    <button id="refresh" type="button">重新读取真实状态</button>
-    <p id="state" role="status">正在等待后台</p>
-    <table><caption>实际运行与无敏感探针</caption><tbody id="values"></tbody></table>
+
+    <section>
+      <h2>运行与保存状态</h2>
+      <button id="refresh" type="button">重新读取真实状态</button>
+      <p id="state" role="status">正在等待后台</p>
+      <table><caption>实际运行与无敏感探针</caption><tbody id="values"></tbody></table>
+    </section>
+
+    <section>
+      <h2>受限调用入口</h2>
+      <p>页面只能调用随安装包交付的已批准操作；参数、对象范围与来源由主进程和业务进程重新校验。这里不是正式业务界面。</p>
+      <p>
+        <label for="method">操作</label>
+        <select id="method"></select>
+        <label for="revision">预期修订（可留空）</label>
+        <input id="revision" type="number" min="0" step="1" inputmode="numeric">
+      </p>
+      <p><label for="params">参数（JSON 对象）</label></p>
+      <textarea id="params" rows="6" spellcheck="false">{}</textarea>
+      <p><button id="send" type="button">发送受限调用</button></p>
+      <pre id="result" role="status">尚未调用</pre>
+    </section>
+
+    <section>
+      <h2>当前项目关系</h2>
+      <button id="relations-refresh" type="button">重新读取项目关系</button>
+      <p id="relations-state" role="status">尚未读取</p>
+      <table><caption>项目、周期、任务、计划、角色、任职、来源与运行</caption><tbody id="relations"></tbody></table>
+    </section>
   </main>
   <script type="module" src="./page.ts"></script>
 </body>

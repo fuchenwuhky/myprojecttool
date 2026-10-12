@@ -1,15 +1,16 @@
-import { utilityProcess, type UtilityProcess } from 'electron';
-import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
-import { isRecord } from '../../../packages/contracts/common/protocol.js';
-import type { StatusResult, SystemStatus } from '../../../packages/contracts/common/status.js';
+import { utilityProcess, type UtilityProcess } from "electron";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { isRecord } from "../../../packages/contracts/common/protocol.js";
+import { failure, type OperationResult } from "../../../packages/contracts/common/result.js";
+import type { ServiceCall, ServiceContext } from "./bridge/service-call.js";
 
 interface PendingRequest {
-  readonly resolve: (result: StatusResult) => void;
+  readonly resolve: (result: OperationResult<unknown>) => void;
   readonly timer: ReturnType<typeof setTimeout>;
 }
 
-/** 主进程管理自己的真实业务子进程，只公开固定状态读取与自身收尾，不是通用消息桥。 */
+/** 主进程管理自己的真实业务子进程，只公开受限调用与自身收尾，不是通用消息桥。 */
 export class ServiceClient {
   private readonly child: UtilityProcess;
   private readonly pending = new Map<string, PendingRequest>();
@@ -17,11 +18,11 @@ export class ServiceClient {
 
   /** 启动包内唯一业务进程并监听安全结果；目录只来自可信主进程，不接受页面路径。 */
   constructor(directory: string) {
-    this.child = utilityProcess.fork(join(__dirname, 'entry.cjs'), [directory], {
-      serviceName: 'MyProjectTool C01 SQLite', stdio: 'pipe'
+    this.child = utilityProcess.fork(join(__dirname, "entry.cjs"), [directory], {
+      serviceName: "MyProjectTool C01 SQLite", stdio: "pipe"
     });
-    this.child.on('message', this.receive.bind(this));
-    this.child.on('exit', /** 自有子进程退出后明确不可用，不影响 dsh 或自动无限重启。 */ () => {
+    this.child.on("message", this.receive.bind(this));
+    this.child.on("exit", /** 自有子进程退出后明确不可用，不影响 dsh 或自动无限重启。 */ () => {
       this.available = false;
       this.failPending();
     });
@@ -32,55 +33,53 @@ export class ServiceClient {
     return this.child.pid ?? 0;
   }
 
-  /** 通过固定操作读取真实数据状态；未就绪或五秒内无结果返回可行动失败，不回显底层异常。 */
-  getStatus(requestId: string = randomUUID()): Promise<StatusResult> {
-    if (!this.available) return Promise.resolve(this.failure(requestId));
-    return new Promise(/** 保存本笔等待结果并投递只读请求，超时删除等待项。 */ (resolve) => {
+  /** 通过固定操作调用业务进程；未就绪或五秒内无结果返回可行动失败，不回显底层异常。 */
+  call(input: ServiceCall): Promise<OperationResult<unknown>> {
+    if (!this.available) return Promise.resolve(failure(input.requestId, "SERVICE_UNAVAILABLE"));
+    return new Promise(/** 保存本笔等待结果并投递受限请求，超时删除等待项。 */ (resolve) => {
       const timer = setTimeout(/** 有界等待，超时不宣称后台已成功返回。 */ () => {
-        this.pending.delete(requestId);
-        resolve(this.failure(requestId));
+        this.pending.delete(input.requestId);
+        resolve(failure(input.requestId, "SERVICE_UNAVAILABLE"));
       }, 5000);
-      this.pending.set(requestId, { resolve, timer });
-      this.child.postMessage({ kind: 'call', request: {
-        protocolVersion: 'C01/1', requestId, method: 'system.getStatus', params: {}
-      } });
+      this.pending.set(input.requestId, { resolve, timer });
+      this.child.postMessage({ kind: "call", request: envelopeOf(input), context: input.context });
     });
+  }
+
+  /** 由主进程自身发起的固定状态读取；自行生成请求编号，不接受页面参数。 */
+  getStatus(context: ServiceContext): Promise<OperationResult<unknown>> {
+    return this.call({ requestId: randomUUID(), method: "system.getStatus", params: {}, expectedRevision: null, context });
   }
 
   /** 解析自有子进程的白名单结果；不让未知消息被当作保存或运行成功。 */
   private receive(message: unknown): void {
     if (!isRecord(message)) return;
-    if (message.kind === 'ready') {
+    if (message.kind === "ready") {
       this.available = true;
       return;
     }
-    if (message.kind === 'unavailable') {
+    if (message.kind === "unavailable") {
       this.available = false;
       this.failPending();
       return;
     }
-    if (typeof message.requestId !== 'string') return;
+    if (typeof message.requestId !== "string") return;
     const pending = this.pending.get(message.requestId);
     if (!pending) return;
     clearTimeout(pending.timer);
     this.pending.delete(message.requestId);
-    if (message.kind === 'result' && isRecord(message.data)) {
-      pending.resolve({ ok: true, requestId: message.requestId, data: message.data as unknown as SystemStatus });
+    if (message.kind === "result" && isRecord(message.data)) {
+      pending.resolve(message.data as unknown as OperationResult<unknown>);
     } else {
-      pending.resolve(this.failure(message.requestId));
+      pending.resolve(failure(message.requestId, "SERVICE_UNAVAILABLE"));
     }
-  }
-
-  /** 返回稳定的后台不可用提示，不附原始 SQL、目录或堆栈。 */
-  private failure(requestId: string): StatusResult {
-    return { ok: false, requestId, error: 'SERVICE_UNAVAILABLE', message: '后台或数据库暂不可用；请保留数据，查看内部验证记录后重开。' };
   }
 
   /** 子进程不可用时结束本应用等待，不把未取得的结果写成成功。 */
   private failPending(): void {
     for (const [requestId, pending] of this.pending) {
       clearTimeout(pending.timer);
-      pending.resolve(this.failure(requestId));
+      pending.resolve(failure(requestId, "SERVICE_UNAVAILABLE"));
     }
     this.pending.clear();
   }
@@ -94,11 +93,19 @@ export class ServiceClient {
         this.child.kill();
         resolve();
       }, 2000);
-      this.child.once('exit', /** 自身关闭完成后取消等待并返回。 */ () => {
+      this.child.once("exit", /** 自身关闭完成后取消等待并返回。 */ () => {
         clearTimeout(timer);
         resolve();
       });
-      this.child.postMessage({ kind: 'shutdown' });
+      this.child.postMessage({ kind: "shutdown" });
     });
   }
+}
+
+/** 组装发往业务进程的请求信封；没有修订时不写入该字段。 */
+function envelopeOf(input: ServiceCall): Record<string, unknown> {
+  const request: Record<string, unknown> = { protocolVersion: "C01/1", requestId: input.requestId,
+    method: input.method, params: input.params };
+  if (input.expectedRevision !== null) request.expectedRevision = input.expectedRevision;
+  return request;
 }
