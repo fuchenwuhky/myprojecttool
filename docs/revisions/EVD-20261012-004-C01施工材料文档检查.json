@@ -396,5 +396,28 @@
     "algorithm": "SHA-256",
     "exclusion": "本EVD和持续补记的STA不作自身校验，由Git历史留痕"
   },
-  "delivery_record": "STA-20261012-002-C01施工材料归档记录-v1.0.md"
+  "delivery_record": "STA-20261012-002-C01施工材料归档记录-v1.0.md",
+  "subject_history_scan": {
+    "baseline_commit": "c0a87c4794bba1d77fd39396fa62bcc85bce2222",
+    "subject_commit": "7dea0e784afd37e64d269efbe992c8daa7ef88cc",
+    "commits_checked": 1,
+    "file_versions_checked": 60,
+    "commit_messages_checked": 1,
+    "credential_findings": 0,
+    "status": "passed_before_subject_push"
+  },
+  "remote_snapshot": {
+    "checked_at": "2026-10-12 14:51:58 +08:00",
+    "remote": "origin",
+    "repository": "https://github.com/fuchenwuhky/myprojecttool",
+    "subject_commit": "7dea0e784afd37e64d269efbe992c8daa7ef88cc",
+    "verified_refs": [
+      "refs/heads/main",
+      "refs/heads/codex/c01-routes-20261012"
+    ],
+    "both_matched": true,
+    "working_tree_clean_at_check": true,
+    "enterprise": "not_enabled",
+    "note": "记录主体提交已完成的远端查询；不包含随后形成的本检查补记提交，不虚构自身未来提交编号"
+  }
 }
