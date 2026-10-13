@@ -14,6 +14,8 @@ export interface ServiceDatabase {
   pragma<T>(sql: string, simple: boolean): T;
   /** 在真实事务内执行；异常整体回滚，嵌套调用由数据库自身处理。 */
   transact<T>(action: () => T): T;
+  /** 用数据库自身的一致快照把当前库备份到目标文件；不直接复制可能仍有未落盘内容的主文件。 */
+  backup(destination: string): Promise<void>;
   /** 正常关闭连接，不删除数据库文件。 */
   close(): void;
 }
@@ -55,6 +57,11 @@ class SqliteDatabase implements ServiceDatabase {
   /** 正常关闭连接，不删除数据库文件。 */
   close(): void {
     this.raw.close();
+  }
+
+  /** 用数据库自身的一致快照备份；目标已存在时由数据库按自身规则处理，不在此覆盖或删除。 */
+  backup(destination: string): Promise<void> {
+    return this.raw.backup(destination);
   }
 }
 

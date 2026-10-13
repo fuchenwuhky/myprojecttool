@@ -19,6 +19,8 @@ declare module 'better-sqlite3' {
     pragma(sql: string, options?: { simple: boolean }): unknown;
     /** 包装实际事务；异常会回滚，返回函数调用时才执行。 */
     transaction<T>(action: () => T): () => T;
+    /** 用数据库自身的一致快照备份到目标文件；完成或失败都返回承诺。 */
+    backup(destination: string): Promise<void>;
     /** 正常关闭本进程连接，不删除数据库文件。 */
     close(): void;
   }
