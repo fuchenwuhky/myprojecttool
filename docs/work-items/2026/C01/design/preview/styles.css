@@ -43,9 +43,11 @@ body {
   background: var(--bg-app);
   color: var(--text-primary);
   height: 100vh;
+  min-width: 1200px;
+  min-height: 680px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
   user-select: none;
   font-size: 13px;
   line-height: 1.45;
@@ -66,9 +68,10 @@ body {
 }
 .icon-sm { width: 12px; height: 12px; }
 
-/* 顶部标题栏 */
+/* 顶部标题栏 (固定最小宽度 1200px，不换行) */
 .header-bar {
   height: 38px;
+  min-width: 1200px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -78,12 +81,12 @@ body {
   flex-shrink: 0;
   font-size: 12px;
 }
-.header-left, .header-right { display: flex; align-items: center; gap: 8px; }
+.header-left, .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .dot-status { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .dot-green { background: var(--success); }
 .dot-red { background: var(--danger); }
 
-/* 全局告警横幅 */
+/* 全局告警横幅 (固定最小宽度 1200px) */
 .alert-banner {
   background: var(--warning-bg);
   border-bottom: 1px solid var(--warning-border);
@@ -94,15 +97,18 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
+  min-width: 1200px;
 }
 .alert-banner.hidden { display: none; }
 
-/* 桌面主体三栏布局 (严格固定尺寸与标齐) */
-.layout-container { flex: 1; display: flex; overflow: hidden; }
+/* 桌面主体三栏布局 (严格固定尺寸与标齐，最小 1200px 杜绝过度自适应坍塌) */
+.layout-container { flex: 1; display: flex; overflow: hidden; min-width: 1200px; }
 
-/* 左侧导航栏 (固定 240px) */
+/* 左侧导航栏 (固定 240px，不可压缩) */
 .sidebar {
   width: 240px;
+  min-width: 240px;
+  max-width: 240px;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border);
   display: flex;
@@ -133,28 +139,38 @@ body {
 .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
 .nav-item.active { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; font-weight: 600; }
 
-/* 中间主工作区 */
-.main-view { flex: 1; background: var(--bg-app); display: flex; flex-direction: column; overflow: hidden; }
+/* 中间主工作区 (最小宽度 660px) */
+.main-view { flex: 1; min-width: 660px; background: var(--bg-app); display: flex; flex-direction: column; overflow: hidden; }
 .view-panel { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .view-panel.hidden { display: none; }
 .view-header { border-bottom: 1px solid var(--border); padding-bottom: 10px; background: var(--bg-surface); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); }
 .view-title { font-size: 16px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
 .view-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
 
-/* 右侧详情与审计抽屉 (固定 290px) */
+/* 右侧详情与审计抽屉 (严格固定 300px，不可挤压) */
 .drawer {
-  width: 290px;
+  width: 300px;
+  min-width: 300px;
+  max-width: 300px;
   background: var(--bg-surface);
   border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
 }
-.drawer-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 12px; background: var(--bg-sidebar); }
+.drawer-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 12px; background: var(--bg-sidebar); white-space: nowrap; }
 .drawer-content { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12px; user-select: text; }
 
+/* 50/50 对称分栏容器 (各占 50%，最小 330px 杜绝折行) */
+.split-col { width: 50%; min-width: 330px; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+
 /* 卡片与结构容器 (整齐标齐) */
-.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.stage-title { font-size: 13px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.stage-desc { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+.stage-meta { background: var(--bg-app); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-muted); font-size: 11px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 
@@ -189,29 +205,50 @@ body {
   background: #ffffff;
   color: var(--text-primary);
   height: 30px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .btn:hover { background: var(--bg-hover); }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
 .btn-primary:hover { background: var(--primary-hover); }
 .btn-sm { padding: 2px 7px; height: 24px; font-size: 11px; }
 
-/* 语义状态徽标 Badge (无表情包，精炼图标+文字) */
+/* 语义状态徽标 Badge (绝对禁止换行折叠，统一对齐尺寸) */
 .badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: 4px;
   font-size: 11px;
   font-weight: 500;
   border: 1px solid transparent;
   line-height: 1.2;
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  height: 22px;
 }
+.badge-fixed { min-width: 90px; text-align: center; }
 .badge-success { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
 .badge-warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
 .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
 .badge-purple { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-border); }
 .badge-neutral { background: #f1f5f9; color: var(--text-secondary); border-color: var(--border); }
+
+/* 格式化文档排版视图规范 (Document Formatted View) */
+.doc-view { flex: 1; padding: 14px 18px; overflow-y: auto; background: #ffffff; color: var(--text-primary); font-size: 12.5px; line-height: 1.6; }
+.doc-h1 { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+.doc-meta-bar { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--text-muted); background: var(--bg-app); padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border); margin-bottom: 10px; }
+.doc-h2 { font-size: 12.5px; font-weight: 700; color: var(--text-primary); margin: 10px 0 6px 0; padding-left: 6px; border-left: 3px solid var(--primary); }
+.doc-p { color: var(--text-secondary); margin-bottom: 6px; font-size: 12px; }
+.doc-item-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 4px; padding: 6px 10px; margin-bottom: 6px; font-size: 12px; }
+.doc-quote { border-left: 3px solid var(--border-strong); background: #f8fafc; padding: 6px 10px; border-radius: 0 4px 4px 0; margin: 6px 0; font-size: 12px; color: var(--text-secondary); }
+
+/* 纯文本源码视图 */
+.raw-view { flex: 1; display: flex; overflow: hidden; background: #ffffff; }
+.raw-lines { width: 32px; padding: 10px 4px; background: var(--bg-sidebar); border-right: 1px solid var(--border); color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; line-height: 1.5; text-align: right; user-select: none; }
+.raw-code { flex: 1; padding: 10px; overflow: auto; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--text-primary); white-space: pre; user-select: text; }
 
 /* 表格规范 (严格固定列宽与行列标齐) */
 .table-wrap { border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface); overflow-x: auto; }

@@ -38,6 +38,26 @@ function setPlanVersion(version) {
   }
 }
 
+// 2.1 计划文件排版展现状态切换 (格式化排版视图 vs 纯文本源码)
+function togglePlanDocMode(mode) {
+  const formattedEl = document.getElementById('plan-formatted-view');
+  const rawEl = document.getElementById('plan-raw-view');
+  const btnFmt = document.getElementById('btn-doc-formatted');
+  const btnRaw = document.getElementById('btn-doc-raw');
+
+  if (mode === 'raw') {
+    if (formattedEl) formattedEl.classList.add('hidden');
+    if (rawEl) rawEl.classList.remove('hidden');
+    if (btnRaw) btnRaw.classList.add('btn-primary');
+    if (btnFmt) btnFmt.classList.remove('btn-primary');
+  } else {
+    if (formattedEl) formattedEl.classList.remove('hidden');
+    if (rawEl) rawEl.classList.add('hidden');
+    if (btnFmt) btnFmt.classList.add('btn-primary');
+    if (btnRaw) btnRaw.classList.remove('btn-primary');
+  }
+}
+
 // 3. 观测记录 Tab 切换 (已归属记录 vs 待核对隔离队列)
 function setObsTab(type) {
   const tabAssigned = document.getElementById('tab-obs-assigned');
