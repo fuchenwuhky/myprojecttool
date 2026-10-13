@@ -15,6 +15,9 @@
   ],
   "externalStorage": {
     "root": "D:/myprojecttool-local/C01/evidence/S07",
+    "run": "D:/myprojecttool-local/C01/evidence/S07/47611455fd8e4c134c096fecbc9b09c38bf9fa35/checks-2026-10-13T12-55-26-315Z.json",
+    "sha256": "e34d671f4496dd69dfc3c8c419841a8858736959f284e26bf4cf44b199db805a",
+    "codeCommit": "47611455fd8e4c134c096fecbc9b09c38bf9fa35",
     "note": "大证明材料按运行保存；Git 只保留本索引、版本与完整性信息"
   },
   "waiting": [
