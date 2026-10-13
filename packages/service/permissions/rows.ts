@@ -111,6 +111,18 @@ export interface SourceRow {
   readonly enabled: number;
   readonly created_at: string;
   readonly revision: number;
+  readonly discovery_started_at: string | null;
+  readonly discovery_expires_at: string | null;
+}
+
+export interface SessionCandidateRow {
+  readonly id: string;
+  readonly source_id: string;
+  readonly session_ref: string;
+  readonly normalized_cwd: string;
+  readonly created_at: string;
+  readonly window_expires_at: string;
+  readonly confirmed_at: string | null;
 }
 
 export interface RunRow {

@@ -2,7 +2,7 @@ import type { BrowserWindow } from "electron";
 import type { DirectoryChoiceResult } from "../../../../packages/contracts/bridge.js";
 import type { OperationResult } from "../../../../packages/contracts/common/result.js";
 import type { AssignmentView, Role } from "../../../../packages/contracts/identity/identity.js";
-import type { Source } from "../../../../packages/contracts/identity/source.js";
+import type { Source, SourceReadResult } from "../../../../packages/contracts/identity/source.js";
 import type { AuditPage } from "../../../../packages/contracts/observation/audit.js";
 import type { RunView } from "../../../../packages/contracts/observation/run.js";
 import type { PlanRevision } from "../../../../packages/contracts/project/plan.js";
@@ -84,7 +84,8 @@ async function bindAndSummarize(window: BrowserWindow, targets: FlowTargets, pro
   progress.step = "assignment.list";
   const assignments = await invokePage<AssignmentView[]>(window, "listAssignments", { projectId: targets.projectId });
   progress.step = "source.read";
-  const sources = await invokePage<Source[]>(window, "readSources", { projectId: targets.projectId });
+  const sourceRead = await invokePage<SourceReadResult>(window, "readSources", { projectId: targets.projectId });
+  const sources = sourceRead.sources;
   progress.step = "observation.list";
   const observations = await invokePage<{ items: readonly unknown[] }>(window, "listObservations", { projectId: targets.projectId });
   progress.step = "audit.list";
@@ -138,7 +139,8 @@ async function resolveTargets(window: BrowserWindow, projectId: string, progress
   progress.step = "assignment.list";
   const assignments = await invokePage<AssignmentView[]>(window, "listAssignments", { projectId });
   progress.step = "source.read";
-  const sources = await invokePage<Source[]>(window, "readSources", { projectId });
+  const sourceRead = await invokePage<SourceReadResult>(window, "readSources", { projectId });
+  const sources = sourceRead.sources;
   return { projectId, taskId: tasks[0]?.id ?? "", planRevisionId: plan.id, stageId: plan.stages[0]?.id ?? "",
     assignmentId: assignments[0]?.assignment.id ?? "", sourceId: sources[0]?.id ?? "" };
 }

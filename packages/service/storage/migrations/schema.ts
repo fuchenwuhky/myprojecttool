@@ -239,5 +239,9 @@ export const MIGRATIONS: readonly Migration[] = [
       received_at, summary, pending_review, duplicate_count FROM observation_v4`,
     "DROP TABLE observation_v4",
     "CREATE UNIQUE INDEX observation_event ON observation (source_id, session_ref, event_sequence)"
+  ] },
+  { version: 7, statements: [
+    "ALTER TABLE source ADD COLUMN discovery_started_at TEXT",
+    "ALTER TABLE source ADD COLUMN discovery_expires_at TEXT"
   ] }
 ];

@@ -4,6 +4,7 @@ import { fail } from "../../contracts/common/result.js";
 import { requireText } from "../../contracts/common/validate.js";
 import type { Run, RunBinding, RunView } from "../../contracts/observation/run.js";
 import { recordChange } from "../audit/audit.js";
+import { confirmCandidate } from "../observations/discovery.js";
 import type { RunBindingRow, RunRow } from "../permissions/rows.js";
 import { requireEffectiveAssignment, requirePlanRevision, requireProject, requireSource, requireStage,
   requireTask } from "../permissions/scope.js";
@@ -72,6 +73,22 @@ function isSameBinding(binding: RunBindingRow | undefined, target: BindingTarget
     && binding.assignment_id === target.assignmentId;
 }
 
+/** 建立或复用运行，并按候选会话的确认结果记录会话核对性质。 */
+function ensureRun(database: ServiceDatabase, target: BindingTarget, existing: RunRow | undefined, at: Date): string {
+  const sessionCheck = confirmCandidate(database, target.sourceId, target.sessionRef, at) ? "verified" : "declared";
+  const runId = existing === undefined ? randomUUID() : existing.id;
+  if (existing === undefined) {
+    database.run(`INSERT INTO run (id, project_id, task_id, source_id, session_ref, session_check, created_at, revision)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+      [runId, target.projectId, target.taskId, target.sourceId, target.sessionRef, sessionCheck, at.toISOString()]);
+    return runId;
+  }
+  if (existing.session_check !== sessionCheck) {
+    database.run("UPDATE run SET session_check = ? WHERE id = ?", [sessionCheck, runId]);
+  }
+  return runId;
+}
+
 /** 建立或切换绑定：核验来源、任务、计划版本、阶段与有效任职，旧区间只关闭不回写。 */
 export function bindRun(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<RunView> {
   const target = readBindingTarget(database, request);
@@ -81,18 +98,13 @@ export function bindRun(database: ServiceDatabase, request: RequestEnvelope, ent
   if (existing !== undefined && isSameBinding(open, target)) {
     return { objectId: existing.id, revision: existing.revision, data: toRunView(database, existing) };
   }
-  const runId = existing === undefined ? randomUUID() : existing.id;
-  const now = new Date().toISOString();
-  if (existing === undefined) {
-    database.run(`INSERT INTO run (id, project_id, task_id, source_id, session_ref, session_check, created_at, revision)
-      VALUES (?, ?, ?, ?, ?, 'declared', ?, 1)`,
-      [runId, target.projectId, target.taskId, target.sourceId, target.sessionRef, now]);
-  }
-  database.run("UPDATE run_binding SET effective_to = ? WHERE run_id = ? AND effective_to IS NULL", [now, runId]);
+  const now = new Date();
+  const runId = ensureRun(database, target, existing, now);
+  database.run("UPDATE run_binding SET effective_to = ? WHERE run_id = ? AND effective_to IS NULL", [now.toISOString(), runId]);
   database.run(`INSERT INTO run_binding
     (id, run_id, plan_revision_id, stage_id, assignment_id, origin, effective_from, effective_to, bound_at, revision)
     VALUES (?, ?, ?, ?, ?, 'manual', ?, NULL, ?, 1)`,
-    [randomUUID(), runId, target.planRevisionId, target.stageId, target.assignmentId, now, now]);
+    [randomUUID(), runId, target.planRevisionId, target.stageId, target.assignmentId, now.toISOString(), now.toISOString()]);
   recordChange(database, { projectId: target.projectId, entry, action: "run.bind", objectType: "run", objectId: runId,
     fromRevision: existing === undefined ? null : existing.revision,
     toRevision: existing === undefined ? 1 : existing.revision, result: "succeeded", reason: null });

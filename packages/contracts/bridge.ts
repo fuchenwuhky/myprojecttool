@@ -1,7 +1,7 @@
 import type { OperationResult } from "./common/result.js";
 import type { StatusResult } from "./common/status.js";
 import type { AssignmentView, Role } from "./identity/identity.js";
-import type { Source } from "./identity/source.js";
+import type { Source, SourceReadResult } from "./identity/source.js";
 import type { AuditPage } from "./observation/audit.js";
 import type { ObservationPage } from "./observation/observation.js";
 import type { RunView } from "./observation/run.js";
@@ -47,8 +47,8 @@ export interface DiagnosticBridge {
   readonly listAssignments: (params: { readonly projectId: string; readonly taskId?: string; readonly limit?: number }) => Promise<OperationResult<AssignmentView[]>>;
   /** 登记来源。 */
   readonly registerSource: (params: Record<string, unknown>) => Promise<OperationResult<Source>>;
-  /** 读取来源；指定编号时读取单个。 */
-  readonly readSources: (params: { readonly projectId: string; readonly sourceId?: string }) => Promise<OperationResult<Source[]>>;
+  /** 读取来源与本次发现状态；指定编号时读取单个来源及其候选会话。 */
+  readonly readSources: (params: { readonly projectId: string; readonly sourceId?: string }) => Promise<OperationResult<SourceReadResult>>;
   /** 启用或停用来源。 */
   readonly setSourceEnabled: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Source>>;
   /** 建立运行与阶段绑定。 */

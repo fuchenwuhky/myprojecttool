@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
 import { fail } from "../../contracts/common/result.js";
-import { optionalText, readLimit, requireBoolean, requireText } from "../../contracts/common/validate.js";
-import { CAPABILITY_STATES, initialSourceState, type CapabilityState, type Source,
-  type SourceCapabilities } from "../../contracts/identity/source.js";
+import { optionalText, readLimit, requireBoolean, requireCount, requireText } from "../../contracts/common/validate.js";
+import { CAPABILITY_STATES, initialSourceState, type CapabilityState, type Source, type SourceCapabilities,
+  type SourceReadResult } from "../../contracts/identity/source.js";
 import { recordChange } from "../audit/audit.js";
+import { discoveryOf, openDiscoveryWindow } from "../observations/discovery.js";
 import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
 import type { SourceRow } from "../permissions/rows.js";
@@ -26,15 +27,22 @@ function readCapabilities(value: string): SourceCapabilities {
     backfill: readCapability(parsed.backfill), fieldSummary: readCapability(parsed.fieldSummary) };
 }
 
-/** 把存储行映射成共用来源类型；连接状态按实际存储值返回。 */
+/** 把存储行映射成共用来源类型；连接状态与发现窗口按实际存储值返回。 */
 export function toSource(row: SourceRow): Source {
   return { id: row.id, projectId: row.project_id, toolName: row.tool_name, toolVersion: row.tool_version,
     entryKind: row.entry_kind, connectionState: row.connection_state as Source["connectionState"],
     capabilities: readCapabilities(row.capabilities), allowedRoot: row.allowed_root,
-    lastVerifiedAt: row.last_verified_at, enabled: row.enabled === 1, createdAt: row.created_at, revision: row.revision };
+    lastVerifiedAt: row.last_verified_at, enabled: row.enabled === 1, createdAt: row.created_at,
+    revision: row.revision, discoveryExpiresAt: row.discovery_expires_at };
 }
 
-/** 登记来源：一律以未配置、能力待验证开始，注册不等于接通。 */
+/** 读取可选发现窗口秒数：缺失为不登记窗口，出现时必须是正整数，上限由发现模块校验。 */
+function readDiscoverySeconds(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  return requireCount(value);
+}
+
+/** 登记来源：一律以未配置、能力待验证开始，注册不等于接通；可同时登记一次发现窗口。 */
 export function registerSource(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<Source> {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
@@ -42,6 +50,7 @@ export function registerSource(database: ServiceDatabase, request: RequestEnvelo
   const toolVersion = requireText(request.params.toolVersion, 100);
   const entryKind = requireText(request.params.entryKind, 100);
   const allowedRoot = optionalText(request.params.allowedRoot, 512);
+  const discoverySeconds = readDiscoverySeconds(request.params.discoverySeconds);
   const initial = initialSourceState();
   const id = randomUUID();
   database.run(`INSERT INTO source
@@ -49,6 +58,7 @@ export function registerSource(database: ServiceDatabase, request: RequestEnvelo
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, 1)`,
     [id, projectId, toolName, toolVersion, entryKind, initial.connectionState, JSON.stringify(initial.capabilities),
       allowedRoot, new Date().toISOString()]);
+  if (discoverySeconds !== null) openDiscoveryWindow(database, id, discoverySeconds, new Date());
   recordChange(database, { projectId, entry, action: "source.register", objectType: "source", objectId: id,
     fromRevision: null, toRevision: 1, result: "succeeded", reason: null });
   const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [id]);
@@ -56,15 +66,18 @@ export function registerSource(database: ServiceDatabase, request: RequestEnvelo
   return { objectId: id, revision: 1, data: toSource(saved) };
 }
 
-/** 读取来源：指定编号时读取单个，否则列出本项目来源。 */
-export function readSources(database: ServiceDatabase, request: RequestEnvelope): Source[] {
+/** 读取来源：指定编号时读取单个并附上发现状态；否则只列出本项目来源。 */
+export function readSources(database: ServiceDatabase, request: RequestEnvelope): SourceReadResult {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
   const sourceId = optionalText(request.params.sourceId, 64);
-  if (sourceId !== null) return [toSource(requireSource(database, projectId, sourceId))];
+  if (sourceId !== null) {
+    const row = requireSource(database, projectId, sourceId);
+    return { sources: [toSource(row)], discovery: discoveryOf(database, row, new Date()) };
+  }
   const limit = readLimit(request.params.limit);
-  return database.all<SourceRow>("SELECT * FROM source WHERE project_id = ? ORDER BY created_at LIMIT ?", [projectId, limit])
-    .map(toSource);
+  const rows = database.all<SourceRow>("SELECT * FROM source WHERE project_id = ? ORDER BY created_at LIMIT ?", [projectId, limit]);
+  return { sources: rows.map(toSource), discovery: { windowExpiresAt: null, candidates: [] } };
 }
 
 /** 启用或停用来源：启用回到待验证并轮换身份，停用撤销身份；都写入受保护配置且保留历史。 */

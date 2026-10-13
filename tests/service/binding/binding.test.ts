@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Assignment } from "../../../packages/contracts/identity/identity.js";
-import type { Source } from "../../../packages/contracts/identity/source.js";
+import type { Source, SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import type { RunView } from "../../../packages/contracts/observation/run.js";
 import type { PlanRevision } from "../../../packages/contracts/project/plan.js";
 import type { Task } from "../../../packages/contracts/project/project.js";
@@ -42,9 +42,11 @@ test("来源登记为未配置、启用后仍是待验证", /** 验证注册不�
       { projectId, sourceId: registered.id, enabled: true }, { expectedRevision: 1 }));
     assert.equal(enabled.connectionState, "unverified");
     assert.equal(enabled.enabled, true);
-    const listed = expectSuccess<Source[]>(call(harness.deps, "source.read", { projectId }));
-    assert.equal(listed.length, 1);
-    assert.equal(listed[0]?.connectionState, "unverified");
+    const listed = expectSuccess<SourceReadResult>(call(harness.deps, "source.read", { projectId }));
+    assert.equal(listed.sources.length, 1);
+    assert.equal(listed.sources[0]?.connectionState, "unverified");
+    assert.equal(listed.discovery.windowExpiresAt, null);
+    assert.equal(listed.discovery.candidates.length, 0);
   } finally {
     closeHarness(harness);
   }
