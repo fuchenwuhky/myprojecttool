@@ -7,7 +7,6 @@ type ToolCategory = typeof allowedToolCategories[number] | "other";
 /** 宿主事件的只读形状：只取白名单字段，绝不复制事件 data 全体。 */
 export interface RawSessionEvent {
   readonly sessionRef: string;
-  readonly origin: "created" | "resumed" | "subsession";
   readonly kind: string;
   readonly sequence: number | null;
   readonly occurredAt: string | null;
@@ -26,12 +25,26 @@ export interface ProjectedObservation {
 /** 投影结果：允许发送的白名单摘要，或明确的丢弃原因。 */
 export type ProjectionResult =
   | { readonly allowed: true; readonly observation: ProjectedObservation }
-  | { readonly allowed: false; readonly reason: "SESSION_NOT_ALLOWED" | "ORIGIN_UNSUPPORTED" | "EVENT_KIND_UNSUPPORTED" };
+  | { readonly allowed: false; readonly reason: "SESSION_NOT_ALLOWED" | "EVENT_KIND_UNSUPPORTED" };
 
 /** 判断工具类别是否在白名单内；未知类别按 other 处理，不保留原始文字。 */
 function readToolCategory(value: string | null): ToolCategory {
   if (value === null) return "other";
   return (allowedToolCategories as readonly string[]).includes(value) ? value as ToolCategory : "other";
+}
+
+/** 工具名到类别的固定映射；只按名称分类，不读取参数、输出或命令文本。 */
+const toolCategoryByName: Readonly<Record<string, ToolCategory>> = {
+  read: "read", fs: "read", "fs-read": "read",
+  grep: "search", glob: "search", search: "search",
+  edit: "edit", write: "edit", "str-replace-editor": "edit",
+  bash: "shell", pwsh: "shell", shell: "shell", terminal: "shell"
+};
+
+/** 把工具名映射成白名单类别；未知名称归为 other，不照抄名称以外的任何内容。 */
+export function toolNameToCategory(toolName: string | null): ToolCategory {
+  if (toolName === null) return "other";
+  return toolCategoryByName[toolName] ?? "other";
 }
 
 /** 判断事件顺序：只接受非负安全整数，其他一律记为顺序未知。 */
@@ -53,16 +66,15 @@ function summarize(kind: ObservationKind, category: ToolCategory, hasError: bool
   return hasError ? `${base}，结果异常` : base;
 }
 
-/** 把宿主事件投影成白名单观察；会话不符、来源不是新会话或事件种类不支持都丢弃。 */
+/** 把宿主事件投影成白名单观察；会话不是本次允许的会话或事件种类不支持都丢弃。 */
 export function projectEvent(raw: RawSessionEvent, allowedSessionRef: string): ProjectionResult {
   if (raw.sessionRef !== allowedSessionRef) return { allowed: false, reason: "SESSION_NOT_ALLOWED" };
-  if (raw.origin !== "created") return { allowed: false, reason: "ORIGIN_UNSUPPORTED" };
   if (raw.kind === "session/created") {
     return { allowed: true, observation: { kind: "session_start", eventSequence: readSequence(raw.sequence),
       occurredAt: readOccurredAt(raw.occurredAt), summary: summarize("session_start", "other", false) } };
   }
   if (raw.kind === "tool/call") {
-    const category = readToolCategory(raw.toolCategory);
+    const category = raw.toolCategory === null ? "other" : readToolCategory(raw.toolCategory);
     return { allowed: true, observation: { kind: "tool_activity", eventSequence: readSequence(raw.sequence),
       occurredAt: readOccurredAt(raw.occurredAt), summary: summarize("tool_activity", category, raw.hasError) } };
   }

@@ -1,0 +1,178 @@
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import type { ProtectedConfig } from "../../windows/config-store.js";
+import { loadCollectorConfig, resolveConfigRoots } from "../config/read.js";
+import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
+import { ObservationQueue, SEND_TIMEOUT_MS, type SendOutcome } from "../transport/queue.js";
+
+/** 插件在 dsh 中的名称；与 bundle patch 的行 id 保持唯一。 */
+export const name = "myprojecttool-c01-collector";
+
+/** 只依赖会话服务；不注入管理接口，也不调用批准、验收或 Git 操作。 */
+export const inject = ["sessions"];
+
+/** 观察提交路径；与业务进程接收入口一致。 */
+const observationPath = "/v1/observation";
+/** 候选会话提交路径；与业务进程接收入口一致。 */
+const candidatePath = "/v1/session-candidate";
+/** 受保护配置的缓存时长；避免每个事件都启动一次固定助手。 */
+const configCacheMs = 5000;
+
+/** 插件行配置：只带本项目受保护配置根引用与非秘密来源编号。 */
+export interface CollectorPluginConfig {
+  readonly configRef?: unknown;
+  readonly sourceId?: unknown;
+}
+
+/** 插件最小上下文：只用事件订阅与可选日志，不接触其他服务。 */
+export interface PluginContext {
+  on(event: string, listener: (...args: unknown[]) => void): unknown;
+  logger?: { warn(message: string): void };
+}
+
+/** 会话 header 的白名单读取结果；缺失或类型不符都返回 null，不猜测。 */
+interface SessionFacts {
+  readonly id: string;
+  readonly cwd: string;
+  readonly createdAt: string;
+  readonly subsession: boolean;
+}
+
+/** 插件运行状态：受保护配置缓存与其读取时刻。 */
+interface CollectorState {
+  config: ProtectedConfig | null;
+  readAt: number;
+}
+
+/** 判断文本字段是否为非空且不超长的字符串；类型不符或超长都不接受。 */
+function isBoundedText(value: unknown, maxLength: number): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= maxLength;
+}
+
+/** 从会话对象读取最少元信息；只取 header 的白名单字段，不读日志或正文。 */
+function readSessionFacts(session: unknown): SessionFacts | null {
+  const header = (session as { header?: Record<string, unknown> } | null)?.header;
+  if (header === undefined || header === null || typeof header !== "object") return null;
+  const { id, cwd, createdAt, parentSession } = header;
+  if (!isBoundedText(id, 200) || !isBoundedText(cwd, 512)) return null;
+  if (typeof createdAt !== "string") return null;
+  return { id, cwd, createdAt, subsession: parentSession !== undefined && parentSession !== null };
+}
+
+/** 读取事件种类；缺失或类型不符返回 null，调用方据此丢弃该事件。 */
+function readEventType(event: unknown): string | null {
+  const value = (event as { type?: unknown } | null)?.type;
+  return typeof value === "string" && value.length > 0 && value.length <= 100 ? value : null;
+}
+
+/** 读取事件顺序；只接受非负安全整数，其他记为顺序未知。 */
+function readEventSequence(event: unknown): number | null {
+  const value = (event as { seq?: unknown } | null)?.seq;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+/** 读取事件时间；只接受字符串，具体格式由投影再校验，其他记为时间未知。 */
+function readEventTime(event: unknown): string | null {
+  const value = (event as { time?: unknown } | null)?.time;
+  return typeof value === "string" ? value : null;
+}
+
+/** 读取工具名；只按固定字段路径尝试，取不到归为 other，不读取参数或输出内容。 */
+function readToolName(event: unknown): string | null {
+  const tool = (event as { data?: { tool?: unknown } } | null)?.data?.tool;
+  if (typeof tool === "string") return tool.length <= 100 ? tool : null;
+  const nested = (tool as { name?: unknown } | null)?.name;
+  return typeof nested === "string" && nested.length <= 100 ? nested : null;
+}
+
+/** 读取事件是否带失败标记；只接受布尔值，其他记为无失败标记。 */
+function readHasError(event: unknown): boolean {
+  const value = (event as { data?: { error?: unknown; isError?: unknown } } | null)?.data;
+  return value?.isError === true || value?.error !== undefined;
+}
+
+/** 从事件对象读取白名单字段；种类缺失即返回 null，其他字段缺失记为未知。 */
+function readEventFacts(event: unknown, sessionRef: string): RawSessionEvent | null {
+  const kind = readEventType(event);
+  if (kind === null) return null;
+  return { sessionRef, kind, sequence: readEventSequence(event), occurredAt: readEventTime(event),
+    toolCategory: toolNameToCategory(readToolName(event)), hasError: readHasError(event) };
+}
+
+/** 在缓存期内复用受保护配置；过期或从未读取时重新读取，失败返回 null 而不匿名退化。 */
+function currentConfig(state: CollectorState, helperScript: string, configRef: string): ProtectedConfig | null {
+  const now = Date.now();
+  if (state.config !== null && now - state.readAt < configCacheMs) return state.config;
+  const roots = resolveConfigRoots(configRef);
+  if (roots === null) {
+    state.config = null;
+    state.readAt = now;
+    return null;
+  }
+  const loaded = loadCollectorConfig(helperScript, roots, new Date(now));
+  state.config = loaded.ok ? loaded.config : null;
+  state.readAt = now;
+  return state.config;
+}
+
+/** 一次本机提交的目标：入口路径、端口、身份与超时；只由受保护配置提供。 */
+interface IngressTarget {
+  readonly port: number;
+  readonly path: string;
+  readonly identity: string;
+  readonly timeoutMs: number;
+}
+
+/** 用固定超时把已序列化的白名单载荷发到本机入口；只按状态码判断结果，不读取响应正文。 */
+async function postPayload(target: IngressTarget, payload: string): Promise<SendOutcome> {
+  const controller = new AbortController();
+  const timer = setTimeout(/** 超时即中止本次请求，不无限等待。 */ () => controller.abort(), target.timeoutMs);
+  try {
+    const response = await fetch(`http://127.0.0.1:${target.port}${target.path}`, { method: "POST", signal: controller.signal,
+      headers: { "content-type": "application/json", "x-c01-source-identity": target.identity }, body: payload });
+    if (response.ok) return "sent";
+    return response.status >= 500 ? "retry" : "failed";
+  } catch {
+    return "retry";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 序列化一条提交；只含白名单字段，不包含任何宿主原始内容。 */
+function serialize(body: Record<string, unknown>): string {
+  return JSON.stringify(body);
+}
+
+/** 安装采集插件：订阅会话创建与事件，读取受保护配置并用有界队列发送白名单摘要。 */
+export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
+  const helperScript = join(dirname(fileURLToPath(import.meta.url)), "protect.ps1");
+  const configRef = typeof config?.configRef === "string" ? config.configRef : "";
+  const state: CollectorState = { config: null, readAt: 0 };
+  const queue = new ObservationQueue(/** 发送时使用当时有效的端口与身份，配置变化后立即生效。 */ async (payload: string) => {
+    const current = currentConfig(state, helperScript, configRef);
+    if (current === null) return "failed";
+    return postPayload({ port: current.port, path: observationPath, identity: current.sourceIdentity, timeoutMs: SEND_TIMEOUT_MS }, payload);
+  });
+  ctx.on("session/created", /** 只上报新会话的最少元信息作为候选；子会话标记为 subsession。 */ (session: unknown) => {
+    const facts = readSessionFacts(session);
+    const current = currentConfig(state, helperScript, configRef);
+    if (facts === null || current === null || current.confirmedSessions.includes(facts.id)) return;
+    const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, sessionRef: facts.id,
+      normalizedCwd: facts.cwd, createdAt: facts.createdAt, origin: facts.subsession ? "subsession" : "created" });
+    void postPayload({ port: current.port, path: candidatePath, identity: current.sourceIdentity, timeoutMs: SEND_TIMEOUT_MS }, payload);
+  });
+  ctx.on("session/event", /** 只投影已确认会话的事件并交给有界队列异步发送。 */ (session: unknown, event: unknown) => {
+    const facts = readSessionFacts(session);
+    const current = currentConfig(state, helperScript, configRef);
+    if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) return;
+    const raw = readEventFacts(event, facts.id);
+    if (raw === null) return;
+    const projected = projectEvent(raw, facts.id);
+    if (!projected.allowed) return;
+    const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, ...projected.observation,
+      sessionRef: facts.id, bindingVersion: current.bindingVersion });
+    queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`, payload });
+    void queue.drain();
+  });
+}

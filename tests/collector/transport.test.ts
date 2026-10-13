@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadCollectorConfig } from "../../packages/collectors/dsh/config/read.js";
+import { loadCollectorConfig, resolveConfigRoots } from "../../packages/collectors/dsh/config/read.js";
 import { ObservationQueue, QUEUE_MAX_ITEMS, type SendOutcome } from "../../packages/collectors/dsh/transport/queue.js";
 import { prepareConfigRoot, writeProtectedConfig, type ProtectedConfig } from "../../packages/collectors/windows/config-store.js";
 import { closeHarness, helperScriptPath, openHarness } from "../service/harness.js";
@@ -94,5 +96,21 @@ test("配置读取区分可用、身份为空、已到期与解密失败", /** �
       { ok: false, reason: "CONFIG_UNAVAILABLE" });
   } finally {
     closeHarness(harness);
+  }
+});
+
+test("配置根只取最新运行子目录，不向更早运行回退", /** 验证插件定位配置根时不使用过期运行，也不进入链接目录。 */ () => {
+  const workspace = mkdtempSync(join(tmpdir(), "c01-cfg-"));
+  try {
+    assert.equal(resolveConfigRoots(join(workspace, "不存在")), null);
+    const base = join(workspace, "collector-config");
+    mkdirSync(base);
+    assert.equal(resolveConfigRoots(base), null);
+    mkdirSync(join(base, "run-2026-10-13T00-00-00-000Z"));
+    mkdirSync(join(base, "run-2026-10-13T01-00-00-000Z"));
+    const roots = resolveConfigRoots(base);
+    assert.equal(roots?.run.endsWith("run-2026-10-13T01-00-00-000Z"), true);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
   }
 });

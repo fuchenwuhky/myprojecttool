@@ -1,21 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { projectEvent, type RawSessionEvent } from "../../packages/collectors/dsh/projection/project.js";
+import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../../packages/collectors/dsh/projection/project.js";
 
 /** 构造一个允许发送的新会话工具事件；只含白名单字段。 */
 function rawEvent(overrides: Partial<RawSessionEvent> = {}): RawSessionEvent {
-  return { sessionRef: "会话-允许", origin: "created", kind: "tool/call", sequence: 7,
+  return { sessionRef: "会话-允许", kind: "tool/call", sequence: 7,
     occurredAt: "2026-10-13T00:00:00.000Z", toolCategory: "read", hasError: false, ...overrides };
 }
 
-test("会话不符、旧会话与不支持事件种类都被丢弃", /** 验证投影先核对会话，再核对来源与事件种类。 */ () => {
+test("会话不符与不支持事件种类都被丢弃", /** 验证投影先核对会话，再核对事件种类；会话来源性质由候选路径与服务窗口核验。 */ () => {
   assert.deepEqual(projectEvent(rawEvent({ sessionRef: "其他会话" }), "会话-允许"),
     { allowed: false, reason: "SESSION_NOT_ALLOWED" });
-  assert.deepEqual(projectEvent(rawEvent({ origin: "resumed" }), "会话-允许"),
-    { allowed: false, reason: "ORIGIN_UNSUPPORTED" });
-  assert.deepEqual(projectEvent(rawEvent({ origin: "subsession" }), "会话-允许"),
-    { allowed: false, reason: "ORIGIN_UNSUPPORTED" });
-  assert.deepEqual(projectEvent(rawEvent({ kind: "message/delta" }), "会话-允许"),
+assert.deepEqual(projectEvent(rawEvent({ kind: "message/delta" }), "会话-允许"),
     { allowed: false, reason: "EVENT_KIND_UNSUPPORTED" });
 });
 
@@ -47,4 +43,13 @@ test("未知工具类别按 other、异常标记与非法顺序时间如实处�
   if (!invalid.allowed) return;
   assert.equal(invalid.observation.eventSequence, null);
   assert.equal(invalid.observation.occurredAt, null);
+});
+
+test("工具名映射成固定类别，未知名称归为 other", /** 验证只按名称分类，不读取参数或输出内容。 */ () => {
+  assert.equal(toolNameToCategory("read"), "read");
+  assert.equal(toolNameToCategory("grep"), "search");
+  assert.equal(toolNameToCategory("str-replace-editor"), "edit");
+  assert.equal(toolNameToCategory("pwsh"), "shell");
+  assert.equal(toolNameToCategory("自定义工具-带原文"), "other");
+  assert.equal(toolNameToCategory(null), "other");
 });
