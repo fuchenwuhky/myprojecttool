@@ -55,39 +55,23 @@
     <!-- 左侧导航树 (固定 240px) -->
     <aside class="sidebar">
       <div class="project-card">
-        <div style="font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;margin-bottom:3px;">
-          <span>当前项目</span><span class="badge badge-neutral mono">周期 C01</span>
+        <div style="font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;">
+          <span>当前项目</span><span class="badge badge-neutral mono" style="height:16px;padding:0 4px;font-size:10px;">周期 C01</span>
         </div>
-        <div style="font-weight:700;font-size:13px;color:var(--text-primary)">myprojecttool</div>
-        <div class="mono" style="color:var(--text-muted);font-size:11px;margin-top:2px;">d:\myprojecttool</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+          <strong style="font-size:13px;color:var(--text-primary);">myprojecttool</strong>
+          <span class="mono" style="color:var(--text-muted);font-size:11px;">d:\myprojecttool</span>
+        </div>
       </div>
       <nav class="nav-menu">
         <div class="nav-section-title">核心工作区</div>
-        <button id="nav-page-setup" class="nav-item" onclick="switchView('page-setup')">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>项目与目录设置</span>
-        </button>
-        <button id="nav-page-tasks" class="nav-item active" onclick="switchView('page-tasks')">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
-          <span>任务与计划拆分</span><span class="badge badge-neutral mono" style="margin-left:auto;">3 阶段</span>
-        </button>
-        <button id="nav-page-roles" class="nav-item" onclick="switchView('page-roles')">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-          <span>角色与动态任职</span>
-        </button>
-        <button id="nav-page-sources" class="nav-item" onclick="switchView('page-sources')">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-          <span>来源登记与运行绑定</span>
-        </button>
-        <button id="nav-page-observations" class="nav-item" onclick="switchView('page-observations')">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span>观测记录与待核对</span>
-        </button>
+        <button id="nav-page-setup" class="nav-item" onclick="switchView('page-setup')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>项目与目录设置</span></button>
+        <button id="nav-page-tasks" class="nav-item active" onclick="switchView('page-tasks')"><svg class="icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg><span>任务与计划拆分</span><span class="badge badge-neutral mono" style="margin-left:auto;">3 阶段</span></button>
+        <button id="nav-page-roles" class="nav-item" onclick="switchView('page-roles')"><svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span>角色与动态任职</span></button>
+        <button id="nav-page-sources" class="nav-item" onclick="switchView('page-sources')"><svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span>来源登记与运行绑定</span></button>
+        <button id="nav-page-observations" class="nav-item" onclick="switchView('page-observations')"><svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>观测记录与待核对</span></button>
         <div class="nav-section-title" style="margin-top:10px;">设计系统规范</div>
-        <button id="nav-page-tokens" class="nav-item" onclick="switchView('page-tokens')">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
-          <span>规范与对齐说明</span>
-        </button>
+        <button id="nav-page-tokens" class="nav-item" onclick="switchView('page-tokens')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg><span>规范与对齐说明</span></button>
       </nav>
       <div style="padding:10px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--text-muted);display:flex;flex-direction:column;gap:3px;background:var(--bg-surface);">
         <div style="display:flex;justify-content:space-between;"><span>本地数据库:</span><span class="mono">SQLite</span></div>
@@ -99,14 +83,18 @@
     <!-- 中间主工作区 -->
     <main class="main-view">
       <!-- 页面 1: 项目与目录设置 -->
-      <section id="page-setup" class="view-panel hidden">
-        <div class="view-header">
-          <div class="view-title">
-            <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span>项目与监控目录设置</span>
+      <section id="page-setup" class="view-panel hidden" style="padding:0;gap:0;">
+        <div class="workbench-header">
+          <div>
+            <h1 class="view-title">
+              <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>项目与监控目录设置</span>
+            </h1>
+            <p class="view-subtitle">严格限制在用户授权的本机目录中读取；仅通过受限选择器传递授权句柄</p>
           </div>
-          <p class="view-subtitle">严格限制在用户授权的本机目录中读取；仅通过受限选择器传递授权句柄，严禁越界扫描。</p>
+          <span class="badge badge-neutral mono" style="font-size:11px;">PROJ-2026-001</span>
         </div>
+        <div style="padding:16px;overflow-y:auto;flex:1;">
         <div class="card" style="max-width:760px;display:flex;flex-direction:column;gap:12px;">
           <div class="grid-2col">
             <div class="form-row"><label class="form-label">稳定项目编号 (Project ID)</label><input type="text" value="PROJ-2026-001" readonly class="form-input mono"></div>
@@ -137,20 +125,21 @@
             </div>
           </div>
         </div>
+        </div>
       </section>
 
       <!-- 页面 2: 任务与计划拆分 -->
       <section id="page-tasks" class="view-panel" style="padding:0;gap:0;">
-        <div style="padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg-surface);">
+        <div class="workbench-header">
           <div>
-            <h1 class="view-title" style="font-size:14px;">
+            <h1 class="view-title">
               <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
               <span>计划与任务分解工作台</span>
             </h1>
-            <p class="view-subtitle" style="margin-top:2px;">计划原文只读纯文本安全展示、达标拆分（支持版本回溯与只读历史档案）</p>
+            <p class="view-subtitle">计划原文安全展示、达标拆分（支持版本回溯与只读历史档案）</p>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-size:12px;color:var(--text-secondary)">计划版本:</span>
+            <span style="font-size:12px;color:var(--text-secondary);white-space:nowrap;">计划版本:</span>
             <button id="btn-ver-v02" class="btn btn-primary mono btn-sm" onclick="setPlanVersion('v0.2')">v0.2 (当前活动)</button>
             <button id="btn-ver-v01" class="btn mono btn-sm" onclick="setPlanVersion('v0.1')">v0.1 (历史快照)</button>
           </div>
@@ -162,9 +151,9 @@
         <div style="flex:1;display:flex;overflow:hidden;">
           <!-- 左侧原文展示 (50% 宽度，支持格式化排版与纯文本源码一键切换) -->
           <div class="split-col" style="border-right:1px solid var(--border);background:var(--bg-surface);">
-            <div style="padding:7px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;color:var(--text-muted);font-size:11px;background:var(--bg-sidebar);">
-              <span style="font-weight:600;color:var(--text-primary);">计划文件: <span class="mono">PLN-20261012-001</span></span>
-              <div style="display:flex;gap:4px;">
+            <div class="sub-panel-header">
+              <span style="font-weight:600;font-size:12px;color:var(--text-primary);white-space:nowrap;">计划文件 <span class="mono" style="font-weight:normal;color:var(--text-secondary);font-size:11px;">(PLN-20261012-001)</span></span>
+              <div style="display:flex;gap:4px;flex-shrink:0;">
                 <button id="btn-doc-formatted" class="btn btn-primary btn-sm" onclick="togglePlanDocMode('formatted')">格式化排版视图</button>
                 <button id="btn-doc-raw" class="btn btn-sm mono" onclick="togglePlanDocMode('raw')">纯文本源码</button>
               </div>
@@ -220,57 +209,64 @@
 &lt;!-- 安全性验证：纯文本视图严格防脚本注入 --&gt;</pre>
             </div>
 
-            <div style="padding:6px 12px;border-top:1px solid var(--border);font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;background:var(--bg-sidebar);flex-shrink:0;">
+            <div class="sub-panel-footer">
               <span>SHA-256: <span class="mono">b7341fbb8d4e...717984</span></span><span style="color:var(--success);font-weight:600">校验匹配</span>
             </div>
           </div>
 
           <!-- 右侧小阶段拆分卡片 (50% 宽度，卡片标题与徽标严格水平对齐) -->
-          <div class="split-col" style="padding:14px;overflow-y:auto;gap:10px;background:var(--bg-app);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-weight:600;font-size:12px;color:var(--text-primary)">小阶段拆分列表 (本期 3 阶段达标拆分)</span><button class="btn btn-sm">+ 新增阶段</button>
+          <div class="split-col" style="background:var(--bg-app);">
+            <div class="sub-panel-header">
+              <span style="font-weight:600;font-size:12px;color:var(--text-primary);white-space:nowrap;">小阶段拆分列表 <span class="mono" style="font-weight:normal;color:var(--text-muted);font-size:11px;">(3 阶段达标拆分)</span></span>
+              <button class="btn btn-primary btn-sm" style="flex-shrink:0;">+ 新增阶段</button>
             </div>
-            <div class="card" style="display:flex;flex-direction:column;gap:4px;">
-              <div class="card-header">
-                <span class="stage-title">1. C01-S01: 工程现场与依赖构建</span>
-                <span class="badge badge-success badge-fixed">已完成 / 已同步</span>
+            <div style="flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+              <div class="card" style="display:flex;flex-direction:column;gap:4px;">
+                <div class="card-header">
+                  <span class="stage-title">1. C01-S01: 工程现场与依赖构建</span>
+                  <span class="badge badge-success badge-fixed">已完成 / 已同步</span>
+                </div>
+                <p class="stage-desc">建立工程依赖表、锁文件与代码检查门槛，保证代码行数、复杂度及注释合规。</p>
+                <div class="stage-meta mono">达标条件: 通过静态检查与单一锁文件 | 原文行: 21-22</div>
               </div>
-              <p class="stage-desc">建立工程依赖表、锁文件与代码检查门槛，保证代码行数、复杂度及注释合规。</p>
-              <div class="stage-meta mono">达标条件: 通过静态检查与单一锁文件 | 原文行: 21-22</div>
-            </div>
-            <div class="card" style="display:flex;flex-direction:column;gap:4px;border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);">
-              <div class="card-header">
-                <span class="stage-title">2. C01-S02: 内部构建安装壳与数据库</span>
-                <span class="badge badge-warning badge-fixed">施工进行中</span>
+              <div class="card" style="display:flex;flex-direction:column;gap:4px;border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);">
+                <div class="card-header">
+                  <span class="stage-title">2. C01-S02: 内部构建安装壳与数据库</span>
+                  <span class="badge badge-warning badge-fixed">施工进行中</span>
+                </div>
+                <p class="stage-desc">建立 Electron 最小安装包与嵌入式 SQLite 权威持久化层。</p>
+                <div class="stage-meta mono">达标条件: 生成内部安装包与数据库自检通过 | 原文行: 23-24</div>
               </div>
-              <p class="stage-desc">建立 Electron 最小安装包与嵌入式 SQLite 权威持久化层。</p>
-              <div class="stage-meta mono">达标条件: 生成内部安装包与数据库自检通过 | 原文行: 23-24</div>
-            </div>
-            <div class="card" style="display:flex;flex-direction:column;gap:4px;">
-              <div class="card-header">
-                <span class="stage-title">3. C01-S03: 任务、阶段与任职核对保存</span>
-                <span class="badge badge-neutral badge-fixed">待开工</span>
+              <div class="card" style="display:flex;flex-direction:column;gap:4px;">
+                <div class="card-header">
+                  <span class="stage-title">3. C01-S03: 任务、阶段与任职核对保存</span>
+                  <span class="badge badge-neutral badge-fixed">待开工</span>
+                </div>
+                <p class="stage-desc">提供稳定的项目配置与三阶段保存，支持版本冲突处理与幂等写入。</p>
+                <div class="stage-meta mono">达标条件: 3 个阶段准确保存且重启后恢复 | 原文行: 25-26</div>
               </div>
-              <p class="stage-desc">提供稳定的项目配置与三阶段保存，支持版本冲突处理与幂等写入。</p>
-              <div class="stage-meta mono">达标条件: 3 个阶段准确保存且重启后恢复 | 原文行: 25-26</div>
             </div>
-            <p style="font-size:11px;color:var(--text-muted);font-style:italic">* 注：C01 严禁展示虚假的“任务完成百分比（进度条）”，仅如实呈现每个阶段的当前客观状态。</p>
+            <div class="sub-panel-footer">
+              <span>客观达标驱动：严禁虚假百分比进度条</span>
+              <span class="mono">本期阶段数: 3</span>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- 页面 3: 角色与动态任职 -->
-      <section id="page-roles" class="view-panel hidden">
-        <div class="view-header" style="display:flex;justify-content:space-between;align-items:center;">
+      <section id="page-roles" class="view-panel hidden" style="padding:0;gap:0;">
+        <div class="workbench-header">
           <div>
             <h1 class="view-title">
               <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
               <span>角色与动态任职管理</span>
             </h1>
-            <p class="view-subtitle">角色与任职解耦；更名保持稳定编号，停用角色不追溯改写历史任职。</p>
+            <p class="view-subtitle">角色与任职解耦；更名保持稳定编号，停用角色不追溯改写历史任职</p>
           </div>
           <button class="btn btn-primary btn-sm" onclick="showModal('新增角色定义', '<p>登记新角色将分配全局唯一稳定编号（如 <span class=mono>ROLE-004</span>），更名不改编号，不影响历史任职。</p>')">+ 新增角色</button>
         </div>
+        <div style="padding:16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px;">
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -324,17 +320,22 @@
             </div>
           </div>
         </div>
+        </div>
       </section>
 
       <!-- 页面 4: 来源登记与运行绑定 -->
-      <section id="page-sources" class="view-panel hidden">
-        <div class="view-header">
-          <h1 class="view-title">
-            <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            <span>来源工具登记与会话运行绑定</span>
-          </h1>
-          <p class="view-subtitle">连接状态与能力标签严格分开；核对会话与任职关联，人工指定阶段明确标示“阶段由人工关联”。</p>
+      <section id="page-sources" class="view-panel hidden" style="padding:0;gap:0;">
+        <div class="workbench-header">
+          <div>
+            <h1 class="view-title">
+              <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span>来源工具登记与会话运行绑定</span>
+            </h1>
+            <p class="view-subtitle">连接状态与能力标签严格分开；核对会话与任职关联，人工指定阶段明确标示“阶段由人工关联”</p>
+          </div>
+          <span class="badge badge-purple" style="font-size:11px;">阶段由人工关联</span>
         </div>
+        <div style="padding:16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px;">
         <div class="grid-2col">
           <div class="card" style="display:flex;flex-direction:column;gap:6px;">
             <div class="card-header"><span class="stage-title">dsh (DeepSeek 桌面端)</span><span class="badge badge-success badge-fixed">连接: 可观察</span></div>
@@ -368,17 +369,18 @@
             <button class="btn btn-primary btn-sm" onclick="simBindRun()">确认绑定并生效</button>
           </div>
         </div>
+        </div>
       </section>
 
       <!-- 页面 5: 观测记录与待核对队列 -->
       <section id="page-observations" class="view-panel hidden" style="padding:0;gap:0;">
-        <div style="padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg-surface);">
+        <div class="workbench-header">
           <div>
-            <h1 class="view-title" style="font-size:14px;">
+            <h1 class="view-title">
               <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               <span>观测记录列表 (Observations)</span>
             </h1>
-            <p class="view-subtitle" style="margin-top:2px;">区分“工具实际观测、来源自述、人工记录、待核对推断”，展示发生时间与取得时间</p>
+            <p class="view-subtitle">区分“工具实际观测、来源自述、人工记录、待核对推断”，展示发生时间与取得时间</p>
           </div>
           <div style="display:flex;gap:6px;">
             <button id="tab-obs-assigned" class="btn btn-primary btn-sm" onclick="setObsTab('assigned')">已归属记录 (1)</button>
@@ -407,7 +409,7 @@
           <strong style="color:var(--text-primary)">待核对队列暂无未分配记录</strong>
           <p style="color:var(--text-secondary);max-width:440px;font-size:12px;">当来源产生无法自动确定归属、或关联到已停用任职的迟到事件时，将汇集在此供人工复核，绝不根据当前选中任务自动猜测归属。</p>
         </div>
-        <div style="padding:6px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);background:var(--bg-sidebar);">
+        <div class="sub-panel-footer">
           <span>每页显示 50 条 (最多 100 条)</span>
           <div style="display:flex;gap:6px;align-items:center;">
             <button class="btn btn-sm" disabled>上一页</button><span class="mono">第 1 / 1 页</span><button class="btn btn-sm" disabled>下一页</button>
@@ -416,14 +418,15 @@
       </section>
 
       <!-- 页面 6: 设计系统速查 -->
-      <section id="page-tokens" class="view-panel hidden">
-        <div class="view-header">
+      <section id="page-tokens" class="view-panel hidden" style="padding:0;gap:0;">
+        <div class="workbench-header">
           <h1 class="view-title">
             <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--primary)"><circle cx="12" cy="12" r="10"/></svg>
             <span>C01 前端设计系统规范 (白底标齐版)</span>
           </h1>
-          <p class="view-subtitle">落实白底清爽、行列严格对齐、杜绝表情包并换用现代矢量线框图标的整体规范。</p>
+          <span class="badge badge-neutral mono">Design Tokens</span>
         </div>
+        <div style="padding:16px;overflow-y:auto;flex:1;">
         <div class="card" style="display:flex;flex-direction:column;gap:10px;">
           <h3 style="font-size:12px;font-weight:600;">1. 语义状态微标规范 (禁止单一颜色表达状态，矢量线框+清晰文字)</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -434,12 +437,16 @@
             <span class="badge badge-neutral">只读历史档案</span>
           </div>
         </div>
+        </div>
       </section>
     </main>
 
-    <!-- 右侧技术详情与权威审计流水 (固定 290px) -->
+    <!-- 右侧技术详情与权威审计流水 (固定 300px) -->
     <aside class="drawer">
-      <div class="drawer-header">技术详情与权威审计流水</div>
+      <div class="drawer-header">
+        <span>技术详情与权威审计流水</span>
+        <span class="badge badge-neutral mono" style="font-size:10px;height:18px;padding:0 5px;">Audit</span>
+      </div>
       <div class="drawer-content">
         <div>
           <div style="color:var(--text-muted);font-size:11px;font-weight:600;">选中对象</div>
