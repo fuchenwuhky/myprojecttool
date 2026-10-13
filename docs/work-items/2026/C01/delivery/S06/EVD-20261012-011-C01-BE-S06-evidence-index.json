@@ -16,7 +16,10 @@
   ],
   "externalStorage": {
     "root": "D:/myprojecttool-local/C01/evidence/S06",
-    "note": "大证明材料按运行保存；Git 只保留本索引、版本与完整性信息"
+    "run": "D:/myprojecttool-local/C01/evidence/S06/f7d722cbdcc44181798252ab8042c8f1b815fe89/checks-2026-10-13T12-37-25-361Z.json",
+    "sha256": "5aac390578765fadda38003e06036bb5e7799fa48eccf0b03bedc341390e4ec0",
+    "codeCommit": "f7d722cbdcc44181798252ab8042c8f1b815fe89",
+    "note": "大证明材料按运行保存；Git 只保留本索引、版本与完整性信息，同一份检查记录已复制为同目录 checks.json"
   },
   "notProven": [
     "真实 dsh 会话写入观察记录（属 S04／S05）",
