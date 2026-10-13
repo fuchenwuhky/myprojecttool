@@ -114,6 +114,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
 
 /** 把已批准方法转交对应处理函数；任何稳定错误都转成失败结果，不让异常越过进程边界。 */
 export function dispatch(deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext): OperationResult<unknown> {
+  if (request.protocolVersion !== PROTOCOL_VERSION) return failure(request.requestId, "UNSUPPORTED_VERSION");
   const handler: Handler | undefined = handlers[request.method];
   if (!handler) return failure(request.requestId, "UNSUPPORTED_VERSION");
   try {
