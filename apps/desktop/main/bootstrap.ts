@@ -20,10 +20,17 @@ async function quit(): Promise<void> {
   app.quit();
 }
 
+/** 定位随包交付的固定保护助手；打包后位于 resources 根，开发时位于仓库内。 */
+function helperScriptPath(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'protect.ps1')
+    : join(app.getAppPath(), 'packages', 'collectors', 'windows', 'protect.ps1');
+}
+
 /** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
 async function ready(): Promise<void> {
   app.setAppUserModelId('com.myprojecttool.c01.internal');
-  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'));
+  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath());
   installBridge(service);
   const icon = await app.getFileIcon(process.execPath, { size: 'small' });
   tray = new Tray(icon);

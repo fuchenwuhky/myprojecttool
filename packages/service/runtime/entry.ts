@@ -1,23 +1,58 @@
+import { join } from "node:path";
 import { isRecord, validateEnvelope } from "../../contracts/common/protocol.js";
 import { failure, type OperationResult } from "../../contracts/common/result.js";
+import { prepareConfigRoot, type CollectorContext } from "../observations/config.js";
+import { startIngress, type Ingress } from "../observations/ingress.js";
 import { readTrustedContext } from "../permissions/context.js";
-import { openDatabase } from "../storage/database.js";
+import { openDatabase, type ServiceDatabase } from "../storage/database.js";
 import { writeStartupProbe } from "../storage/probe.js";
 import { dispatch, type ServiceDeps } from "./dispatch.js";
 
 let deps: ServiceDeps | undefined;
+let ingress: Ingress | undefined;
 
-/** 初始化固定隔离库、写入本次启动探针并准备派发依赖；失败只发稳定分类。 */
-function start(): void {
+/** 本项目采集配置根：只在仓库外的当前用户目录下使用，不触碰 dsh 既有目录。 */
+function collectorConfigBase(): string | null {
+  const local = process.env.LOCALAPPDATA;
+  if (!local) return null;
+  return join(local, "myprojecttool", "C01", "collector-config");
+}
+
+/** 启动受限接收入口并建立本次运行的受保护配置根；失败关闭已启动的入口并只影响采集相关操作。 */
+async function prepareCollector(database: ServiceDatabase, helperScript: string | undefined): Promise<CollectorContext | null> {
+  const base = collectorConfigBase();
+  if (!helperScript || base === null) return null;
+  let started: Ingress | undefined;
+  try {
+    started = await startIngress(database);
+    const roots = prepareConfigRoot(helperScript, base);
+    ingress = started;
+    return { ingressPort: started.port, helperScript, roots };
+  } catch {
+    await started?.close();
+    return null;
+  }
+}
+
+/** 先停接收入口再关闭数据库，最后退出；不结束其他进程。 */
+async function shutdown(): Promise<void> {
+  await ingress?.close();
+  deps?.database.close();
+  process.exit(0);
+}
+
+/** 初始化隔离库、接收入口与派发依赖；失败只发稳定分类，不回显异常正文。 */
+async function start(): Promise<void> {
   try {
     const directory = process.argv[2];
     if (!directory || !process.parentPort) throw new Error("RUNTIME_CONTEXT_INVALID");
     const database = openDatabase(directory);
     writeStartupProbe(database);
-    deps = { database, runtime: { servicePid: process.pid, nodeVersion: process.versions.node,
+    const collector = await prepareCollector(database, process.argv[3]);
+    deps = { database, collector, runtime: { servicePid: process.pid, nodeVersion: process.versions.node,
       electronVersion: process.versions.electron ?? "未取得" } };
     process.parentPort.on("message", handleMessage);
-    process.parentPort.postMessage({ kind: "ready" });
+    process.parentPort.postMessage({ kind: "ready", ingressPort: collector?.ingressPort ?? 0 });
   } catch {
     process.parentPort?.postMessage({ kind: "unavailable", error: "STORAGE_UNAVAILABLE" });
   }
@@ -33,8 +68,8 @@ function handleMessage(event: Electron.MessageEvent): void {
   const data: unknown = event.data;
   if (!isRecord(data)) return;
   if (data.kind === "shutdown") {
-    deps?.database.close();
-    process.exit(0);
+    void shutdown();
+    return;
   }
   const validated = validateEnvelope(data.request);
   if (!validated.valid) {
@@ -48,4 +83,4 @@ function handleMessage(event: Electron.MessageEvent): void {
   process.parentPort?.postMessage({ kind: "result", requestId: validated.request.requestId, data: result });
 }
 
-start();
+void start();

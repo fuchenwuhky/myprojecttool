@@ -9,6 +9,7 @@ import type { Source } from "../../packages/contracts/identity/source.js";
 import type { PlanRevision } from "../../packages/contracts/project/plan.js";
 import type { ProjectSnapshot, Task } from "../../packages/contracts/project/project.js";
 import type { TrustedContext } from "../../packages/service/permissions/context.js";
+import { prepareConfigRoot, type CollectorContext } from "../../packages/service/observations/config.js";
 import { dispatch, type ServiceDeps } from "../../packages/service/runtime/dispatch.js";
 import { openDatabase } from "../../packages/service/storage/database.js";
 
@@ -22,12 +23,24 @@ export interface Harness {
   readonly dataDirectory: string;
 }
 
+/** 受审阅的固定保护助手路径；测试从仓库根运行，因此用工作目录定位，不依赖编译产物位置。 */
+export function helperScriptPath(): string {
+  return join(process.cwd(), "packages", "collectors", "windows", "protect.ps1");
+}
+
+/** 建立测试用采集上下文：真实助手与本次运行的配置根；端口默认 0，只有接收入口测试才启动真实监听。 */
+export function openCollectorContext(workspace: string, ingressPort = 0): CollectorContext {
+  const helperScript = helperScriptPath();
+  return { ingressPort, helperScript, roots: prepareConfigRoot(helperScript, join(workspace, "collector-config")) };
+}
+
 /** 建立隔离工作区与真实数据库，供测试直接调用真实派发入口。 */
 export function openHarness(): Harness {
-  const workspace = mkdtempSync(join(tmpdir(), "c01-s03-"));
+  const workspace = mkdtempSync(join(tmpdir(), "c01-s04-"));
   const dataDirectory = join(workspace, "隔离 数据");
   const database = openDatabase(dataDirectory);
-  const deps: ServiceDeps = { database, runtime: { servicePid: process.pid, nodeVersion: process.version, electronVersion: "test" } };
+  const deps: ServiceDeps = { database, collector: openCollectorContext(workspace),
+    runtime: { servicePid: process.pid, nodeVersion: process.version, electronVersion: "test" } };
   return { deps, workspace, dataDirectory };
 }
 

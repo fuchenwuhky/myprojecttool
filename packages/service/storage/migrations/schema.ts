@@ -194,5 +194,50 @@ export const MIGRATIONS: readonly Migration[] = [
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )`
+  ] },
+  { version: 5, statements: [
+    `CREATE TABLE source_identity (
+      id TEXT PRIMARY KEY,
+      source_id TEXT NOT NULL REFERENCES source(id),
+      salt TEXT NOT NULL,
+      digest TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      revoked_at TEXT
+    )`,
+    "CREATE INDEX source_identity_source ON source_identity (source_id, revoked_at)",
+    `CREATE TABLE ingress_session_candidate (
+      id TEXT PRIMARY KEY,
+      source_id TEXT NOT NULL REFERENCES source(id),
+      session_ref TEXT NOT NULL,
+      normalized_cwd TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      window_expires_at TEXT NOT NULL,
+      confirmed_at TEXT
+    )`
+  ] },
+  { version: 6, statements: [
+    "ALTER TABLE observation RENAME TO observation_v4",
+    `CREATE TABLE observation (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      task_id TEXT REFERENCES task(id),
+      run_id TEXT REFERENCES run(id),
+      binding_id TEXT REFERENCES run_binding(id),
+      source_id TEXT NOT NULL REFERENCES source(id),
+      session_ref TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      event_sequence INTEGER,
+      occurred_at TEXT,
+      received_at TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      pending_review INTEGER NOT NULL CHECK (pending_review IN (0, 1)),
+      duplicate_count INTEGER NOT NULL
+    )`,
+    `INSERT INTO observation (id, project_id, task_id, run_id, binding_id, source_id, session_ref, kind, event_sequence,
+      occurred_at, received_at, summary, pending_review, duplicate_count)
+      SELECT id, project_id, task_id, run_id, binding_id, source_id, '', kind, event_sequence, occurred_at,
+      received_at, summary, pending_review, duplicate_count FROM observation_v4`,
+    "DROP TABLE observation_v4",
+    "CREATE UNIQUE INDEX observation_event ON observation (source_id, session_ref, event_sequence)"
   ] }
 ];

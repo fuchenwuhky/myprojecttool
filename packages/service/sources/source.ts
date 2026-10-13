@@ -5,6 +5,8 @@ import { optionalText, readLimit, requireBoolean, requireText } from "../../cont
 import { CAPABILITY_STATES, initialSourceState, type CapabilityState, type Source,
   type SourceCapabilities } from "../../contracts/identity/source.js";
 import { recordChange } from "../audit/audit.js";
+import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
+import { issueIdentity, revokeIdentities } from "../observations/identity.js";
 import type { SourceRow } from "../permissions/rows.js";
 import { requireProject, requireSource } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
@@ -65,21 +67,28 @@ export function readSources(database: ServiceDatabase, request: RequestEnvelope)
     .map(toSource);
 }
 
-/** 启用或停用来源：启用回到待验证，停用不删除历史也不改能力记录。 */
-export function setSourceEnabled(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<Source> {
+/** 启用或停用来源：启用回到待验证并轮换身份，停用撤销身份；都写入受保护配置且保留历史。 */
+export function setSourceEnabled(database: ServiceDatabase, request: RequestEnvelope, entry: string,
+  collector: CollectorContext | null): OperationOutcome<Source> {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
   const sourceId = requireText(request.params.sourceId, 64);
   const row = requireSource(database, projectId, sourceId);
   if ((request.expectedRevision ?? 0) !== row.revision) fail("CONFLICT_VERSION");
+  if (collector === null) fail("SERVICE_UNAVAILABLE");
   const enabled = requireBoolean(request.params.enabled);
   const revision = row.revision + 1;
   const connectionState = enabled ? "unverified" : "disabled";
+  const now = new Date().toISOString();
+  revokeIdentities(database, sourceId, now);
+  const secret = enabled ? issueIdentity(database, sourceId, now) : null;
   database.run("UPDATE source SET enabled = ?, connection_state = ?, revision = ? WHERE id = ?",
     [enabled ? 1 : 0, connectionState, revision, sourceId]);
   recordChange(database, { projectId, entry, action: "source.setEnabled", objectType: "source", objectId: sourceId,
     fromRevision: row.revision, toRevision: revision, result: "succeeded", reason: enabled ? "启用" : "停用" });
   const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
   if (!saved) fail("STORAGE_UNAVAILABLE");
+  if (secret === null) disableSourceConfig(collector, database, saved);
+  else writeSourceConfig(collector, database, saved, secret);
   return { objectId: sourceId, revision, data: toSource(saved) };
 }

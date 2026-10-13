@@ -140,10 +140,11 @@ export interface RunBindingRow {
 export interface ObservationRow {
   readonly id: string;
   readonly project_id: string;
-  readonly task_id: string;
+  readonly task_id: string | null;
   readonly run_id: string | null;
   readonly binding_id: string | null;
   readonly source_id: string;
+  readonly session_ref: string;
   readonly kind: string;
   readonly event_sequence: number | null;
   readonly occurred_at: string | null;

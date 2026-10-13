@@ -8,6 +8,7 @@ import { listChanges } from "../audit/audit.js";
 import { endAssignment, listAssignments, saveAssignment } from "../identity/assignments/assignment.js";
 import { readRoles, saveRole } from "../identity/roles/role.js";
 import { listObservations } from "../observations/observation.js";
+import type { CollectorContext } from "../observations/config.js";
 import { executeOperation, readOperationResult, type OperationOutcome } from "../operations/result.js";
 import type { TrustedContext } from "../permissions/context.js";
 import { requireProject } from "../permissions/scope.js";
@@ -20,9 +21,10 @@ import { readSources, registerSource, setSourceEnabled } from "../sources/source
 import type { ServiceDatabase } from "../storage/database.js";
 import { readProbeSummary } from "../storage/probe.js";
 
-/** 服务依赖：真实数据库与运行环境信息，由业务进程入口提供。 */
+/** 服务依赖：真实数据库、采集侧上下文与运行环境信息，由业务进程入口提供。 */
 export interface ServiceDeps {
   readonly database: ServiceDatabase;
+  readonly collector: CollectorContext | null;
   readonly runtime: { readonly servicePid: number; readonly nodeVersion: string; readonly electronVersion: string };
 }
 
@@ -102,7 +104,8 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "assignment.list": /** 转交任职列表读取。 */ (deps, request) => readOnly(request, listAssignments(deps.database, request)),
   "source.register": write(/** 登记来源。 */ (deps, request, context) => registerSource(deps.database, request, context.entry)),
   "source.read": /** 转交来源读取。 */ (deps, request) => readOnly(request, readSources(deps.database, request)),
-  "source.setEnabled": write(/** 启停来源。 */ (deps, request, context) => setSourceEnabled(deps.database, request, context.entry)),
+  "source.setEnabled": write(/** 启停来源并按需轮换身份与受保护配置。 */ (deps, request, context) =>
+    setSourceEnabled(deps.database, request, context.entry, deps.collector)),
   "run.bind": write(/** 绑定运行与阶段。 */ (deps, request, context) => bindRun(deps.database, request, context.entry)),
   "run.read": /** 转交运行与绑定区间读取。 */ (deps, request) => readOnly(request, readRun(deps.database, request)),
   "observation.list": /** 转交观察摘要读取。 */ (deps, request) => readOnly(request, listObservations(deps.database, request)),

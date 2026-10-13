@@ -5,10 +5,11 @@ export type ObservationKind = typeof OBSERVATION_KINDS[number];
 export interface ObservationSummary {
   readonly id: string;
   readonly projectId: string;
-  readonly taskId: string;
+  readonly taskId: string | null;
   readonly runId: string | null;
   readonly bindingId: string | null;
   readonly sourceId: string;
+  readonly sessionRef: string;
   readonly kind: ObservationKind;
   readonly eventSequence: number | null;
   readonly occurredAt: string | null;
@@ -30,3 +31,8 @@ export interface ObservationPage {
   readonly items: readonly ObservationSummary[];
   readonly nextCursor: string | null;
 }
+
+/** 单条观察提交的最大字节数；超过即拒绝，不先把完整非法负载留在内存或磁盘。 */
+export const OBSERVATION_MAX_BYTES = 64 * 1024;
+export const OBSERVATION_SUMMARY_MAX = 500;
+export const SESSION_REF_MAX = 200;

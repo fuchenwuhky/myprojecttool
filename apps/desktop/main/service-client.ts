@@ -16,9 +16,9 @@ export class ServiceClient {
   private readonly pending = new Map<string, PendingRequest>();
   private available = false;
 
-  /** 启动包内唯一业务进程并监听安全结果；目录只来自可信主进程，不接受页面路径。 */
-  constructor(directory: string) {
-    this.child = utilityProcess.fork(join(__dirname, "entry.cjs"), [directory], {
+  /** 启动包内唯一业务进程并监听安全结果；目录与固定助手路径只来自可信主进程。 */
+  constructor(directory: string, helperScript: string) {
+    this.child = utilityProcess.fork(join(__dirname, "entry.cjs"), [directory, helperScript], {
       serviceName: "MyProjectTool C01 SQLite", stdio: "pipe"
     });
     this.child.on("message", this.receive.bind(this));

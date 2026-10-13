@@ -57,7 +57,8 @@ export default {
     extraResource: [
       'docs/work-items/2026/C01/delivery/S01/THIRD_PARTY_NOTICES.json',
       'docs/work-items/2026/C01/delivery/S01/license-declarations.json',
-      'docs/work-items/2026/C01/delivery/S01/license-standard-texts.json'
+      'docs/work-items/2026/C01/delivery/S01/license-standard-texts.json',
+      'packages/collectors/windows/protect.ps1'
     ]
   },
   // 使用已锁定的 Node-API 预构建物；S02 必须在实际 utilityProcess 验证，不能以跳过重编译代替兼容结论。
