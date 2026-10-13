@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 const marker = 'MYPROJECTTOOL-C01-S02-ISOLATED-DATA';
 const databaseFileName = 'C01 内部验证.sqlite';
@@ -11,6 +11,7 @@ export function dataFilePath(directory: string): string {
 
 /** 核验主进程指定的本应用专用子目录；拒绝链接和未知原件，不覆盖用户资料。 */
 export function prepareDataDirectory(directory: string): string {
+  if (!isAbsolute(directory)) throw new Error('DATA_DIRECTORY_NOT_ABSOLUTE');
   const target = resolve(directory);
   const parent = dirname(target);
   if (!existsSync(parent) || lstatSync(parent).isSymbolicLink()) throw new Error('DATA_PARENT_UNSAFE');

@@ -217,3 +217,7 @@ test("失败返回不泄露输入内容", /** 验证疑似凭证与超限被拒�
     closeHarness(harness);
   }
 });
+test("相对数据目录被拒绝", /** 验证数据目录必须是绝对路径，避免在进程工作目录下误建目录。 */ () => {
+  assert.throws(/** 相对路径不得当作数据目录。 */ () => openDatabase("--"), /DATA_DIRECTORY_NOT_ABSOLUTE/);
+  assert.throws(/** 空字符串同样拒绝。 */ () => openDatabase(""), /DATA_DIRECTORY_NOT_ABSOLUTE/);
+});

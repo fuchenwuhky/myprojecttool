@@ -32,3 +32,8 @@ out/
 # Operating system files.
 .DS_Store
 Thumbs.db
+
+# 数据库与临时测试数据不进入仓库
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
