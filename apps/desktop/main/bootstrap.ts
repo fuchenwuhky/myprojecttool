@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { app, Menu, Tray } from 'electron';
 import { join } from 'node:path';
 import { ServiceClient } from './service-client.js';
@@ -30,7 +31,7 @@ function helperScriptPath(): string {
 /** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
 async function ready(): Promise<void> {
   app.setAppUserModelId('com.myprojecttool.c01.internal');
-  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath());
+  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
   installBridge(service);
   const icon = await app.getFileIcon(process.execPath, { size: 'small' });
   tray = new Tray(icon);
@@ -42,7 +43,31 @@ async function ready(): Promise<void> {
   tray.on('double-click', showWindow);
   const window = createWindow();
   const verified = await verifyInstalled(window, service);
-  if (verified) await quit();
+  const reportPath = scaleReportPath();
+  if (reportPath !== null) await waitForReport(reportPath, 30 * 60 * 1000);
+  if (verified || reportPath !== null) await quit();
+}
+
+/** 规模验证报告路径；只有带 --c01-scale=绝对路径 时才返回，便于在已安装产物上实测。 */
+function scaleReportPath(): string | null {
+  const prefix = "--c01-scale=";
+  const found = process.argv.find(/** 只认单一固定前缀的参数，不接受其他形式。 */ (item) => item.startsWith(prefix));
+  return found === undefined ? null : found.slice(prefix.length);
+}
+
+/** 交给业务进程的附加参数；没有规模验证请求时为空。 */
+function scaleArgs(): string[] {
+  const path = scaleReportPath();
+  return path === null ? [] : [path];
+}
+
+/** 等待报告文件出现；超时即放弃等待，不无限挂起，也不强杀其他进程。 */
+async function waitForReport(path: string, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (existsSync(path)) return;
+    await new Promise(/** 短暂等待后重试，避免空转。 */ (resolve) => setTimeout(resolve, 500));
+  }
 }
 
 /** 限定当前用户单实例及本应用数据目录；特殊安装事件不运行数据库或诊断。 */

@@ -62,9 +62,12 @@ function must<T>(deps: ServiceDeps, context: TrustedContext, method: Method, par
 function buildSamples(deps: ServiceDeps, context: TrustedContext, config: ScaleConfig): { observations: number; runs: number } {
   const chosen = dispatch(deps, envelope("system.chooseProjectDirectory", { purpose: "project-directory" }), context);
   if (!chosen.ok) throw new Error("SCALE_SETUP_FAILED:grant");
-  const grant = (chosen.data as { grant: { id: string } }).grant.id;
-  const project = must<{ project: { id: string }; cycles: readonly { id: string }[] }>(deps, context, "project.save",
-    { name: "规模验证项目", remoteKind: "none", remoteUrl: null, directoryGrantId: grant, cycleLabel: "第一周期" });
+  const existing = dispatch(deps, envelope("project.read", {}), context);
+  const project = existing.ok
+    ? existing.data as { project: { id: string }; cycles: readonly { id: string }[] }
+    : must<{ project: { id: string }; cycles: readonly { id: string }[] }>(deps, context, "project.save",
+      { name: "规模验证项目", remoteKind: "none", remoteUrl: null, directoryGrantId: grant,
+        cycleLabel: "第一周期" });
   const projectId = project.project.id;
   const cycleId = project.cycles[0]?.id ?? "";
   const role = must<{ id: string }>(deps, context, "role.save",
