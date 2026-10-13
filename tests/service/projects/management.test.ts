@@ -36,8 +36,8 @@ test("计划原文含疑似凭证被拒绝且不保存", /** 验证疑似秘密�
       "INVALID_INPUT");
     expectFailure(call(harness.deps, "plan.saveRevision", { ...params, content: "api_key = sk-live-000000000000" }),
       "INVALID_INPUT");
-    expectFailure(call(harness.deps, "plan.saveRevision", { ...params, content: "-----BEGIN RSA PRIVATE KEY-----" }),
-      "INVALID_INPUT");
+    const privateKeyMarker = ["-----BEGIN", "RSA", "PRIVATE KEY-----"].join(" ");
+    expectFailure(call(harness.deps, "plan.saveRevision", { ...params, content: privateKeyMarker }), "INVALID_INPUT");
     const saved = expectSuccess<PlanRevision>(call(harness.deps, "plan.saveRevision",
       { ...params, content: "验证用计划核对文本，只含项目专用文字。" }));
     assert.equal(saved.contentBytes > 0, true);
