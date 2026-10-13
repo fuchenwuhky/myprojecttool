@@ -458,5 +458,31 @@
       }
     ]
   },
-  "delivery_record": "../work-items/2026/C01/handoff/STA-20261013-001-C01-UI并行开工提示词-v1.0.md"
+  "delivery_record": "../work-items/2026/C01/handoff/STA-20261013-001-C01-UI并行开工提示词-v1.0.md",
+  "subject_history_scan": {
+    "baseline_commit": "1e0a9915540c7059b4fb30872dd12955910d4ac3",
+    "subject_commit": "584ea0adbc7cb78d425707ad6a22e8c5857a8058",
+    "commits_checked": 1,
+    "file_versions_checked": 70,
+    "commit_messages_checked": 1,
+    "credential_findings": 0,
+    "status": "passed_before_subject_push"
+  },
+  "remote_snapshot": {
+    "checked_at": "2026-10-13 20:37:23 +08:00",
+    "remote": "origin",
+    "repository": "https://github.com/fuchenwuhky/myprojecttool",
+    "subject_commit": "584ea0adbc7cb78d425707ad6a22e8c5857a8058",
+    "verified_refs": [
+      "refs/heads/main",
+      "refs/heads/codex/c01-ui-parallel-20261013",
+      "refs/heads/frontend/C01"
+    ],
+    "all_matched": true,
+    "frontend_upstream": "origin/frontend/C01",
+    "frontend_clean_at_check": true,
+    "planning_clean_at_check": true,
+    "backend_targeted": false,
+    "note": "已完成主体同步快照，不含随后形成的补记提交；不宣称持续开发的后端提交未变化"
+  }
 }
