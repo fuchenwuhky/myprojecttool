@@ -59,7 +59,7 @@ function auditList(deps: ServiceDeps, request: RequestEnvelope): AuditPage {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(deps.database, projectId);
   const objectId = optionalText(request.params.objectId, 64);
-  return { items: listChanges(deps.database, projectId, objectId, readLimit(request.params.limit)), nextCursor: null };
+  return listChanges(deps.database, { projectId, objectId, limit: readLimit(request.params.limit), cursor: optionalText(request.params.cursor, 512) });
 }
 
 /** 读取已保存的操作结果；未找到不触发任何写入。 */

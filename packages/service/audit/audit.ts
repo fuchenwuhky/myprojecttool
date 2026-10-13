@@ -1,4 +1,6 @@
-import type { AuditRecord } from "../../contracts/observation/audit.js";
+import { decodeCursor, encodeCursor } from "../../contracts/common/paging/cursor.js";
+import { fail } from "../../contracts/common/result.js";
+import type { AuditPage, AuditRecord } from "../../contracts/observation/audit.js";
 import type { ServiceDatabase } from "../storage/database.js";
 import type { AuditRow } from "../permissions/rows.js";
 
@@ -31,11 +33,25 @@ export function recordChange(database: ServiceDatabase, change: ChangeInput): vo
       change.toRevision, change.result, change.reason, new Date().toISOString()]);
 }
 
-/** 读取某个项目的更改历史；按写入顺序倒序、最多 limit 条，可按对象编号过滤。 */
-export function listChanges(database: ServiceDatabase, projectId: string, objectId: string | null, limit: number): AuditRecord[] {
-  const rows = objectId === null
-    ? database.all<AuditRow>("SELECT * FROM audit_record WHERE project_id = ? ORDER BY id DESC LIMIT ?", [projectId, limit])
-    : database.all<AuditRow>("SELECT * FROM audit_record WHERE project_id = ? AND object_id = ? ORDER BY id DESC LIMIT ?",
-      [projectId, objectId, limit]);
-  return rows.map(toAuditRecord);
+/** 更改历史的读取条件：项目、可选对象编号、条数与游标；都由调用方先做范围核验。 */
+export interface AuditQuery {
+  readonly projectId: string;
+  readonly objectId: string | null;
+  readonly limit: number;
+  readonly cursor: string | null;
+}
+
+/** 读取某个项目的更改历史；按写入时间倒序、最多 limit 条，可按对象编号过滤并用不透明游标翻页。 */
+export function listChanges(database: ServiceDatabase, query: AuditQuery): AuditPage {
+  const keys = query.cursor === null ? null : decodeCursor(query.cursor, 2);
+  if (query.cursor !== null && keys === null) fail("INVALID_INPUT");
+  const filter = "WHERE project_id = ? AND (? IS NULL OR object_id = ?)";
+  const rows = keys === null
+    ? database.all<AuditRow>(`SELECT * FROM audit_record ${filter} ORDER BY created_at DESC, id DESC LIMIT ?`,
+      [query.projectId, query.objectId, query.objectId, query.limit + 1])
+    : database.all<AuditRow>(`SELECT * FROM audit_record ${filter} AND (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT ?`,
+      [query.projectId, query.objectId, query.objectId, keys[0], keys[1], query.limit + 1]);
+  const last = rows.length > query.limit ? rows[query.limit - 1] : undefined;
+  return { items: rows.slice(0, query.limit).map(toAuditRecord),
+    nextCursor: last === undefined ? null : encodeCursor([last.created_at, String(last.id)]) };
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
+import { decodeCursor, encodeCursor } from "../../contracts/common/paging/cursor.js";
 import { fail } from "../../contracts/common/result.js";
 import { optionalText, readLimit, requireText } from "../../contracts/common/validate.js";
 import type { ObservationKind, ObservationPage, ObservationSummary } from "../../contracts/observation/observation.js";
@@ -41,17 +42,25 @@ function toSummary(row: ObservationRow): ObservationSummary {
     pendingReview: row.pending_review === 1, duplicateCount: row.duplicate_count };
 }
 
-/** 列出观察摘要；没有写入者时返回空列表而不是把未知显示为已观察。 */
+/** 列出观察摘要；按接收时间倒序、最多 limit 条，用不透明游标翻页；空列表不代表已接通。 */
 export function listObservations(database: ServiceDatabase, request: RequestEnvelope): ObservationPage {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
   const taskId = optionalText(request.params.taskId, 64);
   const runId = optionalText(request.params.runId, 64);
   const limit = readLimit(request.params.limit);
-  const rows = database.all<ObservationRow>(
-    `SELECT * FROM observation WHERE project_id = ? AND (? IS NULL OR task_id = ?) AND (? IS NULL OR run_id = ?)
-     ORDER BY received_at DESC LIMIT ?`, [projectId, taskId, taskId, runId, runId, limit]);
-  return { items: rows.map(toSummary), nextCursor: null };
+  const cursor = optionalText(request.params.cursor, 512);
+  const keys = cursor === null ? null : decodeCursor(cursor, 2);
+  if (cursor !== null && keys === null) fail("INVALID_INPUT");
+  const filter = "WHERE project_id = ? AND (? IS NULL OR task_id = ?) AND (? IS NULL OR run_id = ?)";
+  const rows = keys === null
+    ? database.all<ObservationRow>(`SELECT * FROM observation ${filter} ORDER BY received_at DESC, id DESC LIMIT ?`,
+      [projectId, taskId, taskId, runId, runId, limit + 1])
+    : database.all<ObservationRow>(`SELECT * FROM observation ${filter} AND (received_at, id) < (?, ?) ORDER BY received_at DESC, id DESC LIMIT ?`,
+      [projectId, taskId, taskId, runId, runId, keys[0], keys[1], limit + 1]);
+  const last = rows.length > limit ? rows[limit - 1] : undefined;
+  return { items: rows.slice(0, limit).map(toSummary),
+    nextCursor: last === undefined ? null : encodeCursor([last.received_at, last.id]) };
 }
 
 /** 解析提交的绑定归属：没有运行、没有当前绑定或绑定版本不一致都按待核对处理。 */

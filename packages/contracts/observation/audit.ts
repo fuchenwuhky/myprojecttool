@@ -18,7 +18,7 @@ export interface AuditListInput {
   readonly limit: number;
 }
 
-/** 一页更改历史；本期按固定条数读取，游标留待后续步骤。 */
+/** 一页更改历史；按写入时间倒序，用不透明游标翻页。 */
 export interface AuditPage {
   readonly items: readonly AuditRecord[];
   readonly nextCursor: string | null;

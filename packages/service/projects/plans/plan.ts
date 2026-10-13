@@ -8,6 +8,7 @@ import { recordChange } from "../../audit/audit.js";
 import type { PlanRevisionRow, PlanStageRow } from "../../permissions/rows.js";
 import { readTaskById, requirePlanRevision } from "../../permissions/scope.js";
 import type { ServiceDatabase } from "../../storage/database.js";
+import { findSuspectedSecret } from "./secret-scan.js";
 import type { OperationOutcome } from "../../operations/result.js";
 
 /** 读取计划版本的阶段，按登记顺序返回。 */
@@ -25,11 +26,12 @@ export function toPlanRevision(database: ServiceDatabase, row: PlanRevisionRow):
     createdAt: row.created_at, stages: listStages(database, row.id) };
 }
 
-/** 校验计划核对文本：必须非空、UTF-8 字节不超过上限，并计算实际内容校验值。 */
+/** 校验计划核对文本：必须非空、UTF-8 字节不超过上限、不含疑似凭证，并计算内容校验值。 */
 function readPlanContent(value: unknown): { content: string; contentBytes: number; contentHash: string } {
   const content = requireText(value, PLAN_CONTENT_MAX_BYTES);
   const bytes = Buffer.from(content, "utf8");
   if (bytes.byteLength > PLAN_CONTENT_MAX_BYTES) fail("LIMIT_EXCEEDED");
+  if (findSuspectedSecret(content) !== null) fail("INVALID_INPUT");
   return { content, contentBytes: bytes.byteLength, contentHash: createHash("sha256").update(bytes).digest("hex") };
 }
 
