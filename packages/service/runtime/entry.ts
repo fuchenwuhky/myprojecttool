@@ -4,8 +4,10 @@ import { failure, type OperationResult } from "../../contracts/common/result.js"
 import { prepareConfigRoot } from "../../collectors/windows/config-store.js";
 import type { CollectorContext } from "../observations/config.js";
 import { startIngress, type Ingress } from "../observations/ingress.js";
-import { readTrustedContext } from "../permissions/context.js";
+import { readTrustedContext, type TrustedContext } from "../permissions/context.js";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { openDatabase, type ServiceDatabase } from "../storage/database.js";
+import { APPROVED_SCALE, runScaleMeasurement } from "../verification/scale.js";
 import { writeStartupProbe } from "../storage/probe.js";
 import { dispatch, type ServiceDeps } from "./dispatch.js";
 
@@ -54,9 +56,19 @@ async function start(): Promise<void> {
       electronVersion: process.versions.electron ?? "未取得" } };
     process.parentPort.on("message", handleMessage);
     process.parentPort.postMessage({ kind: "ready", ingressPort: collector?.ingressPort ?? 0 });
+    if (process.argv[4]) writeScaleReport(deps, directory, process.argv[4]);
   } catch {
     process.parentPort?.postMessage({ kind: "unavailable", error: "STORAGE_UNAVAILABLE" });
   }
+}
+
+/** 规模验证入口：在真实业务进程内建立固定规模样本、测量四类查询并写出报告，然后正常退出。 */
+function writeScaleReport(current: ServiceDeps, dataDirectory: string, outFile: string): void {
+  const sampleRoot = join(dataDirectory, "规模样本");
+  mkdirSync(sampleRoot, { recursive: true });
+  const context: TrustedContext = { entry: "main-process", nativeDirectoryChoice: sampleRoot };
+  writeFileSync(outFile, JSON.stringify(runScaleMeasurement(current, context, APPROVED_SCALE), null, 2), "utf8");
+  process.exit(0);
 }
 
 /** 未就绪或上下文不合法时返回稳定失败，不执行任何业务动作。 */
