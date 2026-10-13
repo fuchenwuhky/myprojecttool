@@ -26,4 +26,3 @@ export function decodeCursor(value: unknown, keyCount: number): string[] | null 
   if (keys.length !== keyCount) return null;
   return keys.every(/** 每个键都必须是非空文本。 */ (key) => key.length > 0) ? keys : null;
 }
-
