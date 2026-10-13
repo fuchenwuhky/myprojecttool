@@ -9,7 +9,8 @@ import type { Source } from "../../packages/contracts/identity/source.js";
 import type { PlanRevision } from "../../packages/contracts/project/plan.js";
 import type { ProjectSnapshot, Task } from "../../packages/contracts/project/project.js";
 import type { TrustedContext } from "../../packages/service/permissions/context.js";
-import { prepareConfigRoot, type CollectorContext } from "../../packages/service/observations/config.js";
+import { prepareConfigRoot } from "../../packages/collectors/windows/config-store.js";
+import type { CollectorContext } from "../../packages/service/observations/config.js";
 import { dispatch, type ServiceDeps } from "../../packages/service/runtime/dispatch.js";
 import { openDatabase } from "../../packages/service/storage/database.js";
 

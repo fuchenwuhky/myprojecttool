@@ -17,5 +17,5 @@
     "declaration": true,
     "sourceMap": true
   },
-  "include": ["packages/contracts/**/*.ts", "packages/service/**/*.ts", "apps/desktop/**/*.ts", "tests/contracts/**/*.ts", "tests/service/**/*.ts", "tests/installed/**/*.ts"]
+  "include": ["packages/contracts/**/*.ts", "packages/service/**/*.ts", "packages/collectors/**/*.ts", "apps/desktop/**/*.ts", "tests/contracts/**/*.ts", "tests/service/**/*.ts", "tests/collector/**/*.ts", "tests/installed/**/*.ts"]
 }

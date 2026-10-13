@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { protectToFile } from "../../../packages/collectors/windows/config-protection.js";
 import { OBSERVATION_MAX_BYTES, type ObservationPage } from "../../../packages/contracts/observation/observation.js";
 import type { Source } from "../../../packages/contracts/identity/source.js";
-import { readProtectedConfig, writeProtectedConfig, type ProtectedConfig } from "../../../packages/service/observations/config.js";
+import { readProtectedConfig, writeProtectedConfig, type ProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
 import { createSourceIdentity, digestOf, matchesIdentity } from "../../../packages/service/observations/identity.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
 import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareProject, prepareSource } from "../harness.js";

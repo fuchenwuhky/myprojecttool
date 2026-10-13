@@ -5,17 +5,21 @@ param(
 )
 
 # 输出一条稳定结果并结束；只输出稳定编号与密文或明文，不输出异常正文。
+# 显式按 UTF-8 写出，避免中文路径或内容被控制台编码改写。
 function Write-Result {
   param([bool]$Ok, [string]$Code, [string]$Data)
   $payload = @{ ok = $Ok }
   if ($Code) { $payload.error = $Code }
   if ($Data) { $payload.data = $Data }
-  [Console]::Out.Write(($payload | ConvertTo-Json -Compress))
+  $json = $payload | ConvertTo-Json -Compress
+  $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+  [Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)
 }
 
-# 从标准输入读取一次请求；不是合法 JSON 对象时返回空，不把输入当代码执行。
+# 从标准输入按 UTF-8 读取一次请求；不是合法 JSON 对象时返回空，不把输入当代码执行。
 function Read-Request {
-  $raw = [Console]::In.ReadToEnd()
+  $reader = [System.IO.StreamReader]::new([Console]::OpenStandardInput(), [System.Text.Encoding]::UTF8)
+  $raw = $reader.ReadToEnd()
   if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
   try { return ($raw | ConvertFrom-Json) } catch { return $null }
 }

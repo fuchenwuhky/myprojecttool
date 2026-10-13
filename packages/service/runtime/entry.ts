@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { isRecord, validateEnvelope } from "../../contracts/common/protocol.js";
 import { failure, type OperationResult } from "../../contracts/common/result.js";
-import { prepareConfigRoot, type CollectorContext } from "../observations/config.js";
+import { prepareConfigRoot } from "../../collectors/windows/config-store.js";
+import type { CollectorContext } from "../observations/config.js";
 import { startIngress, type Ingress } from "../observations/ingress.js";
 import { readTrustedContext } from "../permissions/context.js";
 import { openDatabase, type ServiceDatabase } from "../storage/database.js";
