@@ -1,0 +1,26 @@
+{
+  "document": "EVD-20261012-011-C01-BE-S06",
+  "stage": "C01-BE-S06",
+  "generatedAt": "2026-10-13",
+  "repository": "https://github.com/fuchenwuhky/myprojecttool",
+  "branch": "backend/C01",
+  "artifacts": [
+    { "kind": "checks", "path": "docs/work-items/2026/C01/delivery/S06/EVD-20261012-011-C01-BE-S06-checks.json", "note": "七项检查在本步候选提交上的实际命令与结果" },
+    { "kind": "code", "path": "packages/service/storage/paging.ts", "note": "列表分页共同读取；只含排序键的游标" },
+    { "kind": "code", "path": "packages/contracts/common/paging/cursor.ts", "note": "页形状、默认与最大条数、游标编解码" },
+    { "kind": "code", "path": "packages/service/projects/plans/secret-scan.ts", "note": "计划原文疑似凭证规则" },
+    { "kind": "code", "path": "packages/service/runtime/dispatch.ts", "note": "协议版本核对与列表转交" },
+    { "kind": "tests", "path": "tests/service/contract/operations.test.ts", "note": "21 个操作的真实正例与失败例" },
+    { "kind": "tests", "path": "tests/service/contract/reopen.test.ts", "note": "重开数据库后的编号、历史与状态核对" },
+    { "kind": "tests", "path": "tests/service/projects/management.test.ts", "note": "疑似凭证拒绝、超限拒绝与分页用例" }
+  ],
+  "externalStorage": {
+    "root": "D:/myprojecttool-local/C01/evidence/S06",
+    "note": "大证明材料按运行保存；Git 只保留本索引、版本与完整性信息"
+  },
+  "notProven": [
+    "真实 dsh 会话写入观察记录（属 S04／S05）",
+    "插件实际装载与装载前后条目对比（属 S04）",
+    "界面联调、安卓与远程入口"
+  ]
+}

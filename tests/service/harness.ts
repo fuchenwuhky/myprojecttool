@@ -128,3 +128,10 @@ export function prepareAssignment(deps: ServiceDeps, projectId: string, target: 
     scope: "本任务后端范围", grantedBasis: "DEC-20261012-003 已批准路线", startsAt: "2000-01-01T00:00:00.000Z",
     endsAt: null, predecessorId: null }));
 }
+/** 关闭并重新打开同一数据目录，返回新的运行环境；原对象关闭后不再使用，隔离工作区保持不变。 */
+export function reopenHarness(harness: Harness): Harness {
+  harness.deps.database.close();
+  const database = openDatabase(harness.dataDirectory);
+  return { deps: { database, collector: harness.deps.collector, runtime: harness.deps.runtime },
+    workspace: harness.workspace, dataDirectory: harness.dataDirectory };
+}
