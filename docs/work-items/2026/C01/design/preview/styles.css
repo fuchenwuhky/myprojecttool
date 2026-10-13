@@ -1,0 +1,244 @@
+/* ==========================================================================
+   C01 UI 样式表 (styles.css - v0.3)
+   - 纯白底现代桌面工具设计 (Clean White Light Theme)
+   - 彻底去除表情包，适配精细现代化矢量 SVG 图标
+   - 高聚合、低耦合、严格行列对齐，固定栅格与表格列宽
+   - 严格无外部 CDN 依赖，离线即开，单文件不超过 500 物理行
+   ========================================================================== */
+
+:root {
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-sidebar: #f1f5f9;
+  --bg-hover: #e2e8f0;
+  --bg-card: #ffffff;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-focus: #2563eb;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #eff6ff;
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --purple: #7e22ce;
+  --purple-bg: #faf5ff;
+  --purple-border: #e9d5ff;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* 矢量图标统一容器 */
+.icon {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.icon-sm { width: 12px; height: 12px; }
+
+/* 顶部标题栏 */
+.header-bar {
+  height: 38px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.header-left, .header-right { display: flex; align-items: center; gap: 8px; }
+.dot-status { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.dot-green { background: var(--success); }
+.dot-red { background: var(--danger); }
+
+/* 全局告警横幅 */
+.alert-banner {
+  background: var(--warning-bg);
+  border-bottom: 1px solid var(--warning-border);
+  color: var(--warning);
+  padding: 6px 14px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.alert-banner.hidden { display: none; }
+
+/* 桌面主体三栏布局 (严格固定尺寸与标齐) */
+.layout-container { flex: 1; display: flex; overflow: hidden; }
+
+/* 左侧导航栏 (固定 240px) */
+.sidebar {
+  width: 240px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.project-card {
+  padding: 12px 14px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.nav-menu { flex: 1; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.nav-section-title { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; padding: 6px 8px; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  width: 100%;
+}
+.nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.nav-item.active { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; font-weight: 600; }
+
+/* 中间主工作区 */
+.main-view { flex: 1; background: var(--bg-app); display: flex; flex-direction: column; overflow: hidden; }
+.view-panel { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.view-panel.hidden { display: none; }
+.view-header { border-bottom: 1px solid var(--border); padding-bottom: 10px; background: var(--bg-surface); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); }
+.view-title { font-size: 16px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+.view-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+
+/* 右侧详情与审计抽屉 (固定 290px) */
+.drawer {
+  width: 290px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.drawer-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 12px; background: var(--bg-sidebar); }
+.drawer-content { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12px; user-select: text; }
+
+/* 卡片与结构容器 (整齐标齐) */
+.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+.grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+/* 表单控件 (标齐高度与边框) */
+.form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.form-input {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  font-size: 12px;
+  height: 32px;
+  font-family: inherit;
+}
+.form-input:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 2px rgba(37,99,235,0.1); }
+.form-input[readonly], .form-input:disabled { background: #f8fafc; color: var(--text-muted); cursor: not-allowed; }
+
+/* 按钮组 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--text-primary);
+  height: 30px;
+}
+.btn:hover { background: var(--bg-hover); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-sm { padding: 2px 7px; height: 24px; font-size: 11px; }
+
+/* 语义状态徽标 Badge (无表情包，精炼图标+文字) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  line-height: 1.2;
+}
+.badge-success { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+.badge-warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+.badge-danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+.badge-purple { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-border); }
+.badge-neutral { background: #f1f5f9; color: var(--text-secondary); border-color: var(--border); }
+
+/* 表格规范 (严格固定列宽与行列标齐) */
+.table-wrap { border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface); overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; table-layout: fixed; }
+.data-table th { background: var(--bg-sidebar); padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+.data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text-primary); vertical-align: middle; }
+.data-table tr:hover { background: #f8fafc; cursor: pointer; }
+
+/* 模态弹窗 */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+}
+.modal-overlay.hidden { display: none; }
+.modal-box {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  width: 440px;
+  max-width: 90vw;
+  padding: 16px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.mono { font-family: var(--font-mono); font-size: 11px; }
