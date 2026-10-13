@@ -1,0 +1,62 @@
+{
+  "document_id": "EVD-20261013-002",
+  "version": "v1.0",
+  "checked_at": "2026-10-13 22:07:03 +08:00",
+  "scope": "Research documentation only; proposed clauses are not approved project rules.",
+  "baseline_commit": "2bd579ca9a8aadc99a47fd0ebb126c0ab000db3f",
+  "branch": "codex/frontend-collaboration-research-20261013",
+  "changed_paths": [
+    "docs/research/README.md",
+    "docs/research/RES-20261013-002-AI前端设计协作调研与建议-v0.1.md",
+    "docs/revisions/EVD-20261013-002-前端协作调研检查.json",
+    "docs/revisions/README.md"
+  ],
+  "local_links": {
+    "checked": 432,
+    "broken": 0
+  },
+  "preserved_tracked_files": 68,
+  "effective_rules_plans_routes_handoffs": "Unchanged from baseline; only two navigation files changed.",
+  "credential_scan": {
+    "files": 72,
+    "rules": [
+      "private_key",
+      "known_token",
+      "credential_url",
+      "assigned_secret"
+    ],
+    "findings": 0,
+    "limitation": "Pattern scan plus manual review; not an absolute guarantee. New commit history must be checked before push."
+  },
+  "source_review": {
+    "official_pages_and_fixed_github_files": "Read; direct references in research report.",
+    "third_party_implementation_adopted": false,
+    "dependencies_installed": false,
+    "paid_services_started": false
+  },
+  "workflow_boundary": {
+    "style_confirmed": false,
+    "new_rules_approved": false,
+    "product_tests_run": false,
+    "prototype_executed": false,
+    "frontend_backend_worktree_commands": 0,
+    "frontend_backend_mutations": 0,
+    "developer_messages_sent": 0
+  },
+  "independent_content_review": "Two read-only research assistants reviewed source adaptation, accessibility distinctions, and current-cycle authorization boundaries.",
+  "content_snapshots": [
+    {
+      "path": "docs/research/RES-20261013-002-AI前端设计协作调研与建议-v0.1.md",
+      "sha256": "b5bf736a258cdd3da6e96197bc6d74fbe0e275cb69aa2bc070933c122c0693b4"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "cf095a47a419ac103c43486d0de44ea3f82b13502196cf5290235af1e0d45d0b"
+    },
+    {
+      "path": "docs/revisions/README.md",
+      "sha256": "62ff319fa00c843e62edf6739f85c6b1a8451e2161262cec8a7793506f9a1779"
+    }
+  ],
+  "git_sync": "Not claimed by this pre-commit snapshot; verify committed main and research branch against origin after history scan and push."
+}
