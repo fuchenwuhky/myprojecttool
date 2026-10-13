@@ -3,7 +3,7 @@ import { failure, OperationError, success, type OperationResult } from "../../co
 import type { SystemStatus } from "../../contracts/common/status.js";
 import { optionalText, readLimit, requireText } from "../../contracts/common/validate.js";
 import type { AuditPage } from "../../contracts/observation/audit.js";
-import type { ProjectSnapshot, Task } from "../../contracts/project/project.js";
+import type { ProjectSnapshot, TaskPage } from "../../contracts/project/project.js";
 import { listChanges } from "../audit/audit.js";
 import { endAssignment, listAssignments, saveAssignment } from "../identity/assignments/assignment.js";
 import { readRoles, saveRole } from "../identity/roles/role.js";
@@ -48,10 +48,10 @@ function projectRead(deps: ServiceDeps): ProjectSnapshot {
 }
 
 /** 读取项目下的任务列表，条数按列表上限校验。 */
-function taskList(deps: ServiceDeps, request: RequestEnvelope): Task[] {
+function taskList(deps: ServiceDeps, request: RequestEnvelope): TaskPage {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(deps.database, projectId);
-  return listTasks(deps.database, projectId, readLimit(request.params.limit));
+  return listTasks(deps.database, projectId, readLimit(request.params.limit), optionalText(request.params.cursor, 512));
 }
 
 /** 读取更改历史；未提供对象编号时返回项目全部记录。 */

@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../../contracts/common/protocol.js";
 import { fail } from "../../../contracts/common/result.js";
 import { optionalText, optionalTimestamp, readLimit, requireText, requireTimestamp } from "../../../contracts/common/validate.js";
-import type { Assignment, AssignmentView } from "../../../contracts/identity/identity.js";
+import type { Assignment, AssignmentPage, AssignmentView } from "../../../contracts/identity/identity.js";
 import { recordChange } from "../../audit/audit.js";
 import type { ActorRow, AssignmentRow } from "../../permissions/rows.js";
 import { requireProject, requireRole, requireTask } from "../../permissions/scope.js";
 import type { ServiceDatabase } from "../../storage/database.js";
+import { readKeyedPage } from "../../storage/paging.js";
 import type { OperationOutcome } from "../../operations/result.js";
 import { readActorInput, resolveActor, toActor } from "../actors/actor.js";
 import { toRole } from "../roles/role.js";
@@ -111,14 +112,15 @@ export function endAssignment(database: ServiceDatabase, request: RequestEnvelop
 }
 
 /** 列出项目的任职，可限定任务；每条附带角色与执行者资料。 */
-export function listAssignments(database: ServiceDatabase, request: RequestEnvelope): AssignmentView[] {
+export function listAssignments(database: ServiceDatabase, request: RequestEnvelope): AssignmentPage {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
   const taskId = optionalText(request.params.taskId, 64);
-  const limit = readLimit(request.params.limit);
-  const rows = taskId === null
-    ? database.all<AssignmentRow>("SELECT * FROM assignment WHERE project_id = ? ORDER BY created_at LIMIT ?", [projectId, limit])
-    : database.all<AssignmentRow>("SELECT * FROM assignment WHERE project_id = ? AND task_id = ? ORDER BY created_at LIMIT ?",
-      [projectId, taskId, limit]);
-  return rows.map(/** 逐条组装角色与执行者资料。 */ (row) => toView(database, row));
+  const page = readKeyedPage<AssignmentRow>(database, {
+    table: "assignment",
+    where: taskId === null ? "project_id = ?" : "project_id = ? AND task_id = ?",
+    params: taskId === null ? [projectId] : [projectId, taskId],
+    limit: readLimit(request.params.limit), cursor: optionalText(request.params.cursor, 512), order: "asc", timeColumn: "created_at" });
+  return { items: page.items.map(/** 逐条组装角色与执行者资料。 */ (row) => toView(database, row)),
+    nextCursor: page.nextCursor };
 }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PlanRevision } from "../../../packages/contracts/project/plan.js";
-import type { ProjectSnapshot, Task } from "../../../packages/contracts/project/project.js";
+import type { ProjectSnapshot, Task, TaskPage } from "../../../packages/contracts/project/project.js";
 import { openDatabase } from "../../../packages/service/storage/database.js";
 import { call, closeHarness, expectFailure, expectSuccess, openHarness, prepareProject, prepareTask } from "../harness.js";
 
@@ -44,7 +44,7 @@ test("自依赖与循环依赖被拒绝且不改动已有依赖", /** 验证依�
     const dependent = expectSuccess<Task>(call(harness.deps, "task.save", { projectId, cycleId, name: "任务乙",
       taskType: "research", scope: "调研范围", dependsOnTaskIds: [base] })).id;
     expectFailure(call(harness.deps, "task.save", { ...update, dependsOnTaskIds: [dependent] }, { expectedRevision: 1 }), "INVALID_INPUT");
-    const tasks = expectSuccess<Task[]>(call(harness.deps, "task.list", { projectId }));
+    const tasks = expectSuccess<TaskPage>(call(harness.deps, "task.list", { projectId })).items;
     assert.equal(tasks.length, 2);
     assert.deepEqual(tasks.find(/** 核对起点任务仍无依赖。 */ (task) => task.id === base)?.dependsOnTaskIds, []);
   } finally {

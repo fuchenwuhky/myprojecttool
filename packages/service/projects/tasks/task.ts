@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../../contracts/common/protocol.js";
 import { fail } from "../../../contracts/common/result.js";
 import { optionalText, requireEnum, requireText, requireTextList } from "../../../contracts/common/validate.js";
-import { TASK_TYPES, type Task, type TaskType } from "../../../contracts/project/project.js";
+import { TASK_TYPES, type Task, type TaskPage, type TaskType } from "../../../contracts/project/project.js";
 import { recordChange } from "../../audit/audit.js";
 import type { CycleRow, TaskRow } from "../../permissions/rows.js";
 import { requireProject, requireTask } from "../../permissions/scope.js";
 import type { ServiceDatabase } from "../../storage/database.js";
+import { readKeyedPage } from "../../storage/paging.js";
 import type { OperationOutcome } from "../../operations/result.js";
 
 /** 单个任务的依赖条目上限；超过按规模超限拒绝，不静默截断。 */
@@ -26,10 +27,12 @@ export function toTask(database: ServiceDatabase, row: TaskRow): Task {
     createdAt: row.created_at, revision: row.revision };
 }
 
-/** 列出项目下的任务，按登记顺序返回，条数由调用方限定。 */
-export function listTasks(database: ServiceDatabase, projectId: string, limit: number): Task[] {
-  return database.all<TaskRow>("SELECT * FROM task WHERE project_id = ? ORDER BY created_at LIMIT ?", [projectId, limit])
-    .map(/** 逐项映射并读取各自依赖。 */ (row) => toTask(database, row));
+/** 列出项目下的任务，按登记顺序返回一页；条数与游标由调用方限定，多读一条只用于判断下一页。 */
+export function listTasks(database: ServiceDatabase, projectId: string, limit: number, cursor: string | null): TaskPage {
+  const page = readKeyedPage<TaskRow>(database, { table: "task", where: "project_id = ?", params: [projectId], limit,
+    cursor, order: "asc", timeColumn: "created_at" });
+  return { items: page.items.map(/** 逐项映射并读取各自依赖。 */ (row) => toTask(database, row)),
+    nextCursor: page.nextCursor };
 }
 
 /** 收集项目的依赖图并叠加本次待保存任务的新边，供循环检查使用。 */

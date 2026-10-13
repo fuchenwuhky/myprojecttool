@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Assignment, AssignmentView, Role } from "../../../packages/contracts/identity/identity.js";
+import type { Assignment, AssignmentPage, AssignmentView, Role, RolePage } from "../../../packages/contracts/identity/identity.js";
 import { call, closeHarness, expectFailure, expectSuccess, openHarness, prepareAssignment, prepareProject, prepareRole,
   prepareTask } from "../harness.js";
 
@@ -20,11 +20,11 @@ test("角色、执行者与任职登记后可读回", /** 验证角色、执行�
     assert.equal(view.actor.tool, "DeepSeek Harness");
     assert.equal(view.assignment.endsAt, null);
     assert.equal(view.assignment.predecessorId, null);
-    const listed = expectSuccess<AssignmentView[]>(call(harness.deps, "assignment.list", { projectId, taskId }));
+    const listed = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list", { projectId, taskId })).items;
     assert.equal(listed.length, 1);
     assert.equal(listed[0]?.assignment.id, view.assignment.id);
     assert.equal(listed[0]?.actor.id, view.actor.id);
-    const roles = expectSuccess<Role[]>(call(harness.deps, "role.list", { projectId }));
+    const roles = expectSuccess<RolePage>(call(harness.deps, "role.list", { projectId })).items;
     assert.equal(roles.length, 1);
     assert.equal(roles[0]?.id, roleId);
   } finally {
@@ -45,7 +45,7 @@ test("停用角色不能建立新任职且不影响现有任职", /** 验证停�
     expectFailure(call(harness.deps, "assignment.save", { projectId, taskId, roleId, actor: successor,
       scope: "本任务后端范围", grantedBasis: "DEC-20261012-003", startsAt: "2001-01-01T00:00:00.000Z",
       endsAt: null, predecessorId: null }), "PERMISSION_DENIED");
-    const listed = expectSuccess<AssignmentView[]>(call(harness.deps, "assignment.list", { projectId, taskId }));
+    const listed = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list", { projectId, taskId })).items;
     assert.equal(listed.length, 1);
     assert.equal(listed[0]?.assignment.id, existing.assignment.id);
     assert.equal(listed[0]?.assignment.endsAt, null);
@@ -75,7 +75,7 @@ test("重叠任职被拒绝，结束后可替换执行者并保留历史", /** �
       startsAt: "2001-01-01T00:00:00.000Z", endsAt: null, predecessorId: first.assignment.id }));
     assert.equal(second.assignment.predecessorId, first.assignment.id);
     assert.equal(second.actor.displayName, "执行者乙");
-    const listed = expectSuccess<AssignmentView[]>(call(harness.deps, "assignment.list", { projectId, taskId }));
+    const listed = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list", { projectId, taskId })).items;
     assert.equal(listed.length, 2);
     assert.equal(listed[0]?.assignment.endsAt, "2001-01-01T00:00:00.000Z");
     assert.equal(listed[1]?.assignment.predecessorId, first.assignment.id);

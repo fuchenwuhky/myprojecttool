@@ -1,3 +1,4 @@
+import type { CursorPage } from "../common/paging/cursor.js";
 /** 角色；稳定编号与显示名分开，改名不改写历史，停用只禁止建立新任职。 */
 export interface Role {
   readonly id: string;
@@ -75,3 +76,9 @@ export interface AssignmentView {
 export function isAssignmentEffective(assignment: Assignment, at: string): boolean {
   return assignment.startsAt <= at && (assignment.endsAt === null || assignment.endsAt > at);
 }
+
+/** 角色列表的一页；用不透明游标翻页。 */
+export type RolePage = CursorPage<Role>;
+
+/** 任职列表的一页；用不透明游标翻页。 */
+export type AssignmentPage = CursorPage<AssignmentView>;

@@ -8,5 +8,5 @@ import { listTasks } from "./tasks/task.js";
 export function readProjectSnapshot(database: ServiceDatabase): ProjectSnapshot {
   const project = readSingleProject(database);
   return { project: toProject(project), cycles: listCycles(database, project.id),
-    tasks: listTasks(database, project.id, LIST_MAX_LIMIT) };
+    tasks: listTasks(database, project.id, LIST_MAX_LIMIT, null).items };
 }

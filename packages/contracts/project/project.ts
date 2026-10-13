@@ -1,3 +1,4 @@
+import type { CursorPage } from "../common/paging/cursor.js";
 export const TASK_TYPES = ["feature", "fix", "research", "review", "document"] as const;
 export type TaskType = typeof TASK_TYPES[number];
 
@@ -76,3 +77,6 @@ export interface TaskSaveInput {
   readonly scope: string;
   readonly dependsOnTaskIds: readonly string[];
 }
+
+/** 任务列表的一页；用不透明游标翻页。 */
+export type TaskPage = CursorPage<Task>;

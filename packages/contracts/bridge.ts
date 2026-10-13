@@ -1,7 +1,8 @@
 import type { OperationResult } from "./common/result.js";
 import type { StatusResult } from "./common/status.js";
-import type { AssignmentView, Role } from "./identity/identity.js";
+import type { AssignmentPage, AssignmentView, Role, RolePage } from "./identity/identity.js";
 import type { Source, SourceReadResult } from "./identity/source.js";
+import type { TaskPage } from "./project/project.js";
 import type { AuditPage } from "./observation/audit.js";
 import type { ObservationPage } from "./observation/observation.js";
 import type { RunView } from "./observation/run.js";
@@ -30,7 +31,7 @@ export interface DiagnosticBridge {
   /** 保存任务及其依赖。 */
   readonly saveTask: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Task>>;
   /** 读取项目下的任务列表。 */
-  readonly listTasks: (params: { readonly projectId: string; readonly limit?: number }) => Promise<OperationResult<Task[]>>;
+  readonly listTasks: (params: { readonly projectId: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<TaskPage>>;
   /** 追加不可覆盖的计划版本。 */
   readonly savePlanRevision: (params: Record<string, unknown>) => Promise<OperationResult<PlanRevision>>;
   /** 读取计划版本或最新版本。 */
@@ -38,13 +39,13 @@ export interface DiagnosticBridge {
   /** 保存角色。 */
   readonly saveRole: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Role>>;
   /** 读取项目下的角色列表。 */
-  readonly listRoles: (params: { readonly projectId: string; readonly limit?: number }) => Promise<OperationResult<Role[]>>;
+  readonly listRoles: (params: { readonly projectId: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<RolePage>>;
   /** 建立任职。 */
   readonly saveAssignment: (params: Record<string, unknown>) => Promise<OperationResult<AssignmentView>>;
   /** 结束任职。 */
   readonly endAssignment: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 读取项目下的任职列表。 */
-  readonly listAssignments: (params: { readonly projectId: string; readonly taskId?: string; readonly limit?: number }) => Promise<OperationResult<AssignmentView[]>>;
+  readonly listAssignments: (params: { readonly projectId: string; readonly taskId?: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<AssignmentPage>>;
   /** 登记来源。 */
   readonly registerSource: (params: Record<string, unknown>) => Promise<OperationResult<Source>>;
   /** 读取来源与本次发现状态；指定编号时读取单个来源及其候选会话。 */

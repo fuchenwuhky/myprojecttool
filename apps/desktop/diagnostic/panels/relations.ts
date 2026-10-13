@@ -51,9 +51,9 @@ async function refresh(): Promise<void> {
     ["项目名称", project.data.project.name],
     ["企业仓库", project.data.project.enterpriseState === "not_applicable" ? "不适用（合法为空）" : project.data.project.enterpriseState],
     ["周期", project.data.cycles.map(/** 按顺序显示周期。 */ (cycle) => `${cycle.ordinal}.${cycle.label}`).join("；")],
-    ["任务", tasks.ok ? tasks.data.map(/** 显示类型与依赖条数。 */ (task) => `${task.name}（${task.taskType}，依赖 ${task.dependsOnTaskIds.length}）`).join("；") : "读取失败"],
-    ["角色", roles.ok ? roles.data.map(/** 显示启用状态。 */ (role) => `${role.name}（${role.enabled ? "启用" : "停用"}）`).join("；") : "读取失败"],
-    ["任职", assignments.ok ? assignments.data.map(/** 显示角色、执行者与是否仍生效。 */ (item) => `${item.role.name}／${item.actor.displayName}（${item.assignment.endsAt === null ? "生效中" : "已结束"}）`).join("；") : "读取失败"],
+    ["任务", tasks.ok ? tasks.data.items.map(/** 显示类型与依赖条数。 */ (task) => `${task.name}（${task.taskType}，依赖 ${task.dependsOnTaskIds.length}）`).join("；") : "读取失败"],
+    ["角色", roles.ok ? roles.data.items.map(/** 显示启用状态。 */ (role) => `${role.name}（${role.enabled ? "启用" : "停用"}）`).join("；") : "读取失败"],
+    ["任职", assignments.ok ? assignments.data.items.map(/** 显示角色、执行者与是否仍生效。 */ (item) => `${item.role.name}／${item.actor.displayName}（${item.assignment.endsAt === null ? "生效中" : "已结束"}）`).join("；") : "读取失败"],
     ...sourceRows(sources),
     ["观察记录", "本期没有采集写入者；列表为空不代表已接通"],
     ["更改记录条数", audit.ok ? String(audit.data.items.length) : "读取失败"]

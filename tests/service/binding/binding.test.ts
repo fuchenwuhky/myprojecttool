@@ -5,7 +5,7 @@ import type { Assignment } from "../../../packages/contracts/identity/identity.j
 import type { Source, SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import type { RunView } from "../../../packages/contracts/observation/run.js";
 import type { PlanRevision } from "../../../packages/contracts/project/plan.js";
-import type { Task } from "../../../packages/contracts/project/project.js";
+import type { Task, TaskPage } from "../../../packages/contracts/project/project.js";
 import { call, closeHarness, expectFailure, expectSuccess, openHarness, prepareAssignment, preparePlan, prepareProject,
   prepareRole, prepareSource, prepareTask } from "../harness.js";
 
@@ -128,11 +128,11 @@ test("同请求编号重复发送不新建对象，不同内容被拒绝", /** �
     const first = expectSuccess<Task>(call(harness.deps, "task.save", params, { requestId }));
     const replay = expectSuccess<Task>(call(harness.deps, "task.save", params, { requestId }));
     assert.equal(replay.id, first.id);
-    assert.equal(expectSuccess<Task[]>(call(harness.deps, "task.list", { projectId })).length, 1);
+    assert.equal(expectSuccess<TaskPage>(call(harness.deps, "task.list", { projectId })).items.length, 1);
     expectFailure(call(harness.deps, "task.save", { ...params, name: "另一个任务" }, { requestId }), "CONFLICT_REQUEST");
     const stored = expectSuccess<Task>(call(harness.deps, "operation.getResult", { requestId }));
     assert.equal(stored.id, first.id);
-    assert.equal(expectSuccess<Task[]>(call(harness.deps, "task.list", { projectId })).length, 1);
+    assert.equal(expectSuccess<TaskPage>(call(harness.deps, "task.list", { projectId })).items.length, 1);
     expectFailure(call(harness.deps, "operation.getResult", { requestId: randomUUID() }), "NOT_FOUND");
   } finally {
     closeHarness(harness);

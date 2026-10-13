@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../../contracts/common/protocol.js";
 import { fail } from "../../../contracts/common/result.js";
 import { optionalText, readLimit, requireBoolean, requireText } from "../../../contracts/common/validate.js";
-import type { Role } from "../../../contracts/identity/identity.js";
+import type { Role, RolePage } from "../../../contracts/identity/identity.js";
 import { recordChange } from "../../audit/audit.js";
 import type { RoleRow } from "../../permissions/rows.js";
 import { requireProject } from "../../permissions/scope.js";
 import type { ServiceDatabase } from "../../storage/database.js";
+import { readKeyedPage } from "../../storage/paging.js";
 import type { OperationOutcome } from "../../operations/result.js";
 
 /** 把存储行映射成共用角色类型；启用状态按实际存储值返回。 */
@@ -15,17 +16,18 @@ export function toRole(row: RoleRow): Role {
     enabled: row.enabled === 1, createdAt: row.created_at, revision: row.revision };
 }
 
-/** 列出项目下的角色，按登记顺序返回。 */
-export function listRoles(database: ServiceDatabase, projectId: string, limit: number): Role[] {
-  return database.all<RoleRow>("SELECT * FROM role WHERE project_id = ? ORDER BY created_at LIMIT ?", [projectId, limit])
-    .map(toRole);
+/** 列出项目下的角色；按登记顺序返回一页，多读一条只用于判断是否还有下一页。 */
+export function listRoles(database: ServiceDatabase, projectId: string, limit: number, cursor: string | null): RolePage {
+  const page = readKeyedPage<RoleRow>(database, { table: "role", where: "project_id = ?", params: [projectId], limit,
+    cursor, order: "asc", timeColumn: "created_at" });
+  return { items: page.items.map(toRole), nextCursor: page.nextCursor };
 }
 
 /** 读取项目下的角色列表；项目不存在时按未找到拒绝，不返回空列表冒充成功。 */
-export function readRoles(database: ServiceDatabase, request: RequestEnvelope): Role[] {
+export function readRoles(database: ServiceDatabase, request: RequestEnvelope): RolePage {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
-  return listRoles(database, projectId, readLimit(request.params.limit));
+  return listRoles(database, projectId, readLimit(request.params.limit), optionalText(request.params.cursor, 512));
 }
 
 /** 解析待保存角色：新建时修订预期必须为 0，修改时核验归属与当前修订。 */

@@ -27,7 +27,3 @@ export function decodeCursor(value: unknown, keyCount: number): string[] | null 
   return keys.every(/** 每个键都必须是非空文本。 */ (key) => key.length > 0) ? keys : null;
 }
 
-/** 判断是否还有下一页：多读一条即可判定，不猜测总数。 */
-export function hasMore<T>(rows: readonly T[], limit: number): boolean {
-  return rows.length > limit;
-}

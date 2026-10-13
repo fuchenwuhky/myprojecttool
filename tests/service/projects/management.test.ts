@@ -6,10 +6,11 @@ import { readProtectedConfig } from "../../../packages/collectors/windows/config
 import type { AuditPage } from "../../../packages/contracts/observation/audit.js";
 import type { ObservationPage } from "../../../packages/contracts/observation/observation.js";
 import type { PlanRevision } from "../../../packages/contracts/project/plan.js";
-import type { Task } from "../../../packages/contracts/project/project.js";
+import type { AssignmentPage, RolePage } from "../../../packages/contracts/identity/identity.js";
+import type { TaskPage } from "../../../packages/contracts/project/project.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
-import { call, closeHarness, expectFailure, expectSuccess, helperScriptPath, openHarness, preparePlan, prepareProject,
-  prepareSource, prepareTask } from "../harness.js";
+import { call, closeHarness, expectFailure, expectSuccess, helperScriptPath, openHarness, prepareAssignment,
+  preparePlan, prepareProject, prepareRole, prepareSource, prepareTask } from "../harness.js";
 
 /** 计划三阶段的测试输入；只含项目专用测试文字。 */
 const stages = [
@@ -54,8 +55,9 @@ test("列表条数超过上限被拒绝", /** 验证默认 50、上限 100，超
     const { projectId } = prepareProject(harness.deps, harness.workspace);
     expectFailure(call(harness.deps, "task.list", { projectId, limit: 101 }), "LIMIT_EXCEEDED");
     expectFailure(call(harness.deps, "task.list", { projectId, limit: 0 }), "LIMIT_EXCEEDED");
-    const listed = expectSuccess<readonly Task[]>(call(harness.deps, "task.list", { projectId }));
-    assert.equal(listed.length, 0);
+    const listed = expectSuccess<TaskPage>(call(harness.deps, "task.list", { projectId }));
+    assert.equal(listed.items.length, 0);
+    assert.equal(listed.nextCursor, null);
   } finally {
     closeHarness(harness);
   }
@@ -110,6 +112,34 @@ test("计划读取与任务读取在对象不存在时给稳定编号", /** 验�
     expectFailure(call(harness.deps, "plan.read", { taskId, revisionId: "00000000-0000-4000-8000-000000000000" }), "NOT_FOUND");
     expectFailure(call(harness.deps, "task.list", { projectId: "00000000-0000-4000-8000-000000000000" }), "NOT_FOUND");
     assert.equal(plan.stageIds.length, 3);
+  } finally {
+    closeHarness(harness);
+  }
+});
+
+test("任务、角色与任职列表同样按游标翻页", /** 验证三个列表的页形状、游标续读与游标格式拒绝。 */ () => {
+  const harness = openHarness();
+  try {
+    const { projectId, cycleId } = prepareProject(harness.deps, harness.workspace);
+    const taskId = prepareTask(harness.deps, projectId, cycleId, "任务甲");
+    prepareTask(harness.deps, projectId, cycleId, "任务乙");
+    const roleId = prepareRole(harness.deps, projectId, "后端施工");
+    prepareAssignment(harness.deps, projectId, { taskId, roleId, displayName: "执行者甲" });
+    const tasks = expectSuccess<TaskPage>(call(harness.deps, "task.list", { projectId, limit: 1 }));
+    assert.equal(tasks.items.length, 1);
+    assert.equal(tasks.nextCursor !== null, true);
+    const moreTasks = expectSuccess<TaskPage>(call(harness.deps, "task.list",
+      { projectId, limit: 1, cursor: tasks.nextCursor }));
+    assert.equal(moreTasks.items.length, 1);
+    assert.notEqual(moreTasks.items[0]?.id, tasks.items[0]?.id);
+    const roles = expectSuccess<RolePage>(call(harness.deps, "role.list", { projectId, limit: 1 }));
+    assert.equal(roles.items.length, 1);
+    assert.equal(roles.nextCursor, null);
+    const assignments = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list", { projectId, limit: 1 }));
+    assert.equal(assignments.items.length, 1);
+    assert.equal(assignments.nextCursor, null);
+    expectFailure(call(harness.deps, "assignment.list", { projectId, cursor: "不是游标" }), "INVALID_INPUT");
+    expectFailure(call(harness.deps, "role.list", { projectId, limit: 101 }), "LIMIT_EXCEEDED");
   } finally {
     closeHarness(harness);
   }
