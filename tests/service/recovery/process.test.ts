@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { call, closeHarness, expectSuccess, openHarness, prepareProject } from "../harness.js";
+import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareProject } from "../harness.js";
 import { openDatabase, schemaVersion } from "../../../packages/service/storage/database.js";
 import { dataFilePath } from "../../../packages/service/storage/directory.js";
 import type { ProjectSnapshot, Task } from "../../../packages/contracts/project/project.js";
@@ -20,6 +20,24 @@ db.prepare("INSERT INTO audit_record (project_id, entry, action, object_type, ob
 writeFileSync(process.env.C01_MARKER, "ready");
 setInterval(() => {}, 1000);
 `;
+
+/** 业务进程入口在编译产物中的位置；从测试自身位置推导，不写死绝对路径。 */
+const entryPath = new URL("../../../packages/service/runtime/entry.js", import.meta.url).href;
+
+/** 子进程代码：装一个只记录消息的父端口，再加载真实业务进程入口。 */
+const entryCode = `
+import { writeFileSync } from "node:fs";
+process.parentPort = { postMessage: (message) => writeFileSync(process.env.C01_MARKER, JSON.stringify(message)), on: () => {} };
+await import(process.env.C01_ENTRY);
+`;
+
+/** 启动真实业务进程入口；按真实宿主布局让数据目录落在 argv[2]，助手路径落在 argv[3]。 */
+function spawnEntry(dataDirectory: string, marker: string): ChildProcess {
+  return spawn(process.execPath, ["--input-type=module", "-e", entryCode, "占位参数", dataDirectory, helperScriptPath()], {
+    cwd: process.cwd(), stdio: "ignore", windowsHide: true,
+    env: { ...process.env, C01_ENTRY: entryPath, C01_MARKER: marker }
+  });
+}
 
 /** 等待子进程写出就绪标记；超时即失败，不无限等待。 */
 async function waitForFile(path: string, timeoutMs: number): Promise<void> {
@@ -74,6 +92,38 @@ test("进程被强制结束时已提交数据保留、未提交写入不留下�
     } finally {
       reopened.close();
     }
+  } finally {
+    if (child) await killChild(child);
+    closeHarness(harness);
+  }
+});
+test("业务进程入口在库不可用时只报稳定故障", /** 验证入口失败只发稳定分类，不回显异常正文也不报告就绪。 */ async () => {
+  const harness = openHarness();
+  let child: ChildProcess | undefined;
+  try {
+    const marker = join(harness.workspace, "入口消息-不可用.json");
+    child = spawnEntry(join(harness.workspace, "不存在的父目录", "数据"), marker);
+    await waitForFile(marker, 60000);
+    const message = JSON.parse(readFileSync(marker, "utf8")) as { kind: string; error?: string };
+    assert.equal(message.kind, "unavailable");
+    assert.equal(message.error, "STORAGE_UNAVAILABLE");
+    assert.equal(JSON.stringify(message).includes("DATA_PARENT_UNSAFE"), false);
+  } finally {
+    if (child) await killChild(child);
+    closeHarness(harness);
+  }
+});
+
+test("业务进程入口在库可用时报告就绪与真实端口", /** 验证入口用真实库与真实助手启动后报告实际接收入口端口。 */ async () => {
+  const harness = openHarness();
+  let child: ChildProcess | undefined;
+  try {
+    const marker = join(harness.workspace, "入口消息-就绪.json");
+    child = spawnEntry(harness.dataDirectory, marker);
+    await waitForFile(marker, 60000);
+    const message = JSON.parse(readFileSync(marker, "utf8")) as { kind: string; ingressPort?: number };
+    assert.equal(message.kind, "ready");
+    assert.equal((message.ingressPort ?? 0) > 0, true);
   } finally {
     if (child) await killChild(child);
     closeHarness(harness);

@@ -10,7 +10,8 @@ const stageCommands = {
   S01: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'check:licenses', 'check:secrets'],
   S02: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'test:integration', 'check:licenses', 'check:secrets'],
   S03: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'test:integration', 'check:licenses', 'check:secrets'],
-  S06: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'test:integration', 'check:licenses', 'check:secrets']
+  S06: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'test:integration', 'check:licenses', 'check:secrets'],
+  S07: ['deps:install', 'typecheck', 'check:structure', 'test:unit', 'test:integration', 'check:licenses', 'check:secrets']
 };
 
 /** 取得只读 Git 状态；不把错误消息、身份材料或配置写入证明。 */

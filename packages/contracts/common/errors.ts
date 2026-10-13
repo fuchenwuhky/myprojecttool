@@ -26,7 +26,7 @@ export const ERROR_FACTS: Readonly<Record<ErrorCode, ErrorFacts>> = {
   BINDING_REQUIRED: { message: "缺少唯一的运行、任职、计划版本或阶段绑定。", impact: "事实没有被归入任何阶段，未改动其他任务。", retryable: true, nextStep: "补齐绑定所需对象后重新提交；不要把事件硬分配到当前所选阶段。" },
   STALE_BINDING: { message: "任职、运行或计划绑定已过期或已结束。", impact: "本次操作没有执行，旧历史保持不变。", retryable: false, nextStep: "为当前有效范围建立新的绑定。" },
   SERVICE_UNAVAILABLE: { message: "本机业务进程当前不可用。", impact: "没有取得任何已确认结果。", retryable: true, nextStep: "先查询原请求编号的结果，再决定是否重试。" },
-  STORAGE_UNAVAILABLE: { message: "保存不可用或写入未完成。", impact: "没有回复成功，已确认记录可能保持不变。", retryable: true, nextStep: "保留现场，用原请求编号查询结果后再重试。" },
+  STORAGE_UNAVAILABLE: { message: "保存不可用或写入未完成。", impact: "没有回复成功，已确认记录可能保持不变。", retryable: true, nextStep: "保留现场，用原请求编号查询结果后再重试；数据目录与数据库文件保持原样，需要时用最近的一致快照恢复，不要删除或重建。" },
   UNSUPPORTED_VERSION: { message: "调用方与后端的协议版本不一致。", impact: "本次操作没有执行。", retryable: false, nextStep: "使用与后端同一版本的界面重新发起。" }
 };
 
