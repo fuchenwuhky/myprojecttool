@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { build } from "vite";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../", import.meta.url));
 const staging = join(root, "out", "collector-plugin");
 const bundleName = "@myprojecttool/c01-collector";
 const bundleVersion = "0.1.0";
