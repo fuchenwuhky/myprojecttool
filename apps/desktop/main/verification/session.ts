@@ -74,8 +74,11 @@ async function openWindow(service: ServiceInvoker, request: SessionRequest): Pro
   const projectId = (project.project as { id: string }).id;
   const read = await must(service, "source.read", { projectId, sourceId: request.value }, {});
   const revision = (read.sources as readonly { revision: number }[])[0]?.revision ?? 1;
+  // 重复启用已启用的来源是空操作，因此先停用（撤销旧身份）再启用（签发新身份并登记新窗口）。
+  const disabled = await must(service, "source.setEnabled", { projectId, sourceId: request.value, enabled: false },
+    { expectedRevision: revision });
   const enabled = await must(service, "source.setEnabled", { projectId, sourceId: request.value, enabled: true,
-    discoverySeconds: request.seconds }, { expectedRevision: revision });
+    discoverySeconds: request.seconds }, { expectedRevision: (disabled.revision as number) ?? revision + 1 });
   writePrep({ projectId, sourceId: request.value, windowExpiresAt: enabled.discoveryExpiresAt ?? null,
     createdAt: new Date().toISOString() });
 }

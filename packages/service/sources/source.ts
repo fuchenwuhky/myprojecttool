@@ -121,10 +121,10 @@ export function setSourceEnabled(database: ServiceDatabase, request: RequestEnve
     [enabled ? 1 : 0, connectionState, revision, sourceId]);
   recordChange(database, { projectId, entry, action: "source.setEnabled", objectType: "source", objectId: sourceId,
     fromRevision: row.revision, toRevision: revision, result: "succeeded", reason: enabled ? "启用" : "停用" });
-  const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
-  if (!saved) fail("STORAGE_UNAVAILABLE");
   rememberSecret(sourceId, secret);
   openWindowOnEnable(database, sourceId, request.params, enabled);
+  const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
+  if (!saved) fail("STORAGE_UNAVAILABLE");
   if (secret === null) disableSourceConfig(collector, database, saved);
   else writeSourceConfig(collector, database, saved, secret);
   return { objectId: sourceId, revision, data: toSource(saved) };
