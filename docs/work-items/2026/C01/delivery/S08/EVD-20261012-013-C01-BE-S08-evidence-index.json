@@ -19,6 +19,9 @@
     "devBuildReport": "D:/myprojecttool-local/C01/evidence/S08/scale-dev-build-4d615ce8ce7c.json",
     "lifecycleOutput": "D:/myprojecttool-local/C01/evidence/S08/lifecycle-installed.txt",
     "lifecycleSha256": "baa85d789b82307a839bc750fbb56ececcc65327113c8506e23eafe559baa90b",
+    "checksRun": "D:/myprojecttool-local/C01/evidence/S08/ad2fad7e3fe9e5f3f11b4f518add77655761036b/checks-2026-10-14T12-08-25-088Z.json",
+    "checksSha256": "64b7140a180353b344290a2e6fd60b5fbb3f537a06dbf045808ee732749c95dc",
+    "codeCommit": "ad2fad7e3fe9e5f3f11b4f518add77655761036b",
     "note": "大证明材料按运行保存；Git 只保留本索引、版本与完整性信息"
   },
   "packageFingerprints": {
