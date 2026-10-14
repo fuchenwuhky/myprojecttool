@@ -1,12 +1,8 @@
 /**
- * ==========================================================================
- * C01 UI 交互原型控制器 (app.js - v0.5 浙里办风格·舒展亲切版)
- * - 纯白底与浙里办风格配套脚本，全面移除表情包，文辞直白亲切
- * - 抽屉面板按需展开/收起、视图切换、计划版本切换与 6 类边界状态模拟
- * ==========================================================================
+ * 项目进度助手 - 页面控制器
  */
 
-// 1. 视图切换
+// 1. 切换页面
 function switchView(viewId) {
   document.querySelectorAll('.view-panel').forEach(function(el) {
     el.classList.add('hidden');
@@ -21,7 +17,7 @@ function switchView(viewId) {
   if (activeBtn) activeBtn.classList.add('active');
 }
 
-// 2. 技术详情抽屉按需展开/收起
+// 2. 展开与收起详情面板
 function toggleDrawer() {
   const drawer = document.getElementById('tech-drawer');
   if (drawer) {
@@ -36,7 +32,7 @@ function openDrawerForObs(obsId) {
   }
 }
 
-// 3. 计划版本切换 (当前活动 v0.2 vs 历史快照只读 v0.1)
+// 3. 计划版本切换
 function setPlanVersion(version) {
   const banner = document.getElementById('plan-history-banner');
   const btn02 = document.getElementById('btn-ver-v02');
@@ -53,7 +49,7 @@ function setPlanVersion(version) {
   }
 }
 
-// 3.1 计划文件排版展现状态切换 (格式化排版视图 vs 纯文本源码)
+// 3.1 计划视图切换
 function togglePlanDocMode(mode) {
   const formattedEl = document.getElementById('plan-formatted-view');
   const rawEl = document.getElementById('plan-raw-view');
@@ -73,7 +69,7 @@ function togglePlanDocMode(mode) {
   }
 }
 
-// 4. 观测记录 Tab 切换 (已归属记录 vs 待核对隔离队列)
+// 4. 工作记录标签切换
 function setObsTab(type) {
   const tabAssigned = document.getElementById('tab-obs-assigned');
   const tabUnassigned = document.getElementById('tab-obs-unassigned');
@@ -93,7 +89,7 @@ function setObsTab(type) {
   }
 }
 
-// 5. 通用模态弹窗
+// 5. 提示弹窗
 function showModal(title, contentHtml) {
   const overlay = document.getElementById('modal-overlay');
   const titleEl = document.getElementById('modal-title');
@@ -108,7 +104,7 @@ function closeModal() {
   if (overlay) overlay.classList.add('hidden');
 }
 
-// 6. 系统状态模拟联动 (直白亲切提示)
+// 6. 模拟状态切换
 function onSimulateStateChange(e) {
   const state = e.target.value;
   const banner = document.getElementById('global-offline-banner');
@@ -122,33 +118,32 @@ function onSimulateStateChange(e) {
   } else {
     if (banner) banner.classList.add('hidden');
     if (statusLight) {
-      statusLight.innerHTML = '<span class="dot-status dot-green"></span><span style="color:var(--success-text)">本地服务已就绪</span>';
+      statusLight.innerHTML = '<span class="dot-status dot-green"></span><span style="color:var(--success-text)">服务正常</span>';
     }
   }
 
   if (state === 'conflict') {
     showModal(
-      '发现设置冲突',
+      '设置冲突',
       '<div style="display:flex;flex-direction:column;gap:8px;">' +
-      '<p style="color:var(--sunshine-text);font-weight:600">其他操作已更新了该项设置（当前版本已变更为 rev.3）。</p>' +
-      '<p style="color:var(--text-secondary)">系统已为您完整保留未保存的输入内容，请重新查看差异后再做保存。</p>' +
-      '<div class="mono" style="background:#f8fafc;padding:6px;border-radius:4px;border:1px solid var(--border)">状态编码: CONFLICT_VERSION (409)</div>' +
+      '<p style="color:var(--sunshine-text);font-weight:600">其他操作更新了设置（版本已变更）。</p>' +
+      '<p style="color:var(--text-secondary)">系统保留了您刚才输入的内容，请查看后再保存。</p>' +
       '</div>'
     );
   } else if (state === 'pending-save') {
     showModal(
-      '正在确认保存结果',
+      '正在保存',
       '<div style="display:flex;flex-direction:column;gap:8px;">' +
-      '<p style="color:var(--primary);font-weight:600">保存请求已发出，正在确认是否保存成功。</p>' +
-      '<p style="color:var(--text-secondary)">正在核对写入状态，请稍候，请勿重复点击保存或刷新页面。</p>' +
+      '<p style="color:var(--primary);font-weight:600">保存请求已发出，正在确认结果。</p>' +
+      '<p style="color:var(--text-secondary)">正在核对写入状态，请稍候，请勿重复点击。</p>' +
       '</div>'
     );
   } else if (state === 'permission-denied') {
     showModal(
       '访问受限',
       '<div style="display:flex;flex-direction:column;gap:8px;">' +
-      '<p style="color:var(--danger);font-weight:600">所选路径超出您允许访问的文件夹范围。</p>' +
-      '<p style="color:var(--text-secondary)">请通过系统选择器重新授权允许查看的文件夹。</p>' +
+      '<p style="color:var(--danger);font-weight:600">所选路径超出允许查看的文件夹范围。</p>' +
+      '<p style="color:var(--text-secondary)">请重新点击选择文件夹进行授权。</p>' +
       '</div>'
     );
   } else if (state === 'empty') {
@@ -156,64 +151,64 @@ function onSimulateStateChange(e) {
   }
 }
 
-// 7. 交互动作模拟
+// 7. 操作响应
 function simChooseDir() {
   showModal(
-    '选择允许查看的文件夹',
-    '<p>系统将打开文件夹选择器。确认后仅向本地服务传递该文件夹的授权引用。若取消选择，将保持现有配置不变。</p>'
+    '选择文件夹',
+    '<p>将打开文件夹选择窗口。选定后仅允许本软件查看该文件夹。取消选择保持原设置不变。</p>'
   );
 }
 
 function simSaveConfig() {
   showModal(
-    '设置保存成功',
+    '保存成功',
     '<p style="color:var(--success-text);font-weight:600">本地设置已成功保存！</p>' +
-    '<p class="mono" style="color:var(--text-muted);margin-top:6px;">当前权威版本: rev.4</p>'
+    '<p class="mono" style="color:var(--text-muted);margin-top:6px;">当前版本: 4</p>'
   );
 }
 
 function simDisableRole(roleId) {
   showModal(
-    '停用角色确认 (' + roleId + ')',
+    '停用分工确认',
     '<div style="display:flex;flex-direction:column;gap:8px;">' +
-    '<p style="color:var(--sunshine-text);font-weight:600">停用角色仅阻止为该角色安排新人员！</p>' +
-    '<p style="color:var(--text-secondary)">已有任职人员不受影响，历史记录也不会被改写。已安排的任职人员可手动结束或等待到期。</p>' +
+    '<p style="color:var(--sunshine-text);font-weight:600">停用后不能再为该项分工安排新人员。</p>' +
+    '<p style="color:var(--text-secondary)">已经安排的人员不受影响，历史记录也不会改变。</p>' +
     '</div>'
   );
 }
 
 function simEndAssignment(asgId) {
   showModal(
-    '结束任职确认 (' + asgId + ')',
+    '结束安排确认',
     '<div style="display:flex;flex-direction:column;gap:8px;">' +
-    '<p style="color:var(--danger);font-weight:600">确认结束该项任职安排吗？</p>' +
-    '<p style="color:var(--text-secondary)">系统将记录结束时点。此前产生的工作记录仍属于原执行人员，历史不会被追溯修改。</p>' +
+    '<p style="color:var(--danger);font-weight:600">确认结束这项安排吗？</p>' +
+    '<p style="color:var(--text-secondary)">系统将记录结束时间。之前产生的工作记录仍属于原人员，不会被修改。</p>' +
     '</div>'
   );
 }
 
 function simBindRun() {
   showModal(
-    '会话与阶段关联成功',
-    '<p style="color:var(--purple-text);font-weight:600">关联关系已生效！</p>' +
-    '<p style="color:var(--text-secondary);margin-top:6px;">界面已标记“人工关联”。该会话新产生的工作记录将自动归属至目标阶段。</p>'
+    '关联成功',
+    '<p style="color:var(--purple-text);font-weight:600">关联已生效！</p>' +
+    '<p style="color:var(--text-secondary);margin-top:6px;">该工具新产生的工作记录将自动归属到对应步骤中。</p>'
   );
 }
 
 function simTray() {
   showModal(
-    '最小化到系统托盘',
-    '<p style="color:var(--primary);font-weight:600">窗口已最小化到 Windows 托盘后台运行。</p>' +
-    '<p style="color:var(--text-secondary);margin-top:6px;">本地监控与服务继续运行，随时可通过托盘图标重新唤起界面。</p>'
+    '最小化到托盘',
+    '<p style="color:var(--primary);font-weight:600">窗口已最小化到托盘后台运行。</p>' +
+    '<p style="color:var(--text-secondary);margin-top:6px;">服务继续运行，点击托盘图标可重新打开界面。</p>'
   );
 }
 
 function simExit() {
   showModal(
-    '退出软件确认',
+    '退出软件',
     '<div style="display:flex;flex-direction:column;gap:8px;">' +
-    '<p style="color:var(--danger);font-weight:600">退出将停止本过程跟踪器的本地采集进程。</p>' +
-    '<p style="color:var(--text-secondary)">注意：退出本面板不会影响外部正在运行的开发工具。已保存的数据在下次启动时自动恢复。</p>' +
+    '<p style="color:var(--danger);font-weight:600">退出将停止本地记录服务。</p>' +
+    '<p style="color:var(--text-secondary)">注意：退出不会影响外部正在运行的工具。已保存的数据在下次启动时自动恢复。</p>' +
     '</div>'
   );
 }

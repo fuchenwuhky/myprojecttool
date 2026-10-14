@@ -3,34 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>C01 桌面客户端 UI 原型与候选草案 (v0.5 - 浙里办风格·舒展亲切版)</title>
+  <title>项目进度助手</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
 </head>
 <body>
-  <!-- 顶部标题栏 (固定 38px，明快蓝白底座+阳光金徽标) -->
+  <!-- 顶部标题栏 -->
   <header class="header-bar">
     <div class="header-left">
       <div class="icon-box ib-blue" style="width:24px;height:24px;border-radius:5px;"><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
-      <span style="font-weight:600;letter-spacing:0.3px;font-size:13px;">myprojecttool 过程跟踪器</span>
-      <span class="badge badge-neutral mono">内部验证版 v0.1.0</span>
-      <span class="badge badge-warning mono">页面草案 v0.5 (舒展亲切版)</span>
+      <span style="font-weight:600;letter-spacing:0.3px;font-size:13px;">项目进度助手</span>
+      <span class="badge badge-neutral mono">v0.1.0</span>
+      <span class="badge badge-warning mono">草案 v0.5</span>
       <span style="color:var(--border-strong)">|</span>
       <div id="top-status-indicator" style="display:flex;align-items:center;gap:6px;">
         <span class="dot-status dot-green"></span>
-        <span style="color:var(--success-text);font-weight:500;">本地服务已就绪</span>
+        <span style="color:var(--success-text);font-weight:500;">服务正常</span>
       </div>
     </div>
     <div class="header-right">
       <div style="display:flex;align-items:center;gap:6px;background:#ffffff;padding:2px 10px;border-radius:5px;border:1px solid var(--border-strong)">
         <span style="color:var(--text-muted);font-size:12px;">模拟状态:</span>
         <select id="state-simulator-select" class="form-input" style="padding:0;height:24px;font-size:12px;background:transparent;border:none;">
-          <option value="normal">正常运行态 (Normal)</option>
-          <option value="empty">首次进入/空数据 (Empty)</option>
-          <option value="offline">后台失联态 (Offline)</option>
-          <option value="conflict">版本冲突 (CONFLICT_VERSION)</option>
-          <option value="pending-save">保存待确认 (Pending Ack)</option>
-          <option value="permission-denied">权限拒绝 (PERMISSION_DENIED)</option>
+          <option value="normal">正常运行</option>
+          <option value="empty">首次进入</option>
+          <option value="offline">网络中断</option>
+          <option value="conflict">版本冲突</option>
+          <option value="pending-save">等待确认</option>
+          <option value="permission-denied">访问受限</option>
         </select>
       </div>
       <div style="display:flex;gap:4px;border-left:1px solid var(--border);padding-left:8px;">
@@ -44,7 +44,7 @@
   <div id="global-offline-banner" class="alert-banner hidden">
     <div style="display:flex;align-items:center;gap:8px;">
       <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--sunshine-text)"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-      <strong>后台连接中断：暂时无法保存新设置，当前显示最后确认的离线快照。</strong>
+      <strong>无法连接后台：暂时无法保存新设置，显示为离线内容。</strong>
       <span style="opacity:0.85;margin-left:8px;">最后快照时间: 2026-10-14 20:10:00</span>
     </div>
     <button class="btn btn-sm" onclick="document.getElementById('state-simulator-select').value='normal';onSimulateStateChange({target:{value:'normal'}})">重新连接</button>
@@ -56,7 +56,7 @@
     <aside class="sidebar">
       <div class="project-card">
         <div style="font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;">
-          <span>当前项目</span><span class="badge badge-warning mono" style="height:17px;padding:0 5px;font-size:10.5px;">周期 C01</span>
+          <span>当前项目</span><span class="badge badge-warning mono" style="height:17px;padding:0 5px;font-size:10.5px;">第一阶段</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
           <strong style="font-size:13.5px;color:var(--text-primary);">myprojecttool</strong>
@@ -64,50 +64,50 @@
         </div>
       </div>
       <nav class="nav-menu">
-        <div class="nav-section-title">核心业务区</div>
-        <button id="nav-page-setup" class="nav-item" onclick="switchView('page-setup')"><div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div><span>项目与监控文件夹</span></button>
-        <button id="nav-page-tasks" class="nav-item active" onclick="switchView('page-tasks')"><div class="icon-box ib-orange"><svg class="icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></div><span>计划与任务分解</span><span class="badge badge-warning mono" style="margin-left:auto;height:18px;padding:0 6px;">3 阶段</span></button>
-        <button id="nav-page-roles" class="nav-item" onclick="switchView('page-roles')"><div class="icon-box ib-green"><svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><span>角色与任职人员</span></button>
-        <button id="nav-page-sources" class="nav-item" onclick="switchView('page-sources')"><div class="icon-box ib-cyan"><svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></div><span>开发工具与会话绑定</span></button>
-        <button id="nav-page-observations" class="nav-item" onclick="switchView('page-observations')"><div class="icon-box ib-purple"><svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><span>工作记录与待核对</span></button>
-        <div class="nav-section-title" style="margin-top:10px;">设计系统规范</div>
-        <button id="nav-page-tokens" class="nav-item" onclick="switchView('page-tokens')"><div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></div><span>设计规范与对比度</span></button>
+        <div class="nav-section-title">功能页面</div>
+        <button id="nav-page-setup" class="nav-item" onclick="switchView('page-setup')"><div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div><span>项目文件夹</span></button>
+        <button id="nav-page-tasks" class="nav-item active" onclick="switchView('page-tasks')"><div class="icon-box ib-orange"><svg class="icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></div><span>工作计划</span><span class="badge badge-warning mono" style="margin-left:auto;height:18px;padding:0 6px;">3 步</span></button>
+        <button id="nav-page-roles" class="nav-item" onclick="switchView('page-roles')"><div class="icon-box ib-green"><svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><span>成员与分工</span></button>
+        <button id="nav-page-sources" class="nav-item" onclick="switchView('page-sources')"><div class="icon-box ib-cyan"><svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></div><span>工具关联</span></button>
+        <button id="nav-page-observations" class="nav-item" onclick="switchView('page-observations')"><div class="icon-box ib-purple"><svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><span>工作记录</span></button>
+        <div class="nav-section-title" style="margin-top:10px;">样式检查</div>
+        <button id="nav-page-tokens" class="nav-item" onclick="switchView('page-tokens')"><div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></div><span>颜色与文字</span></button>
       </nav>
       <div style="padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px;background:var(--bg-surface);">
-        <div style="display:flex;justify-content:space-between;"><span>数据保存位置:</span><span class="mono" style="color:var(--text-primary)">本机电脑 (已持久化)</span></div>
-        <div style="display:flex;justify-content:space-between;"><span>备份仓库:</span><span style="color:var(--primary);font-weight:500;">GitHub (已登记)</span></div>
-        <div style="display:flex;justify-content:space-between;"><span>企业内部仓库:</span><span style="font-style:italic">未启用 (个人项目)</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>数据保存:</span><span class="mono" style="color:var(--text-primary)">本机电脑</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>备份仓库:</span><span style="color:var(--primary);font-weight:500;">GitHub</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>内部仓库:</span><span style="font-style:italic">未启用</span></div>
       </div>
     </aside>
 
-    <!-- 中间主工作区 (技术详情按需展开，默认享有全部舒展空间) -->
+    <!-- 中间主工作区 -->
     <main class="main-view">
-      <!-- 页面 1: 项目与目录设置 -->
+      <!-- 页面 1: 项目文件夹 -->
       <section id="page-setup" class="view-panel hidden">
         <div class="workbench-header">
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
-            <div><h1 class="view-title">项目与监控文件夹</h1><p class="view-subtitle">仅查看您允许访问的本机文件夹，保护您的本地文件安全</p></div>
+            <h1 class="view-title">项目文件夹</h1>
           </div>
           <span class="badge badge-neutral mono">PROJ-2026-001</span>
         </div>
         <div style="padding:22px;overflow-y:auto;flex:1;">
           <div class="card" style="max-width:820px;display:flex;flex-direction:column;gap:14px;">
             <div class="grid-2col">
-              <div class="form-row"><label class="form-label">项目标识 (ID)</label><input type="text" value="PROJ-2026-001" readonly class="form-input mono"></div>
+              <div class="form-row"><label class="form-label">项目代号</label><input type="text" value="PROJ-2026-001" readonly class="form-input mono"></div>
               <div class="form-row"><label class="form-label">项目名称</label><input type="text" value="myprojecttool" class="form-input"></div>
             </div>
             <div class="form-row">
               <label class="form-label">允许查看的文件夹</label>
               <div style="display:flex;gap:10px;"><input type="text" value="d:\myprojecttool" class="form-input mono" style="flex:1;"><button class="btn" onclick="simChooseDir()">选择文件夹</button></div>
-              <span style="font-size:12px;color:var(--text-muted);margin-top:3px;">通过系统安全选择器授权；取消选择保持现有有效配置不变。</span>
+              <span style="font-size:12px;color:var(--text-muted);margin-top:3px;">通过系统窗口授权；取消选择保持现有设置不变。</span>
             </div>
             <div class="grid-2col">
-              <div class="form-row"><label class="form-label">代码备份仓库 (GitHub)</label><input type="text" value="https://github.com/fuchenwuhky/myprojecttool" class="form-input mono"><span class="badge badge-warning" style="margin-top:5px;width:fit-content;">已登记、未网络验证 (不宣称已同步)</span></div>
-              <div class="form-row"><label class="form-label">企业内部仓库</label><input type="text" value="未启用" disabled class="form-input"><span style="font-size:12px;color:var(--text-muted);margin-top:5px;">本项目为个人项目，企业仓库按约定留空</span></div>
+              <div class="form-row"><label class="form-label">代码备份仓库</label><input type="text" value="https://github.com/fuchenwuhky/myprojecttool" class="form-input mono"><span class="badge badge-warning" style="margin-top:5px;width:fit-content;">已登记</span></div>
+              <div class="form-row"><label class="form-label">内部仓库</label><input type="text" value="未启用" disabled class="form-input"><span style="font-size:12px;color:var(--text-muted);margin-top:5px;">个人项目无需启用内部仓库</span></div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:14px;margin-top:4px;">
-              <span class="mono" style="color:var(--text-muted)">版本号: rev.3</span>
+              <span class="mono" style="color:var(--text-muted)">版本: 3</span>
               <div style="display:flex;gap:10px;">
                 <button class="btn" onclick="showModal('还原设置', '<p>已还原为上一次已保存的有效设置。</p>')">取消修改</button>
                 <button class="btn btn-primary" onclick="simSaveConfig()">保存设置</button>
@@ -117,186 +117,184 @@
         </div>
       </section>
 
-      <!-- 页面 2: 任务与计划拆分 (核心工作台) -->
+      <!-- 页面 2: 工作计划 -->
       <section id="page-tasks" class="view-panel">
         <div class="workbench-header">
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box ib-orange"><svg class="icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></div>
-            <div><h1 class="view-title">计划与任务分解</h1><p class="view-subtitle">查看计划原文与达标小阶段拆分（支持历史版本回溯）</p></div>
+            <h1 class="view-title">工作计划</h1>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
             <div style="display:flex;align-items:center;gap:6px;">
               <span style="font-size:12.5px;color:var(--text-secondary);white-space:nowrap;">计划版本:</span>
-              <button id="btn-ver-v02" class="btn btn-primary mono btn-sm" onclick="setPlanVersion('v0.2')">v0.2 (当前版本)</button>
-              <button id="btn-ver-v01" class="btn mono btn-sm" onclick="setPlanVersion('v0.1')">v0.1 (历史快照)</button>
+              <button id="btn-ver-v02" class="btn btn-primary mono btn-sm" onclick="setPlanVersion('v0.2')">v0.2</button>
+              <button id="btn-ver-v01" class="btn mono btn-sm" onclick="setPlanVersion('v0.1')">v0.1</button>
             </div>
-            <button id="btn-toggle-drawer" class="btn btn-sm" onclick="toggleDrawer()" title="展开/收起技术详情面板"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>详情面板</span></button>
+            <button id="btn-toggle-drawer" class="btn btn-sm" onclick="toggleDrawer()" title="展开/收起详情面板"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>详情面板</span></button>
           </div>
         </div>
 
-        <!-- 浙里办特色温馨阳光提示条 (文辞自然、亲切温暖) -->
+        <!-- 阳光温馨提示条 -->
         <div style="padding:12px 20px 0 20px;">
           <div class="sunshine-tip-bar">
             <svg class="icon" viewBox="0 0 24 24" style="stroke:var(--sunshine)"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-            <span><strong>温馨提示：</strong>欢迎使用过程跟踪器。当前工作在本地受限目录中运行，数据妥善保存在本机电脑，未连网上传。</span>
+            <span><strong>温馨提示：</strong>所有数据都保存在您的电脑本地，不会上传网络。</span>
           </div>
         </div>
 
         <div id="plan-history-banner" class="alert-banner hidden" style="margin-top:10px;">
-          <span>当前正在查阅【历史版本 v0.1】只读档案。所有内容禁止修改，关联记录维持历史归属。</span>
-          <button class="btn btn-sm" onclick="setPlanVersion('v0.2')">返回当前版本</button>
+          <span>当前正在查阅历史版本 v0.1。内容为只读，无法修改。</span>
+          <button class="btn btn-sm" onclick="setPlanVersion('v0.2')">返回最新版本</button>
         </div>
 
         <div style="flex:1;display:flex;overflow:hidden;margin-top:12px;">
-          <!-- 左侧原文展示 (50% 宽度，支持格式化排版与纯文本源码一键切换) -->
+          <!-- 左侧原文展示 -->
           <div class="split-col" style="border-right:1px solid var(--border);background:var(--bg-surface);">
             <div class="sub-panel-header">
-              <span style="font-weight:600;font-size:13px;color:var(--text-primary);white-space:nowrap;">计划文件 <span class="mono" style="font-weight:normal;color:var(--text-secondary);font-size:12px;">(PLN-20261012-001)</span></span>
+              <span style="font-weight:600;font-size:13px;color:var(--text-primary);white-space:nowrap;">计划内容</span>
               <div style="display:flex;gap:6px;flex-shrink:0;">
-                <button id="btn-doc-formatted" class="btn btn-primary btn-sm" onclick="togglePlanDocMode('formatted')">格式化排版视图</button>
-                <button id="btn-doc-raw" class="btn btn-sm mono" onclick="togglePlanDocMode('raw')">纯文本源码</button>
+                <button id="btn-doc-formatted" class="btn btn-primary btn-sm" onclick="togglePlanDocMode('formatted')">排版视图</button>
+                <button id="btn-doc-raw" class="btn btn-sm mono" onclick="togglePlanDocMode('raw')">纯文本</button>
               </div>
             </div>
 
             <!-- 展现格式化排版后的状态 -->
             <div id="plan-formatted-view" class="doc-view">
-              <h1 class="doc-h1">第一周期 C01: 看见项目、计划与第一条真实活动</h1>
+              <h1 class="doc-h1">第一阶段：建立项目与开始记录</h1>
               <div class="doc-meta-bar">
                 <span>编号: <strong class="mono" style="color:var(--text-primary)">PLN-20261012-001</strong></span>
-                <span>状态: <span class="badge badge-success" style="height:19px;padding:0 7px;">已批准开工</span></span>
+                <span>状态: <span class="badge badge-success" style="height:19px;padding:0 7px;">已开工</span></span>
                 <span>字数: <strong>1,280 字</strong></span>
                 <span>编码: <strong class="mono">UTF-8</strong></span>
               </div>
               <div class="doc-section">
-                <h2 class="doc-h2">1. 本周期核心目标</h2>
-                <p class="doc-p">安装并打开 C01 内部构建后，您可以登记一个本机项目，建立任务，核对录入一份包含 3 个小阶段的计划，安排执行角色，并在界面中看见真实开发会话的开始与至少一条实际工作记录。</p>
-                <div class="doc-quote"><strong>重点要求：</strong>数据保存在本机电脑；未连网核验时不宣称已同步；如需手工关联阶段需明确标明。</div>
+                <h2 class="doc-h2">1. 本阶段目标</h2>
+                <p class="doc-p">打开软件后，登记一个本地项目，建立工作计划，安排团队成员，并在界面中看到真实工具记录。</p>
+                <div class="doc-quote"><strong>主要要求：</strong>数据保存在电脑本地；未核对时不标注已同步；手动关联需明确标明。</div>
               </div>
               <div class="doc-section">
-                <h2 class="doc-h2">2. 本期三个达标阶段</h2>
+                <h2 class="doc-h2">2. 工作步骤</h2>
                 <div class="doc-item-box">
-                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong>S01: 工程现场与依赖构建</strong><span class="mono" style="color:var(--text-muted);font-size:12px;">原文第 21-22 行</span></div>
-                  <div style="color:var(--text-secondary);font-size:12.5px;margin-top:3px;">通过静态代码检查与生成单一锁文件，建立不超过 500 行及 5 个文件限制。</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong>第一步：搭建项目结构与基础检查</strong></div>
+                  <div style="color:var(--text-secondary);font-size:12.5px;margin-top:3px;">检查代码行数与规则，保证代码整齐规范。</div>
                 </div>
                 <div class="doc-item-box">
-                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong>S02: 内部构建安装壳与嵌入式数据库</strong><span class="mono" style="color:var(--text-muted);font-size:12px;">原文第 23-24 行</span></div>
-                  <div style="color:var(--text-secondary);font-size:12.5px;margin-top:3px;">生成本地安装包，轻量数据库通过内建健康检查。</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong>第二步：制作桌面安装包与本地存储</strong></div>
+                  <div style="color:var(--text-secondary);font-size:12.5px;margin-top:3px;">生成安装包，本地数据库通过自检。</div>
                 </div>
                 <div class="doc-item-box">
-                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong>S03: 任务、阶段与计划核对保存</strong><span class="mono" style="color:var(--text-muted);font-size:12px;">原文第 25-26 行</span></div>
-                  <div style="color:var(--text-secondary);font-size:12.5px;margin-top:3px;">提供稳定的配置与三阶段数据保存，支持版本冲突防范与安全写入。</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong>第三步：保存任务与计划内容</strong></div>
+                  <div style="color:var(--text-secondary);font-size:12.5px;margin-top:3px;">支持稳定保存各项配置，防止保存冲突。</div>
                 </div>
               </div>
             </div>
 
-            <!-- 纯文本源码视图 (带行号) -->
+            <!-- 纯文本源码视图 -->
             <div id="plan-raw-view" class="raw-view hidden">
               <div class="raw-lines">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16</div>
-              <pre class="raw-code"># 第一周期 C01: 看见项目、计划与第一条真实活动
+              <pre class="raw-code"># 第一阶段：建立项目与开始记录
 ## 1. 阶段目标
-安装并打开 C01 内部构建后，您可以登记一个本机项目，建立任务，核对录入一份包含 3 个小阶段的计划，安排执行角色，并在界面中看见真实开发会话的开始与至少一条实际工作记录。
+打开软件后，登记一个本地项目，建立工作计划，安排团队成员，并在界面中看到真实工具记录。
 
-## 2. 小阶段目标拆分 (本期验证样例)
-- S01: 工程现场、代码检查依赖与工程骨架 (含锁文件)
-- S02: 内部构建安装壳与包内数据库就绪
-- S03: 项目、任务、3 阶段与计划修订核对保存
-- S04: 开发插件受限桥接与会话观测
-- S05: 真实会话启动与第一条工作记录采集
-
-&lt;!-- 安全性验证：纯文本视图严格防脚本注入 --&gt;</pre>
+## 2. 步骤拆分
+- 第一步：搭建项目结构与基础检查
+- 第二步：制作桌面安装包与本地存储
+- 第三步：保存任务与计划内容
+- 第四步：工具连接与会话关联
+- 第五步：真实会话记录采集</pre>
             </div>
 
             <div class="sub-panel-footer">
-              <span>文件校验码: <span class="mono">b7341fbb8d4e...717984</span></span><span style="color:var(--success-text);font-weight:600">校验匹配</span>
+              <span>文件校验: <span class="mono">b7341fbb8d4e...717984</span></span><span style="color:var(--success-text);font-weight:600">校验通过</span>
             </div>
           </div>
 
-          <!-- 右侧小阶段拆分卡片 (50% 宽度，卡片标题与徽标严格水平对齐) -->
+          <!-- 右侧任务步骤卡片 -->
           <div class="split-col" style="background:var(--bg-app);">
             <div class="sub-panel-header">
-              <span style="font-weight:600;font-size:13px;color:var(--text-primary);white-space:nowrap;">小阶段拆分列表 <span class="mono" style="font-weight:normal;color:var(--text-muted);font-size:12px;">(共 3 个达标小阶段)</span></span>
-              <button class="btn btn-primary btn-sm" style="flex-shrink:0;">+ 新增阶段</button>
+              <span style="font-weight:600;font-size:13px;color:var(--text-primary);white-space:nowrap;">任务步骤</span>
+              <button class="btn btn-primary btn-sm" style="flex-shrink:0;">+ 添加步骤</button>
             </div>
             <div style="flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
               <div class="card" style="display:flex;flex-direction:column;gap:6px;">
-                <div class="card-header"><span class="stage-title">1. C01-S01: 工程现场与依赖构建</span><span class="badge badge-success badge-fixed">已完成</span></div>
-                <p class="stage-desc">建立工程依赖表、锁文件与代码检查门槛，保证代码行数、复杂度及注释合规。</p>
-                <div class="stage-meta">达标要求：通过静态代码检查并生成单一锁文件 (原文第 21-22 行)</div>
+                <div class="card-header"><span class="stage-title">1. 搭建项目结构与基础检查</span><span class="badge badge-success badge-fixed">已完成</span></div>
+                <p class="stage-desc">检查代码行数与规则，保证代码整齐规范。</p>
+                <div class="stage-meta">完成标准：通过代码检查并生成依赖锁文件</div>
               </div>
               <div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);">
-                <div class="card-header"><span class="stage-title">2. C01-S02: 内部构建安装壳与嵌入式数据库</span><span class="badge badge-warning badge-fixed">施工进行中</span></div>
-                <p class="stage-desc">建立 Windows 桌面安装包与轻量持久化数据库层。</p>
-                <div class="stage-meta">达标要求：成功生成本地安装包且数据库自检通过 (原文第 23-24 行)</div>
+                <div class="card-header"><span class="stage-title">2. 制作桌面安装包与本地存储</span><span class="badge badge-warning badge-fixed">进行中</span></div>
+                <p class="stage-desc">生成 Windows 桌面程序与本地数据库。</p>
+                <div class="stage-meta">完成标准：成功生成安装包且本地数据库自检正常</div>
               </div>
               <div class="card" style="display:flex;flex-direction:column;gap:6px;">
-                <div class="card-header"><span class="stage-title">3. C01-S03: 任务、阶段与计划核对保存</span><span class="badge badge-neutral badge-fixed">待开工</span></div>
-                <p class="stage-desc">提供稳定的项目配置与三阶段保存，支持版本冲突防范与安全写入。</p>
-                <div class="stage-meta">达标要求：三个阶段数据准确保存，软件重启后完整恢复 (原文第 25-26 行)</div>
+                <div class="card-header"><span class="stage-title">3. 保存任务与计划内容</span><span class="badge badge-neutral badge-fixed">未开始</span></div>
+                <p class="stage-desc">支持在电脑中安全保存各项配置与步骤。</p>
+                <div class="stage-meta">完成标准：数据保存准确，重启软件后完整恢复</div>
               </div>
             </div>
             <div class="sub-panel-footer">
-              <span>客观达标驱动：严禁虚假百分比进度条</span>
-              <span class="mono">本期阶段数: 3</span>
+              <span>真实记录：按实际完成情况标注</span>
+              <span class="mono">步骤总数: 3</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 页面 3: 角色与动态任职 -->
+      <!-- 页面 3: 成员与分工 -->
       <section id="page-roles" class="view-panel hidden">
         <div class="workbench-header">
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box ib-green"><svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
-            <div><h1 class="view-title">角色与任职人员</h1><p class="view-subtitle">管理项目角色与当前承担人员；角色更名或停用不影响历史任职记录</p></div>
+            <h1 class="view-title">成员与分工</h1>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="showModal('新增角色定义', '<p>登记新角色将分配全局唯一稳定编号（如 <span class=mono>ROLE-004</span>），更名不改编号，不影响历史任职。</p>')">+ 新增角色</button>
+          <button class="btn btn-primary btn-sm" onclick="showModal('新增分工', '<p>登记新成员或分工，系统将分配唯一编号，更名不影响历史记录。</p>')">+ 新增分工</button>
         </div>
         <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:16px;">
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th style="width:120px;">角色编号</th><th style="width:170px;">角色名称</th><th>工作职责</th><th style="width:140px;">当前状态</th><th style="width:120px;text-align:right;">操作</th></tr></thead>
+              <thead><tr><th style="width:120px;">编号</th><th style="width:170px;">名称</th><th>职责</th><th style="width:140px;">状态</th><th style="width:120px;text-align:right;">操作</th></tr></thead>
               <tbody>
                 <tr>
-                  <td class="mono">ROLE-001</td><td><strong>后端开发</strong></td><td style="color:var(--text-secondary)">负责主进程、本地数据库与外部工具数据采集桥</td>
+                  <td class="mono">ROLE-001</td><td><strong>后端开发</strong></td><td style="color:var(--text-secondary)">负责核心功能、本地数据与工具连接</td>
                   <td><span class="badge badge-success">启用中</span></td>
                   <td style="text-align:right"><button class="btn btn-sm">更名</button><button class="btn btn-sm" style="color:var(--sunshine-text)" onclick="simDisableRole('ROLE-001')">停用</button></td>
                 </tr>
                 <tr>
-                  <td class="mono">ROLE-002</td><td><strong>前端设计与开发</strong></td><td style="color:var(--text-secondary)">负责界面草案设计、用户交互实现与界面状态展示</td>
+                  <td class="mono">ROLE-002</td><td><strong>前端设计与开发</strong></td><td style="color:var(--text-secondary)">负责界面设计、操作交互与页面展示</td>
                   <td><span class="badge badge-success">启用中</span></td>
                   <td style="text-align:right"><button class="btn btn-sm">更名</button><button class="btn btn-sm" style="color:var(--sunshine-text)" onclick="simDisableRole('ROLE-002')">停用</button></td>
                 </tr>
                 <tr>
-                  <td class="mono">ROLE-003</td><td><span style="text-decoration:line-through;color:var(--text-muted)">临时调研员</span></td><td style="color:var(--text-muted)">仅负责外部参考资料只读调研</td>
-                  <td><span class="badge badge-neutral">已停用 (禁止新任职)</span></td>
-                  <td style="text-align:right"><button class="btn btn-sm">重新启用</button></td>
+                  <td class="mono">ROLE-003</td><td><span style="text-decoration:line-through;color:var(--text-muted)">资料调研员</span></td><td style="color:var(--text-muted)">负责查阅外部参考资料</td>
+                  <td><span class="badge badge-neutral">已停用</span></td>
+                  <td style="text-align:right"><button class="btn btn-sm">启用</button></td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:10px;">
-            <h3 style="font-size:14px;font-weight:700;">当前任务实际任职安排</h3>
+            <h3 style="font-size:14px;font-weight:700;">当前实际安排</h3>
             <div class="grid-2col">
               <div class="card" style="background:var(--bg-app);border-color:var(--border);">
-                <div class="card-header"><span class="stage-title">后端开发任职</span><span class="badge badge-neutral mono">ASG-001</span></div>
+                <div class="card-header"><span class="stage-title">后端开发</span><span class="badge badge-neutral mono">ASG-001</span></div>
                 <div style="font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
-                  <div>角色: 后端开发 (ROLE-001) | 执行工具: dsh</div>
-                  <div>调用模型: <span class="mono">deepseekv4.1flash</span></div>
+                  <div>分工: 后端开发 | 使用工具: dsh</div>
+                  <div>使用模型: <span class="mono">deepseek</span></div>
                   <div>工作目录: <span class="mono">D:/myprojecttool-worktrees/C01-BE</span></div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:6px;border-top:1px solid var(--border)">
-                  <span class="badge badge-success badge-fixed">任职生效中</span><button class="btn btn-sm" style="color:var(--danger)" onclick="simEndAssignment('ASG-001')">结束任职</button>
+                  <span class="badge badge-success badge-fixed">生效中</span><button class="btn btn-sm" style="color:var(--danger)" onclick="simEndAssignment('ASG-001')">结束安排</button>
                 </div>
               </div>
               <div class="card" style="background:var(--bg-app);border-color:var(--border);">
-                <div class="card-header"><span class="stage-title">前端设计与开发任职</span><span class="badge badge-neutral mono">ASG-002</span></div>
+                <div class="card-header"><span class="stage-title">前端设计与开发</span><span class="badge badge-neutral mono">ASG-002</span></div>
                 <div style="font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
-                  <div>角色: 前端设计与开发 (ROLE-002) | 执行者: 反重力</div>
-                  <div>调用模型: <span class="mono">Gemini 3.8 Flash</span></div>
+                  <div>分工: 前端设计与开发 | 执行人员: 反重力</div>
+                  <div>使用模型: <span class="mono">Gemini 3.8 Flash</span></div>
                   <div>工作目录: <span class="mono">D:/myprojecttool-worktrees/C01-UI</span></div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:6px;border-top:1px solid var(--border)">
-                  <span class="badge badge-purple badge-fixed">设计准备阶段</span><button class="btn btn-sm" style="color:var(--danger)" onclick="simEndAssignment('ASG-002')">结束任职</button>
+                  <span class="badge badge-purple badge-fixed">准备中</span><button class="btn btn-sm" style="color:var(--danger)" onclick="simEndAssignment('ASG-002')">结束安排</button>
                 </div>
               </div>
             </div>
@@ -304,78 +302,77 @@
         </div>
       </section>
 
-      <!-- 页面 4: 来源登记与运行绑定 -->
+      <!-- 页面 4: 工具关联 -->
       <section id="page-sources" class="view-panel hidden">
         <div class="workbench-header">
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box ib-cyan"><svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></div>
-            <div><h1 class="view-title">开发工具与会话绑定</h1><p class="view-subtitle">登记已连接的开发工具，将工具实际工作会话与目标小阶段进行关联</p></div>
+            <h1 class="view-title">工具关联</h1>
           </div>
-          <span class="badge badge-purple" style="font-size:11.5px;">阶段由人工关联</span>
+          <span class="badge badge-purple" style="font-size:11.5px;">手动关联</span>
         </div>
         <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:16px;">
           <div class="grid-2col">
             <div class="card" style="display:flex;flex-direction:column;gap:8px;">
-              <div class="card-header"><span class="stage-title">dsh (DeepSeek 桌面端)</span><span class="badge badge-success badge-fixed">连接: 正常</span></div>
+              <div class="card-header"><span class="stage-title">dsh</span><span class="badge badge-success badge-fixed">已连接</span></div>
               <div style="background:var(--bg-app);padding:10px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;display:flex;flex-direction:column;gap:4px;">
-                <div>状态标签: <strong style="color:var(--success-text)">已验证可用 (支持会话与工具调用)</strong></div>
-                <div>监控范围: <span class="mono">D:/myprojecttool-local/C01/...</span></div>
-                <div>心跳时点: <span class="mono">2026-10-14 20:10:00</span></div>
+                <div>状态: <strong style="color:var(--success-text)">正常可用</strong></div>
+                <div>监控文件夹: <span class="mono">D:/myprojecttool-local/C01/...</span></div>
+                <div>最近检查: <span class="mono">2026-10-14 20:10:00</span></div>
               </div>
             </div>
             <div class="card" style="display:flex;flex-direction:column;gap:8px;">
-              <div class="card-header"><span class="stage-title">反重力 (Antigravity 平台)</span><span class="badge badge-warning badge-fixed">连接: 待验证</span></div>
+              <div class="card-header"><span class="stage-title">反重力</span><span class="badge badge-warning badge-fixed">待连接</span></div>
               <div style="background:var(--bg-app);padding:10px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;display:flex;flex-direction:column;gap:4px;">
-                <div>状态标签: <strong style="color:var(--sunshine-text)">待验证 / 未知 (不自动复用 dsh 结论)</strong></div>
-                <div>监控范围: <span style="font-style:italic;color:var(--text-muted)">尚未配置专用验证会话</span></div>
-                <div>说明: 当前阶段仅作为前端设计与施工环境</div>
+                <div>状态: <strong style="color:var(--sunshine-text)">尚未配置自动连接</strong></div>
+                <div>监控范围: <span style="font-style:italic;color:var(--text-muted)">尚未设置专用会话</span></div>
+                <div>使用说明: 当前用于界面设计与编写</div>
               </div>
             </div>
           </div>
           <div class="card" style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:14px;">关联工具会话与目标阶段</strong>
-              <span class="badge badge-purple">人工指定时明确标记“人工关联”</span>
+              <strong style="font-size:14px;">将工具与步骤关联</strong>
+              <span class="badge badge-purple">手动关联</span>
             </div>
-            <!-- 分为两排展示，给下拉选项充足的宽度 -->
             <div class="grid-2col">
-              <div class="form-row"><label class="form-label">来源工具会话</label><select class="form-input"><option>dsh-sess-20261014-004 (S04 插件调试)</option><option>dsh-sess-20261012-001 (S01 现场建立)</option></select></div>
-              <div class="form-row"><label class="form-label">关联目标阶段</label><select class="form-input"><option>C01 后端开发 -> S02 内部构建与数据库</option><option>C01 后端开发 -> S01 工程现场构建</option></select></div>
+              <div class="form-row"><label class="form-label">工具会话</label><select class="form-input"><option>dsh 会话 004</option><option>dsh 会话 001</option></select></div>
+              <div class="form-row"><label class="form-label">目标步骤</label><select class="form-input"><option>第二步：制作桌面安装包与本地存储</option><option>第一步：搭建项目结构与基础检查</option></select></div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;border-top:1px solid var(--border);padding-top:12px;">
-              <div class="form-row" style="flex:1;margin-bottom:0;"><label class="form-label">对应任职人员</label><select class="form-input" style="max-width:400px;"><option>ASG-001 (dsh + deepseekv4.1flash)</option></select></div>
-              <button class="btn btn-primary" onclick="simBindRun()">确认关联并生效</button>
+              <div class="form-row" style="flex:1;margin-bottom:0;"><label class="form-label">执行人员</label><select class="form-input" style="max-width:400px;"><option>后端开发 - dsh</option></select></div>
+              <button class="btn btn-primary" onclick="simBindRun()">确认关联</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 页面 5: 观测记录与待核对队列 (全宽展示，无横向滚动条) -->
+      <!-- 页面 5: 工作记录 -->
       <section id="page-observations" class="view-panel hidden">
         <div class="workbench-header">
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box ib-purple"><svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
-            <div><h1 class="view-title">工作记录列表</h1><p class="view-subtitle">区分工具自动观测、执行者自述与人工记录，记录真实发生时间</p></div>
+            <h1 class="view-title">工作记录</h1>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
             <div style="display:flex;gap:6px;">
-              <button id="tab-obs-assigned" class="btn btn-primary btn-sm" onclick="setObsTab('assigned')">已归属记录 (1)</button>
-              <button id="tab-obs-unassigned" class="btn btn-sm" onclick="setObsTab('unassigned')">待核对记录 (0)</button>
+              <button id="tab-obs-assigned" class="btn btn-primary btn-sm" onclick="setObsTab('assigned')">已归属 1</button>
+              <button id="tab-obs-unassigned" class="btn btn-sm" onclick="setObsTab('unassigned')">待核对 0</button>
             </div>
-            <button class="btn btn-sm" onclick="toggleDrawer()" title="查看技术详情面板"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>详情面板</span></button>
+            <button class="btn btn-sm" onclick="toggleDrawer()" title="查看详情面板"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>详情面板</span></button>
           </div>
         </div>
         <div id="obs-table-container" style="flex:1;overflow-y:auto;background:#ffffff;">
           <table class="data-table">
-            <thead><tr><th style="width:140px;">记录编号</th><th style="width:160px;">来源会话</th><th style="width:110px;">记录属性</th><th style="width:160px;">时间记录</th><th>工作摘要与验证结果</th><th style="width:130px;">所属阶段</th><th style="width:80px;text-align:right;">操作</th></tr></thead>
+            <thead><tr><th style="width:140px;">编号</th><th style="width:160px;">来源</th><th style="width:110px;">类型</th><th style="width:160px;">时间</th><th>内容摘要</th><th style="width:130px;">所属步骤</th><th style="width:80px;text-align:right;">操作</th></tr></thead>
             <tbody>
               <tr onclick="openDrawerForObs('OBS-20261013-0001')">
                 <td class="mono">OBS-20261013-0001</td>
-                <td><strong>dsh (DeepSeek)</strong><div class="mono" style="color:var(--text-muted);font-size:11.5px;">sess-20261013-004</div></td>
-                <td><span class="badge badge-neutral">工具自动观测</span></td>
-                <td class="mono" style="font-size:12px;"><div>发生: 2026-10-14 19:50:11</div><div style="color:var(--text-muted)">取得: 2026-10-14 19:50:12</div></td>
-                <td style="line-height:1.45;">执行命令验证插件导出形态：<span class="mono">node test-export.mjs</span>，退出码 0，自测通过。</td>
-                <td><div>C01-S04</div><span class="badge badge-purple" style="margin-top:2px;">人工关联</span></td>
+                <td><strong>dsh</strong><div class="mono" style="color:var(--text-muted);font-size:11.5px;">sess-20261013-004</div></td>
+                <td><span class="badge badge-neutral">自动记录</span></td>
+                <td class="mono" style="font-size:12px;"><div>发生: 2026-10-14 19:50:11</div><div style="color:var(--text-muted)">记录: 2026-10-14 19:50:12</div></td>
+                <td style="line-height:1.45;">执行命令检查插件导出：<span class="mono">node test-export.mjs</span>，退出码 0，测试通过。</td>
+                <td><div>第二步</div><span class="badge badge-purple" style="margin-top:2px;">手动关联</span></td>
                 <td style="text-align:right;"><button class="btn btn-sm" onclick="openDrawerForObs('OBS-20261013-0001');event.stopPropagation();">详情</button></td>
               </tr>
             </tbody>
@@ -384,7 +381,7 @@
         <div id="unassigned-queue-view" class="hidden" style="flex:1;padding:48px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;background:#ffffff;">
           <div class="icon-box ib-orange" style="width:40px;height:40px;"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
           <strong style="color:var(--text-primary);font-size:15px;margin-top:4px;">暂无待核对记录</strong>
-          <p style="color:var(--text-secondary);max-width:440px;font-size:13px;">无法自动确定所属阶段的记录会显示在这里供您核对，绝不根据当前选中任务自动猜测归属。</p>
+          <p style="color:var(--text-secondary);max-width:440px;font-size:13px;">无法自动确定步骤的记录会显示在这里供您核对，不会自动随意归属。</p>
         </div>
         <div class="sub-panel-footer">
           <span>每页显示 50 条</span>
@@ -392,28 +389,28 @@
         </div>
       </section>
 
-      <!-- 页面 6: 设计系统速查 -->
+      <!-- 页面 6: 颜色与文字 -->
       <section id="page-tokens" class="view-panel hidden">
         <div class="workbench-header">
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></div>
-            <div><h1 class="view-title">设计规范与对比度核验</h1><p class="view-subtitle">基于用户评审与 WCAG 2.2 AA 真实亮度对比度测算，全量文字通过 4.5:1</p></div>
+            <h1 class="view-title">颜色与文字</h1>
           </div>
-          <span class="badge badge-neutral mono">Design Tokens v0.5</span>
+          <span class="badge badge-neutral mono">v0.5</span>
         </div>
         <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:16px;">
           <div class="card" style="display:flex;flex-direction:column;gap:10px;">
-            <h3 style="font-size:14px;font-weight:700;">1. 真实亮度对比度实测表 (WCAG 2.2 AA 严格达标)</h3>
+            <h3 style="font-size:14px;font-weight:700;">文字清晰度检查</h3>
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th style="width:140px;">文字用途</th><th style="width:120px;">前景颜色</th><th style="width:120px;">背景底色</th><th style="width:130px;">实测对比度</th><th>达标情况与适用位置</th></tr></thead>
+                <thead><tr><th style="width:140px;">文字用途</th><th style="width:120px;">文字颜色</th><th style="width:120px;">背景颜色</th><th style="width:130px;">对比度</th><th>检查结果</th></tr></thead>
                 <tbody>
-                  <tr><td>主文字</td><td class="mono">#181D24</td><td class="mono">#FFFFFF</td><td><strong>16.5 : 1</strong></td><td><span class="badge badge-success">AAA 达标</span> 页面大标题、卡片主标题、正文</td></tr>
-                  <tr><td>次级文字</td><td class="mono">#475467</td><td class="mono">#FFFFFF</td><td><strong>7.5 : 1</strong></td><td><span class="badge badge-success">AAA 达标</span> 描述说明、表单标签</td></tr>
-                  <tr><td>弱化文字 (已调深)</td><td class="mono">#596780</td><td class="mono">#FFFFFF</td><td><strong>5.1 : 1</strong></td><td><span class="badge badge-success">AA 达标 (&gt;4.5)</span> 元数据、时间、文件校验码</td></tr>
-                  <tr><td>主按钮文字</td><td class="mono">#FFFFFF</td><td class="mono">#0958D9</td><td><strong>5.2 : 1</strong></td><td><span class="badge badge-success">AA 达标 (&gt;4.5)</span> 主操作按钮白字蓝底</td></tr>
-                  <tr><td>暖橙文字 (已调深)</td><td class="mono">#994000</td><td class="mono">#FFFBF2</td><td><strong>6.2 : 1</strong></td><td><span class="badge badge-success">AA 达标 (&gt;4.5)</span> 温馨提示文字、警告徽标</td></tr>
-                  <tr><td>健康绿文字</td><td class="mono">#05603A</td><td class="mono">#ECFDF5</td><td><strong>6.1 : 1</strong></td><td><span class="badge badge-success">AA 达标 (&gt;4.5)</span> 已完成、正常状态徽标</td></tr>
+                  <tr><td>主要文字</td><td class="mono">#181D24</td><td class="mono">#FFFFFF</td><td><strong>16.5 : 1</strong></td><td><span class="badge badge-success">清晰合格</span> 适合页面主要标题、卡片标题与正文</td></tr>
+                  <tr><td>说明文字</td><td class="mono">#475467</td><td class="mono">#FFFFFF</td><td><strong>7.5 : 1</strong></td><td><span class="badge badge-success">清晰合格</span> 适合辅助说明与标签</td></tr>
+                  <tr><td>弱化文字</td><td class="mono">#596780</td><td class="mono">#FFFFFF</td><td><strong>5.1 : 1</strong></td><td><span class="badge badge-success">清晰合格</span> 适合时间与校验码</td></tr>
+                  <tr><td>按钮文字</td><td class="mono">#FFFFFF</td><td class="mono">#0958D9</td><td><strong>5.2 : 1</strong></td><td><span class="badge badge-success">清晰合格</span> 适合蓝色按钮白字</td></tr>
+                  <tr><td>提示文字</td><td class="mono">#994000</td><td class="mono">#FFFBF2</td><td><strong>6.2 : 1</strong></td><td><span class="badge badge-success">清晰合格</span> 适合浅橙底暖色提示</td></tr>
+                  <tr><td>状态文字</td><td class="mono">#05603A</td><td class="mono">#ECFDF5</td><td><strong>6.1 : 1</strong></td><td><span class="badge badge-success">清晰合格</span> 适合浅绿底正常状态</td></tr>
                 </tbody>
               </table>
             </div>
@@ -422,35 +419,35 @@
       </section>
     </main>
 
-    <!-- 右侧技术详情与权威审计流水 (可按需展开/收起，默认收起) -->
+    <!-- 右侧详情面板 (默认收起) -->
     <aside id="tech-drawer" class="drawer collapsed">
       <div class="drawer-header">
         <div style="display:flex;align-items:center;gap:8px;">
           <div class="icon-box ib-blue" style="width:22px;height:22px;border-radius:4px;"><svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
-          <span>技术详情与审计流水</span>
+          <span>详细信息</span>
         </div>
         <button class="btn btn-sm" onclick="toggleDrawer()" title="关闭面板">&times;</button>
       </div>
       <div class="drawer-content">
-        <div><div style="color:var(--text-muted);font-size:12px;font-weight:600;">选中记录</div><div class="mono" style="background:#ffffff;padding:6px 10px;border-radius:5px;border:1px solid var(--border);margin-top:4px;font-weight:600;">OBS-20261013-0001</div></div>
+        <div><div style="color:var(--text-muted);font-size:12px;font-weight:600;">记录编号</div><div class="mono" style="background:#ffffff;padding:6px 10px;border-radius:5px;border:1px solid var(--border);margin-top:4px;font-weight:600;">OBS-20261013-0001</div></div>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
-          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">来源工具:</span><span>dsh v1.0.0</span></div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">来源工具:</span><span>dsh</span></div>
           <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">会话编号:</span><span class="mono">sess-20261013-004</span></div>
-          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">对应任职:</span><span>ASG-001 (后端开发)</span></div>
-          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">关联阶段:</span><span>C01-S04</span></div>
-          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">发生时点:</span><span class="mono">2026-10-14 19:50:11</span></div>
-          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">取得时点:</span><span class="mono">2026-10-14 19:50:12</span></div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">执行人员:</span><span>后端开发</span></div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">关联步骤:</span><span>第二步</span></div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">发生时间:</span><span class="mono">2026-10-14 19:50:11</span></div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;"><span style="color:var(--text-muted)">记录时间:</span><span class="mono">2026-10-14 19:50:12</span></div>
         </div>
         <div>
-          <div style="color:var(--text-muted);font-size:12px;font-weight:600;margin-bottom:4px;">脱敏事实摘要 (≤500字)</div>
-          <div class="mono" style="background:#ffffff;padding:8px 10px;border-radius:5px;border:1px solid var(--border);line-height:1.45;font-size:12px;">执行命令验证插件导出形态：node test-export.mjs，退出码 0，自测通过。</div>
-          <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">* 遵循 REQ-013：不展示命令参数明细、提示词或工具返回私密原文。</p>
+          <div style="color:var(--text-muted);font-size:12px;font-weight:600;margin-bottom:4px;">内容详情</div>
+          <div class="mono" style="background:#ffffff;padding:8px 10px;border-radius:5px;border:1px solid var(--border);line-height:1.45;font-size:12px;">执行命令检查插件导出：node test-export.mjs，退出码 0，测试通过。</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">* 遵循保密要求：不展示私密参数与密码。</p>
         </div>
         <div>
-          <div style="color:var(--text-muted);font-size:12px;font-weight:600;margin-bottom:4px;">后端审计流水 (Audit Stream)</div>
+          <div style="color:var(--text-muted);font-size:12px;font-weight:600;margin-bottom:4px;">操作记录</div>
           <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;" class="mono">
-            <div style="background:#ffffff;padding:5px 8px;border-radius:4px;border:1px solid var(--border);"><span style="color:var(--success-text);font-weight:600;">19:50:12</span> 写入新观测记录 (rev.1)</div>
-            <div style="background:#ffffff;padding:5px 8px;border-radius:4px;border:1px solid var(--border);"><span style="color:var(--primary);font-weight:600;">19:48:00</span> 会话与阶段人工关联绑定建立</div>
+            <div style="background:#ffffff;padding:5px 8px;border-radius:4px;border:1px solid var(--border);"><span style="color:var(--success-text);font-weight:600;">19:50:12</span> 新增工作记录</div>
+            <div style="background:#ffffff;padding:5px 8px;border-radius:4px;border:1px solid var(--border);"><span style="color:var(--primary);font-weight:600;">19:48:00</span> 关联工具会话与步骤</div>
           </div>
         </div>
       </div>
