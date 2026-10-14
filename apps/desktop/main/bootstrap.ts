@@ -6,6 +6,7 @@ import { createWindow, showWindow, installBridge, allowWindowExit } from './wind
 import { handleInstallerEvents } from './squirrel.js';
 import { prepareDataDirectory } from '../../../packages/service/storage/directory.js';
 import { verifyInstalled } from './verification/installed.js';
+import { prepareSession, sessionRequest, writePrepFailure } from './verification/session.js';
 
 let service: ServiceClient | undefined;
 let tray: Tray | undefined;
@@ -45,6 +46,17 @@ async function ready(): Promise<void> {
   const verified = await verifyInstalled(window, service);
   const reportPath = scaleReportPath();
   if (reportPath !== null) await waitForReport(reportPath, 30 * 60 * 1000);
+  const session = sessionRequest(process.argv);
+  if (session !== null) {
+    try {
+      await prepareSession(service, session);
+    } catch (error) {
+      writePrepFailure(error instanceof Error ? error.message : "SESSION_PREP_FAILED");
+    }
+    // 开窗模式必须保持运行：接收入口在业务进程内，退出应用会让插件无法送达候选。
+    if (session.kind === "source") await quit();
+    return;
+  }
   if (verified || reportPath !== null) await quit();
 }
 

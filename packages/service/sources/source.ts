@@ -43,6 +43,13 @@ function readDiscoverySeconds(value: unknown): number | null {
   return requireCount(value);
 }
 
+/** 启用来源时按需登记一次发现窗口；停用或未给秒数时不登记。 */
+function openWindowOnEnable(database: ServiceDatabase, sourceId: string, params: Record<string, unknown>, enabled: boolean): void {
+  if (!enabled) return;
+  const seconds = readDiscoverySeconds(params.discoverySeconds);
+  if (seconds !== null) openDiscoveryWindow(database, sourceId, seconds, new Date());
+}
+
 /** 服务启动时恢复启用中的来源：为每个启用来源轮换身份并把配置写进本次运行目录。 */
 export function restoreEnabledSources(database: ServiceDatabase, collector: CollectorContext | null): number {
   if (collector === null) return 0;
@@ -117,6 +124,7 @@ export function setSourceEnabled(database: ServiceDatabase, request: RequestEnve
   const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
   if (!saved) fail("STORAGE_UNAVAILABLE");
   rememberSecret(sourceId, secret);
+  openWindowOnEnable(database, sourceId, request.params, enabled);
   if (secret === null) disableSourceConfig(collector, database, saved);
   else writeSourceConfig(collector, database, saved, secret);
   return { objectId: sourceId, revision, data: toSource(saved) };
