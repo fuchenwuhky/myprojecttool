@@ -7,8 +7,8 @@ import { CAPABILITY_STATES, initialSourceState, type CapabilityState, type Sourc
 import { recordChange } from "../audit/audit.js";
 import { discoveryOf, openDiscoveryWindow } from "../observations/discovery.js";
 import { rememberSecret } from "../observations/config.js";
-import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
+import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
 import type { SourceRow } from "../permissions/rows.js";
 import { requireProject, requireSource } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
@@ -41,6 +41,20 @@ export function toSource(row: SourceRow): Source {
 function readDiscoverySeconds(value: unknown): number | null {
   if (value === undefined || value === null) return null;
   return requireCount(value);
+}
+
+/** 服务启动时恢复启用中的来源：为每个启用来源轮换身份并把配置写进本次运行目录。 */
+export function restoreEnabledSources(database: ServiceDatabase, collector: CollectorContext | null): number {
+  if (collector === null) return 0;
+  const rows = database.all<SourceRow>("SELECT * FROM source WHERE enabled = 1 ORDER BY created_at");
+  const now = new Date();
+  for (const source of rows) {
+    revokeIdentities(database, source.id, now.toISOString());
+    const secret = issueIdentity(database, source.id, now.toISOString());
+    rememberSecret(source.id, secret);
+    writeSourceConfig(collector, database, source, secret);
+  }
+  return rows.length;
 }
 
 /** 登记来源：一律以未配置、能力待验证开始，注册不等于接通；可同时登记一次发现窗口。 */

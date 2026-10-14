@@ -10,6 +10,7 @@ import { openDatabase, type ServiceDatabase } from "../storage/database.js";
 import { APPROVED_SCALE, runScaleMeasurement } from "../verification/scale.js";
 import { writeStartupProbe } from "../storage/probe.js";
 import { dispatch, type ServiceDeps } from "./dispatch.js";
+import { restoreEnabledSources } from "../sources/source.js";
 
 let deps: ServiceDeps | undefined;
 let ingress: Ingress | undefined;
@@ -52,6 +53,7 @@ async function start(): Promise<void> {
     const database = openDatabase(directory);
     writeStartupProbe(database);
     const collector = await prepareCollector(database, process.argv[3]);
+    restoreEnabledSources(database, collector);
     deps = { database, collector, runtime: { servicePid: process.pid, nodeVersion: process.versions.node,
       electronVersion: process.versions.electron ?? "未取得" } };
     process.parentPort.on("message", handleMessage);
