@@ -6,6 +6,7 @@ import { CAPABILITY_STATES, initialSourceState, type CapabilityState, type Sourc
   type SourceReadResult } from "../../contracts/identity/source.js";
 import { recordChange } from "../audit/audit.js";
 import { discoveryOf, openDiscoveryWindow } from "../observations/discovery.js";
+import { rememberSecret } from "../observations/config.js";
 import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
 import type { SourceRow } from "../permissions/rows.js";
@@ -101,6 +102,7 @@ export function setSourceEnabled(database: ServiceDatabase, request: RequestEnve
     fromRevision: row.revision, toRevision: revision, result: "succeeded", reason: enabled ? "启用" : "停用" });
   const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
   if (!saved) fail("STORAGE_UNAVAILABLE");
+  rememberSecret(sourceId, secret);
   if (secret === null) disableSourceConfig(collector, database, saved);
   else writeSourceConfig(collector, database, saved, secret);
   return { objectId: sourceId, revision, data: toSource(saved) };

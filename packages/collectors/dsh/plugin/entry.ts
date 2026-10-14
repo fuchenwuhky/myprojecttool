@@ -15,8 +15,8 @@ export const inject = ["sessions"];
 const observationPath = "/v1/observation";
 /** 候选会话提交路径；与业务进程接收入口一致。 */
 const candidatePath = "/v1/session-candidate";
-/** 受保护配置的缓存时长；避免每个事件都启动一次固定助手。 */
-const configCacheMs = 5000;
+/** 受保护配置的缓存时长；避免每个事件都启动一次固定助手，同时让绑定变化尽快生效。 */
+const configCacheMs = 2000;
 
 /** 插件行配置：只带本项目受保护配置根引用与非秘密来源编号。 */
 export interface CollectorPluginConfig {

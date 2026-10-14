@@ -106,7 +106,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "source.read": /** 转交来源读取。 */ (deps, request) => readOnly(request, readSources(deps.database, request)),
   "source.setEnabled": write(/** 启停来源并按需轮换身份与受保护配置。 */ (deps, request, context) =>
     setSourceEnabled(deps.database, request, context.entry, deps.collector)),
-  "run.bind": write(/** 绑定运行与阶段。 */ (deps, request, context) => bindRun(deps.database, request, context.entry)),
+  "run.bind": write(/** 绑定运行与阶段。 */ (deps, request, context) => bindRun(deps.database, request, context.entry, deps.collector)),
   "run.read": /** 转交运行与绑定区间读取。 */ (deps, request) => readOnly(request, readRun(deps.database, request)),
   "observation.list": /** 转交观察摘要读取。 */ (deps, request) => readOnly(request, listObservations(deps.database, request)),
   "audit.list": /** 转交更改历史读取。 */ (deps, request) => readOnly(request, auditList(deps, request))

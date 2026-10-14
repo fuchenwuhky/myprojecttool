@@ -5,6 +5,8 @@ import { requireText } from "../../contracts/common/validate.js";
 import type { Run, RunBinding, RunView } from "../../contracts/observation/run.js";
 import { recordChange } from "../audit/audit.js";
 import { confirmCandidate } from "../observations/discovery.js";
+import { refreshSourceConfig } from "../observations/config.js";
+import type { CollectorContext } from "../observations/config.js";
 import type { RunBindingRow, RunRow } from "../permissions/rows.js";
 import { requireEffectiveAssignment, requirePlanRevision, requireProject, requireSource, requireStage,
   requireTask } from "../permissions/scope.js";
@@ -90,7 +92,8 @@ function ensureRun(database: ServiceDatabase, target: BindingTarget, existing: R
 }
 
 /** 建立或切换绑定：核验来源、任务、计划版本、阶段与有效任职，旧区间只关闭不回写。 */
-export function bindRun(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<RunView> {
+export function bindRun(database: ServiceDatabase, request: RequestEnvelope, entry: string,
+  collector: CollectorContext | null): OperationOutcome<RunView> {
   const target = readBindingTarget(database, request);
   const existing = database.get<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_ref = ?",
     [target.sourceId, target.sessionRef]);
@@ -105,6 +108,7 @@ export function bindRun(database: ServiceDatabase, request: RequestEnvelope, ent
     (id, run_id, plan_revision_id, stage_id, assignment_id, origin, effective_from, effective_to, bound_at, revision)
     VALUES (?, ?, ?, ?, ?, 'manual', ?, NULL, ?, 1)`,
     [randomUUID(), runId, target.planRevisionId, target.stageId, target.assignmentId, now.toISOString(), now.toISOString()]);
+  if (collector !== null) refreshSourceConfig(collector, database, target.sourceId);
   recordChange(database, { projectId: target.projectId, entry, action: "run.bind", objectType: "run", objectId: runId,
     fromRevision: existing === undefined ? null : existing.revision,
     toRevision: existing === undefined ? 1 : existing.revision, result: "succeeded", reason: null });

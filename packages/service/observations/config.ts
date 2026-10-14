@@ -12,6 +12,23 @@ export interface CollectorContext {
   readonly roots: ConfigRoots;
 }
 
+/** 本次进程内已签发的来源身份；只在内存里保留，数据库仍只保存加盐核验表示。 */
+const issuedSecrets = new Map<string, string>();
+
+/** 记住或清除某来源本次进程内签发的身份；停用时清除，避免停用后还能改写配置。 */
+export function rememberSecret(sourceId: string, secret: string | null): void {
+  if (secret === null) issuedSecrets.delete(sourceId);
+  else issuedSecrets.set(sourceId, secret);
+}
+
+/** 绑定变化后按已签发身份重写受保护配置；没有身份时不改写，避免写出不可用配置。 */
+export function refreshSourceConfig(context: CollectorContext, database: ServiceDatabase, sourceId: string): void {
+  const secret = issuedSecrets.get(sourceId);
+  const source = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
+  if (secret === undefined || source === undefined) return;
+  writeSourceConfig(context, database, source, secret);
+}
+
 /** 读取某来源已确认的会话编号，按登记顺序返回；用于写入受保护配置。 */
 function confirmedSessions(database: ServiceDatabase, sourceId: string): string[] {
   return database.all<RunRow>("SELECT * FROM run WHERE source_id = ? ORDER BY created_at", [sourceId])
