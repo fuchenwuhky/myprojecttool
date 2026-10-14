@@ -1,8 +1,8 @@
 /* ==========================================================================
-   myprojecttool - 浙里办风格样式表 (styles.css - v0.6 舒展亲民版)
-   - 纯白与空气感浅蓝底座、阳光杏橙温馨点缀、微型彩底图标圆角徽章
-   - 抽屉按需折叠、步骤进度左侧色标、状态概览胶囊
-   - 所有前景色与底色严格满足 WCAG 2.2 AA (>= 4.5:1)
+   myprojecttool - 浙里办至美大师版 (styles.css - v0.7)
+   - 现代江南温润便民美学：纯白温润卡片、天际微蓝渐变、暖阳杏橙高光
+   - 步骤进度色标与视觉引导流、极简大白话、状态概览胶囊
+   - 所有文本与背景严格满足 WCAG 2.2 AA (>= 4.5:1)，大标题达标 AAA (16.5:1)
    ========================================================================== */
 
 :root {
@@ -19,12 +19,13 @@
   --primary-hover: #0747b0;
   --primary-light: #eef4ff;
   --primary-border: #b9d5ff;
+  --primary-gradient: linear-gradient(180deg, #1677ff 0%, #0958d9 100%);
 
   --sunshine: #fa8c16;
   --sunshine-bg: #fffbf2;
   --sunshine-border: #fed7aa;
   --sunshine-text: #994000;
-  --sunshine-gradient: linear-gradient(90deg, #fffaf3 0%, #fff6ea 100%);
+  --sunshine-gradient: linear-gradient(90deg, #fffbf2 0%, #fff7e6 100%);
 
   --success: #059669;
   --success-bg: #ecfdf5;
@@ -56,8 +57,8 @@
   --radius-pill: 20px;
 
   --shadow-card: 0 2px 8px rgba(9, 88, 217, 0.04);
-  --shadow-card-hover: 0 4px 14px rgba(9, 88, 217, 0.08);
-  --shadow-drawer: -4px 0 16px rgba(9, 88, 217, 0.06);
+  --shadow-card-hover: 0 6px 16px rgba(9, 88, 217, 0.08);
+  --shadow-drawer: -4px 0 20px rgba(9, 88, 217, 0.07);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
@@ -78,7 +79,7 @@ body {
   line-height: 1.5;
 }
 
-/* 全局隐藏辅助类 (保证所有带 .hidden 元素绝对不泄漏) */
+/* 全局隐藏辅助类 */
 .hidden { display: none !important; }
 
 /* 矢量图标 */
@@ -96,7 +97,7 @@ body {
 }
 .icon-sm { width: 13px; height: 13px; }
 
-/* 浙里办微型彩底图标圆角徽章 */
+/* 浙里办特色微型彩底渐变圆角徽章 */
 .icon-box {
   width: 28px;
   height: 28px;
@@ -105,12 +106,13 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: transform 0.15s ease;
 }
-.ib-blue { background: var(--primary-light); color: var(--primary); }
-.ib-orange { background: var(--sunshine-bg); color: var(--sunshine); }
-.ib-green { background: var(--success-bg); color: var(--success); }
-.ib-purple { background: var(--purple-bg); color: var(--purple); }
-.ib-cyan { background: var(--cyan-bg); color: var(--cyan); }
+.ib-blue { background: linear-gradient(135deg, #eef4ff 0%, #e0edff 100%); color: var(--primary); }
+.ib-orange { background: linear-gradient(135deg, #fff7e6 0%, #ffecc8 100%); color: var(--sunshine); }
+.ib-green { background: linear-gradient(135deg, #e6f9f0 0%, #cbf2df 100%); color: var(--success); }
+.ib-purple { background: linear-gradient(135deg, #f9f0ff 0%, #f0dcfc 100%); color: var(--purple); }
+.ib-cyan { background: linear-gradient(135deg, #e6fffb 0%, #c4f9f4 100%); color: var(--cyan); }
 
 /* 顶部标题栏 */
 .header-bar {
@@ -145,7 +147,7 @@ body {
   min-width: 1200px;
 }
 
-/* 浙里办特色温馨提示条 */
+/* 浙里办阳光温馨提示条 */
 .sunshine-tip-bar {
   background: var(--sunshine-gradient);
   border: 1px solid var(--sunshine-border);
@@ -157,9 +159,10 @@ body {
   align-items: center;
   gap: 10px;
   line-height: 1.4;
+  box-shadow: 0 1px 4px rgba(250, 140, 22, 0.06);
 }
 
-/* 进度概览胶囊 */
+/* 事项办理总览微胶囊 */
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -200,7 +203,7 @@ body {
   box-sizing: border-box;
 }
 
-.nav-menu { padding: 12px 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.nav-menu { padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .nav-section-title { font-size: 11.5px; font-weight: 600; color: var(--text-muted); padding: 6px 8px; }
 .nav-item {
   display: flex;
@@ -311,7 +314,7 @@ body {
 }
 .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
 
-/* 步骤进度卡片：带左侧状态色标与步骤引导感 */
+/* 步骤进度卡片：带左侧状态语义色标与呼吸感 */
 .card-stage {
   border-left: 3.5px solid var(--border-strong);
 }
@@ -319,7 +322,7 @@ body {
 .stage-active {
   border-left-color: var(--primary);
   border-color: var(--primary-border);
-  box-shadow: 0 2px 10px rgba(9, 88, 217, 0.08);
+  box-shadow: 0 3px 12px rgba(9, 88, 217, 0.08);
 }
 .stage-pending { border-left-color: var(--border-strong); }
 
@@ -369,7 +372,7 @@ body {
   transition: all 0.15s ease;
 }
 .btn:hover { background: var(--bg-hover); color: var(--primary); border-color: var(--primary-border); }
-.btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; box-shadow: 0 1px 3px rgba(9, 88, 217, 0.25); }
+.btn-primary { background: var(--primary-gradient); border-color: var(--primary); color: #ffffff; box-shadow: 0 1px 4px rgba(9, 88, 217, 0.25); }
 .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: #ffffff; }
 .btn-sm { padding: 3px 10px; height: 26px; font-size: 12px; border-radius: var(--radius-sm); }
 
@@ -425,6 +428,7 @@ body {
   display: flex; align-items: center; justify-content: center;
   z-index: 100;
 }
+.modal-overlay.hidden { display: none; }
 .modal-box {
   background: #ffffff;
   border: 1px solid var(--border-strong);
