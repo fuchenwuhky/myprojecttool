@@ -14,7 +14,7 @@
       <div class="icon-box ib-blue" style="width:24px;height:24px;border-radius:5px;"><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
       <span style="font-weight:600;letter-spacing:0.3px;font-size:13px;">项目进度助手</span>
       <span class="badge badge-neutral mono">v0.1.0</span>
-      <span class="badge badge-warning mono">草案 v0.5</span>
+      <span class="badge badge-warning mono">草案 v0.6</span>
       <span style="color:var(--border-strong)">|</span>
       <div id="top-status-indicator" style="display:flex;align-items:center;gap:6px;">
         <span class="dot-status dot-green"></span>
@@ -50,7 +50,7 @@
     <button class="btn btn-sm" onclick="document.getElementById('state-simulator-select').value='normal';onSimulateStateChange({target:{value:'normal'}})">重新连接</button>
   </div>
 
-  <!-- 主体三栏容器 (横向基线 52px 绝对对齐) -->
+  <!-- 主体三栏容器 -->
   <div class="layout-container">
     <!-- 左侧导航树 (固定 240px) -->
     <aside class="sidebar">
@@ -123,6 +123,7 @@
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box ib-orange"><svg class="icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></div>
             <h1 class="view-title">工作计划</h1>
+            <div class="status-pill" style="margin-left:6px;"><span class="dot-status dot-green"></span><span>已完成 1 步 · 进行中 1 步 · 待开始 1 步</span></div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
             <div style="display:flex;align-items:center;gap:6px;">
@@ -209,24 +210,24 @@
             </div>
           </div>
 
-          <!-- 右侧任务步骤卡片 -->
+          <!-- 右侧任务步骤卡片 (浙里办步骤色标卡片) -->
           <div class="split-col" style="background:var(--bg-app);">
             <div class="sub-panel-header">
               <span style="font-weight:600;font-size:13px;color:var(--text-primary);white-space:nowrap;">任务步骤</span>
               <button class="btn btn-primary btn-sm" style="flex-shrink:0;">+ 添加步骤</button>
             </div>
             <div style="flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
-              <div class="card" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="card card-stage stage-done" style="display:flex;flex-direction:column;gap:6px;">
                 <div class="card-header"><span class="stage-title">1. 搭建项目结构与基础检查</span><span class="badge badge-success badge-fixed">已完成</span></div>
                 <p class="stage-desc">检查代码行数与规则，保证代码整齐规范。</p>
                 <div class="stage-meta">完成标准：通过代码检查并生成依赖锁文件</div>
               </div>
-              <div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);">
+              <div class="card card-stage stage-active" style="display:flex;flex-direction:column;gap:6px;">
                 <div class="card-header"><span class="stage-title">2. 制作桌面安装包与本地存储</span><span class="badge badge-warning badge-fixed">进行中</span></div>
                 <p class="stage-desc">生成 Windows 桌面程序与本地数据库。</p>
                 <div class="stage-meta">完成标准：成功生成安装包且本地数据库自检正常</div>
               </div>
-              <div class="card" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="card card-stage stage-pending" style="display:flex;flex-direction:column;gap:6px;">
                 <div class="card-header"><span class="stage-title">3. 保存任务与计划内容</span><span class="badge badge-neutral badge-fixed">未开始</span></div>
                 <p class="stage-desc">支持在电脑中安全保存各项配置与步骤。</p>
                 <div class="stage-meta">完成标准：数据保存准确，重启软件后完整恢复</div>
@@ -275,7 +276,7 @@
           <div class="card" style="display:flex;flex-direction:column;gap:10px;">
             <h3 style="font-size:14px;font-weight:700;">当前实际安排</h3>
             <div class="grid-2col">
-              <div class="card" style="background:var(--bg-app);border-color:var(--border);">
+              <div class="card card-stage stage-done" style="background:var(--bg-app);">
                 <div class="card-header"><span class="stage-title">后端开发</span><span class="badge badge-neutral mono">ASG-001</span></div>
                 <div style="font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
                   <div>分工: 后端开发 | 使用工具: dsh</div>
@@ -286,7 +287,7 @@
                   <span class="badge badge-success badge-fixed">生效中</span><button class="btn btn-sm" style="color:var(--danger)" onclick="simEndAssignment('ASG-001')">结束安排</button>
                 </div>
               </div>
-              <div class="card" style="background:var(--bg-app);border-color:var(--border);">
+              <div class="card card-stage stage-active" style="background:var(--bg-app);">
                 <div class="card-header"><span class="stage-title">前端设计与开发</span><span class="badge badge-neutral mono">ASG-002</span></div>
                 <div style="font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
                   <div>分工: 前端设计与开发 | 执行人员: 反重力</div>
@@ -313,7 +314,7 @@
         </div>
         <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:16px;">
           <div class="grid-2col">
-            <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="card card-stage stage-done" style="display:flex;flex-direction:column;gap:8px;">
               <div class="card-header"><span class="stage-title">dsh</span><span class="badge badge-success badge-fixed">已连接</span></div>
               <div style="background:var(--bg-app);padding:10px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;display:flex;flex-direction:column;gap:4px;">
                 <div>状态: <strong style="color:var(--success-text)">正常可用</strong></div>
@@ -321,7 +322,7 @@
                 <div>最近检查: <span class="mono">2026-10-14 20:10:00</span></div>
               </div>
             </div>
-            <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="card card-stage stage-pending" style="display:flex;flex-direction:column;gap:8px;">
               <div class="card-header"><span class="stage-title">反重力</span><span class="badge badge-warning badge-fixed">待连接</span></div>
               <div style="background:var(--bg-app);padding:10px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;display:flex;flex-direction:column;gap:4px;">
                 <div>状态: <strong style="color:var(--sunshine-text)">尚未配置自动连接</strong></div>
@@ -396,7 +397,7 @@
             <div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></div>
             <h1 class="view-title">颜色与文字</h1>
           </div>
-          <span class="badge badge-neutral mono">v0.5</span>
+          <span class="badge badge-neutral mono">v0.6</span>
         </div>
         <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:16px;">
           <div class="card" style="display:flex;flex-direction:column;gap:10px;">
