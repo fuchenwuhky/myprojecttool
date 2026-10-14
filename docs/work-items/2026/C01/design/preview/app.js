@@ -1,7 +1,7 @@
 /**
  * ==========================================================================
- * C01 UI 交互原型控制器 (app.js - v0.3)
- * - 纯白底现代界面配套脚本，全面移除表情包，保持严谨工程术语
+ * C01 UI 交互原型控制器 (app.js - v0.4 浙里办风格·明快温馨版)
+ * - 纯白底与浙里办风格配套脚本，全面移除表情包，保持严谨工程术语
  * - 视图切换、计划版本切换、观测队列切换与 6 类异常状态模拟
  * ==========================================================================
  */
@@ -102,12 +102,12 @@ function onSimulateStateChange(e) {
   if (state === 'offline') {
     if (banner) banner.classList.remove('hidden');
     if (statusLight) {
-      statusLight.innerHTML = '<span class="dot-status dot-red"></span><span style="color:var(--danger)">后台连接中断</span>';
+      statusLight.innerHTML = '<span class="dot-status dot-red"></span><span style="color:var(--danger-text)">后台连接中断</span>';
     }
   } else {
     if (banner) banner.classList.add('hidden');
     if (statusLight) {
-      statusLight.innerHTML = '<span class="dot-status dot-green"></span><span style="color:var(--success)">后台服务已就绪</span>';
+      statusLight.innerHTML = '<span class="dot-status dot-green"></span><span style="color:var(--success-text)">后台服务已就绪</span>';
     }
   }
 
@@ -115,7 +115,7 @@ function onSimulateStateChange(e) {
     showModal(
       '检测到版本冲突 (CONFLICT_VERSION)',
       '<div style="display:flex;flex-direction:column;gap:6px;">' +
-      '<p style="color:var(--warning);font-weight:600">其他进程已修改同一对象（预期版本 rev.2 已失效，服务端当前为 rev.3）。</p>' +
+      '<p style="color:var(--sunshine-text);font-weight:600">其他进程已修改同一对象（预期版本 rev.2 已失效，服务端当前为 rev.3）。</p>' +
       '<p style="color:var(--text-secondary)">系统已完整保留当前未保存输入。您可以重新加载并逐项对比差异，禁止静默覆盖。</p>' +
       '<div class="mono" style="background:#f8fafc;padding:5px;border-radius:4px;border:1px solid var(--border)">错误编码: CONFLICT_VERSION (409)</div>' +
       '</div>'
@@ -180,7 +180,7 @@ function simEndAssignment(asgId) {
 function simBindRun() {
   showModal(
     '会话与小阶段绑定成功',
-    '<p style="color:var(--purple);font-weight:600">运行绑定已生效！</p>' +
+    '<p style="color:var(--purple-text);font-weight:600">运行绑定已生效！</p>' +
     '<p style="color:var(--text-secondary);margin-top:4px;">界面已标记“阶段由人工关联”。新产生的真实事件将归属至目标小阶段。</p>'
   );
 }
