@@ -4,4 +4,4 @@
 
 本步是施工方交付材料：确定候选提交、版本与包指纹、证明位置、环境差异、费用使用、未解决问题与下一步。**验收判定（A01～A13 逐项结论）与 ACC 只由计划方编写，本目录不含也不代填**。当前 S04 实际装载与 S05 真实 dsh 会话尚未进行，因此真实来源门槛未成立，本步保持施工中。
 
-退出宿主前的准备已可复跑：`node scripts/verification/prepare-plugin-install.mjs` 备份指定四个非秘密文件到 `%LOCALAPPDATA%\myprojecttool\C01\recovery` 并写出指纹清单，同时打印装载步骤。
+退出宿主前的准备已可复跑：`node scripts/verification/plugin/prepare-plugin-install.mjs` 备份指定四个非秘密文件到 `%LOCALAPPDATA%\myprojecttool\C01\recovery` 并写出指纹清单，同时打印装载步骤。
