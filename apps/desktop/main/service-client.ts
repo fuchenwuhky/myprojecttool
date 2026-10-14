@@ -12,20 +12,33 @@ interface PendingRequest {
 
 /** 主进程管理自己的真实业务子进程，只公开受限调用与自身收尾，不是通用消息桥。 */
 export class ServiceClient {
-  private readonly child: UtilityProcess;
+  private child: UtilityProcess;
+  private readonly args: readonly string[];
+  private restartAttempted = false;
+  private stopping = false;
   private readonly pending = new Map<string, PendingRequest>();
   private available = false;
 
   /** 启动包内唯一业务进程并监听安全结果；目录与固定助手路径只来自可信主进程。 */
   constructor(directory: string, helperScript: string, extra: readonly string[] = []) {
-    this.child = utilityProcess.fork(join(__dirname, "entry.cjs"), [directory, helperScript, ...extra], {
+    this.args = [directory, helperScript, ...extra];
+    this.child = this.spawn();
+  }
+
+  /** 启动一次业务子进程并挂上退出处理；启动与有界重启共用同一段，失败不无限拉起。 */
+  private spawn(): UtilityProcess {
+    const child = utilityProcess.fork(join(__dirname, "entry.cjs"), [...this.args], {
       serviceName: "MyProjectTool C01 SQLite", stdio: "pipe"
     });
-    this.child.on("message", this.receive.bind(this));
-    this.child.on("exit", /** 自有子进程退出后明确不可用，不影响 dsh 或自动无限重启。 */ () => {
+    child.on("message", this.receive.bind(this));
+    child.on("exit", /** 退出后按有界策略处理：同一次失败最多自动重启一次，仍失败即明确不可用。 */ () => {
       this.available = false;
       this.failPending();
+      if (this.stopping || this.restartAttempted) return;
+      this.restartAttempted = true;
+      this.child = this.spawn();
     });
+    return child;
   }
 
   /** 返回真实子进程 PID 供安装诊断；尚未启动时为 0，不伪造进程身份。 */
@@ -86,6 +99,7 @@ export class ServiceClient {
 
   /** 请求本应用自己的业务进程关闭数据库；两秒后只清理该子进程，不结束其他软件。 */
   stop(): Promise<void> {
+    this.stopping = true;
     this.available = false;
     this.failPending();
     return new Promise(/** 等待自己的业务子进程退出，超时仅终止本实例。 */ (resolve) => {
