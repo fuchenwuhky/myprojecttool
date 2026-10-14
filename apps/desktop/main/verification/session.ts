@@ -7,7 +7,7 @@ import type { ServiceInvoker } from "../bridge/service-call.js";
 
 /** 一次内部会话准备请求：登记新来源，或为既有来源重开一次发现窗口。 */
 export interface SessionRequest {
-  readonly kind: "source" | "window";
+  readonly kind: "source" | "window" | "bind";
   readonly value: string;
   readonly seconds: number;
 }
@@ -23,6 +23,8 @@ export function sessionRequest(argv: readonly string[]): SessionRequest | null {
   if (source !== undefined) return { kind: "source", value: source.slice("--c01-session=".length), seconds: 120 };
   const window = argv.find(/** 只认为既有来源开窗的前缀。 */ (item) => item.startsWith("--c01-window="));
   if (window !== undefined) return { kind: "window", value: window.slice("--c01-window=".length), seconds: 120 };
+  const bind = argv.find(/** 只认把会话绑定到当前任职的前缀。 */ (item) => item.startsWith("--c01-bind="));
+  if (bind !== undefined) return { kind: "bind", value: bind.slice("--c01-bind=".length), seconds: 0 };
   return null;
 }
 
@@ -78,9 +80,29 @@ async function openWindow(service: ServiceInvoker, request: SessionRequest): Pro
     createdAt: new Date().toISOString() });
 }
 
+/** 把指定会话绑定到当前项目下第一个任务的计划首阶段与有效任职，并写出绑定结果。 */
+async function bindSession(service: ServiceInvoker, request: SessionRequest): Promise<void> {
+  const project = await must(service, "project.read", {}, {});
+  const projectId = (project.project as { id: string }).id;
+  const tasks = await must(service, "task.list", { projectId, limit: 1 }, {});
+  const taskId = (tasks.items as readonly { id: string }[])[0]?.id ?? "";
+  const plan = await must(service, "plan.read", { taskId }, {});
+  const stageId = (plan.stages as readonly { id: string }[])[0]?.id ?? "";
+  const assignments = await must(service, "assignment.list", { projectId, taskId }, {});
+  const assignmentId = (assignments.items as readonly { assignment: { id: string } }[])[0]?.assignment.id ?? "";
+  const sources = await must(service, "source.read", { projectId }, {});
+  const sourceId = (sources.sources as readonly { id: string; allowedRoot: string | null }[])
+    .find(/** 取登记了专用目录的来源。 */ (item) => item.allowedRoot !== null)?.id ?? "";
+  const bound = await must(service, "run.bind", { projectId, taskId, sourceId, sessionRef: request.value,
+    planRevisionId: (plan as { id: string }).id, stageId, assignmentId }, {});
+  writePrep({ ok: true, projectId, taskId, sourceId, sessionRef: request.value,
+    runId: (bound.run as { id: string }).id, createdAt: new Date().toISOString() });
+}
+
 /** 登记并启用一个带专用目录与发现窗口的来源，写出来源编号与窗口到期时间。 */
 export async function prepareSession(service: ServiceInvoker, request: SessionRequest): Promise<void> {
   await waitForService(service);
+  if (request.kind === "bind") return bindSession(service, request);
   if (request.kind === "window") return openWindow(service, request);
   const projectId = await ensureProject(service, request.value);
   const source = await must(service, "source.register", { projectId, toolName: "DeepSeek Harness",
