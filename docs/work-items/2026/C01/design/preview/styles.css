@@ -1,6 +1,6 @@
 /* ==========================================================================
    C01 UI 样式表 (styles.css - v0.4 浙里办风格·简约明快·自然舒适·温馨阳光)
-   - 启发自“浙里办”视觉语言：清爽明快蓝白底座 + 温馨阳光橙暖色调点缀 + 自然舒适卡片
+   - 启发自浙里办视觉语言：清爽明快蓝白底座 + 温馨阳光橙暖色调点缀 + 自然舒适卡片
    - 彻底去除表情包，适配 Zheliban 风格彩底微型矢量 SVG 图标徽章 (.icon-box)
    - 保留经用户验收确认的 52px / 38px / 32px 严格水平基线对齐与 1200px 最小画布
    - 严格无外部 CDN 依赖，离线即开，单文件不超过 500 物理行
@@ -107,7 +107,7 @@ body {
 }
 .icon-sm { width: 12px; height: 12px; }
 
-/* 浙里办特色：微型彩底图标圆角徽章 (温馨、明快、亲切、结构化) */
+/* 浙里办特色：微型彩底图标圆角徽章 */
 .icon-box {
   width: 26px;
   height: 26px;
@@ -123,7 +123,7 @@ body {
 .ib-purple { background: var(--purple-bg); color: var(--purple); }
 .ib-cyan { background: var(--cyan-bg); color: var(--cyan); }
 
-/* 顶部标题栏 (固定 38px，带有顶部淡雅明快的主题边框) */
+/* 顶部标题栏 (固定 38px) */
 .header-bar {
   height: 38px;
   min-width: 1200px;
@@ -170,10 +170,10 @@ body {
   gap: 8px;
 }
 
-/* 桌面主体三栏布局 (最小 1200px，杜绝过度自适应坍塌) */
+/* 桌面主体三栏布局 */
 .layout-container { flex: 1; display: flex; overflow: hidden; min-width: 1200px; }
 
-/* 左侧导航栏 (固定 240px，不可压缩) */
+/* 左侧导航栏 (固定 240px) */
 .sidebar {
   width: 240px;
   min-width: 240px;
@@ -215,7 +215,7 @@ body {
 .nav-item:hover { background: var(--bg-hover); color: var(--primary); }
 .nav-item.active { background: var(--primary-light); color: var(--primary); border-color: var(--primary-border); font-weight: 600; }
 
-/* 中间主工作区 (最小宽度 660px) */
+/* 中间主工作区 */
 .main-view { flex: 1; min-width: 660px; background: var(--bg-app); display: flex; flex-direction: column; overflow: hidden; }
 .view-panel { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
 .view-panel.hidden { display: none; }
@@ -233,7 +233,7 @@ body {
 .view-title { font-size: 15px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .view-subtitle { font-size: 11px; color: var(--text-secondary); margin-top: 1px; white-space: nowrap; }
 
-/* 右侧详情与审计抽屉 (严格固定 300px，高度与工作台严格 52px 标齐) */
+/* 右侧详情与审计抽屉 (固定 300px，高度严格 52px 标齐) */
 .drawer {
   width: 300px;
   min-width: 300px;
@@ -260,7 +260,7 @@ body {
 }
 .drawer-content { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12px; user-select: text; }
 
-/* 50/50 对称分栏容器与次级工具栏 (统一高度 38px，横向绝对标齐) */
+/* 50/50 对称分栏容器与次级工具栏 (高度 38px) */
 .split-col { width: 50%; min-width: 330px; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
 .sub-panel-header {
   height: 38px;
@@ -289,7 +289,7 @@ body {
   white-space: nowrap;
 }
 
-/* 卡片容器：自然圆润，柔和阴影，舒适自然 */
+/* 卡片容器 */
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -299,18 +299,20 @@ body {
   transition: all 0.2s ease;
 }
 .card:hover { border-color: var(--border-strong); }
-.card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
-.stage-title { font-size: 13px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+.stage-title { font-size: 13px; font-weight: 700; color: var(--text-primary); line-height: 1.35; flex: 1; min-width: 0; }
 .stage-desc { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
 .stage-meta { background: var(--bg-app); padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); color: var(--text-muted); font-size: 11px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 
-/* 表单控件 (标齐高度与边框) */
+/* 表单控件 */
 .form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .form-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .form-input {
+  width: 100%;
+  min-width: 0;
   background: #ffffff;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
@@ -350,7 +352,7 @@ body {
 .btn-sunshine:hover { background: var(--sunshine-hover); border-color: var(--sunshine-hover); color: #ffffff; }
 .btn-sm { padding: 2px 8px; height: 24px; font-size: 11px; border-radius: var(--radius-sm); }
 
-/* 语义状态徽标 Badge (浙里办风格舒适微标，绝对禁止换行折叠，统一对齐尺寸) */
+/* 语义状态徽标 Badge */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -373,7 +375,7 @@ body {
 .badge-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
 .badge-neutral { background: #f1f5f9; color: var(--text-secondary); border-color: var(--border); }
 
-/* 格式化文档排版视图规范 (Document Formatted View) */
+/* 格式化文档排版视图规范 */
 .doc-view { flex: 1; padding: 14px 18px; overflow-y: auto; background: #ffffff; color: var(--text-primary); font-size: 12.5px; line-height: 1.6; }
 .doc-h1 { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
 .doc-meta-bar { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--text-muted); background: var(--bg-app); padding: 5px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 10px; }
@@ -387,7 +389,7 @@ body {
 .raw-lines { width: 32px; padding: 10px 4px; background: var(--bg-sidebar); border-right: 1px solid var(--border); color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; line-height: 1.5; text-align: right; user-select: none; }
 .raw-code { flex: 1; padding: 10px; overflow: auto; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--text-primary); white-space: pre; user-select: text; }
 
-/* 表格规范 (严格固定列宽与行列标齐) */
+/* 表格规范 */
 .table-wrap { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); overflow-x: auto; box-shadow: var(--shadow-card); }
 .data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; table-layout: fixed; }
 .data-table th { background: var(--bg-sidebar); padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-weight: 600; white-space: nowrap; }

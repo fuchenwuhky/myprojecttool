@@ -86,7 +86,7 @@
       <section id="page-setup" class="view-panel hidden">
         <div class="workbench-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+            <div class="icon-box ib-blue"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
             <div><h1 class="view-title">项目与监控目录设置</h1><p class="view-subtitle">严格限制在用户授权的本机目录中读取；仅通过受限选择器传递授权句柄</p></div>
           </div>
           <span class="badge badge-neutral mono" style="font-size:11px;">PROJ-2026-001</span>
@@ -354,16 +354,16 @@
             <button id="tab-obs-unassigned" class="btn btn-sm" onclick="setObsTab('unassigned')">待核对队列 (0)</button>
           </div>
         </div>
-        <div id="obs-table-container" style="flex:1;overflow-y:auto;background:#ffffff;">
-          <table class="data-table">
-            <thead><tr><th style="width:130px;">记录编号</th><th style="width:160px;">来源与会话</th><th style="width:110px;">观测性质</th><th style="width:170px;">发生时间 / 取得时间</th><th>脱敏事实摘要 (≤500字)</th><th style="width:140px;">阶段归属依据</th></tr></thead>
+        <div id="obs-table-container" style="flex:1;overflow-y:auto;overflow-x:auto;background:#ffffff;">
+          <table class="data-table" style="min-width:760px;">
+            <thead><tr><th style="width:110px;">记录编号</th><th style="width:130px;">来源与会话</th><th style="width:95px;">观测性质</th><th style="width:135px;">发生时间 / 取得时间</th><th style="min-width:160px;">脱敏事实摘要 (≤500字)</th><th style="width:110px;">阶段归属依据</th></tr></thead>
             <tbody>
               <tr>
                 <td class="mono">OBS-20261013-0001</td>
                 <td><strong>dsh (DeepSeek)</strong><div class="mono" style="color:var(--text-muted)">sess-20261013-004</div></td>
                 <td><span class="badge badge-neutral">工具实际观测</span></td>
                 <td class="mono"><div>发生: 2026-10-13 19:50:11</div><div style="color:var(--text-muted)">取得: 2026-10-13 19:50:12</div></td>
-                <td class="mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">执行命令验证插件导出形态：node test-export.mjs，退出码 0，自测通过。</td>
+                <td class="mono" style="white-space:normal;line-height:1.4;">执行命令验证插件导出形态：node test-export.mjs，退出码 0，自测通过。</td>
                 <td><div>C01-S04</div><span class="badge badge-purple">阶段由人工关联</span></td>
               </tr>
             </tbody>

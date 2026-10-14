@@ -152,7 +152,7 @@ function simChooseDir() {
 function simSaveConfig() {
   showModal(
     '项目设置保存成功',
-    '<p style="color:var(--success);font-weight:600">后端持久化确认成功！</p>' +
+    '<p style="color:var(--success-text);font-weight:600">后端持久化确认成功！</p>' +
     '<p class="mono" style="color:var(--text-muted);margin-top:4px;">权威版本: rev.4 | requestId: req-cfg-8813</p>'
   );
 }
@@ -161,7 +161,7 @@ function simDisableRole(roleId) {
   showModal(
     '停用角色确认 (' + roleId + ')',
     '<div style="display:flex;flex-direction:column;gap:6px;">' +
-    '<p style="color:var(--warning);font-weight:600">停用角色仅阻止为该角色新增任职！</p>' +
+    '<p style="color:var(--sunshine-text);font-weight:600">停用角色仅阻止为该角色新增任职！</p>' +
     '<p style="color:var(--text-secondary)">不会自动结束已有任职，更不追溯改写历史任职。已有任职需手动执行“结束任职”或等待其到期失效。</p>' +
     '</div>'
   );
