@@ -1,0 +1,22 @@
+{
+  "target": "7596d61dd9c42d2007057832a3c42ca11904372d",
+  "generatedAt": "2026-10-15T11:06:50.996Z",
+  "synthetic": true,
+  "candidateCreated": true,
+  "eventKindsAfterConfirmation": [
+    "tool_activity"
+  ],
+  "sourceAfterSuccessfulEvent": {
+    "connectionState": "unverified",
+    "lastVerifiedAt": null
+  },
+  "failedSend": {
+    "ingressClosed": true,
+    "storedCountBefore": 1,
+    "storedCountAfter": 1,
+    "healthClaimsSent": true,
+    "healthClaimsQueued": true,
+    "healthSequence": 2,
+    "exposesFailureOrGap": false
+  }
+}

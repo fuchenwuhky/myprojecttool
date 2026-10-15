@@ -1,0 +1,201 @@
+{
+  "document": "EVD-20261015-003-C01-BE独立验收",
+  "date": "2026-10-15",
+  "targetCommit": "7596d61dd9c42d2007057832a3c42ca11904372d",
+  "plannerBase": "7425a862b75908441fdfea4bc76249756ac0e770",
+  "remoteVerified": "refs/heads/backend/C01 equals targetCommit",
+  "scope": "Independent acceptance; synthetic fixtures plus read-only real-state checks",
+  "environment": {
+    "node": "24.14.0",
+    "sqlite": "3.53.4",
+    "noSystemPolicyChanges": true,
+    "protectionHelper": "Windows PowerShell 5.1",
+    "npm": "11.9.0",
+    "testIsolation": "fresh directories; delete PSModulePath only inside review Node process",
+    "shell": "PowerShell 7.6.5"
+  },
+  "checks": {
+    "unit": {
+      "passed": 34,
+      "total": 34,
+      "exitCode": 0
+    },
+    "dependencyInstall": {
+      "source": "tool output: npm run deps:install; 186 packages; runtime prepared=true",
+      "exitCode": 0
+    },
+    "worktreeSecrets": {
+      "findings": 0,
+      "versions": 319,
+      "exitCode": 0
+    },
+    "extraService": {
+      "reproductions": 7,
+      "exitCode": 0,
+      "meaning": "execution completed, not product pass"
+    },
+    "typecheck": 0,
+    "structure": {
+      "targetWarnings": 8,
+      "hardIssues": 0,
+      "exitCode": 0
+    },
+    "extraPlugin": {
+      "realHttp": true,
+      "syntheticHost": true,
+      "showsUnreportedFailure": true,
+      "exitCode": 0
+    },
+    "licenses": {
+      "packages": 230,
+      "exitCode": 0,
+      "missing": 0
+    },
+    "integrationNormalized": {
+      "passed": 71,
+      "total": 71,
+      "exitCode": 0
+    },
+    "integrationRaw": {
+      "passed": 22,
+      "total": 71,
+      "exitCode": 1
+    },
+    "installed": {
+      "stoppedExistingApp": false,
+      "exitCode": 1,
+      "status": "not_executed_due_to_existing_app_processes"
+    }
+  },
+  "installedFingerprints": {
+    "appAsar": "4d393590763eb1fc81cbcf9db7139d14a7a7e95fb3dbbc453248c1e1ccd7a485",
+    "deliveryExe": "fbe31a045852e88e6a3607aa83c3038888ee6b11bdbdb4a8c659215fe471b0b5",
+    "matched": false,
+    "exe": "3be40cc6323abf128f02d83696f5af7e787be960edb5e3231dd519cc90f5e2a5"
+  },
+  "decision": {
+    "notPassed": 9,
+    "overall": "not_passed",
+    "waiting": 1,
+    "passed": 3
+  },
+  "usage": {
+    "balanceRead": false,
+    "newModelInstructions": 0,
+    "newCash": 0
+  },
+  "archived": [
+    {
+      "path": "service-findings.json",
+      "bytes": 1986,
+      "sha256": "3ac4943c5a868279de23044192b6929e00f7e4f066be48218be3de5584e9f58e"
+    },
+    {
+      "path": "plugin-findings.json",
+      "bytes": 540,
+      "sha256": "2cc53fb50d298f305296700dd056e80bcc3a659762d5b45ffe30ac02eeed0b51"
+    },
+    {
+      "path": "live-readonly.json",
+      "bytes": 468,
+      "sha256": "e7230523902f4f4e0baf0ff5bf869b08f42c8493eb38e80c08c798df499d7eba"
+    },
+    {
+      "path": "backend-history-scan.json",
+      "bytes": 862,
+      "sha256": "8ff1e46101c9016e73a91c342d5fad8867539bb4fdea54e116689f35c6941cec"
+    },
+    {
+      "path": "reproduce-service.mjs",
+      "bytes": 10632,
+      "sha256": "518ec4ed530e542bdde7d1ffc940eec7fff6c435e62bd2d18cf8db60691e4e81"
+    },
+    {
+      "path": "reproduce-plugin.mjs",
+      "bytes": 4768,
+      "sha256": "4b722927625e688a83f6c15c3acf84307b95d33a9298da070f7d5adb5dce54c0"
+    }
+  ],
+  "external": [
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\typecheck.log",
+      "bytes": 88,
+      "sha256": "5df447a1ee25e29d70d9acdc08950cbd0ca30433bc9e3d473bce9c978971675a"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\structure.log",
+      "bytes": 958,
+      "sha256": "91aec0728b95baf5c6ec3e254a29d8734c0325573cf06a02c8b1f43fb73cf6d2"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\unit.log",
+      "bytes": 2611,
+      "sha256": "2415fea92e6ced085687a59e3077142d1cc89d05b79109a72a1a663e89147649"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\integration.log",
+      "bytes": 63587,
+      "sha256": "707d84355f31b139ad207943c0513b12f8fc1dd32ef92dd61c3b57d1eec6f9cd"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\integration-normalized-env.log",
+      "bytes": 63811,
+      "sha256": "1d0abeee925b5cb45d953ff88a6e90e085d1175df651b6cff7c66b7cd02ae6ab"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\integration-clean-child-env.log",
+      "bytes": 5461,
+      "sha256": "1e3c559871a91d1e5127f186d6f92928aea271449e2311082eb53ea17b7aa971"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\licenses.log",
+      "bytes": 142,
+      "sha256": "d7a3eaaf6a041e7b9fe505e61e10f998038d0169ae68986f97a8b97fb93d34a9"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\secrets.log",
+      "bytes": 132,
+      "sha256": "ee6f4d1718a50abe8bf4b28fd2f28afb7867e8782f727606f7040e15eedb62bd"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\installed.log",
+      "bytes": 1284,
+      "sha256": "bb7cedb12bccd4a27aea76b254747bc527128d3bd08de9eff84da3b9c5083c54"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\service-reproduction.log",
+      "bytes": 2060,
+      "sha256": "0dbcb40b86724f62b4757bb01d6a618c5ef31c69de3cc77f2f297c16144eadff"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261015-round1\\scan-backend-history.mjs",
+      "bytes": 1796,
+      "sha256": "b27ced06fabaaa5ec100976384c800aff94f57c799a2bffd3fa8fe15a88d7f72"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\evidence\\S08\\scale-installed-ed482dbad613.json",
+      "bytes": 2003,
+      "sha256": "ed482dbad61332a1d5c4a27ad156d7e06a63617f1da961a565dbf307e000ed81"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\evidence\\S08\\lifecycle-installed.txt",
+      "bytes": 1074,
+      "sha256": "baa85d789b82307a839bc750fbb56ececcc65327113c8506e23eafe559baa90b"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\evidence\\S08\\observation-window-30min.txt",
+      "bytes": 2955,
+      "sha256": "e1579c91b20bdd74becd33062456f6e3b3ad061c44fef16d60a4f77002124f96"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\evidence\\S08\\sleep-wake.txt",
+      "bytes": 353,
+      "sha256": "2a21bbaa45adc52ac6096e075c46f504713b9545bb2085664515623971963e01"
+    },
+    {
+      "path": "D:\\myprojecttool-local\\C01\\evidence\\S08\\close-reopen.txt",
+      "bytes": 244,
+      "sha256": "bdb613b43628d432a11206b8df147a78e64ac10f5f9e3a5ba475e413890d6d0d"
+    }
+  ]
+}

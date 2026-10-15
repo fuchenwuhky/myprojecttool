@@ -1,0 +1,73 @@
+{
+  "target": "7596d61dd9c42d2007057832a3c42ca11904372d",
+  "generatedAt": "2026-10-15T11:05:15.048Z",
+  "scope": "synthetic isolated acceptance; no real host/model interaction",
+  "results": [
+    {
+      "id": "R01-ended-assignment",
+      "expected": "reject or unassigned restricted record",
+      "actual": {
+        "status": 200,
+        "pendingReview": false,
+        "boundToEndedAssignment": true
+      }
+    },
+    {
+      "id": "R02-stale-stage",
+      "expected": "second switch rejected with CONFLICT_VERSION",
+      "actual": {
+        "firstRevision": 1,
+        "secondOk": true,
+        "secondRevision": 1,
+        "staleOk": true,
+        "staleRevision": 1,
+        "finalStageIsStaleChoice": true
+      }
+    },
+    {
+      "id": "R03-cross-task",
+      "expected": "reject cross-task reuse or create consistent separate run",
+      "actual": {
+        "bindOk": true,
+        "observationAccepted": true,
+        "pendingReview": false,
+        "observationTaskIsA": true,
+        "bindingPlanTaskIsB": true
+      }
+    },
+    {
+      "id": "R04-scope-confirmation",
+      "expected": "ungranted root rejected; undiscovered session not in confirmed sessions",
+      "actual": {
+        "ungrantedRootAccepted": true,
+        "sessionCheck": "declared",
+        "undiscoveredSessionInConfirmedConfig": true
+      }
+    },
+    {
+      "id": "R05-summary",
+      "expected": "reject or remove prohibited content before storage/display",
+      "actual": {
+        "recognizedByExistingScanner": true,
+        "status": 200,
+        "unchangedPlaceholderReturned": true
+      }
+    },
+    {
+      "id": "R06-fixed-term",
+      "expected": "allow explicit early end with correct revision",
+      "actual": {
+        "ok": false,
+        "error": "CONFLICT_VERSION"
+      }
+    },
+    {
+      "id": "R07-confirmation-loss",
+      "expected": "verified after both bindings",
+      "actual": {
+        "before": "verified",
+        "after": "declared"
+      }
+    }
+  ]
+}

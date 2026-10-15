@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-10-15T11:03:24.917Z",
+  "readOnly": true,
+  "realSession": [
+    {
+      "kind": "tool_activity",
+      "pending_review": 0,
+      "count": 12
+    },
+    {
+      "kind": "tool_activity",
+      "pending_review": 1,
+      "count": 5
+    }
+  ],
+  "source": {
+    "enabled": 1,
+    "connection_state": "unverified",
+    "last_verified_at": null
+  },
+  "run": {
+    "session_check": "declared",
+    "revision": 1
+  },
+  "nonWhitelistedSummaries": 0
+}

@@ -1,0 +1,26 @@
+{
+  "range": "1e0a9915540c7059b4fb30872dd12955910d4ac3..7596d61dd9c42d2007057832a3c42ca11904372d",
+  "commits": 114,
+  "textBlobs": 528,
+  "skippedBinaryBlobs": 4,
+  "findings": [
+    {
+      "object": "6620e282b546c56084452f8db40144f8c65f5f0c",
+      "type": "blob",
+      "rule": "private-key",
+      "count": 1
+    }
+  ],
+  "classification": {
+    "object": "6620e282b546c56084452f8db40144f8c65f5f0c",
+    "path": "tests/service/projects/management.test.ts",
+    "line": 39,
+    "completePem": false,
+    "containsExplicitInvalidMarker": false,
+    "containsTestFailureAssertion": true,
+    "base64KeyBodyPresent": false,
+    "note": "Historical test contains a literal private-key header only; no complete key. Later commit 332ad7f removed that marker. No history rewrite performed.",
+    "onlyHeaderLiteral": true,
+    "credentialLeakConfirmed": false
+  }
+}
