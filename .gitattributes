@@ -3,3 +3,4 @@
 *.json text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
+docs/work-items/2026/C01/acceptance/round-01/*.mjs text eol=lf
