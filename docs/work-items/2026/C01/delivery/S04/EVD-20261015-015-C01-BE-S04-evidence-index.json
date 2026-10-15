@@ -1,0 +1,46 @@
+{
+  "document": "EVD-20261015-015-C01-BE-S04",
+  "stage": "C01-BE-S04",
+  "generatedAt": "2026-10-15",
+  "repository": "https://github.com/fuchenwuhky/myprojecttool",
+  "branch": "backend/C01",
+  "candidateCommit": "7988e34c403a3a17914190c4f66d95c50cd00c83",
+  "checkRecord": {
+    "path": "docs/work-items/2026/C01/delivery/S04/EVD-20261015-015-C01-BE-S04-checks.json",
+    "sha256": "a899712dd736ad7019fbd07ffbbf03fdc3e411c0ab3d8fc622edf542dd6b173f",
+    "passed": true,
+    "commands": ["deps:install", "typecheck", "check:structure", "test:unit", "test:integration", "check:licenses", "check:secrets"],
+    "firstRunFailed": { "check:structure": "事件处理函数复杂度 14 超限", "test:integration": "测试夹具仍用旧工具名字段 data.tool" }
+  },
+  "artifacts": [
+    { "kind": "plugin", "path": "packages/collectors/dsh/plugin/entry.ts", "note": "受限插件入口：会话观察、白名单投影、有界队列、健康标记；工具名按 dsh 源码 data.name 取值" },
+    { "kind": "plugin", "path": "packages/collectors/dsh/config/read.ts", "note": "受保护配置读取：按新到旧尝试各次运行目录" },
+    { "kind": "plugin", "path": "packages/collectors/windows/helper/protect.ps1", "note": "配置加解密与目录权限助手（三种模式、越界与链接拒绝）" },
+    { "kind": "service", "path": "packages/service/observations/ingress.ts", "note": "本机回环接收入口：观察与候选两条路径、字段白名单、身份核验、落盘后才回复" },
+    { "kind": "service", "path": "packages/service/observations/discovery.ts", "note": "120 秒发现窗口与人工确认" },
+    { "kind": "service", "path": "packages/service/observations/config.ts", "note": "受保护配置内容：端口、来源、有效期、目录许可、已确认会话、按会话绑定版本" },
+    { "kind": "service", "path": "packages/service/storage/migrations/schema.ts", "note": "结构版本 v5～v8" },
+    { "kind": "app", "path": "apps/desktop/main/verification/session.ts", "note": "内部准备入口：登记来源、重开窗口、绑定会话（可指定阶段）" },
+    { "kind": "install", "path": "docs/work-items/2026/C01/delivery/S04/STA-20261012-009-C01-BE-S04-插件安装与回滚记录-v0.1.md", "note": "插件包指纹、装载与回滚、装载前后条目对比、健康标记与实测记录" }
+  ],
+  "installComparison": {
+    "bundlesBefore": 6,
+    "bundlesAfter": 7,
+    "patchLinesBefore": 216,
+    "patchLinesAfter": 221,
+    "patchSha256Before": "585268790f016c711c32f278e5149ae6d0f8cde76d90943a2f2f3a5ab4a284be",
+    "patchSha256After": "cdac2de6d36892d12523b858c5304df74902d8dc8838d8884558f83d2c7faa2d",
+    "otherChangesObserved": ["用户自行把 provider: cline 改为 provider: cline2", "包管理器重排了 package.json 中一行逗号位置"]
+  },
+  "realCapture": {
+    "sessionRef": "session-a60e6b9e-77ac-4330-873b-86508c7eb47d",
+    "runId": "a4713d66-2363-47e3-ae60-ed17a1776653",
+    "bindingId": "18e3cc16-557c-440b-b80e-2267b5d81167",
+    "attributedObservations": 6,
+    "summaryPattern": "工具活动（类别 read|search|edit|shell|other）",
+    "minimalAuthorization": "施工者自身会话 session-ad3d99f7-… 的工具事件被正确丢弃"
+  },
+  "largeEvidence": { "location": "D:/myprojecttool-local/C01/evidence/S04/", "items": ["plugin/myprojecttool-c01-collector-0.1.0.tgz"] },
+  "notApplicableOrPending": ["符号链接（非目录连接）逃逸：当前环境无创建权限", "阶段切换与人工等待/异常（归 S05）", "30 分钟观察与睡眠唤醒（归 S08）"],
+  "acceptance": { "filledBy": "planner-only", "accIncluded": false }
+}
