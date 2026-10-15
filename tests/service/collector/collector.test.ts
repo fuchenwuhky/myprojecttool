@@ -14,7 +14,7 @@ import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepa
 /** 一次合法观察提交的测试内容；只含占位文字，不含真实会话内容。 */
 function submission(sourceId: string, eventSequence: number): Record<string, unknown> {
   return { protocolVersion: "C01/1", sourceId, kind: "session_start", eventSequence,
-    occurredAt: "2026-10-13T00:00:00.000Z", summary: "占位观察摘要", sessionRef: "会话-占位", bindingVersions: {} };
+    occurredAt: "2026-10-13T00:00:00.000Z", summary: "占位观察摘要", sessionRef: "会话-占位", bindingVersion: null };
 }
 
 test("来源身份至少 256 位且只保存核验表示", /** 验证秘密长度、加盐核验表示与恒定时间比较的判定。 */ () => {
