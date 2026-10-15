@@ -247,5 +247,8 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 8, statements: [
     "CREATE INDEX observation_project_time ON observation (project_id, received_at DESC, id DESC)",
     "CREATE INDEX audit_record_project_time ON audit_record (project_id, created_at DESC, id DESC)"
+  ] },
+  { version: 9, statements: [
+    "ALTER TABLE assignment ADD COLUMN ended_at TEXT"
   ] }
 ];

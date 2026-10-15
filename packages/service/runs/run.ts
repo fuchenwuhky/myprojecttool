@@ -92,11 +92,20 @@ function ensureRun(database: ServiceDatabase, target: BindingTarget, existing: R
 }
 
 /** 建立或切换绑定：核验来源、任务、计划版本、阶段与有效任职，旧区间只关闭不回写。 */
+/** 校验同会话复用的合法性与所见修订：跨任务复用与过期修订一律拒绝，不静默接管。 */
+function requireReusableRun(existing: RunRow | undefined, target: BindingTarget, expectedRevision: number | null): void {
+  if (existing === undefined) return;
+  if (existing.project_id !== target.projectId || existing.task_id !== target.taskId) fail("SCOPE_DENIED");
+  if ((expectedRevision ?? 0) !== existing.revision) fail("CONFLICT_VERSION");
+}
+
+/** 建立或切换绑定：先校验同会话复用合法性与所见修订，旧区间只关闭不回写，修订原子递增。 */
 export function bindRun(database: ServiceDatabase, request: RequestEnvelope, entry: string,
   collector: CollectorContext | null): OperationOutcome<RunView> {
   const target = readBindingTarget(database, request);
   const existing = database.get<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_ref = ?",
     [target.sourceId, target.sessionRef]);
+  requireReusableRun(existing, target, request.expectedRevision ?? null);
   const open = existing === undefined ? undefined : currentBinding(database, existing);
   if (existing !== undefined && isSameBinding(open, target)) {
     return { objectId: existing.id, revision: existing.revision, data: toRunView(database, existing) };
@@ -108,10 +117,12 @@ export function bindRun(database: ServiceDatabase, request: RequestEnvelope, ent
     (id, run_id, plan_revision_id, stage_id, assignment_id, origin, effective_from, effective_to, bound_at, revision)
     VALUES (?, ?, ?, ?, ?, 'manual', ?, NULL, ?, 1)`,
     [randomUUID(), runId, target.planRevisionId, target.stageId, target.assignmentId, now.toISOString(), now.toISOString()]);
+  const nextRevision = existing === undefined ? 1 : existing.revision + 1;
+  database.run("UPDATE run SET revision = ? WHERE id = ?", [nextRevision, runId]);
   if (collector !== null) refreshSourceConfig(collector, database, target.sourceId);
   recordChange(database, { projectId: target.projectId, entry, action: "run.bind", objectType: "run", objectId: runId,
     fromRevision: existing === undefined ? null : existing.revision,
-    toRevision: existing === undefined ? 1 : existing.revision, result: "succeeded", reason: null });
+    toRevision: nextRevision, result: "succeeded", reason: null });
   const saved = database.get<RunRow>("SELECT * FROM run WHERE id = ?", [runId]);
   if (!saved) fail("STORAGE_UNAVAILABLE");
   return { objectId: runId, revision: saved.revision, data: toRunView(database, saved) };

@@ -67,7 +67,7 @@ test("重叠任职被拒绝，结束后可替换执行者并保留历史", /** �
     const ended = expectSuccess<Assignment>(call(harness.deps, "assignment.end", { projectId,
       assignmentId: first.assignment.id, endedAt: "2001-01-01T00:00:00.000Z", reason: "交接给执行者乙" },
       { expectedRevision: 1 }));
-    assert.equal(ended.endsAt, "2001-01-01T00:00:00.000Z");
+    assert.equal(ended.endedAt, "2001-01-01T00:00:00.000Z");
     assert.equal(ended.endReason, "交接给执行者乙");
     expectFailure(call(harness.deps, "assignment.end", { projectId, assignmentId: first.assignment.id,
       endedAt: "2001-02-01T00:00:00.000Z", reason: "重复结束" }, { expectedRevision: 2 }), "CONFLICT_VERSION");
@@ -77,7 +77,7 @@ test("重叠任职被拒绝，结束后可替换执行者并保留历史", /** �
     assert.equal(second.actor.displayName, "执行者乙");
     const listed = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list", { projectId, taskId })).items;
     assert.equal(listed.length, 2);
-    assert.equal(listed[0]?.assignment.endsAt, "2001-01-01T00:00:00.000Z");
+    assert.equal(listed[0]?.assignment.endedAt, "2001-01-01T00:00:00.000Z");
     assert.equal(listed[1]?.assignment.predecessorId, first.assignment.id);
   } finally {
     closeHarness(harness);

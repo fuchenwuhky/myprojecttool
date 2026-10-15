@@ -128,7 +128,7 @@ test("身份操作都有正例与失败例", /** 验证角色保存与更名、�
       endedAt: "2026-10-13T00:00:00.000Z", reason: "验证用结束" };
     const ended = expectSuccess<Assignment>(call(harness.deps, "assignment.end", endParams,
       { expectedRevision: assignment.assignment.revision }));
-    assert.equal(ended.endsAt !== null, true);
+    assert.equal(ended.endedAt !== null, true);
     assert.equal(call(harness.deps, "assignment.end", endParams, { expectedRevision: ended.revision }).ok, false);
     const assignments = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list", { projectId, taskId }));
     assert.equal(assignments.items.length, 1);

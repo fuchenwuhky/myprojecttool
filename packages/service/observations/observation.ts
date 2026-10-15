@@ -64,6 +64,18 @@ export function listObservations(database: ServiceDatabase, request: RequestEnve
 }
 
 /** 解析提交的绑定归属：没有运行、没有当前绑定或绑定版本不一致都按待核对处理。 */
+/** 判断事件时刻是否落在任职有效区间内：结束后的新活动不得承接，结束前的迟到历史仍可归属。 */
+function withinAssignment(database: ServiceDatabase, assignmentId: string, occurredAt: string | null): boolean {
+  const assignment = database.get<{ starts_at: string; ends_at: string | null; ended_at: string | null }>(
+    "SELECT starts_at, ends_at, ended_at FROM assignment WHERE id = ?", [assignmentId]);
+  if (!assignment) return false;
+  const occurred = occurredAt ?? new Date().toISOString();
+  if (occurred < assignment.starts_at) return false;
+  const effectiveEnd = assignment.ended_at ?? assignment.ends_at;
+  return effectiveEnd === null || occurred <= effectiveEnd;
+}
+
+/** 解析提交的绑定归属：没有运行、没有当前绑定、版本不一致或任职区间不符，一律按待核对处理。 */
 function resolveBinding(database: ServiceDatabase, input: ObservationInput): BindingResolution {
   const run = database.get<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_ref = ?",
     [input.sourceId, input.sessionRef]);
@@ -71,7 +83,10 @@ function resolveBinding(database: ServiceDatabase, input: ObservationInput): Bin
   const binding = database.get<RunBindingRow>("SELECT * FROM run_binding WHERE run_id = ? AND effective_to IS NULL", [run.id]);
   if (!binding || input.bindingVersion === null) return { runId: run.id, taskId: null, bindingId: null, matched: false };
   const matched = input.bindingVersion.runId === run.id && input.bindingVersion.bindingId === binding.id;
-  return { runId: run.id, taskId: matched ? run.task_id : null, bindingId: matched ? binding.id : null, matched };
+  if (!matched || !withinAssignment(database, binding.assignment_id, input.occurredAt)) {
+    return { runId: run.id, taskId: null, bindingId: null, matched: false };
+  }
+  return { runId: run.id, taskId: run.task_id, bindingId: binding.id, matched: true };
 }
 
 /** 查找同一来源、同一会话与同一事件顺序的已有记录；事件顺序缺失时不判重复。 */

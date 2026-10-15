@@ -89,9 +89,10 @@ test("重复事件只保留一项有效观察，迟到事件不改新绑定", /*
       actor: { displayName: "执行者乙", tool: "DeepSeek Harness", model: "deepseekv4.1flash", environment: "Windows 本机" },
       scope: "本任务后端范围", grantedBasis: "DEC-20261012-003 已批准路线", startsAt: "2026-10-13T01:00:00.000Z",
       endsAt: null, predecessorId: first.assignment.id }));
+    // 新契约：换任职后的重新绑定同样必须携带所见修订。
     const rebound = expectSuccess<RunView>(call(harness.deps, "run.bind", { projectId, taskId, sourceId,
       sessionRef: "会话-甲", planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "",
-      assignmentId: second.assignment.id }));
+      assignmentId: second.assignment.id }, { expectedRevision: bound.run.revision }));
     const latest = rebound.bindings.find(/** 取切换后的当前绑定。 */ (item) => item.effectiveTo === null);
     assert.notEqual(latest?.id, current.id);
     const late = await fetch(url, { method: "POST", headers, body: JSON.stringify(submission(sourceId, 2, binding)) });

@@ -15,7 +15,7 @@ import { toRole } from "../roles/role.js";
 /** 把存储行映射成共用任职类型；结束原因与前任引用按实际存储值返回。 */
 export function toAssignment(row: AssignmentRow): Assignment {
   return { id: row.id, projectId: row.project_id, taskId: row.task_id, roleId: row.role_id, actorId: row.actor_id,
-    scope: row.scope, grantedBasis: row.granted_basis, startsAt: row.starts_at, endsAt: row.ends_at,
+    scope: row.scope, grantedBasis: row.granted_basis, startsAt: row.starts_at, endsAt: row.ends_at, endedAt: row.ended_at,
     endReason: row.end_reason, predecessorId: row.predecessor_id, createdAt: row.created_at, revision: row.revision };
 }
 
@@ -29,7 +29,8 @@ interface AssignmentInterval {
 
 /** 判断新任职是否与既有任职重叠；结束时间为空表示仍然有效。 */
 function overlaps(interval: AssignmentInterval, other: AssignmentRow): boolean {
-  if (other.ends_at !== null && other.ends_at <= interval.startsAt) return false;
+  const otherEnd = other.ended_at ?? other.ends_at;
+  if (otherEnd !== null && otherEnd <= interval.startsAt) return false;
   if (interval.endsAt !== null && interval.endsAt <= other.starts_at) return false;
   return true;
 }
@@ -96,13 +97,15 @@ export function endAssignment(database: ServiceDatabase, request: RequestEnvelop
   const row = database.get<AssignmentRow>("SELECT * FROM assignment WHERE id = ?", [assignmentId]);
   if (!row) fail("NOT_FOUND");
   if (row.project_id !== projectId) fail("SCOPE_DENIED");
-  if (row.ends_at !== null) fail("CONFLICT_VERSION");
+  // 计划到期时间（ends_at）不等于已经办理的结束（end_reason）；只有后者才拒绝重复结束。
+  if (row.end_reason !== null) fail("CONFLICT_VERSION");
   if ((request.expectedRevision ?? 0) !== row.revision) fail("CONFLICT_VERSION");
   const endedAt = requireTimestamp(request.params.endedAt);
   if (endedAt < row.starts_at) fail("INVALID_INPUT");
+  if (row.ends_at !== null && endedAt > row.ends_at) fail("INVALID_INPUT");
   const reason = requireText(request.params.reason, 300);
   const revision = row.revision + 1;
-  database.run("UPDATE assignment SET ends_at = ?, end_reason = ?, revision = ? WHERE id = ?",
+  database.run("UPDATE assignment SET ended_at = ?, end_reason = ?, revision = ? WHERE id = ?",
     [endedAt, reason, revision, assignmentId]);
   recordChange(database, { projectId, entry, action: "assignment.end", objectType: "assignment", objectId: assignmentId,
     fromRevision: row.revision, toRevision: revision, result: "succeeded", reason });

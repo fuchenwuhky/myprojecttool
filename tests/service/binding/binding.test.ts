@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Assignment } from "../../../packages/contracts/identity/identity.js";
+import type { Assignment, AssignmentPage, AssignmentView } from "../../../packages/contracts/identity/identity.js";
 import type { Source, SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import type { RunView } from "../../../packages/contracts/observation/run.js";
 import type { PlanRevision } from "../../../packages/contracts/project/plan.js";
@@ -84,13 +84,15 @@ test("绑定产生运行与区间，重复绑定只关闭旧区间并追加新�
     assert.equal(first.bindings[0]?.origin, "manual");
     assert.equal(first.bindings[0]?.stageId, prepared.plan.stageIds[0]);
     assert.equal(first.bindings[0]?.effectiveTo, null);
-    const second = expectSuccess<RunView>(call(harness.deps, "run.bind", { ...base, stageId: prepared.plan.stageIds[1] ?? "" }));
+    // 新契约：切换必须携带所见修订；旧修订必须被拒绝，且修订要原子递增。
+    expectFailure(call(harness.deps, "run.bind", { ...base, stageId: prepared.plan.stageIds[1] ?? "" }, { expectedRevision: first.run.revision + 5 }), "CONFLICT_VERSION");
+    const second = expectSuccess<RunView>(call(harness.deps, "run.bind", { ...base, stageId: prepared.plan.stageIds[1] ?? "" }, { expectedRevision: first.run.revision }));
     assert.equal(second.run.id, first.run.id);
     assert.equal(second.bindings.length, 2);
     assert.notEqual(second.bindings[0]?.effectiveTo, null);
     assert.equal(second.bindings[1]?.stageId, prepared.plan.stageIds[1]);
     assert.equal(second.bindings[1]?.effectiveTo, null);
-    const repeat = expectSuccess<RunView>(call(harness.deps, "run.bind", { ...base, stageId: prepared.plan.stageIds[1] ?? "" }));
+    const repeat = expectSuccess<RunView>(call(harness.deps, "run.bind", { ...base, stageId: prepared.plan.stageIds[1] ?? "" }, { expectedRevision: second.run.revision }));
     assert.equal(repeat.bindings.length, 2);
     const read = expectSuccess<RunView>(call(harness.deps, "run.read", { projectId: prepared.projectId, runId: first.run.id }));
     assert.equal(read.bindings.length, 2);
@@ -172,6 +174,57 @@ test("计划版本与阶段读取按编号与最新版本区分", /** 验证按�
     assert.equal(history.id, first.id);
     assert.equal(history.revisionNumber, 1);
     expectFailure(call(harness.deps, "plan.read", { taskId: "其他任务", revisionId: first.id }), "NOT_FOUND");
+  } finally {
+    closeHarness(harness);
+  }
+});
+
+test("同一来源同一会话跨任务复用被拒绝，且不留下矛盾归属", /** 验证 F03：同会话换任务必须 SCOPE_DENIED，运行仍归属原任务。 */ () => {
+  const harness = openHarness();
+  try {
+    const prepared = prepareBinding(harness.deps, harness.workspace);
+    const base = { projectId: prepared.projectId, taskId: prepared.taskId, sourceId: prepared.sourceId,
+      sessionRef: "会话-跨任务", planRevisionId: prepared.plan.revisionId, stageId: prepared.plan.stageIds[0] ?? "",
+      assignmentId: prepared.assignmentId };
+    const first = expectSuccess<RunView>(call(harness.deps, "run.bind", base));
+    const cycleId = expectSuccess<TaskPage>(call(harness.deps, "task.list", { projectId: prepared.projectId }))
+      .items[0]?.cycleId ?? "";
+    const otherTaskId = prepareTask(harness.deps, prepared.projectId, cycleId, "任务乙");
+    const otherPlan = preparePlan(harness.deps, otherTaskId);
+    const otherAssignment = prepareAssignment(harness.deps, prepared.projectId,
+      { taskId: otherTaskId, roleId: prepared.roleId, displayName: "执行者乙" });
+    expectFailure(call(harness.deps, "run.bind", { ...base, taskId: otherTaskId, planRevisionId: otherPlan.revisionId,
+      stageId: otherPlan.stageIds[0] ?? "", assignmentId: otherAssignment.assignment.id },
+    { expectedRevision: first.run.revision }), "SCOPE_DENIED");
+    const read = expectSuccess<RunView>(call(harness.deps, "run.read", { projectId: prepared.projectId, runId: first.run.id }));
+    assert.equal(read.run.taskId, prepared.taskId);
+    assert.equal(read.bindings.length, 1);
+  } finally {
+    closeHarness(harness);
+  }
+});
+
+test("提前结束限期任职后计划到期与实际结束分别保留", /** 验证 F08：list 读取时 endsAt 保持计划值、endedAt 为实际结束、原因写入。 */ () => {
+  const harness = openHarness();
+  try {
+    const prepared = prepareBinding(harness.deps, harness.workspace);
+    expectSuccess<AssignmentView>(call(harness.deps, "assignment.end", { projectId: prepared.projectId,
+      assignmentId: prepared.assignmentId, endedAt: "2026-10-13T00:00:00.000Z", reason: "换人" },
+    { expectedRevision: 1 }));
+    const fixed = expectSuccess<AssignmentView>(call(harness.deps, "assignment.save", {
+      projectId: prepared.projectId, taskId: prepared.taskId, roleId: prepared.roleId,
+      actor: { displayName: "执行者丙", tool: "DeepSeek Harness", model: "deepseekv4.1flash", environment: "Windows 本机" },
+      scope: "本任务后端范围", grantedBasis: "DEC-20261012-003 已批准路线",
+      startsAt: "2098-01-01T00:00:00.000Z", endsAt: "2099-01-01T00:00:00.000Z", predecessorId: prepared.assignmentId }));
+    expectSuccess<AssignmentView>(call(harness.deps, "assignment.end", { projectId: prepared.projectId,
+      assignmentId: fixed.assignment.id, endedAt: "2098-06-01T00:00:00.000Z", reason: "提前换人" },
+    { expectedRevision: fixed.assignment.revision }));
+    const listed = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list",
+      { projectId: prepared.projectId, taskId: prepared.taskId })).items;
+    const target = listed.find(/** 定位被提前结束的限期任职。 */ (item) => item.assignment.id === fixed.assignment.id);
+    assert.equal(target?.assignment.endsAt, "2099-01-01T00:00:00.000Z");
+    assert.equal(target?.assignment.endedAt, "2098-06-01T00:00:00.000Z");
+    assert.equal(target?.assignment.endReason, "提前换人");
   } finally {
     closeHarness(harness);
   }

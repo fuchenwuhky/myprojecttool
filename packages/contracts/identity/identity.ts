@@ -33,6 +33,7 @@ export interface Assignment {
   readonly grantedBasis: string;
   readonly startsAt: string;
   readonly endsAt: string | null;
+  readonly endedAt: string | null;
   readonly endReason: string | null;
   readonly predecessorId: string | null;
   readonly createdAt: string;
@@ -74,7 +75,8 @@ export interface AssignmentView {
 
 /** 任职是否在给定时刻有效；结束或未开始的任职不产生当前业务归属。 */
 export function isAssignmentEffective(assignment: Assignment, at: string): boolean {
-  return assignment.startsAt <= at && (assignment.endsAt === null || assignment.endsAt > at);
+  const effectiveEnd = assignment.endedAt ?? assignment.endsAt;
+  return assignment.startsAt <= at && (effectiveEnd === null || effectiveEnd > at);
 }
 
 /** 角色列表的一页；用不透明游标翻页。 */

@@ -84,7 +84,8 @@ export function requireEffectiveAssignment(database: ServiceDatabase, assignment
   if (!row) fail("NOT_FOUND");
   if (row.task_id !== taskId) fail("SCOPE_DENIED");
   if (row.starts_at > at) fail("STALE_BINDING");
-  if (row.ends_at !== null && row.ends_at <= at) fail("STALE_BINDING");
+  const effectiveEnd = row.ended_at ?? row.ends_at;
+  if (effectiveEnd !== null && effectiveEnd <= at) fail("STALE_BINDING");
   return row;
 }
 

@@ -40,7 +40,7 @@ test("角色更名、任职变化与计划版本在重开数据库后仍正确",
     const ended = expectSuccess<Assignment>(call(harness.deps, "assignment.end", { projectId,
       assignmentId: assignment.assignment.id, endedAt: "2026-10-13T00:00:00.000Z", reason: "验证用结束" },
       { expectedRevision: assignment.assignment.revision }));
-    assert.equal(ended.endsAt, "2026-10-13T00:00:00.000Z");
+    assert.equal(ended.endedAt, "2026-10-13T00:00:00.000Z");
     const replacement = expectSuccess<AssignmentView>(call(harness.deps, "assignment.save",
       replacementParams(projectId, taskId, role.id, assignment.assignment.id)));
     harness = reopenHarness(first);
@@ -51,7 +51,7 @@ test("角色更名、任职变化与计划版本在重开数据库后仍正确",
     const assignments = expectSuccess<AssignmentPage>(call(harness.deps, "assignment.list", { projectId, taskId }));
     assert.equal(assignments.items.length, 2);
     const endedAfter = assignments.items.find(/** 定位已结束的任职。 */ (item) => item.assignment.id === assignment.assignment.id);
-    assert.equal(endedAfter?.assignment.endsAt, "2026-10-13T00:00:00.000Z");
+    assert.equal(endedAfter?.assignment.endedAt, "2026-10-13T00:00:00.000Z");
     const replacementAfter = assignments.items.find(/** 定位替换后的任职。 */ (item) => item.assignment.id === replacement.assignment.id);
     assert.equal(replacementAfter?.assignment.endsAt, null);
     assert.equal(replacementAfter?.assignment.predecessorId, assignment.assignment.id);

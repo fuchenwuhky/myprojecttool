@@ -92,6 +92,7 @@ export interface AssignmentRow {
   readonly granted_basis: string;
   readonly starts_at: string;
   readonly ends_at: string | null;
+  readonly ended_at: string | null;
   readonly end_reason: string | null;
   readonly predecessor_id: string | null;
   readonly created_at: string;
