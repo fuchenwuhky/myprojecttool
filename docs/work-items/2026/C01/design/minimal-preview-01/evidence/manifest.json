@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-15",
+  "status": "candidate-unapproved",
+  "source": "browser-direct-capture",
+  "data": "built-in-demo",
+  "screenshots": [
+    {
+      "file": "plan.jpg",
+      "width": 1042,
+      "height": 871,
+      "bytes": 55452,
+      "sha256": "8eda3f524055a5f950fe0ee9a0a133daa4b8fc61595a8d82e3fa8c81af9e275b"
+    },
+    {
+      "file": "records.jpg",
+      "width": 1042,
+      "height": 871,
+      "bytes": 60721,
+      "sha256": "5d6999ef45afad07dc9536962c5a41c374340b8b7f8eb96d72264aeb31ad466f"
+    },
+    {
+      "file": "record-detail.jpg",
+      "width": 1042,
+      "height": 871,
+      "bytes": 68784,
+      "sha256": "12d805f50c23fcb466cf6fe6beb57f93edbfef28e1161a216f29573ceb506f19"
+    }
+  ]
+}
