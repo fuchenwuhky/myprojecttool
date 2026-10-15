@@ -76,7 +76,7 @@ test("插件本体对真实服务跑通候选与观察两条路径", /** 验证�
     const bound = expectSuccess<RunView>(call(deps, "run.bind", { projectId, taskId, sourceId: source.id,
       sessionRef: "会话-插件", planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "",
       assignmentId: assignment.assignment.id }));
-    requestRefresh(runtime, true);
+    requestRefresh(runtime, { force: true });
     await awaitRefresh(runtime);
     events.get("session/event")?.({ header }, { type: "tool/call", seq: 7, time: "2026-10-14T00:00:00.000Z",
       data: { name: "read" } });

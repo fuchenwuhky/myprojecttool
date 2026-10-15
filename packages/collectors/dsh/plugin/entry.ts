@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import type { ProtectedConfig } from "../../windows/config-store.js";
 import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
 import { ObservationQueue, SEND_TIMEOUT_MS, type QueuedObservation, type SendOutcome } from "../transport/queue.js";
-import { createRuntime, currentConfig, disposeRuntime, flushHealth, isSnapshotStale, noteEvent, noteHealth,
-  requestRefresh, awaitRefresh, type PluginRuntime, type RuntimeLimits } from "./runtime.js";
+import { createRuntime, currentConfig, disposeRuntime, isSnapshotStale, noteEvent, noteHealth, requestRefresh,
+  scheduleHealthFlush, awaitRefresh, type PluginRuntime, type RuntimeLimits } from "./runtime.js";
 
 /** 插件在 dsh 中的名称；与 bundle patch 的行 id 保持唯一。 */
 export const name = "myprojecttool-c01-collector";
@@ -20,16 +20,18 @@ const candidatePath = "/v1/session-candidate";
 
 /**
  * 运行时预算：成功缓存从刷新完成时刻起算 60 秒；失败退避 5 秒起、封顶 60 秒；
- * 健康记录每 10 秒最多写一次且不超过 64 KiB；单轮刷新最多 3 个候选、单次助手等待 4 秒、整轮时限 8 秒。
- * 事件回调不做任何磁盘或进程操作，因此这些预算只影响后台刷新，不占用宿主事件处理时间。
+ * 健康记录每 10 秒最多写一次、写失败再退避 15 秒、单份不超过 64 KiB；
+ * 单次助手等待 4 秒、整轮时限 8 秒。间隔类都用单调时钟，配置绝对到期另按墙上时钟核验。
+ * 事件回调不做任何磁盘或进程操作，这些预算只影响后台流程。
  */
 export const runtimeLimits: RuntimeLimits = {
   successTtlMs: 60_000,
   failureBackoffMs: 5_000,
   maxFailureBackoffMs: 60_000,
   healthMinIntervalMs: 10_000,
+  healthFailureBackoffMs: 15_000,
   healthMaxBytes: 64 * 1024,
-  scan: { candidateLimit: 3, helperTimeoutMs: 4_000, roundDeadlineMs: 8_000 }
+  scan: { helperTimeoutMs: 4_000, roundDeadlineMs: 8_000 }
 };
 
 /** 插件行配置：只带本项目受保护配置根引用与非秘密来源编号。 */
@@ -151,11 +153,10 @@ function serialize(body: Record<string, unknown>): string {
   return JSON.stringify(body);
 }
 
-/** 丢弃一条事件并记录稳定原因；需要配置时顺带触发一次后台刷新，绝不等待刷新结果。 */
+/** 丢弃一条事件并记录稳定原因；需要配置时顺带触发一次后台刷新，绝不等待刷新结果，也不做文件操作。 */
 function dropEvent(runtime: PluginRuntime, reason: string, needRefresh: boolean): void {
   noteEvent(runtime, "dropped", reason);
   if (needRefresh) requestRefresh(runtime);
-  flushHealth(runtime);
 }
 
 /** 投影一条观察并组装提交载荷；种类或字段不合格时记录原因并返回 null。 */
@@ -184,18 +185,17 @@ function handleSessionEvent(runtime: PluginRuntime, queue: ObservationQueue, ses
   if (config === null) return dropEvent(runtime, "config", true);
   if (!config.confirmedSessions.includes(facts.id)) return dropEvent(runtime, "not-confirmed", false);
   const item = prepareObservation(runtime, config, facts, event);
-  if (item === null) return flushHealth(runtime);
+  if (item === null) return;
   const accepted = queue.enqueue(item);
   noteEvent(runtime, accepted ? "queued" : "dropped", accepted ? undefined : "queue-full");
   noteHealth(runtime, { queue: queue.state });
   void queue.drain();
-  flushHealth(runtime);
 }
 
 /** 配置可能已过期时，先触发并在有界时限内等待一次刷新，再取最新快照；只在异步路径调用。 */
 async function freshConfig(runtime: PluginRuntime): Promise<ProtectedConfig | null> {
   if (!isSnapshotStale(runtime)) return currentConfig(runtime);
-  requestRefresh(runtime, true);
+  requestRefresh(runtime, { force: true });
   await awaitRefresh(runtime);
   return currentConfig(runtime);
 }
@@ -209,10 +209,9 @@ async function handleSessionCreated(runtime: PluginRuntime, session: unknown): P
   if (config.confirmedSessions.includes(facts.id)) return dropEvent(runtime, "already-confirmed", false);
   const payload = serialize({ protocolVersion: "C01/1", sourceId: config.sourceId, sessionRef: facts.id,
     normalizedCwd: facts.cwd, createdAt: facts.createdAt, origin: facts.subsession ? "subsession" : "created" });
-  void postPayload({ port: config.port, path: candidatePath, identity: config.sourceIdentity,
+  const outcome = await postPayload({ port: config.port, path: candidatePath, identity: config.sourceIdentity,
     timeoutMs: SEND_TIMEOUT_MS }, payload);
-  noteEvent(runtime, "sent");
-  flushHealth(runtime);
+  noteEvent(runtime, outcome === "sent" ? "sent" : "failed", outcome === "sent" ? undefined : `candidate-${outcome}`);
 }
 
 /**
@@ -225,7 +224,7 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): Plugin
   const runtime = createRuntime(helperScript, configRef, runtimeLimits);
   noteHealth(runtime, { activated: true, name, inject, configRefLength: configRef.length,
     helperExists: existsSync(helperScript) });
-  flushHealth(runtime, true);
+  scheduleHealthFlush(runtime);
   const queue = new ObservationQueue(/** 发送前确认快照未过期：过期则在有界时限内刷新一次再发送。 */ async (payload) => {
     const current = await freshConfig(runtime);
     if (current === null) return "failed";
@@ -234,8 +233,7 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): Plugin
   });
   ctx.on("session/created", /** 只上报新会话的最少元信息作为候选；子会话标记为 subsession。 */ (session: unknown) => {
     void handleSessionCreated(runtime, session).catch(/** 候选上报失败只记缺口，不向宿主抛出异常。 */ () => {
-      noteEvent(runtime, "dropped", "candidate-failed");
-      flushHealth(runtime);
+      noteEvent(runtime, "failed", "candidate-failed");
     });
   });
   ctx.on("session/event", /** 转交会话事件处理；事件路径只做内存操作，不读文件也不启动助手。 */ (session: unknown, event: unknown) => {

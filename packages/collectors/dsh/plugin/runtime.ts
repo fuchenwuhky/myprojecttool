@@ -1,14 +1,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { currentRunPointerMtimeMs, type ProtectedConfig } from "../../windows/config-store.js";
-import { loadCollectorConfigWithinDeadline, type ConfigLoadResult, type ConfigScanLimits } from "../config/read.js";
+import { readCurrentRunPointerState, type ProtectedConfig } from "../../windows/config-store.js";
+import { loadCurrentConfig, type ConfigLoadResult, type ConfigScanLimits } from "../config/read.js";
 
-/** 刷新与健康记录的固定预算：成功缓存、失败退避、写入限频与文件上限。 */
+/** 运行时预算。间隔类（成功缓存、退避、诊断限频）按**单调时钟**衡量；
+ *  配置自身的绝对到期时间仍按墙上时钟核验，二者不混用。 */
 export interface RuntimeLimits {
   readonly successTtlMs: number;
   readonly failureBackoffMs: number;
   readonly maxFailureBackoffMs: number;
   readonly healthMinIntervalMs: number;
+  readonly healthFailureBackoffMs: number;
   readonly healthMaxBytes: number;
   readonly scan: ConfigScanLimits;
 }
@@ -18,30 +20,42 @@ export interface EventCounters {
   seen: number;
   dropped: number;
   sent: number;
+  failed: number;
   queued: number;
   byReason: Record<string, number>;
 }
 
-/** 插件运行时状态：内存快照、刷新记账、事件计数与健康记录内容。 */
+/** 插件运行时状态：内存快照、刷新记账、事件计数与后台诊断写入状态。 */
 export interface PluginRuntime {
   readonly limits: RuntimeLimits;
   readonly helperScript: string;
   readonly configRef: string;
+  /** 单调时钟（毫秒）；默认 performance.now，测试可注入以验证时钟调整行为。 */
+  readonly clock: () => number;
   snapshot: ProtectedConfig | null;
+  snapshotRun: string | null;
+  snapshotPointerMtimeMs: number | null;
   snapshotAt: number;
-  pointerMtimeMs: number | null;
-  lastSuccessAt: string | null;
-  lastError: string | null;
-  lastErrorAt: string | null;
+  generation: number;
   refreshing: Promise<void> | null;
+  controller: AbortController | null;
   attempts: number;
   failures: number;
   consecutiveFailures: number;
   nextAttemptAt: number;
+  lastAttemptPointerKey: string | null;
+  lastSuccessAt: string | null;
+  lastError: string | null;
+  lastErrorAt: string | null;
   counters: EventCounters;
   health: Record<string, unknown>;
   healthDirty: boolean;
+  healthTimer: ReturnType<typeof setTimeout> | null;
   healthWrittenAt: number;
+  healthNextAttemptAt: number;
+  healthAttempts: number;
+  healthFailures: number;
+  healthOversized: boolean;
   disposed: boolean;
 }
 
@@ -51,57 +65,74 @@ export function healthFilePath(): string {
 }
 
 /** 建立运行时状态；初始快照为空，首次事件只触发后台刷新而不阻塞。 */
-export function createRuntime(helperScript: string, configRef: string, limits: RuntimeLimits): PluginRuntime {
-  return { limits, helperScript, configRef, snapshot: null, snapshotAt: 0, pointerMtimeMs: null, lastSuccessAt: null,
-    lastError: null, lastErrorAt: null, refreshing: null, attempts: 0, failures: 0, consecutiveFailures: 0,
-    nextAttemptAt: 0, counters: { seen: 0, dropped: 0, sent: 0, queued: 0, byReason: {} }, health: {},
-    healthDirty: false, healthWrittenAt: 0, disposed: false };
+export function createRuntime(helperScript: string, configRef: string, limits: RuntimeLimits,
+  clock: () => number = /** 默认使用单调时钟，不受系统时间调整影响。 */ () => performance.now()): PluginRuntime {
+  return { limits, helperScript, configRef, clock, snapshot: null, snapshotRun: null, snapshotPointerMtimeMs: null,
+    snapshotAt: 0, generation: 0, refreshing: null, controller: null, attempts: 0, failures: 0,
+    consecutiveFailures: 0, nextAttemptAt: 0, lastAttemptPointerKey: null, lastSuccessAt: null, lastError: null,
+    lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
+    healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
+    healthFailures: 0, healthOversized: false, disposed: false };
 }
 
-/** 取当前可用配置：只用内存快照，且绝不超过配置自身的绝对到期时间。 */
+/** 取当前可用配置：只用内存快照，且停用后立即失效；绝对到期按墙上时钟核验。 */
 export function currentConfig(runtime: PluginRuntime): ProtectedConfig | null {
+  if (runtime.disposed) return null;
   const config = runtime.snapshot;
   if (config === null) return null;
   return config.expiresAt <= new Date().toISOString() ? null : config;
 }
 
-/** 记一次事件处理结果；只改内存计数，不做任何磁盘或进程操作。 */
-export function noteEvent(runtime: PluginRuntime, outcome: "sent" | "dropped" | "queued", reason?: string): void {
+/** 记一次事件处理结果；只改内存计数并安排后台限频写出，事件路径不做任何文件操作。 */
+export function noteEvent(runtime: PluginRuntime, outcome: "sent" | "dropped" | "queued" | "failed",
+  reason?: string): void {
   runtime.counters.seen += 1;
   if (outcome === "sent") runtime.counters.sent += 1;
   if (outcome === "queued") runtime.counters.queued += 1;
-  if (outcome === "dropped") {
-    runtime.counters.dropped += 1;
+  if (outcome === "failed") runtime.counters.failed += 1;
+  if (outcome === "dropped" || outcome === "failed") {
+    if (outcome === "dropped") runtime.counters.dropped += 1;
     const key = reason ?? "unknown";
     runtime.counters.byReason[key] = (runtime.counters.byReason[key] ?? 0) + 1;
   }
+  runtime.healthDirty = true;
+  scheduleHealthFlush(runtime);
 }
 
-/** 把一段诊断信息并入内存健康记录；实际落盘由限频的 flushHealth 负责。 */
+/** 把一段诊断信息并入内存健康记录；实际落盘由限频的后台写出负责。 */
 export function noteHealth(runtime: PluginRuntime, patch: Record<string, unknown>): void {
   runtime.health = { ...runtime.health, ...patch };
   runtime.healthDirty = true;
 }
 
-/** 判断内存快照是否可能已过期：无快照、超过成功缓存期，或当前运行指针已被业务进程改写。
- *  只做一次轻量 stat，不读文件内容、不启动助手；供异步发送与候选上报路径调用。 */
+/** 判断内存快照是否已失效：停用、无快照、超过成功缓存期，或当前运行指针缺失／损坏／已变化。
+ *  只做一次轻量 stat 与指针读取，供异步发送与候选上报路径调用，不在事件回调里使用。 */
 export function isSnapshotStale(runtime: PluginRuntime): boolean {
-  if (runtime.snapshot === null) return true;
-  if (Date.now() - runtime.snapshotAt >= runtime.limits.successTtlMs) return true;
-  const mtime = currentRunPointerMtimeMs(runtime.configRef);
-  return mtime !== null && mtime !== runtime.pointerMtimeMs;
+  if (runtime.disposed || runtime.snapshot === null) return true;
+  if (runtime.clock() - runtime.snapshotAt >= runtime.limits.successTtlMs) return true;
+  const pointer = readCurrentRunPointerState(runtime.configRef);
+  if (pointer === null) return true;
+  return pointer.run !== runtime.snapshotRun || pointer.mtimeMs !== runtime.snapshotPointerMtimeMs;
 }
 
-/** 触发一次后台配置刷新；同一时刻最多一轮，失败后按退避等待，不阻塞调用方。
- *  force 用于「指针已变化」这类明确过期信号，可越过成功缓存期但仍受单飞约束。 */
-export function requestRefresh(runtime: PluginRuntime, force = false): void {
-  const now = Date.now();
+/** 触发一次后台配置刷新：同一时刻最多一轮；成功缓存与失败退避都按单调时钟，force 只越过成功缓存，
+ *  绝不越过失败退避（普通会话创建与发送重试因此不会反复重试）。 */
+export function requestRefresh(runtime: PluginRuntime, options?: { readonly force?: boolean }): void {
   if (runtime.disposed || runtime.refreshing !== null) return;
-  if (!force && now < runtime.nextAttemptAt) return;
+  const now = runtime.clock();
+  if (now < runtime.nextAttemptAt) return;
+  const fresh = runtime.snapshot !== null && now - runtime.snapshotAt < runtime.limits.successTtlMs;
+  if (fresh && options?.force !== true) return;
   runtime.attempts += 1;
-  runtime.refreshing = runRefresh(runtime).finally(/** 一轮结束后清空在途标记，允许下一轮。 */ () => {
-    runtime.refreshing = null;
-  });
+  runtime.generation += 1;
+  const generation = runtime.generation;
+  const controller = new AbortController();
+  runtime.controller = controller;
+  runtime.refreshing = runRefresh(runtime, generation, controller).finally(
+    /** 一轮结束后清空在途标记，允许下一轮。 */ () => {
+      runtime.refreshing = null;
+      runtime.controller = null;
+    });
 }
 
 /** 等待当前在途刷新结束；没有在途刷新时立即返回，供隔离测试与受控复验使用。 */
@@ -109,75 +140,114 @@ export function awaitRefresh(runtime: PluginRuntime): Promise<void> {
   return runtime.refreshing ?? Promise.resolve();
 }
 
-/** 执行一轮刷新并在结束后结算：成功缓存从完成时刻起算，失败清空快照并进入退避。 */
-async function runRefresh(runtime: PluginRuntime): Promise<void> {
+/** 执行一轮刷新：读取前后核对同一运行与配置版本，旧轮次或已停用一律丢弃，不写回、不用于投递。 */
+async function runRefresh(runtime: PluginRuntime, generation: number, controller: AbortController): Promise<void> {
+  const before = readCurrentRunPointerState(runtime.configRef);
   let result: ConfigLoadResult;
   try {
-    result = await loadCollectorConfigWithinDeadline(runtime.helperScript, runtime.configRef, new Date(),
-      runtime.limits.scan);
+    result = await loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
+      { limits: runtime.limits.scan, signal: controller.signal });
   } catch {
     result = { ok: false, reason: "CONFIG_UNAVAILABLE" };
   }
-  const now = Date.now();
-  if (result.ok) {
+  if (runtime.disposed || generation !== runtime.generation) return;
+  const after = readCurrentRunPointerState(runtime.configRef);
+  const stable = before !== null && after !== null && before.run === after.run && before.mtimeMs === after.mtimeMs;
+  const now = runtime.clock();
+  if (result.ok && stable) {
     runtime.snapshot = result.config;
+    runtime.snapshotRun = after.run;
+    runtime.snapshotPointerMtimeMs = after.mtimeMs;
     runtime.snapshotAt = now;
-    runtime.pointerMtimeMs = currentRunPointerMtimeMs(runtime.configRef);
     runtime.consecutiveFailures = 0;
-    runtime.nextAttemptAt = now + runtime.limits.successTtlMs;
-    runtime.lastSuccessAt = new Date(now).toISOString();
+    runtime.nextAttemptAt = 0;
+    runtime.lastSuccessAt = new Date().toISOString();
     noteHealth(runtime, { configState: "readable", sourceId: result.config.sourceId,
       confirmedSessions: result.config.confirmedSessions.length, lastError: runtime.lastError });
   } else {
     runtime.snapshot = null;
+    runtime.snapshotRun = null;
+    runtime.snapshotPointerMtimeMs = null;
     runtime.failures += 1;
     runtime.consecutiveFailures += 1;
-    runtime.lastError = result.reason;
-    runtime.lastErrorAt = new Date(now).toISOString();
+    runtime.lastError = result.ok ? "CONFIG_CHANGED_DURING_READ" : result.reason;
+    runtime.lastErrorAt = new Date().toISOString();
     runtime.nextAttemptAt = now + backoffMs(runtime);
-    noteHealth(runtime, { configState: "unavailable", lastError: result.reason,
+    noteHealth(runtime, { configState: "unavailable", lastError: runtime.lastError,
       lastErrorAt: runtime.lastErrorAt });
   }
-  flushHealth(runtime);
+  scheduleHealthFlush(runtime);
 }
 
-/** 失败退避：按连续失败次数翻倍，并封顶在配置的上限内。 */
+/** 失败退避：按连续失败次数翻倍并封顶；计时用单调时钟。 */
 function backoffMs(runtime: PluginRuntime): number {
   const factor = Math.min(runtime.consecutiveFailures, 6);
   return Math.min(runtime.limits.maxFailureBackoffMs, runtime.limits.failureBackoffMs * 2 ** (factor - 1));
 }
 
-/** 限频写出健康记录：默认只在有变更且超过间隔时写；force 用于激活与关键状态变化。 */
-export function flushHealth(runtime: PluginRuntime, force = false): void {
-  const now = Date.now();
+/** 安排一次后台健康写出：同一时刻最多一个定时器，成功与失败都按间隔限频。 */
+export function scheduleHealthFlush(runtime: PluginRuntime): void {
+  if (runtime.disposed || runtime.healthTimer !== null || !runtime.healthDirty) return;
+  const now = runtime.clock();
+  const earliest = Math.max(runtime.healthWrittenAt + runtime.limits.healthMinIntervalMs,
+    runtime.healthNextAttemptAt);
+  runtime.healthTimer = setTimeout(/** 到点后清空定时器并执行一次受限写出。 */ () => {
+    runtime.healthTimer = null;
+    flushHealthNow(runtime);
+  }, Math.max(0, earliest - now));
+}
+
+/** 执行一次健康写出：成功与失败都记录尝试时间，失败进入退避；任何异常都不向调用方抛出。 */
+function flushHealthNow(runtime: PluginRuntime): void {
   if (runtime.disposed) return;
-  if (!force && (!runtime.healthDirty || now - runtime.healthWrittenAt < runtime.limits.healthMinIntervalMs)) return;
+  const now = runtime.clock();
+  runtime.healthWrittenAt = now;
+  runtime.healthAttempts += 1;
   const payload = JSON.stringify({ ...runtime.health, ...snapshotFields(runtime),
-    updatedAt: new Date(now).toISOString() }, null, 2);
-  if (Buffer.byteLength(payload) > runtime.limits.healthMaxBytes) return;
+    updatedAt: new Date().toISOString() }, null, 2);
+  if (Buffer.byteLength(payload) > runtime.limits.healthMaxBytes) {
+    runtime.healthOversized = true;
+    runtime.healthDirty = false;
+    return;
+  }
   try {
     const file = healthFilePath();
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `${payload}\n`, "utf8");
-    runtime.healthWrittenAt = now;
+    runtime.healthNextAttemptAt = 0;
     runtime.healthDirty = false;
   } catch {
-    // 健康记录写不出不影响采集，也不因诊断失败改变发送行为。
+    runtime.healthFailures += 1;
+    runtime.healthNextAttemptAt = now + runtime.limits.healthFailureBackoffMs;
   }
+  if (runtime.healthDirty) scheduleHealthFlush(runtime);
 }
 
-/** 当前快照的可核对字段：状态、来源、会话数与快照年龄；不含身份材料。 */
+/** 当前快照的可核对字段：状态、来源、会话数、刷新与诊断计数；不含身份材料。 */
 function snapshotFields(runtime: PluginRuntime): Record<string, unknown> {
   const config = currentConfig(runtime);
   return { configState: config === null ? "unavailable" : "readable", sourceId: config?.sourceId ?? null,
     confirmedSessions: config?.confirmedSessions.length ?? 0,
-    snapshotAgeMs: runtime.snapshotAt === 0 ? null : Date.now() - runtime.snapshotAt,
+    snapshotAgeMs: runtime.snapshotAt === 0 ? null : Math.round(runtime.clock() - runtime.snapshotAt),
     refreshing: runtime.refreshing !== null, refreshAttempts: runtime.attempts, refreshFailures: runtime.failures,
-    nextAttemptInMs: Math.max(0, runtime.nextAttemptAt - Date.now()), counters: runtime.counters };
+    nextAttemptInMs: Math.max(0, Math.round(runtime.nextAttemptAt - runtime.clock())),
+    healthAttempts: runtime.healthAttempts, healthFailures: runtime.healthFailures,
+    healthOversized: runtime.healthOversized, counters: runtime.counters };
 }
 
-/** 插件卸载或宿主结束时的收尾：标记停用并停止后续刷新与写入，不等待队列清空。 */
+/** 停用或卸载：递增代次使在途刷新结果失效、取消本插件自己的助手与定时器、清空快照；
+ *  重复调用无副作用，不等待队列排空，也不终止宿主。 */
 export function disposeRuntime(runtime: PluginRuntime): void {
   runtime.disposed = true;
+  runtime.generation += 1;
+  runtime.controller?.abort();
+  runtime.controller = null;
+  if (runtime.healthTimer !== null) {
+    clearTimeout(runtime.healthTimer);
+    runtime.healthTimer = null;
+  }
   runtime.snapshot = null;
+  runtime.snapshotRun = null;
+  runtime.snapshotPointerMtimeMs = null;
+  runtime.healthDirty = false;
 }

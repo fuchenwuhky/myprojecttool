@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { hardenDirectory, protectToFile, unprotectFromFile, unprotectFromFileAsync } from "./config-protection.js";
+import { hardenDirectory, protectToFile, unprotectFromFile, unprotectFromFileAsync,
+  type HelperCallOptions } from "./config-protection.js";
 
 /** 配置目录归属标记；与本应用数据目录标记分开，避免误认他人目录。 */
 const marker = "MYPROJECTTOOL-C01-COLLECTOR-CONFIG";
@@ -103,6 +104,20 @@ export function currentRunPointerMtimeMs(base: string): number | null {
   }
 }
 
+/** 当前运行指针的状态：目标运行目录与指针文件修改时间；两者都可用才返回，否则 null。 */
+export interface CurrentRunPointer {
+  readonly run: string;
+  readonly mtimeMs: number;
+}
+
+/** 读取当前运行指针状态；缺失、损坏、目标不安全或时间不可读都返回 null，调用方据此暂停采集。 */
+export function readCurrentRunPointerState(base: string): CurrentRunPointer | null {
+  const run = readCurrentRunPointer(base);
+  if (run === null) return null;
+  const mtimeMs = currentRunPointerMtimeMs(base);
+  return mtimeMs === null ? null : { run, mtimeMs };
+}
+
 /** 保护并原子写入配置对象；写入成功后同步更新当前运行指针。 */
 export function writeProtectedConfig(scriptPath: string, roots: ConfigRoots, config: ProtectedConfig): void {
   const result = protectToFile(scriptPath, roots.base, join(roots.run, configFile), JSON.stringify(config));
@@ -117,10 +132,10 @@ export function readProtectedConfig(scriptPath: string, roots: ConfigRoots): Pro
   return parseProtectedConfig(result.data);
 }
 
-/** 异步读取并解密配置对象；供宿主内只读路径使用，等待期间不阻塞事件处理。 */
+/** 异步读取并解密配置对象；供宿主内只读路径使用，可被取消，等待期间不阻塞事件处理。 */
 export async function readProtectedConfigAsync(scriptPath: string, roots: ConfigRoots,
-  timeoutMs: number): Promise<ProtectedConfig> {
-  const result = await unprotectFromFileAsync(scriptPath, roots.base, join(roots.run, configFile), timeoutMs);
+  options: HelperCallOptions): Promise<ProtectedConfig> {
+  const result = await unprotectFromFileAsync(scriptPath, roots.base, join(roots.run, configFile), options);
   if (!result.ok) throw new Error(result.error);
   return parseProtectedConfig(result.data);
 }

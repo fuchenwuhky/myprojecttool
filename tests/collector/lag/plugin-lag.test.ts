@@ -3,30 +3,29 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadCollectorConfig, listConfigCandidates, loadCollectorConfigWithinDeadline,
+import { loadCollectorConfig, loadCurrentConfig, resolveCurrentRoots,
   type ConfigScanLimits } from "../../../packages/collectors/dsh/config/read.js";
 import { writeCurrentRunPointer, type ProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
 import { apply } from "../../../packages/collectors/dsh/plugin/entry.js";
 import { awaitRefresh, requestRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
 
-/** 与插件运行时一致的固定预算：候选 3 个、单次助手等待 4 秒、整轮 8 秒。 */
-const testLimits: ConfigScanLimits = { candidateLimit: 3, helperTimeoutMs: 4000, roundDeadlineMs: 8000 };
+/** 与插件运行时一致的固定预算：单次助手等待 4 秒、整轮 8 秒。 */
+const testLimits: ConfigScanLimits = { helperTimeoutMs: 4000, roundDeadlineMs: 8000 };
 /** 挂起场景专用预算：把等待压到 400 毫秒，验证超时可回收且期间事件循环仍推进。 */
-const hangLimits: ConfigScanLimits = { candidateLimit: 1, helperTimeoutMs: 400, roundDeadlineMs: 900 };
+const hangLimits: ConfigScanLimits = { helperTimeoutMs: 400, roundDeadlineMs: 900 };
 
 /** 测试桩脚本路径；按仓库根解析，编译产物与源码共用同一份纯 ASCII 脚本。 */
 function stubScript(): string {
   return join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1");
 }
 
-/** 复刻现场规模：runCount 个运行目录、configCount 份有效配置，最新 emptyNewest 个为空目录。 */
+/** 复刻规模：runCount 个运行目录、configCount 份有效配置，最新 emptyNewest 个为空目录。 */
 function buildScaleWorkspace(runCount: number, configCount: number, emptyNewest: number): { base: string; configRun: string } {
   const base = mkdtempSync(join(tmpdir(), "c01-lag-"));
   const configStart = runCount - emptyNewest - configCount;
   let configRun = "";
   for (let index = 0; index < runCount; index += 1) {
-    const name = `run-2026-10-15T00-00-${String(index).padStart(3, "0")}-000Z`;
-    const run = join(base, name);
+    const run = join(base, `run-2026-10-15T00-00-${String(index).padStart(3, "0")}-000Z`);
     mkdirSync(run);
     writeFileSync(join(run, "OWNER.txt"), "MYPROJECTTOOL-C01-COLLECTOR-CONFIG", "utf8");
     if (index >= configStart && index < runCount - emptyNewest) {
@@ -84,7 +83,7 @@ function stubContext(events: Map<string, (...args: unknown[]) => void>) {
   } };
 }
 
-test("111 个运行目录、24 份配置：修复前逐目录同步尝试，修复后单次有界读取", /** 对照配置定位的助手启动次数与阻塞耗时。 */ async () => {
+test("111 个运行目录、24 份配置：修复前逐目录同步尝试，修复后单次有界读取", /** 对照配置定位的助手启动次数与耗时。 */ async () => {
   const runCount = 111;
   const configCount = 24;
   const emptyNewest = 40;
@@ -99,7 +98,7 @@ test("111 个运行目录、24 份配置：修复前逐目录同步尝试，修�
   const beforeStarts = stubStarts(ws.base);
   resetStubLog(ws.base);
   const afterStart = Date.now();
-  const loaded = await loadCollectorConfigWithinDeadline(stubScript(), ws.base, at, testLimits);
+  const loaded = await loadCurrentConfig(stubScript(), ws.base, at, { limits: testLimits });
   const afterMs = Date.now() - afterStart;
   const afterStarts = stubStarts(ws.base);
   assert.equal(loaded.ok, true);
@@ -107,10 +106,10 @@ test("111 个运行目录、24 份配置：修复前逐目录同步尝试，修�
   assert.equal(afterStarts, 1);
   assert.ok(afterMs < beforeMs, `修复后耗时应更短：before=${beforeMs} after=${afterMs}`);
   process.stdout.write(`F09_EVIDENCE ${JSON.stringify({ runCount, configCount, emptyNewest, probeLimit, beforeMs,
-    beforeStarts, afterMs, afterStarts, fullScanEstimateMs: Math.round((beforeMs / probeLimit) * emptyNewest) })}\n`);
+    beforeStarts, afterMs, afterStarts, note: "空目录数量是隔离样例安排，非现场观察到的排列" })}\n`);
 });
 
-test("助手被挂起时：同步旧路径阻塞事件循环，有界异步路径不阻塞", /** 验证修复后助手挂起期间宿主心跳继续推进。 */ async () => {
+test("助手被挂起时：同步旧路径阻塞事件循环，有界异步路径不阻塞", /** 验证助手挂起期间宿主心跳仍能推进。 */ async () => {
   const ws = buildScaleWorkspace(3, 1, 0);
   const at = new Date("2026-10-15T00:00:00.000Z");
   writeFileSync(join(ws.base, "stub-hang.txt"), "1", "utf8");
@@ -119,7 +118,7 @@ test("助手被挂起时：同步旧路径阻塞事件循环，有界异步路�
   }, 25);
   writeFileSync(join(ws.base, "stub-hang.txt"), "30", "utf8");
   const afterTicks = await heartbeatDuring(/** 修复后的异步调用在等待期间让出事件循环。 */ async () => {
-    await loadCollectorConfigWithinDeadline(stubScript(), ws.base, at, hangLimits);
+    await loadCurrentConfig(stubScript(), ws.base, at, { limits: hangLimits });
   }, 25);
   assert.ok(beforeTicks <= 1, `同步路径不应有心跳：${beforeTicks}`);
   assert.ok(afterTicks >= 8, `异步路径应持续心跳：${afterTicks}`);
@@ -131,7 +130,7 @@ test("事件路径只做内存操作，且同时最多一轮刷新", /** 验证�
   writeFileSync(join(ws.base, "stub-hang.txt"), "30", "utf8");
   const events = new Map<string, (...args: unknown[]) => void>();
   const runtime = apply(stubContext(events), { configRef: ws.base });
-  for (let index = 0; index < 5; index += 1) requestRefresh(runtime, true);
+  for (let index = 0; index < 5; index += 1) requestRefresh(runtime, { force: true });
   assert.equal(runtime.attempts, 1);
   const started = Date.now();
   events.get("session/event")?.({ header: { id: "会话-挂起", cwd: "C:\\占位目录", createdAt: new Date().toISOString() } },
@@ -143,13 +142,16 @@ test("事件路径只做内存操作，且同时最多一轮刷新", /** 验证�
   await awaitRefresh(runtime);
 });
 
-test("有效配置不在名称排序首位时仍被定位，且回退扫描有界", /** 验证当前运行指针优先于目录名顺序，且无指针时不越界扫描。 */ async () => {
+test("有效配置不在名称排序首位时仍被定位；指针缺失即不可用且不回退", /** 验证只认当前运行指针，不用旧目录兜底。 */ async () => {
   const ws = buildScaleWorkspace(20, 3, 5);
   const at = new Date("2026-10-15T00:00:00.000Z");
-  const loaded = await loadCollectorConfigWithinDeadline(stubScript(), ws.base, at, testLimits);
+  const loaded = await loadCurrentConfig(stubScript(), ws.base, at, { limits: testLimits });
   assert.equal(loaded.ok, true);
   assert.equal(stubStarts(ws.base), 1);
   rmSync(join(ws.base, "current-run.json"), { force: true });
-  assert.equal(listConfigCandidates(ws.base, 3).length, 3);
+  assert.equal(resolveCurrentRoots(ws.base), null);
+  const fallback = await loadCurrentConfig(stubScript(), ws.base, at, { limits: testLimits });
+  assert.equal(fallback.ok, false);
+  assert.equal(stubStarts(ws.base), 1);
   assert.equal(listRunNames(ws.base).length, 20);
 });

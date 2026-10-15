@@ -40,25 +40,39 @@ function invokeHelper(scriptPath: string, configRoot: string, request: HelperReq
   return parseHelperOutput(execution.stdout);
 }
 
-/** 异步调用固定助手：不阻塞调用方线程，超时或输出超限即回收子进程，只回稳定编号。 */
+/** 一次异步助手调用的预算与取消信号；两者都由调用方给出，助手自身不设默认值。 */
+export interface HelperCallOptions {
+  readonly timeoutMs: number;
+  readonly signal?: AbortSignal | undefined;
+}
+
+/** 异步调用固定助手：不阻塞调用方线程；超时、输出超限或外部取消都立即回收子进程。 */
 export function invokeHelperAsync(scriptPath: string, configRoot: string, request: HelperRequest,
-  timeoutMs: number): Promise<ProtectionResult> {
-  return new Promise(/** 以固定超时结束等待并回收子进程；失败只给稳定编号。 */ (resolve) => {
+  options: HelperCallOptions): Promise<ProtectionResult> {
+  const { timeoutMs, signal } = options;
+  return new Promise(/** 以固定超时或取消结束等待并回收子进程；失败只给稳定编号。 */ (resolve) => {
     let settled = false;
     let stdout = "";
     let timer: ReturnType<typeof setTimeout> | null = null;
     const child = spawn("powershell.exe", helperArguments(scriptPath, configRoot),
       { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
-    const finish = /** 只结算一次，并清理超时定时器。 */ (result: ProtectionResult): void => {
+    const finish = /** 只结算一次，并清理超时定时器与取消监听。 */ (result: ProtectionResult): void => {
       if (settled) return;
       settled = true;
       if (timer !== null) clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
       resolve(result);
+    };
+    const onAbort = /** 取消即终止本插件自己启动的子进程。 */ (): void => {
+      child.kill();
+      finish({ ok: false, error: "HELPER_CANCELLED" });
     };
     timer = setTimeout(/** 超时即终止子进程，不让调用方无限等待。 */ () => {
       child.kill();
       finish({ ok: false, error: "HELPER_TIMEOUT" });
     }, timeoutMs);
+    if (signal?.aborted === true) onAbort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
     child.stdout?.setEncoding("utf8");
     child.stdout?.on("data", /** 累积输出并设上限，超限立即判为非法结果。 */ (chunk: string) => {
       stdout += chunk;
@@ -87,10 +101,10 @@ export function unprotectFromFile(scriptPath: string, configRoot: string, target
   return invokeHelper(scriptPath, configRoot, { mode: "unprotect", path: targetPath });
 }
 
-/** 异步读取并解密配置根内的目标；供宿主内只读路径使用，不阻塞事件处理。 */
+/** 异步读取并解密配置根内的目标；供宿主内只读路径使用，可被取消，不阻塞事件处理。 */
 export function unprotectFromFileAsync(scriptPath: string, configRoot: string, targetPath: string,
-  timeoutMs: number): Promise<ProtectionResult> {
-  return invokeHelperAsync(scriptPath, configRoot, { mode: "unprotect", path: targetPath }, timeoutMs);
+  options: HelperCallOptions): Promise<ProtectionResult> {
+  return invokeHelperAsync(scriptPath, configRoot, { mode: "unprotect", path: targetPath }, options);
 }
 
 /** 只对本次新建的配置子目录设置当前用户与 SYSTEM 权限；目标不是配置根直接子目录时拒绝。 */
