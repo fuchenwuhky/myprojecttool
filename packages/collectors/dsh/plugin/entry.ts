@@ -68,7 +68,16 @@ function writeHealth(patch: Record<string, unknown>): void {
     const file = join(process.env.LOCALAPPDATA ?? ".", "myprojecttool", "C01", "plugin-health.json");
     mkdirSync(dirname(file), { recursive: true });
     const previous = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown> : {};
-    writeFileSync(file, `${JSON.stringify({ ...previous, ...patch, updatedAt: new Date().toISOString() }, null, 2)}\n`, "utf8");
+    const events = { ...(previous.eventsBySession as Record<string, unknown> ?? {}) };
+    const key = typeof patch.sessionRef === "string" ? patch.sessionRef : null;
+    if (key !== null) {
+      events[key] = patch;
+      const keys = Object.keys(events);
+      // 只保留最近若干会话，避免诊断文件无限增长。
+      for (const stale of keys.slice(0, Math.max(0, keys.length - 6))) delete events[stale];
+    }
+    writeFileSync(file, `${JSON.stringify({ ...previous, ...patch, eventsBySession: events,
+      updatedAt: new Date().toISOString() }, null, 2)}\n`, "utf8");
   } catch {
     // 健康标记写不出时不影响采集，也不因诊断失败改变发送行为。
   }
@@ -208,7 +217,7 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
     const current = currentConfig(state, helperScript, configRef);
     const kind = readEventType(event);
     if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) {
-      writeHealth({ lastEvent: { kind, sessionRef: facts?.id ?? null,
+      writeHealth({ sessionRef: facts?.id ?? null, lastEvent: { kind, sessionRef: facts?.id ?? null,
         dropped: facts === null ? "facts" : current === null ? "config" : "not-confirmed",
         confirmedCount: current?.confirmedSessions.length ?? 0,
         confirmedSample: current?.confirmedSessions.slice(0, 3) ?? [] } });
@@ -227,7 +236,8 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
     const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, ...projected.observation,
       sessionRef: facts.id, bindingVersion: current.bindingVersions[facts.id] ?? null });
     const accepted = queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`, payload });
-    writeHealth({ lastEvent: { kind, sent: true, queued: accepted, sequence: projected.observation.eventSequence } });
+    writeHealth({ sessionRef: facts.id, lastEvent: { kind, sent: true, queued: accepted,
+      sequence: projected.observation.eventSequence } });
     void queue.drain();
   });
 }
