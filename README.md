@@ -73,7 +73,7 @@ myprojecttool/
 
 在后端独立目录执行 `npm run deps:install`，按锁文件准备包并核验官方预构建资源。项目 .npmrc 禁用隐式第三方安装脚本；裸 `npm ci` 不能代表 Electron 运行时已准备。此设置只属于本工程，不改全局工具；准备动作及首次失败见 S01 COD／EVD。
 
-`npm run typecheck`、`npm run check:structure`、`npm run test:unit`、`npm run test:integration` 和 `npm run check:secrets` 检查当前基础。`npm run check:licenses` 保留实际包／上游原文，并对正式 SPDX 声明关联固定标准正文及原始元信息；缺少有效声明、正文或完整性不符时仍失败。`npm run package:internal` 生成 Windows x64 内部安装包，`npm run package:directory` 只生成未打包目录；`npm run verify:installed` 检查当前用户真实安装后的软件，未安装时直接失败。performance 测试组尚未施工，缺少真实测试时返回非零。
+`npm run typecheck`、`npm run check:structure`、`npm run test:unit`、`npm run test:integration` 和 `npm run check:secrets`n- `npm run check:doc-links`：文档本地链接完整性（悬空引用）` 检查当前基础。`npm run check:licenses` 保留实际包／上游原文，并对正式 SPDX 声明关联固定标准正文及原始元信息；缺少有效声明、正文或完整性不符时仍失败。`npm run package:internal` 生成 Windows x64 内部安装包，`npm run package:directory` 只生成未打包目录；`npm run verify:installed` 检查当前用户真实安装后的软件，未安装时直接失败。performance 测试组尚未施工，缺少真实测试时返回非零。
 
 安装版本公开一个固定内部验证模式：以 `--c01-verify` 启动后，它在自己的数据目录核对实际 Electron／Node／SQLite、受限桥暴露面、导航与新窗口拒绝、单实例让位、关窗入托盘后后台仍可读，并用页面入口真实建立或读回最小合法对象（目录授权、项目、任务、计划、角色、任职、来源与运行绑定），把脱敏结果写回该数据目录，最后正常收尾。启动它的进程环境必须与普通用户一致；若环境里存在 `ELECTRON_RUN_AS_NODE`，Electron 会退化成 Node，图形主进程不会启动。仓库外受控证明位置见交接说明。
 
