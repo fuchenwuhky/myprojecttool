@@ -183,17 +183,19 @@
         <div class="role-name-row">
           <strong>${escapeText(role.name)}</strong>
           <span class="role-id">${role.id}</span>
-          <span class="tag-badge ${badgeClass}">${role.status}</span>
         </div>
         <div class="role-duty">${escapeText(role.duty)}</div>
       </div>
+      <div class="role-status-cell">
+        <span class="tag-badge ${badgeClass}"><span class="small-dot"></span>${role.status}</span>
+      </div>
       <div class="role-assignee-box">
-        <span>当前承担者：<strong>${escapeText(role.assignee)}</strong></span>
+        <span>当前承担：<strong>${escapeText(role.assignee)}</strong></span>
         <span>工作目录：<code>${escapeText(role.workspace)}</code></span>
       </div>
       <div class="role-actions">
         <button class="button outline" data-action="edit-role" data-id="${role.id}">${icon('edit')}更名</button>
-        <button class="button subtle" data-action="toggle-role" data-id="${role.id}">${role.status === '已停用' ? '启用' : '停用'}</button>
+        <button class="button subtle role-toggle-btn" data-action="toggle-role" data-id="${role.id}">${role.status === '已停用' ? '启用' : '停用'}</button>
         <button class="button primary" data-action="assign-role" data-id="${role.id}">调整安排</button>
       </div>
     </div>`;
@@ -206,10 +208,10 @@
     byId('selected-role-name').textContent = `${current.name} (${current.id})`;
     byId('role-facts').innerHTML = facts([
       ['职责范围', current.duty],
-      ['当前承担者', current.assignee],
-      ['授权工作目录', current.workspace],
-      ['分支有效范围', current.scope],
-      ['历史变更说明', current.history]
+      ['承担主体', current.assignee],
+      ['工作目录', current.workspace],
+      ['有效范围', current.scope],
+      ['历史说明', current.history]
     ]);
   }
 
