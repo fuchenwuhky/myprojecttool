@@ -16,6 +16,7 @@
     "build:tests": "tsc --project tsconfig.json",
     "check:structure": "node scripts/quality/structure.mjs",
     "check:secrets": "node scripts/quality/secrets.mjs",
+    "check:doc-links": "node scripts/verification/check-doc-links.mjs docs",
     "check:licenses": "node scripts/evidence/dependencies.mjs",
     "test:unit": "npm run build:tests && node scripts/verification/run-tests.mjs unit",
     "test:integration": "npm run build:tests && node scripts/verification/run-tests.mjs integration",
