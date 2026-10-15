@@ -115,7 +115,10 @@ function readEventTime(event: unknown): string | null {
 /** 读取工具名；只按固定字段路径尝试，取不到归为 other，不读取参数或输出内容。 */
 function readToolName(event: unknown): string | null {
   const data = (event as { data?: Record<string, unknown> } | null)?.data;
-  writeHealth({ lastToolEventKeys: data === undefined ? "no-data" : Object.keys(data).slice(0, 16) });
+  const toolShape = data?.tool;
+  writeHealth({ lastToolEventKeys: data === undefined ? "no-data" : Object.keys(data).slice(0, 16),
+    toolType: typeof toolShape,
+    toolKeys: typeof toolShape === "object" && toolShape !== null ? Object.keys(toolShape).slice(0, 12) : null });
   const tool = data?.tool;
   if (typeof tool === "string") return tool.length <= 100 ? tool : null;
   const nested = (tool as { name?: unknown } | null)?.name;
