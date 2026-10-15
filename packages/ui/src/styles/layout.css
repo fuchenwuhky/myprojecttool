@@ -1,0 +1,53 @@
+/**
+ * @file layout.css
+ * @description 桌面工作台整体骨架、侧边栏导航、顶部面包屑与全局提示
+ */
+
+/* 侧边导航栏 */
+.sidebar { position: fixed; inset: 0 auto 0 0; display: flex; flex-direction: column; width: 232px; padding: 24px 14px 18px; background: var(--sidebar); border-right: 1px solid #f0f0f0; z-index: 20; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 18px; font-weight: 650; letter-spacing: -.4px; }
+.brand-mark svg { width: 22px; height: 22px; }
+.project-switch { display: flex; align-items: center; gap: 10px; text-align: left; background: transparent; border: 0; padding: 12px 10px; margin: 20px 0 16px; border-radius: 8px; width: 100%; }
+.project-switch:hover { background: var(--selected); }
+.project-switch strong { display: block; font-size: 14px; font-weight: 600; }
+.project-switch small { display: block; color: var(--secondary); margin-top: 2px; }
+.project-avatar { height: 32px; width: 32px; border: 1px solid #ddd; border-radius: 8px; background: #fff; display: grid; place-items: center; font: 600 17px var(--font); }
+.project-chevron { margin-left: auto; color: #888; }
+.project-chevron svg { width: 16px; height: 16px; }
+
+.nav-label { font-size: 11px; font-weight: 600; color: var(--secondary); padding: 12px 10px 6px; letter-spacing: .4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 6px; border: 0; background: transparent; color: var(--ink); text-align: left; font-size: 14px; margin-bottom: 2px; }
+.nav-item:hover { background: var(--selected); }
+.nav-item.selected { background: var(--selected); font-weight: 600; }
+.nav-item svg { width: 18px; height: 18px; color: #666; }
+.nav-item.selected svg { color: var(--ink); }
+.nav-count { margin-left: auto; font-size: 11px; background: #242424; color: white; border-radius: 10px; padding: 1px 7px; font-weight: 600; }
+
+.sidebar-secondary { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e8e8e8; }
+.sidebar-bottom { margin-top: auto; padding-top: 10px; border-top: 1px solid #e8e8e8; }
+.draft-note { display: flex; align-items: center; gap: 6px; padding: 8px 10px 0; font-size: 11px; color: var(--secondary); }
+
+/* 主工作区与顶部栏 */
+.workspace { margin-left: 232px; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); }
+.topbar { height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; border-bottom: 1px solid #f0f0f0; }
+.breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secondary); }
+.breadcrumb svg { width: 15px; height: 15px; }
+.breadcrumb .slash { color: #ccc; }
+.demo-label { font-size: 11px; border: 1px solid #e0e0e0; color: var(--secondary); padding: 2px 7px; border-radius: 4px; }
+
+main { flex: 1; padding: 32px 40px 48px; }
+.content { max-width: 980px; margin: 0 auto; }
+
+/* 页面标头 (纯净大白话标题，无副标题噪点) */
+.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+
+/* 状态与告警横幅 */
+.notice { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; border-radius: 8px; background: #fdf5ea; color: #633c06; margin-bottom: 22px; font-size: 13px; }
+.notice.danger { background: var(--danger-bg); color: var(--danger); }
+.notice svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+.notice strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.notice p { margin: 0; }
+.notice .button { margin-left: auto; flex-shrink: 0; }
+
+/* 操作轻提示 Toast */
+.toast { position: fixed; bottom: 24px; right: 24px; background: #242424; color: white; padding: 10px 18px; border-radius: 6px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.15); z-index: 1000; }

@@ -1,0 +1,81 @@
+﻿/**
+ * @file roles.ts
+ * @description 4. 成员与分工视图渲染器：四列精密对称栅格卡片与分工详情。
+ */
+import type { RoleViewModel } from '../types/models.ts';
+import { escapeHtml, renderBadge, renderFacts } from '../components/common.ts';
+import { renderIcon } from '../components/icons.ts';
+
+/**
+ * 渲染单个分工角色卡片 HTML。
+ * @param role 角色模型
+ * @param isSelected 是否为当前选中的查看卡片
+ */
+function renderRoleCard(role: RoleViewModel, isSelected: boolean): string {
+  const selectedCls = isSelected ? 'selected' : '';
+  const statusType = role.status === '启用中' ? 'success' : (role.status === '待开工' ? 'warning' : 'neutral');
+  const toggleLabel = role.status === '已停用' ? '启用' : '停用';
+
+  return `<div class="role-card ${selectedCls}" data-role="${escapeHtml(role.id)}">
+    <div class="role-info">
+      <div class="role-name-row">
+        <strong>${escapeHtml(role.name)}</strong>
+        <span class="role-id">${escapeHtml(role.id)}</span>
+      </div>
+      <div class="role-duty">${escapeHtml(role.duty)}</div>
+    </div>
+    <div class="role-status-cell">
+      ${renderBadge(role.status, statusType)}
+    </div>
+    <div class="role-assignee-box">
+      <span>当前承担：<strong>${escapeHtml(role.assignee)}</strong></span>
+      <span>工作目录：<code>${escapeHtml(role.workspace)}</code></span>
+    </div>
+    <div class="role-actions">
+      <button class="button outline" data-action="edit-role" data-id="${escapeHtml(role.id)}">
+        ${renderIcon('edit')}更名
+      </button>
+      <button class="button subtle" data-action="toggle-role" data-id="${escapeHtml(role.id)}">
+        ${toggleLabel}
+      </button>
+      <button class="button primary" data-action="assign-role" data-id="${escapeHtml(role.id)}">
+        调整安排
+      </button>
+    </div>
+  </div>`;
+}
+
+/**
+ * 渲染“成员与分工”完整页面 HTML。
+ * @param roles 角色列表
+ * @param selectedRoleId 当前选中的角色 ID
+ */
+export function renderRolesView(
+  roles: ReadonlyArray<RoleViewModel>,
+  selectedRoleId?: string | null
+): string {
+  const current = roles.find(r => r.id === selectedRoleId) || roles[0];
+  const cardsHtml = roles.map(r => renderRoleCard(r, r.id === current?.id)).join('');
+
+  const factsHtml = current ? renderFacts([
+    ['职责范围', current.duty],
+    ['承担主体', current.assignee],
+    ['工作目录', current.workspace],
+    ['有效范围', current.scope],
+    ['历史说明', current.history]
+  ]) : '';
+
+  return `<section id="roles-page" aria-labelledby="roles-heading">
+    <div class="page-heading">
+      <h1 id="roles-heading">成员与分工</h1>
+    </div>
+
+    <div class="role-list" id="role-list">${cardsHtml}</div>
+
+    ${current ? `
+    <div class="form-card">
+      <div class="form-section-title">选定分工详情 · ${escapeHtml(current.name)} (${escapeHtml(current.id)})</div>
+      <dl class="facts">${factsHtml}</dl>
+    </div>` : ''}
+  </section>`;
+}
