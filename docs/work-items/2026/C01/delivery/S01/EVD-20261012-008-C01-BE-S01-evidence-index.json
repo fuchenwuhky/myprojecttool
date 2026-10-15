@@ -1,0 +1,29 @@
+{
+  "document": "EVD-20261012-008-C01-BE-S01",
+  "stage": "C01-BE-S01",
+  "generatedAt": "2026-10-15",
+  "note": "本索引由施工者按 S01 目录内既有材料补建，只做定位与完整性说明，不改写任何历史结论，也不新增验收判断",
+  "repository": "https://github.com/fuchenwuhky/myprojecttool",
+  "branch": "backend/C01",
+  "evidenceDocuments": [
+    { "path": "docs/work-items/2026/C01/delivery/S01/EVD-20261012-006-C01-BE-S01-v0.1.md", "title": "S01 实际开发证明" },
+    { "path": "docs/work-items/2026/C01/delivery/S01/EVD-20261012-007-C01-BE-S01-v0.1.md", "title": "S01 检查器修正后的正式复验" },
+    { "path": "docs/work-items/2026/C01/delivery/S01/EVD-20261012-008-C01-BE-S01-v0.1.md", "title": "S01 许可材料补齐后的正式验证" }
+  ],
+  "checkRecords": [
+    "docs/work-items/2026/C01/delivery/S01/EVD-20261012-006-C01-BE-S01-checks.json",
+    "docs/work-items/2026/C01/delivery/S01/EVD-20261012-007-C01-BE-S01-checks.json",
+    "docs/work-items/2026/C01/delivery/S01/EVD-20261012-008-C01-BE-S01-checks.json"
+  ],
+  "constructionRecord": "docs/work-items/2026/C01/delivery/S01/COD-20261012-001-C01-BE-S01-v0.1.md",
+  "licenseMaterials": [
+    "docs/work-items/2026/C01/delivery/S01/license-declarations.json",
+    "docs/work-items/2026/C01/delivery/S01/license-standard-texts.json",
+    "docs/work-items/2026/C01/delivery/S01/license-supplements.json",
+    "docs/work-items/2026/C01/delivery/S01/THIRD_PARTY_NOTICES.json",
+    "docs/work-items/2026/C01/delivery/S01/ISS-20261012-001-C01-BE-S01-许可材料缺口-v0.1.md"
+  ],
+  "syncReceipt": "docs/work-items/2026/C01/delivery/S01/STA-20261012-005-C01-BE-S01-同步回执-v0.1.md",
+  "largeEvidence": { "location": "D:/myprojecttool-local/C01/evidence/S01/", "note": "各次检查的原始记录按提交目录存放；Git 内保留同内容副本与指纹" },
+  "acceptance": { "filledBy": "planner-only", "accIncluded": false }
+}
