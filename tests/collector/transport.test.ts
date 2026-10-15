@@ -81,7 +81,7 @@ test("配置读取区分可用、身份为空、已到期与解密失败", /** �
     assert.ok(roots);
     const helper = helperScriptPath();
     const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: "source-placeholder",
-      sourceIdentity: "占位身份不用于真实连接", port: 1, allowedRoot: null, confirmedSessions: [], bindingVersion: null,
+      sourceIdentity: "占位身份不用于真实连接", port: 1, allowedRoot: null, confirmedSessions: [], bindingVersions: {},
       issuedAt: "2026-10-13T00:00:00.000Z", expiresAt: "2099-01-01T00:00:00.000Z" };
     writeProtectedConfig(helper, roots, config);
     assert.equal(loadCollectorConfig(helper, roots, new Date("2026-10-13T01:00:00.000Z")).ok, true);

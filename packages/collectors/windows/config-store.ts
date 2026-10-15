@@ -15,7 +15,7 @@ export interface ProtectedConfig {
   readonly port: number;
   readonly allowedRoot: string | null;
   readonly confirmedSessions: readonly string[];
-  readonly bindingVersion: { readonly runId: string; readonly bindingId: string } | null;
+  readonly bindingVersions: Readonly<Record<string, { readonly runId: string; readonly bindingId: string }>>;
   readonly issuedAt: string;
   readonly expiresAt: string;
 }

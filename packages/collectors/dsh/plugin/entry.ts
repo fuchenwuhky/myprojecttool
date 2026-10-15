@@ -114,7 +114,9 @@ function readEventTime(event: unknown): string | null {
 
 /** 读取工具名；只按固定字段路径尝试，取不到归为 other，不读取参数或输出内容。 */
 function readToolName(event: unknown): string | null {
-  const tool = (event as { data?: { tool?: unknown } } | null)?.data?.tool;
+  const data = (event as { data?: Record<string, unknown> } | null)?.data;
+  writeHealth({ lastToolEventKeys: data === undefined ? "no-data" : Object.keys(data).slice(0, 16) });
+  const tool = data?.tool;
   if (typeof tool === "string") return tool.length <= 100 ? tool : null;
   const nested = (tool as { name?: unknown } | null)?.name;
   return typeof nested === "string" && nested.length <= 100 ? nested : null;
@@ -212,7 +214,7 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
     const projected = projectEvent(raw, facts.id);
     if (!projected.allowed) return;
     const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, ...projected.observation,
-      sessionRef: facts.id, bindingVersion: current.bindingVersion });
+      sessionRef: facts.id, bindingVersion: current.bindingVersions[facts.id] ?? null });
     queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`, payload });
     void queue.drain();
   });

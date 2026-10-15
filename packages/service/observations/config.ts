@@ -35,14 +35,15 @@ function confirmedSessions(database: ServiceDatabase, sourceId: string): string[
     .map(/** 只取会话引用，不返回其他列。 */ (run) => run.session_ref);
 }
 
-/** 读取某来源当前仍生效的绑定版本；没有生效绑定时为 null。 */
-function currentBindingVersion(database: ServiceDatabase, sourceId: string): { runId: string; bindingId: string } | null {
+/** 读取某来源每个会话当前仍生效的绑定版本；没有生效绑定的会话不出现在结果里。 */
+function bindingVersionsOf(database: ServiceDatabase, sourceId: string): Record<string, { runId: string; bindingId: string }> {
+  const versions: Record<string, { runId: string; bindingId: string }> = {};
   const runs = database.all<RunRow>("SELECT * FROM run WHERE source_id = ? ORDER BY created_at", [sourceId]);
   for (const run of runs) {
     const binding = database.get<RunBindingRow>("SELECT * FROM run_binding WHERE run_id = ? AND effective_to IS NULL", [run.id]);
-    if (binding) return { runId: run.id, bindingId: binding.id };
+    if (binding) versions[run.session_ref] = { runId: run.id, bindingId: binding.id };
   }
-  return null;
+  return versions;
 }
 
 /** 写入受保护配置：端口、来源、有效期、目录许可、已确认会话、绑定版本与加密身份。 */
@@ -50,7 +51,7 @@ export function writeSourceConfig(context: CollectorContext, database: ServiceDa
   const issuedAt = new Date();
   const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: secret,
     port: context.ingressPort, allowedRoot: source.allowed_root,
-    confirmedSessions: confirmedSessions(database, source.id), bindingVersion: currentBindingVersion(database, source.id),
+    confirmedSessions: confirmedSessions(database, source.id), bindingVersions: bindingVersionsOf(database, source.id),
     issuedAt: issuedAt.toISOString(), expiresAt: new Date(issuedAt.getTime() + validityMs).toISOString() };
   writeProtectedConfig(context.helperScript, context.roots, config);
 }
@@ -60,7 +61,7 @@ export function disableSourceConfig(context: CollectorContext, database: Service
   const now = new Date().toISOString();
   const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: "",
     port: context.ingressPort, allowedRoot: source.allowed_root, confirmedSessions: [],
-    bindingVersion: currentBindingVersion(database, source.id), issuedAt: now, expiresAt: now };
+    bindingVersions: bindingVersionsOf(database, source.id), issuedAt: now, expiresAt: now };
   writeProtectedConfig(context.helperScript, context.roots, config);
 }
 
