@@ -208,7 +208,10 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
     const current = currentConfig(state, helperScript, configRef);
     const kind = readEventType(event);
     if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) {
-      writeHealth({ lastEvent: { kind, dropped: facts === null ? "facts" : current === null ? "config" : "not-confirmed" } });
+      writeHealth({ lastEvent: { kind, sessionRef: facts?.id ?? null,
+        dropped: facts === null ? "facts" : current === null ? "config" : "not-confirmed",
+        confirmedCount: current?.confirmedSessions.length ?? 0,
+        confirmedSample: current?.confirmedSessions.slice(0, 3) ?? [] } });
       return;
     }
     const raw = readEventFacts(event, facts.id);
