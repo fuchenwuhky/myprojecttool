@@ -112,17 +112,11 @@ function readEventTime(event: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** 读取工具名；只按固定字段路径尝试，取不到归为 other，不读取参数或输出内容。 */
+/** 读取工具名：按宿主源码里的字段名取 data.name；只取名称，不读取参数、输出或任何正文。 */
 function readToolName(event: unknown): string | null {
   const data = (event as { data?: Record<string, unknown> } | null)?.data;
-  const toolShape = data?.tool;
-  writeHealth({ lastToolEventKeys: data === undefined ? "no-data" : Object.keys(data).slice(0, 16),
-    toolType: typeof toolShape,
-    toolKeys: typeof toolShape === "object" && toolShape !== null ? Object.keys(toolShape).slice(0, 12) : null });
-  const tool = data?.tool;
-  if (typeof tool === "string") return tool.length <= 100 ? tool : null;
-  const nested = (tool as { name?: unknown } | null)?.name;
-  return typeof nested === "string" && nested.length <= 100 ? nested : null;
+  const name = data?.name;
+  return typeof name === "string" && name.length > 0 && name.length <= 100 ? name : null;
 }
 
 /** 读取事件是否带失败标记；只接受布尔值，其他记为无失败标记。 */
