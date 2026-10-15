@@ -66,7 +66,7 @@ test("插件本体对真实服务跑通候选与观察两条路径", /** 验证�
       assignmentId: assignment.assignment.id }));
     await new Promise(/** 等待插件越过配置缓存期后重新读取绑定。 */ (resolve) => setTimeout(resolve, 2600));
     events.get("session/event")?.({ header }, { type: "tool/call", seq: 7, time: "2026-10-14T00:00:00.000Z",
-      data: { tool: "read" } });
+      data: { name: "read" } });
     const page = await waitForObservation(deps, projectId);
     assert.equal(page.items.length, 1);
     const item = page.items[0];

@@ -62,6 +62,52 @@ function readCreatedAt(value: unknown): string | null {
   return null;
 }
 
+/** 记录一条事件被丢弃的原因；只记稳定分类与会话编号，不含事件内容。 */
+function noteDrop(kind: string | null, sessionRef: string | null, reason: string, confirmed: readonly string[]): void {
+  writeHealth({ sessionRef, lastEvent: { kind, sessionRef, dropped: reason, confirmedCount: confirmed.length,
+    confirmedSample: confirmed.slice(0, 3) } });
+}
+
+/** 取出事件处理所需的会话事实与当前配置；任一项不可用即记下丢弃原因并返回 null。 */
+function resolveEventContext(deps: { readonly state: CollectorState; readonly helperScript: string;
+  readonly configRef: string }, session: unknown, event: unknown): { readonly facts: SessionFacts;
+  readonly current: ProtectedConfig; readonly kind: string | null } | null {
+  const facts = readSessionFacts(session);
+  const current = currentConfig(deps.state, deps.helperScript, deps.configRef);
+  const kind = readEventType(event);
+  if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) {
+    noteDrop(kind, facts?.id ?? null, facts === null ? "facts" : current === null ? "config" : "not-confirmed",
+      current?.confirmedSessions ?? []);
+    return null;
+  }
+  return { facts, current, kind };
+}
+
+/** 处理一条会话事件：核对会话与配置、投影后交给有界队列；每一步的丢弃原因都记入健康标记。 */
+function handleSessionEvent(deps: { readonly state: CollectorState; readonly queue: ObservationQueue;
+  readonly helperScript: string; readonly configRef: string }, session: unknown, event: unknown): void {
+  const context = resolveEventContext(deps, session, event);
+  if (context === null) return;
+  const { facts, current, kind } = context;
+  const raw = readEventFacts(event, facts.id);
+  if (raw === null) {
+    noteDrop(kind, facts.id, "kind-missing", current.confirmedSessions);
+    return;
+  }
+  const projected = projectEvent(raw, facts.id);
+  if (!projected.allowed) {
+    noteDrop(kind, facts.id, projected.reason, current.confirmedSessions);
+    return;
+  }
+  const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, ...projected.observation,
+    sessionRef: facts.id, bindingVersion: current.bindingVersions[facts.id] ?? null });
+  const accepted = deps.queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`,
+    payload });
+  writeHealth({ sessionRef: facts.id, lastEvent: { kind, sent: true, queued: accepted,
+    sequence: projected.observation.eventSequence } });
+  void deps.queue.drain();
+}
+
 /** 写出插件健康标记：只记激活、配置是否可读与来源编号，不含任何身份或正文。 */
 function writeHealth(patch: Record<string, unknown>): void {
   try {
@@ -212,32 +258,7 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
       normalizedCwd: facts.cwd, createdAt: facts.createdAt, origin: facts.subsession ? "subsession" : "created" });
     void postPayload({ port: current.port, path: candidatePath, identity: current.sourceIdentity, timeoutMs: SEND_TIMEOUT_MS }, payload);
   });
-  ctx.on("session/event", /** 只投影已确认会话的事件并交给有界队列异步发送。 */ (session: unknown, event: unknown) => {
-    const facts = readSessionFacts(session);
-    const current = currentConfig(state, helperScript, configRef);
-    const kind = readEventType(event);
-    if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) {
-      writeHealth({ sessionRef: facts?.id ?? null, lastEvent: { kind, sessionRef: facts?.id ?? null,
-        dropped: facts === null ? "facts" : current === null ? "config" : "not-confirmed",
-        confirmedCount: current?.confirmedSessions.length ?? 0,
-        confirmedSample: current?.confirmedSessions.slice(0, 3) ?? [] } });
-      return;
-    }
-    const raw = readEventFacts(event, facts.id);
-    if (raw === null) {
-      writeHealth({ lastEvent: { kind, dropped: "kind-missing" } });
-      return;
-    }
-    const projected = projectEvent(raw, facts.id);
-    if (!projected.allowed) {
-      writeHealth({ lastEvent: { kind, dropped: projected.reason } });
-      return;
-    }
-    const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, ...projected.observation,
-      sessionRef: facts.id, bindingVersion: current.bindingVersions[facts.id] ?? null });
-    const accepted = queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`, payload });
-    writeHealth({ sessionRef: facts.id, lastEvent: { kind, sent: true, queued: accepted,
-      sequence: projected.observation.eventSequence } });
-    void queue.drain();
+  ctx.on("session/event", /** 转交会话事件处理；丢弃原因与发送结果都记入健康标记。 */ (session: unknown, event: unknown) => {
+    handleSessionEvent({ state, queue, helperScript, configRef }, session, event);
   });
 }
