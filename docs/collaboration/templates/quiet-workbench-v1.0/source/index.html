@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>开发进度 · 简洁工作台模板</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="pages.css">
+  <script src="scripts/data.js" defer></script>
+  <script src="scripts/render.js" defer></script>
+  <script src="scripts/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <aside class="sidebar" aria-label="项目导航">
+    <div class="brand"><span class="brand-mark" data-icon="layers"></span><span>开发进度</span></div>
+    <button class="project-switch" data-action="project" aria-label="查看 示例项目 项目信息">
+      <span class="project-avatar">m</span>
+      <span><strong>示例项目</strong><small>我的工作台</small></span>
+      <span class="project-chevron" data-icon="chevron"></span>
+    </button>
+    <div class="nav-label">第一周期</div>
+    <nav aria-label="页面">
+      <button class="nav-item selected" data-page="plan" aria-current="page">
+        <span data-icon="list"></span><span>工作计划</span>
+      </button>
+      <button class="nav-item" data-page="records">
+        <span data-icon="history"></span><span>工作记录</span><span class="nav-count" id="pending-count">1</span>
+      </button>
+    </nav>
+    <div class="sidebar-secondary">
+      <span class="nav-label">项目资料</span>
+      <button class="nav-item" data-action="project"><span data-icon="folder"></span><span>文件夹与仓库</span></button>
+      <button class="nav-item" data-action="team"><span data-icon="users"></span><span>人员与工具</span></button>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="nav-item" data-action="preview" aria-expanded="false" aria-controls="preview-options">
+        <span data-icon="sliders"></span><span>预览其他状态</span>
+      </button>
+      <div id="preview-options" hidden>
+        <label for="scenario">演示状态</label>
+        <select id="scenario">
+          <option value="normal">正常示例</option>
+          <option value="empty">还没有工作记录</option>
+          <option value="offline">暂时连接不上</option>
+          <option value="saving">正在确认保存结果</option>
+          <option value="conflict">内容已被更新</option>
+        </select>
+      </div>
+      <div class="draft-note"><span class="small-dot"></span>简洁工作台模板<span>未连接后台</span></div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb"><span data-icon="folder"></span><span>示例项目</span><span class="slash">/</span><span>第一周期</span></div>
+      <span class="demo-label">示例数据</span>
+    </header>
+    <main id="main-content" tabindex="-1">
+      <div class="content">
+        <div id="connection-notice" class="notice" role="status" hidden>
+          <span data-icon="alert"></span>
+          <div><strong>暂时连接不上</strong><p>现在显示的是上次记录，进度可能还没更新。</p></div>
+          <button class="button subtle" data-action="restore">恢复正常示例</button>
+        </div>
+        <section id="plan-page" aria-labelledby="plan-heading">
+          <div class="page-heading">
+            <div><h1 id="plan-heading">工作计划</h1><p>第一周期 · 建立项目与开始记录</p></div>
+            <button class="button outline" data-action="plan"><span data-icon="document"></span>查看计划</button>
+          </div>
+          <section class="current-step" aria-labelledby="current-title">
+            <div><div class="eyebrow"><span class="small-dot dark"></span>正在进行 <span>第 2 / 3 步</span></div>
+              <h2 id="current-title">制作桌面安装包与本地存储</h2>
+              <p>让软件能在这台电脑安装，并保存项目资料。</p>
+              <div class="current-meta">后端开发<span>·</span>示例工具 A<span>·</span>最近记录 14:32</div>
+            </div>
+            <button class="button primary" data-action="related">查看相关记录<span data-icon="arrow"></span></button>
+          </section>
+          <section class="steps-section" aria-labelledby="steps-heading">
+            <div class="section-heading"><h2 id="steps-heading">本期步骤</h2><span>1 项已提交 · 1 项进行中 · 1 项未开始</span></div>
+            <div id="steps-list" class="steps-list"></div>
+          </section>
+          <section class="recent-section" aria-labelledby="recent-heading">
+            <div class="section-heading"><h2 id="recent-heading">最近记录</h2><button class="text-button" data-page="records">查看全部<span data-icon="arrow"></span></button></div>
+            <div id="recent-list"></div>
+          </section>
+        </section>
+
+        <section id="records-page" aria-labelledby="records-heading" hidden>
+          <div class="page-heading"><div><h1 id="records-heading">工作记录</h1><p>查看工具做了什么，以及记录属于哪一步。</p></div></div>
+          <div class="record-tabs" role="tablist" aria-label="记录范围">
+            <button id="all-tab" role="tab" aria-selected="true" aria-controls="record-results" data-tab="all">全部记录 <span id="all-count">6</span></button>
+            <button id="pending-tab" role="tab" aria-selected="false" aria-controls="record-results" data-tab="pending" tabindex="-1">等你确认 <span id="tab-pending-count">1</span></button>
+          </div>
+          <div class="filters">
+            <label class="search"><span data-icon="search"></span><input id="record-search" type="search" placeholder="搜索工作记录" aria-label="搜索工作记录"></label>
+            <select id="source-filter" aria-label="筛选记录来源"><option value="all">所有来源</option><option value="示例工具 A">示例工具 A</option><option value="person">人工补充</option></select>
+            <select id="stage-filter" aria-label="筛选所属步骤"><option value="all">所有步骤</option><option value="1">第 1 步</option><option value="2">第 2 步</option><option value="3">第 3 步</option><option value="none">尚未确认</option></select>
+          </div>
+          <div id="record-results" role="tabpanel" aria-labelledby="all-tab">
+            <div class="records-caption"><span>今天 · 示例日期</span><span id="results-count" aria-live="polite"></span></div>
+            <div class="record-columns" aria-hidden="true"><span>做了什么</span><span>所属步骤</span><span>记录方式</span><span>时间</span></div>
+            <div id="records-list"></div>
+            <div id="empty-records" class="empty-state" hidden><span data-icon="history"></span><h2 id="empty-title">还没有工作记录</h2><p id="empty-description">工具开始工作后，相关记录会出现在这里。</p><button class="button outline" data-action="clear-filters" id="clear-filters">清除筛选</button></div>
+            <p class="records-footnote">记录说明发生了什么，工作是否完成仍需查看验收结果。</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-title">
+    <header class="dialog-heading"><div><span class="eyebrow">记录详情 · 示例</span><h2 id="detail-title"></h2></div><button class="icon-button" data-action="close-detail" aria-label="关闭记录详情"><span data-icon="close"></span></button></header>
+    <div class="dialog-body"><p id="detail-summary" class="detail-summary"></p><dl id="detail-facts" class="facts"></dl>
+      <div id="binding-panel" class="binding-panel" hidden><h3>这条记录属于哪一步？</h3><p>还没有确认所属步骤，因此暂时没有计入任何步骤。</p><label for="bind-stage">选择所属步骤</label><select id="bind-stage"><option value="">请选择</option><option value="1">第 1 步 · 搭建项目结构与基础检查</option><option value="2">第 2 步 · 制作桌面安装包与本地存储</option><option value="3">第 3 步 · 保存任务与计划内容</option></select><button id="bind-button" class="button primary" data-action="bind" disabled>确认关联</button><small>这里只演示关联效果，刷新页面后恢复。</small></div>
+      <details class="technical-details"><summary>查看编号和追溯信息</summary><dl id="technical-facts" class="facts"></dl></details>
+    </div>
+  </dialog>
+
+  <dialog id="document-dialog" class="document-dialog" aria-labelledby="document-title">
+    <header class="dialog-heading"><div><span class="eyebrow" id="document-eyebrow">计划文档 · 示例</span><h2 id="document-title">第一周期计划</h2></div><button class="icon-button" data-action="close-document" aria-label="关闭文档"><span data-icon="close"></span></button></header>
+    <div id="document-tools" class="document-tools"><label>计划版本 <select id="plan-version"><option value="v0.2">v0.2 · 当前版本</option><option value="v0.1">v0.1 · 历史版本</option></select></label><button class="button subtle" data-action="document-mode" aria-pressed="false" id="document-mode">查看原文</button></div>
+    <div id="history-notice" class="notice history-notice" hidden><span data-icon="history"></span><span>正在查看历史版本 v0.1，内容只读。</span></div>
+    <div id="document-content" class="document-content"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
