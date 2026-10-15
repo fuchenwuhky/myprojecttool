@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { ProtectedConfig } from "../../windows/config-store.js";
 import { loadCollectorConfig, resolveConfigRoots } from "../config/read.js";
 import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
@@ -47,6 +48,18 @@ interface CollectorState {
 /** 判断文本字段是否为非空且不超长的字符串；类型不符或超长都不接受。 */
 function isBoundedText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= maxLength;
+}
+
+/** 写出插件健康标记：只记激活、配置是否可读与来源编号，不含任何身份或正文。 */
+function writeHealth(patch: Record<string, unknown>): void {
+  try {
+    const file = join(process.env.LOCALAPPDATA ?? ".", "myprojecttool", "C01", "plugin-health.json");
+    mkdirSync(dirname(file), { recursive: true });
+    const previous = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown> : {};
+    writeFileSync(file, `${JSON.stringify({ ...previous, ...patch, updatedAt: new Date().toISOString() }, null, 2)}\n`, "utf8");
+  } catch {
+    // 健康标记写不出时不影响采集，也不因诊断失败改变发送行为。
+  }
 }
 
 /** 从会话对象读取最少元信息；只取 header 的白名单字段，不读日志或正文。 */
@@ -105,11 +118,16 @@ function currentConfig(state: CollectorState, helperScript: string, configRef: s
   if (state.config !== null && now - state.readAt < configCacheMs) return state.config;
   const roots = resolveConfigRoots(configRef);
   if (roots === null) {
+    writeHealth({ configRootsFound: false, configRefLength: configRef.length });
     state.config = null;
     state.readAt = now;
     return null;
   }
   const loaded = loadCollectorConfig(helperScript, roots, new Date(now));
+  writeHealth(loaded.ok
+    ? { configRootsFound: true, configReadable: true, sourceId: loaded.config.sourceId,
+      confirmedSessions: loaded.config.confirmedSessions.length, run: roots.run }
+    : { configRootsFound: true, configReadable: false, reason: loaded.reason, run: roots.run });
   state.config = loaded.ok ? loaded.config : null;
   state.readAt = now;
   return state.config;
@@ -149,6 +167,7 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
   const helperScript = join(dirname(fileURLToPath(import.meta.url)), "protect.ps1");
   const configRef = typeof config?.configRef === "string" ? config.configRef : "";
   const state: CollectorState = { config: null, readAt: 0 };
+  writeHealth({ activated: true, name, inject, configRefLength: configRef.length, helperExists: existsSync(helperScript) });
   const queue = new ObservationQueue(/** 发送时使用当时有效的端口与身份，配置变化后立即生效。 */ async (payload: string) => {
     const current = currentConfig(state, helperScript, configRef);
     if (current === null) return "failed";
