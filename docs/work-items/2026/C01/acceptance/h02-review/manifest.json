@@ -1,0 +1,35 @@
+{
+  "documentId": "EVD-20261015-022-C01-H02-PLANNER",
+  "recordedAt": "2026-10-15T15:27:43.324Z",
+  "sourceCommit": "c39177fe7d942a83a370022492df3ecb5f9f52be",
+  "baselineMain": "3321e0aa47d5d7773e74e41aa8f48ff91485a18b",
+  "backendRemoteVerified": true,
+  "artifacts": {
+    "reproduce-runtime.mjs": "1c8c7e384620c185826410421814ca20d4756beca073364802d84592d69ca501",
+    "findings.json": "81c953752c9af97e231daae69e9dc2620158061c53ec644706e185320b53e3b0",
+    "candidate-check.json": "a6a1dccb7533e93af22ac64d0da936ea92fa8583ea293f700bfc8f1ba8806b31"
+  },
+  "checks": {
+    "runtimeReview": {
+      "exitCode": 0,
+      "defectsReproduced": 5,
+      "productPassed": false
+    },
+    "structure": {
+      "directories": 1,
+      "codeFiles": 1,
+      "functions": 8,
+      "issues": 0,
+      "warnings": 0
+    },
+    "documentLinks": {
+      "markdownFiles": 112,
+      "broken": 0
+    },
+    "contentScan": {
+      "files": 19,
+      "findings": 0
+    }
+  },
+  "scope": "Planner decision and isolated evidence only; no backend code or dsh modification."
+}

@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-10-15T15:20:03.468Z",
+  "tarballBytes": 13059,
+  "tarballSha256": "42776053f2884c8beff46f67fadfd2301a440a5c51741076fc54f53450b582a2",
+  "packageVersion": "0.2.0",
+  "recordedSourceCommit": "894aa72d5fe90dd3594ba84d32b534ed70c14afe",
+  "sourceBuildVersion": "0.1.0",
+  "conclusion": "The package version cannot be reproduced by the build script at its recorded source commit. Exact build inputs require correction.",
+  "packageFiles": {
+    "package/index.js": "aa0d9488885453a07d504f3234677bf31cc271cb7c6f64d38165ce5a467e4140",
+    "package/protect.ps1": "f09db0e1a036982e673c11bb89ffec7ed5a8462a3d25f2329a5905b9fc88ebed",
+    "package/cordis.patch.yml": "785e90fccad8d741a7c3934a5ad3868e6c9cfcc12f25a271355c3424ca6b165e",
+    "package/package.json": "208081624b50f2cfb32d9b168d6b179f40f401ed457544011814985e01bdd655"
+  }
+}

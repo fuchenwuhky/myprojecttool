@@ -1,0 +1,58 @@
+{
+  "sourceCommit": "c39177fe7d942a83a370022492df3ecb5f9f52be",
+  "recordedAt": "2026-10-15T15:18:52.284Z",
+  "node": "v24.14.0",
+  "scope": "isolated fixed-source runtime review; no real dsh, DPAPI, HTTP or model invocation",
+  "harnessAssertions": "all expected defects reproduced; not a product pass",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "2f3131ceff2e536521a1a7b3087bc3e0e2ff1b11f433cebff8736c52ddf3ce9e",
+    "packages/collectors/dsh/config/read.ts": "8f77d937ec8acef9bf337651d4b79e770b0cec8405506894976894da7f8117ef",
+    "packages/collectors/windows/config-store.ts": "53d39f8aa9bc59621fd8ca945771c636277ccecf2f92c39804a0b5d19ae1883f",
+    "packages/collectors/windows/config-protection.ts": "376ee9a6e11547c9eddb7abb7a2ba2e4f66432136ce2b4f712e7b8bdf9d35eaf"
+  },
+  "findings": [
+    {
+      "id": "H02-D01",
+      "requiredBoundaryPass": false,
+      "actual": {
+        "disposed": true,
+        "configReadableAfterRefresh": true
+      }
+    },
+    {
+      "id": "H02-D02",
+      "requiredBoundaryPass": false,
+      "actual": {
+        "missingPointerLoadsOldConfig": true,
+        "corruptPointerLoadsOldConfig": true
+      }
+    },
+    {
+      "id": "H02-D03",
+      "requiredBoundaryPass": false,
+      "actual": {
+        "currentPointer": "run-002",
+        "returnedSource": "synthetic-old",
+        "stale": false
+      }
+    },
+    {
+      "id": "H02-D04",
+      "requiredBoundaryPass": false,
+      "actual": {
+        "pointerDeleted": true,
+        "stale": false,
+        "oldSnapshotStillReadable": true
+      }
+    },
+    {
+      "id": "H02-D05",
+      "requiredBoundaryPass": false,
+      "actual": {
+        "consecutiveCalls": 20,
+        "failedSynchronousWriteAttempts": 20,
+        "healthWrittenAt": 0
+      }
+    }
+  ]
+}
