@@ -6,6 +6,7 @@ import type { ObservationPage } from "../../../packages/contracts/observation/ob
 import type { RunView } from "../../../packages/contracts/observation/run.js";
 import type { SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import { apply } from "../../../packages/collectors/dsh/plugin/entry.js";
+import { awaitRefresh, requestRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
 import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareAssignment, preparePlan,
   prepareProject, prepareRole, prepareTask } from "../harness.js";
@@ -50,7 +51,8 @@ test("插件本体对真实服务跑通候选与观察两条路径", /** 验证�
       toolVersion: "0.2.0-rc.2", entryKind: "desktop-plugin", allowedRoot, discoverySeconds: 120 }));
     expectSuccess(call(deps, "source.setEnabled", { projectId, sourceId: source.id, enabled: true }, { expectedRevision: 1 }));
     const events = new Map<string, (...args: unknown[]) => void>();
-    apply(stubContext(events), { configRef: roots.base, sourceId: source.id });
+    const runtime = apply(stubContext(events), { configRef: roots.base, sourceId: source.id });
+    await awaitRefresh(runtime);
     const header = { id: "会话-插件", cwd: allowedRoot, createdAt: new Date().toISOString() };
     events.get("session/created")?.({ header });
     const deadline = Date.now() + 8000;
@@ -64,7 +66,8 @@ test("插件本体对真实服务跑通候选与观察两条路径", /** 验证�
     const bound = expectSuccess<RunView>(call(deps, "run.bind", { projectId, taskId, sourceId: source.id,
       sessionRef: "会话-插件", planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "",
       assignmentId: assignment.assignment.id }));
-    await new Promise(/** 等待插件越过配置缓存期后重新读取绑定。 */ (resolve) => setTimeout(resolve, 2600));
+    requestRefresh(runtime, true);
+    await awaitRefresh(runtime);
     events.get("session/event")?.({ header }, { type: "tool/call", seq: 7, time: "2026-10-14T00:00:00.000Z",
       data: { name: "read" } });
     const page = await waitForObservation(deps, projectId);

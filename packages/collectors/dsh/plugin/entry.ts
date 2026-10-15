@@ -1,10 +1,11 @@
-import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { ProtectedConfig } from "../../windows/config-store.js";
-import { loadLatestCollectorConfig, resolveConfigRoots } from "../config/read.js";
 import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
-import { ObservationQueue, SEND_TIMEOUT_MS, type SendOutcome } from "../transport/queue.js";
+import { ObservationQueue, SEND_TIMEOUT_MS, type QueuedObservation, type SendOutcome } from "../transport/queue.js";
+import { createRuntime, currentConfig, disposeRuntime, flushHealth, isSnapshotStale, noteEvent, noteHealth,
+  requestRefresh, awaitRefresh, type PluginRuntime, type RuntimeLimits } from "./runtime.js";
 
 /** 插件在 dsh 中的名称；与 bundle patch 的行 id 保持唯一。 */
 export const name = "myprojecttool-c01-collector";
@@ -16,8 +17,20 @@ export const inject = ["sessions"];
 const observationPath = "/v1/observation";
 /** 候选会话提交路径；与业务进程接收入口一致。 */
 const candidatePath = "/v1/session-candidate";
-/** 受保护配置的缓存时长；避免每个事件都启动一次固定助手，同时让绑定变化尽快生效。 */
-const configCacheMs = 2000;
+
+/**
+ * 运行时预算：成功缓存从刷新完成时刻起算 60 秒；失败退避 5 秒起、封顶 60 秒；
+ * 健康记录每 10 秒最多写一次且不超过 64 KiB；单轮刷新最多 3 个候选、单次助手等待 4 秒、整轮时限 8 秒。
+ * 事件回调不做任何磁盘或进程操作，因此这些预算只影响后台刷新，不占用宿主事件处理时间。
+ */
+export const runtimeLimits: RuntimeLimits = {
+  successTtlMs: 60_000,
+  failureBackoffMs: 5_000,
+  maxFailureBackoffMs: 60_000,
+  healthMinIntervalMs: 10_000,
+  healthMaxBytes: 64 * 1024,
+  scan: { candidateLimit: 3, helperTimeoutMs: 4_000, roundDeadlineMs: 8_000 }
+};
 
 /** 插件行配置：只带本项目受保护配置根引用与非秘密来源编号。 */
 export interface CollectorPluginConfig {
@@ -39,12 +52,6 @@ interface SessionFacts {
   readonly subsession: boolean;
 }
 
-/** 插件运行状态：受保护配置缓存与其读取时刻。 */
-interface CollectorState {
-  config: ProtectedConfig | null;
-  readAt: number;
-}
-
 /** 判断文本字段是否为非空且不超长的字符串；类型不符或超长都不接受。 */
 function isBoundedText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= maxLength;
@@ -62,87 +69,14 @@ function readCreatedAt(value: unknown): string | null {
   return null;
 }
 
-/** 记录一条事件被丢弃的原因；只记稳定分类与会话编号，不含事件内容。 */
-function noteDrop(kind: string | null, sessionRef: string | null, reason: string, confirmed: readonly string[]): void {
-  writeHealth({ sessionRef, lastEvent: { kind, sessionRef, dropped: reason, confirmedCount: confirmed.length,
-    confirmedSample: confirmed.slice(0, 3) } });
-}
-
-/** 取出事件处理所需的会话事实与当前配置；任一项不可用即记下丢弃原因并返回 null。 */
-function resolveEventContext(deps: { readonly state: CollectorState; readonly helperScript: string;
-  readonly configRef: string }, session: unknown, event: unknown): { readonly facts: SessionFacts;
-  readonly current: ProtectedConfig; readonly kind: string | null } | null {
-  const facts = readSessionFacts(session);
-  const current = currentConfig(deps.state, deps.helperScript, deps.configRef);
-  const kind = readEventType(event);
-  if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) {
-    noteDrop(kind, facts?.id ?? null, facts === null ? "facts" : current === null ? "config" : "not-confirmed",
-      current?.confirmedSessions ?? []);
-    return null;
-  }
-  return { facts, current, kind };
-}
-
-/** 处理一条会话事件：核对会话与配置、投影后交给有界队列；每一步的丢弃原因都记入健康标记。 */
-function handleSessionEvent(deps: { readonly state: CollectorState; readonly queue: ObservationQueue;
-  readonly helperScript: string; readonly configRef: string }, session: unknown, event: unknown): void {
-  const context = resolveEventContext(deps, session, event);
-  if (context === null) return;
-  const { facts, current, kind } = context;
-  const raw = readEventFacts(event, facts.id);
-  if (raw === null) {
-    noteDrop(kind, facts.id, "kind-missing", current.confirmedSessions);
-    return;
-  }
-  const projected = projectEvent(raw, facts.id);
-  if (!projected.allowed) {
-    noteDrop(kind, facts.id, projected.reason, current.confirmedSessions);
-    return;
-  }
-  const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, ...projected.observation,
-    sessionRef: facts.id, bindingVersion: current.bindingVersions[facts.id] ?? null });
-  const accepted = deps.queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`,
-    payload });
-  writeHealth({ sessionRef: facts.id, lastEvent: { kind, sent: true, queued: accepted,
-    sequence: projected.observation.eventSequence } });
-  void deps.queue.drain();
-}
-
-/** 写出插件健康标记：只记激活、配置是否可读与来源编号，不含任何身份或正文。 */
-function writeHealth(patch: Record<string, unknown>): void {
-  try {
-    const file = join(process.env.LOCALAPPDATA ?? ".", "myprojecttool", "C01", "plugin-health.json");
-    mkdirSync(dirname(file), { recursive: true });
-    const previous = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown> : {};
-    const events = { ...(previous.eventsBySession as Record<string, unknown> ?? {}) };
-    const key = typeof patch.sessionRef === "string" ? patch.sessionRef : null;
-    if (key !== null) {
-      events[key] = patch;
-      const keys = Object.keys(events);
-      // 只保留最近若干会话，避免诊断文件无限增长。
-      for (const stale of keys.slice(0, Math.max(0, keys.length - 6))) delete events[stale];
-    }
-    writeFileSync(file, `${JSON.stringify({ ...previous, ...patch, eventsBySession: events,
-      updatedAt: new Date().toISOString() }, null, 2)}\n`, "utf8");
-  } catch {
-    // 健康标记写不出时不影响采集，也不因诊断失败改变发送行为。
-  }
-}
-
-/** 从会话对象读取最少元信息；只取 header 的白名单字段，不读日志或正文。 */
+/** 从会话对象读取最少元信息；只取 header 的白名单字段，不读日志或正文，也不做任何 I/O。 */
 function readSessionFacts(session: unknown): SessionFacts | null {
   const record = session as { header?: Record<string, unknown>; cwd?: unknown } | null;
   const header = record?.header;
-  if (header === undefined || header === null || typeof header !== "object") {
-    writeHealth({ lastSessionShape: "no-header" });
-    return null;
-  }
+  if (header === undefined || header === null || typeof header !== "object") return null;
   const { id, createdAt, parentSession } = header;
   const meta = header.meta as { cwd?: unknown } | undefined;
   const cwd = header.cwd ?? record?.cwd ?? meta?.cwd;
-  writeHealth({ lastSessionShape: { hasId: typeof id === "string", hasCreatedAt: typeof createdAt === "string",
-    hasHeaderCwd: typeof header.cwd === "string", hasSessionCwd: typeof record?.cwd === "string",
-    headerKeys: Object.keys(header).slice(0, 24) } });
   if (!isBoundedText(id, 200) || !isBoundedText(cwd, 512)) return null;
   const created = readCreatedAt(createdAt);
   if (created === null) return null;
@@ -170,8 +104,8 @@ function readEventTime(event: unknown): string | null {
 /** 读取工具名：按宿主源码里的字段名取 data.name；只取名称，不读取参数、输出或任何正文。 */
 function readToolName(event: unknown): string | null {
   const data = (event as { data?: Record<string, unknown> } | null)?.data;
-  const name = data?.name;
-  return typeof name === "string" && name.length > 0 && name.length <= 100 ? name : null;
+  const value = data?.name;
+  return typeof value === "string" && value.length > 0 && value.length <= 100 ? value : null;
 }
 
 /** 读取事件是否带失败标记；只接受布尔值，其他记为无失败标记。 */
@@ -186,28 +120,6 @@ function readEventFacts(event: unknown, sessionRef: string): RawSessionEvent | n
   if (kind === null) return null;
   return { sessionRef, kind, sequence: readEventSequence(event), occurredAt: readEventTime(event),
     toolCategory: toolNameToCategory(readToolName(event)), hasError: readHasError(event) };
-}
-
-/** 在缓存期内复用受保护配置；过期或从未读取时重新读取，失败返回 null 而不匿名退化。 */
-function currentConfig(state: CollectorState, helperScript: string, configRef: string): ProtectedConfig | null {
-  const now = Date.now();
-  if (state.config !== null && now - state.readAt < configCacheMs) return state.config;
-  const roots = resolveConfigRoots(configRef);
-  if (roots === null) {
-    writeHealth({ configRootsFound: false, configRefLength: configRef.length });
-    state.config = null;
-    state.readAt = now;
-    return null;
-  }
-  // 每次运行都有独立目录，最新目录可能是空的（例如服务刚重启）：按新到旧逐个尝试。
-  const loaded = loadLatestCollectorConfig(helperScript, configRef, new Date(now));
-  writeHealth(loaded.ok
-    ? { configRootsFound: true, configReadable: true, sourceId: loaded.config.sourceId,
-      confirmedSessions: loaded.config.confirmedSessions.length }
-    : { configRootsFound: true, configReadable: false, reason: loaded.reason });
-  state.config = loaded.ok ? loaded.config : null;
-  state.readAt = now;
-  return state.config;
 }
 
 /** 一次本机提交的目标：入口路径、端口、身份与超时；只由受保护配置提供。 */
@@ -239,26 +151,99 @@ function serialize(body: Record<string, unknown>): string {
   return JSON.stringify(body);
 }
 
-/** 安装采集插件：订阅会话创建与事件，读取受保护配置并用有界队列发送白名单摘要。 */
-export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
+/** 丢弃一条事件并记录稳定原因；需要配置时顺带触发一次后台刷新，绝不等待刷新结果。 */
+function dropEvent(runtime: PluginRuntime, reason: string, needRefresh: boolean): void {
+  noteEvent(runtime, "dropped", reason);
+  if (needRefresh) requestRefresh(runtime);
+  flushHealth(runtime);
+}
+
+/** 投影一条观察并组装提交载荷；种类或字段不合格时记录原因并返回 null。 */
+function prepareObservation(runtime: PluginRuntime, config: ProtectedConfig, facts: SessionFacts,
+  event: unknown): QueuedObservation | null {
+  const raw = readEventFacts(event, facts.id);
+  if (raw === null) {
+    noteEvent(runtime, "dropped", "kind-missing");
+    return null;
+  }
+  const projected = projectEvent(raw, facts.id);
+  if (!projected.allowed) {
+    noteEvent(runtime, "dropped", projected.reason);
+    return null;
+  }
+  return { eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`,
+    payload: serialize({ protocolVersion: "C01/1", sourceId: config.sourceId, ...projected.observation,
+      sessionRef: facts.id, bindingVersion: config.bindingVersions[facts.id] ?? null }) };
+}
+
+/** 处理一条会话事件：只做内存校验、投影与入队；缺配置时触发后台刷新并记为可见缺口。 */
+function handleSessionEvent(runtime: PluginRuntime, queue: ObservationQueue, session: unknown, event: unknown): void {
+  const facts = readSessionFacts(session);
+  if (facts === null) return dropEvent(runtime, "facts", true);
+  const config = currentConfig(runtime);
+  if (config === null) return dropEvent(runtime, "config", true);
+  if (!config.confirmedSessions.includes(facts.id)) return dropEvent(runtime, "not-confirmed", false);
+  const item = prepareObservation(runtime, config, facts, event);
+  if (item === null) return flushHealth(runtime);
+  const accepted = queue.enqueue(item);
+  noteEvent(runtime, accepted ? "queued" : "dropped", accepted ? undefined : "queue-full");
+  noteHealth(runtime, { queue: queue.state });
+  void queue.drain();
+  flushHealth(runtime);
+}
+
+/** 配置可能已过期时，先触发并在有界时限内等待一次刷新，再取最新快照；只在异步路径调用。 */
+async function freshConfig(runtime: PluginRuntime): Promise<ProtectedConfig | null> {
+  if (!isSnapshotStale(runtime)) return currentConfig(runtime);
+  requestRefresh(runtime, true);
+  await awaitRefresh(runtime);
+  return currentConfig(runtime);
+}
+
+/** 上报一个新会话作为候选；先用内存快照，过期则在有界时限内刷新后再决定是否上报。 */
+async function handleSessionCreated(runtime: PluginRuntime, session: unknown): Promise<void> {
+  const facts = readSessionFacts(session);
+  if (facts === null) return dropEvent(runtime, "facts", true);
+  const config = await freshConfig(runtime);
+  if (config === null) return dropEvent(runtime, "config", true);
+  if (config.confirmedSessions.includes(facts.id)) return dropEvent(runtime, "already-confirmed", false);
+  const payload = serialize({ protocolVersion: "C01/1", sourceId: config.sourceId, sessionRef: facts.id,
+    normalizedCwd: facts.cwd, createdAt: facts.createdAt, origin: facts.subsession ? "subsession" : "created" });
+  void postPayload({ port: config.port, path: candidatePath, identity: config.sourceIdentity,
+    timeoutMs: SEND_TIMEOUT_MS }, payload);
+  noteEvent(runtime, "sent");
+  flushHealth(runtime);
+}
+
+/**
+ * 安装采集插件：订阅会话创建与事件，只用内存快照校验并交给有界队列异步发送。
+ * 返回运行时句柄供隔离测试与受控复验读取刷新计数与快照状态；宿主忽略该返回值。
+ */
+export function apply(ctx: PluginContext, config: CollectorPluginConfig): PluginRuntime {
   const helperScript = join(dirname(fileURLToPath(import.meta.url)), "protect.ps1");
   const configRef = typeof config?.configRef === "string" ? config.configRef : "";
-  const state: CollectorState = { config: null, readAt: 0 };
-  writeHealth({ activated: true, name, inject, configRefLength: configRef.length, helperExists: existsSync(helperScript) });
-  const queue = new ObservationQueue(/** 发送时使用当时有效的端口与身份，配置变化后立即生效。 */ async (payload: string) => {
-    const current = currentConfig(state, helperScript, configRef);
+  const runtime = createRuntime(helperScript, configRef, runtimeLimits);
+  noteHealth(runtime, { activated: true, name, inject, configRefLength: configRef.length,
+    helperExists: existsSync(helperScript) });
+  flushHealth(runtime, true);
+  const queue = new ObservationQueue(/** 发送前确认快照未过期：过期则在有界时限内刷新一次再发送。 */ async (payload) => {
+    const current = await freshConfig(runtime);
     if (current === null) return "failed";
-    return postPayload({ port: current.port, path: observationPath, identity: current.sourceIdentity, timeoutMs: SEND_TIMEOUT_MS }, payload);
+    return postPayload({ port: current.port, path: observationPath, identity: current.sourceIdentity,
+      timeoutMs: SEND_TIMEOUT_MS }, payload);
   });
   ctx.on("session/created", /** 只上报新会话的最少元信息作为候选；子会话标记为 subsession。 */ (session: unknown) => {
-    const facts = readSessionFacts(session);
-    const current = currentConfig(state, helperScript, configRef);
-    if (facts === null || current === null || current.confirmedSessions.includes(facts.id)) return;
-    const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, sessionRef: facts.id,
-      normalizedCwd: facts.cwd, createdAt: facts.createdAt, origin: facts.subsession ? "subsession" : "created" });
-    void postPayload({ port: current.port, path: candidatePath, identity: current.sourceIdentity, timeoutMs: SEND_TIMEOUT_MS }, payload);
+    void handleSessionCreated(runtime, session).catch(/** 候选上报失败只记缺口，不向宿主抛出异常。 */ () => {
+      noteEvent(runtime, "dropped", "candidate-failed");
+      flushHealth(runtime);
+    });
   });
-  ctx.on("session/event", /** 转交会话事件处理；丢弃原因与发送结果都记入健康标记。 */ (session: unknown, event: unknown) => {
-    handleSessionEvent({ state, queue, helperScript, configRef }, session, event);
+  ctx.on("session/event", /** 转交会话事件处理；事件路径只做内存操作，不读文件也不启动助手。 */ (session: unknown, event: unknown) => {
+    handleSessionEvent(runtime, queue, session, event);
   });
+  ctx.on("dispose", /** 插件卸载时释放后台任务与快照；不等待队列清空，也不阻塞宿主。 */ () => {
+    disposeRuntime(runtime);
+  });
+  requestRefresh(runtime);
+  return runtime;
 }

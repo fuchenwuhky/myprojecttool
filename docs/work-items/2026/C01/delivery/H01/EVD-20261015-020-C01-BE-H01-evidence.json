@@ -1,0 +1,22 @@
+{
+  "document": "EVD-20261015-020-C01-BE-H01",
+  "stage": "H01",
+  "sourceCommit": "6b6febdf423bff72bbb327df2ebea436b1dc4429",
+  "generatedAt": "2026-10-15",
+  "isolatedScale": { "runDirs": 111, "configs": 24, "emptyNewest": 40 },
+  "beforeAfter": {
+    "probeDirs": 12,
+    "before": { "helperStarts": 12, "blockedMs": 6268, "fullScanEstimateMs": 20893 },
+    "after": { "helperStarts": 1, "blockedMs": 497 }
+  },
+  "hungHelperHeartbeat": { "intervalMs": 25, "beforeTicks": 0, "afterTicks": 13 },
+  "otherAssertions": {
+    "eventCallbackMsUnder100WhileHelperHung": true,
+    "refreshAttemptsAfterFiveForcedRequests": 1,
+    "pointerBeatsNameOrder": true,
+    "boundedFallbackCandidates": 3
+  },
+  "testSuite": { "unit": "34/34", "integration": "77/77", "typecheck": 0, "structureIssues": 0 },
+  "notCovered": ["DPAPI 真实助手行为（由既有用例覆盖）", "真实宿主复验 H03", "H02 边界矩阵", "R02/R03"],
+  "acceptance": { "filledBy": "planner-only", "accIncluded": false }
+}

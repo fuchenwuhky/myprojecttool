@@ -9,13 +9,13 @@ function stubContext(events: Map<string, (...args: unknown[]) => void>): { on: (
   return { on: /** 记录事件名与监听器，供测试直接触发。 */ (event, listener) => { events.set(event, listener); } };
 }
 
-test("插件导出符合官方宿主插件形式且只注入会话服务", /** 验证导出名、注入键与 apply 注册的两个事件。 */ () => {
+test("插件导出符合官方宿主插件形式且只注入会话服务", /** 验证导出名、注入键与 apply 注册的事件（含卸载收尾）。 */ () => {
   assert.equal(name, "myprojecttool-c01-collector");
   assert.deepEqual(inject, ["sessions"]);
   assert.equal(typeof apply, "function");
   const events = new Map<string, (...args: unknown[]) => void>();
   apply(stubContext(events), { configRef: join(tmpdir(), "不存在"), sourceId: "占位来源" });
-  assert.deepEqual([...events.keys()].sort(), ["session/created", "session/event"]);
+  assert.deepEqual([...events.keys()].sort(), ["dispose", "session/created", "session/event"]);
 });
 
 test("配置不可用时插件不发送任何请求也不抛错", /** 验证配置根不存在时两个监听器都安静返回，不匿名退化。 */ async () => {

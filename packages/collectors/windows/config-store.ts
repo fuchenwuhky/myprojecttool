@@ -1,11 +1,17 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { hardenDirectory, protectToFile, unprotectFromFile } from "./config-protection.js";
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { hardenDirectory, protectToFile, unprotectFromFile, unprotectFromFileAsync } from "./config-protection.js";
 
 /** 配置目录归属标记；与本应用数据目录标记分开，避免误认他人目录。 */
 const marker = "MYPROJECTTOOL-C01-COLLECTOR-CONFIG";
 const markerFile = "OWNER.txt";
 const configFile = "plugin-config.dat";
+/** 当前运行指针文件名；由业务进程在成功写入配置后原子更新，读取方优先据此定位配置。 */
+const pointerFile = "current-run.json";
+/** 运行目录名的允许形状；只接受本项目按运行建立的目录，避免指针被用来指向任意路径。 */
+const runNamePattern = /^run-[0-9A-Za-z:.\-]{1,80}$/;
+/** 指针文件的体积上限；超过即判为损坏，不做全量解析。 */
+const maxPointerBytes = 4096;
 
 /** 受保护配置内容：端口、来源、有效期、目录许可、已确认会话与绑定版本。 */
 export interface ProtectedConfig {
@@ -59,17 +65,69 @@ export function prepareConfigRoot(scriptPath: string, baseDirectory: string): Co
   return { base, run };
 }
 
-/** 保护并原子写入配置对象；端口、身份或绑定变化时整体替换，不做就地修改。 */
+/** 把当前运行写入指针文件；先写临时文件再改名，读方看到的要么是旧值要么是新值。 */
+export function writeCurrentRunPointer(base: string, run: string): void {
+  const name = basename(run);
+  if (!runNamePattern.test(name)) throw new Error("CONFIG_POINTER_INVALID");
+  const target = join(base, pointerFile);
+  const temporary = `${target}.tmp`;
+  writeFileSync(temporary, JSON.stringify({ run: name, writtenAt: new Date().toISOString() }), { encoding: "utf8" });
+  renameSync(temporary, target);
+}
+
+/** 读取当前运行指针；缺失、损坏或指向不安全目录都返回 null，由调用方按有界回退处理。 */export function readCurrentRunPointer(base: string): string | null {
+  const target = join(base, pointerFile);
+  try {
+    if (!existsSync(target)) return null;
+    const attributes = lstatSync(target);
+    if (!attributes.isFile() || attributes.isSymbolicLink()) return null;
+    if (attributes.size > maxPointerBytes) return null;
+    const parsed = JSON.parse(readFileSync(target, "utf8")) as { run?: unknown };
+    if (typeof parsed.run !== "string" || !runNamePattern.test(parsed.run)) return null;
+    const run = join(base, parsed.run);
+    const runAttributes = lstatSync(run);
+    if (runAttributes.isSymbolicLink() || !runAttributes.isDirectory()) return null;
+    return run;
+  } catch {
+    return null;
+  }
+}
+
+/** 读取指针文件的修改时间；只做一次轻量 stat，不读内容、不启动助手，供廉价过期判断使用。 */
+export function currentRunPointerMtimeMs(base: string): number | null {
+  try {
+    const attributes = lstatSync(join(base, pointerFile));
+    return attributes.isFile() && !attributes.isSymbolicLink() ? attributes.mtimeMs : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 保护并原子写入配置对象；写入成功后同步更新当前运行指针。 */
 export function writeProtectedConfig(scriptPath: string, roots: ConfigRoots, config: ProtectedConfig): void {
   const result = protectToFile(scriptPath, roots.base, join(roots.run, configFile), JSON.stringify(config));
   if (!result.ok) throw new Error(result.error);
+  writeCurrentRunPointer(roots.base, roots.run);
 }
 
 /** 读取并解密配置对象；失败抛出稳定编号，调用方显示来源不可用而不匿名退化。 */
 export function readProtectedConfig(scriptPath: string, roots: ConfigRoots): ProtectedConfig {
   const result = unprotectFromFile(scriptPath, roots.base, join(roots.run, configFile));
   if (!result.ok) throw new Error(result.error);
-  const parsed = JSON.parse(Buffer.from(result.data, "base64").toString("utf8")) as ProtectedConfig;
+  return parseProtectedConfig(result.data);
+}
+
+/** 异步读取并解密配置对象；供宿主内只读路径使用，等待期间不阻塞事件处理。 */
+export async function readProtectedConfigAsync(scriptPath: string, roots: ConfigRoots,
+  timeoutMs: number): Promise<ProtectedConfig> {
+  const result = await unprotectFromFileAsync(scriptPath, roots.base, join(roots.run, configFile), timeoutMs);
+  if (!result.ok) throw new Error(result.error);
+  return parseProtectedConfig(result.data);
+}
+
+/** 解析助手返回的 base64 配置内容并核对协议版本；形状不符即抛出稳定编号。 */
+function parseProtectedConfig(data: string): ProtectedConfig {
+  const parsed = JSON.parse(Buffer.from(data, "base64").toString("utf8")) as ProtectedConfig;
   if (parsed.protocolVersion !== "C01/1") throw new Error("CONFIG_VERSION_UNSUPPORTED");
   return parsed;
 }
