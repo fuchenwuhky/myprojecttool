@@ -83,22 +83,31 @@ async function openWindow(service: ServiceInvoker, request: SessionRequest): Pro
     createdAt: new Date().toISOString() });
 }
 
-/** 把指定会话绑定到当前项目下第一个任务的计划首阶段与有效任职，并写出绑定结果。 */
+/** 解析「会话编号#阶段序号」形式；没有序号时用首阶段，序号越界时回落到首阶段。 */
+function splitStage(value: string): { readonly sessionRef: string; readonly stageIndex: number } {
+  const parts = value.split("#");
+  const index = Number.parseInt(parts[1] ?? "0", 10);
+  return { sessionRef: parts[0] ?? value, stageIndex: Number.isSafeInteger(index) && index >= 0 ? index : 0 };
+}
+
+/** 把指定会话绑定到当前项目下第一个任务的指定阶段与有效任职，并写出绑定结果。 */
 async function bindSession(service: ServiceInvoker, request: SessionRequest): Promise<void> {
+  const target = splitStage(request.value);
   const project = await must(service, "project.read", {}, {});
   const projectId = (project.project as { id: string }).id;
   const tasks = await must(service, "task.list", { projectId, limit: 1 }, {});
   const taskId = (tasks.items as readonly { id: string }[])[0]?.id ?? "";
   const plan = await must(service, "plan.read", { taskId }, {});
-  const stageId = (plan.stages as readonly { id: string }[])[0]?.id ?? "";
+  const stages = plan.stages as readonly { id: string }[];
+  const stageId = (stages[target.stageIndex] ?? stages[0])?.id ?? "";
   const assignments = await must(service, "assignment.list", { projectId, taskId }, {});
   const assignmentId = (assignments.items as readonly { assignment: { id: string } }[])[0]?.assignment.id ?? "";
   const sources = await must(service, "source.read", { projectId }, {});
   const sourceId = (sources.sources as readonly { id: string; allowedRoot: string | null }[])
     .find(/** 取登记了专用目录的来源。 */ (item) => item.allowedRoot !== null)?.id ?? "";
-  const bound = await must(service, "run.bind", { projectId, taskId, sourceId, sessionRef: request.value,
+  const bound = await must(service, "run.bind", { projectId, taskId, sourceId, sessionRef: target.sessionRef,
     planRevisionId: (plan as { id: string }).id, stageId, assignmentId }, {});
-  writePrep({ ok: true, projectId, taskId, sourceId, sessionRef: request.value,
+  writePrep({ ok: true, projectId, taskId, sourceId, sessionRef: target.sessionRef, stageId,
     runId: (bound.run as { id: string }).id, createdAt: new Date().toISOString() });
 }
 
