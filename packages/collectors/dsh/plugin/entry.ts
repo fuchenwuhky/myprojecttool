@@ -206,14 +206,25 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): void {
   ctx.on("session/event", /** 只投影已确认会话的事件并交给有界队列异步发送。 */ (session: unknown, event: unknown) => {
     const facts = readSessionFacts(session);
     const current = currentConfig(state, helperScript, configRef);
-    if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) return;
+    const kind = readEventType(event);
+    if (facts === null || current === null || !current.confirmedSessions.includes(facts.id)) {
+      writeHealth({ lastEvent: { kind, dropped: facts === null ? "facts" : current === null ? "config" : "not-confirmed" } });
+      return;
+    }
     const raw = readEventFacts(event, facts.id);
-    if (raw === null) return;
+    if (raw === null) {
+      writeHealth({ lastEvent: { kind, dropped: "kind-missing" } });
+      return;
+    }
     const projected = projectEvent(raw, facts.id);
-    if (!projected.allowed) return;
+    if (!projected.allowed) {
+      writeHealth({ lastEvent: { kind, dropped: projected.reason } });
+      return;
+    }
     const payload = serialize({ protocolVersion: "C01/1", sourceId: current.sourceId, ...projected.observation,
       sessionRef: facts.id, bindingVersion: current.bindingVersions[facts.id] ?? null });
-    queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`, payload });
+    const accepted = queue.enqueue({ eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`, payload });
+    writeHealth({ lastEvent: { kind, sent: true, queued: accepted, sequence: projected.observation.eventSequence } });
     void queue.drain();
   });
 }
