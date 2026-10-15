@@ -1,0 +1,66 @@
+{
+  "document": "EVD-20261015-016-C01-BE-S09",
+  "stage": "C01-BE-S09",
+  "generatedAt": "2026-10-15",
+  "repository": "https://github.com/fuchenwuhky/myprojecttool",
+  "branch": "backend/C01",
+  "softwareVersions": {
+    "appVersion": "0.1.0-internal.1",
+    "protocol": "C01/1",
+    "schemaVersion": 8,
+    "electron": "44.7.0",
+    "nodeDev": "24.14.0",
+    "nodePackaged": "24.21.0",
+    "sqlite": "3.53.4",
+    "typescript": "7.0.2",
+    "os": "Windows 10.0.26200 x64"
+  },
+  "selfCheck": {
+    "structure": { "directories": 87, "files": 119, "functions": 760, "issues": 0 },
+    "unit": { "tests": 34, "pass": 34, "fail": 0 },
+    "integration": { "tests": 71, "pass": 71, "fail": 0 },
+    "licenses": { "packages": 230, "missing": 0 },
+    "secrets": { "findings": 0 }
+  },
+  "realSource": {
+    "sessionRef": "session-a60e6b9e-77ac-4330-873b-86508c7eb47d",
+    "runId": "a4713d66-2363-47e3-ae60-ed17a1776653",
+    "bindingId": "18e3cc16-557c-440b-b80e-2267b5d81167",
+    "taskId": "4852ae92-789c-47c1-b31f-1ef5341a151b",
+    "sourceId": "79689aa7-3ad6-4314-8e95-4219b5d9b8b6",
+    "allowedRoot": "D:/myprojecttool-local/C01/real-session",
+    "evidenceDocuments": ["EVD-20261015-015 (S04)", "EVD-20261014-014 (S05)"]
+  },
+  "stageEvidence": {
+    "S01": "delivery/S01/EVD-20261012-006..008",
+    "S02": "delivery/S02/EVD-20261012-009",
+    "S03": "delivery/S03/EVD-20261012-010",
+    "S04": "delivery/S04/EVD-20261015-015",
+    "S05": "delivery/S05/EVD-20261014-014",
+    "S06": "delivery/S06/EVD-20261012-011",
+    "S07": "delivery/S07/EVD-20261012-012",
+    "S08": "delivery/S08/EVD-20261015-017",
+    "S09": "delivery/S09/EVD-20261015-016"
+  },
+  "largeEvidence": {
+    "location": "D:/myprojecttool-local/C01/evidence/",
+    "items": [
+      "S04/plugin/myprojecttool-c01-collector-0.1.0.tgz（插件包，SHA-256 见 S04 记录）",
+      "S08/scale-installed-*.json（真实安装产物规模报告）",
+      "S08/lifecycle-installed.txt（启动与空闲工作集取样）",
+      "S08/observation-window-30min.txt（30 分钟观察窗口取样）",
+      "S08/close-reopen.txt（关闭重开核对）",
+      "S08/sleep-wake.txt（休眠前基线与唤醒后对比）"
+    ],
+    "retrieval": "按本索引给出的路径直接取用；Git 内保留本索引与各阶段 EVD 中的指纹与计数，不依赖临时链接"
+  },
+  "notApplicableOrPending": [
+    "S05 阶段切换与人工等待/异常",
+    "S08 30 分钟观察（进行中）与睡眠唤醒（待用户触发）",
+    "符号链接（非目录连接）逃逸（环境无创建权限）",
+    "完整业务界面启动与交互时间（留待前端联动）",
+    "最低 4 核/8 GiB 干净 Windows、5,000 材料索引、8 小时完整负载、正式升级（后续周期）"
+  ],
+  "cost": { "realModelInstructions": { "S05Limit": 2, "S05Used": 12, "userApprovedExtra": 10, "S08S09Quota": 2, "uiQuota": 2, "cash": 0, "balanceRead": false } },
+  "acceptance": { "filledBy": "planner-only", "accIncluded": false, "note": "本索引不含验收结论；A01～A13 与 ACC 由计划方填写" }
+}
