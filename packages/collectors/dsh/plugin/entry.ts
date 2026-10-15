@@ -50,6 +50,18 @@ function isBoundedText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= maxLength;
 }
 
+/** 把会话创建时间统一成 ISO 文本：接受 ISO 文本、毫秒或秒时间戳与日期对象，其他视为缺失。 */
+function readCreatedAt(value: unknown): string | null {
+  if (typeof value === "string") return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value) ? value : null;
+  if (value instanceof Date && Number.isFinite(value.getTime())) return value.toISOString();
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const ms = value < 100000000000 ? value * 1000 : value;
+    const date = new Date(ms);
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  }
+  return null;
+}
+
 /** 写出插件健康标记：只记激活、配置是否可读与来源编号，不含任何身份或正文。 */
 function writeHealth(patch: Record<string, unknown>): void {
   try {
@@ -64,12 +76,22 @@ function writeHealth(patch: Record<string, unknown>): void {
 
 /** 从会话对象读取最少元信息；只取 header 的白名单字段，不读日志或正文。 */
 function readSessionFacts(session: unknown): SessionFacts | null {
-  const header = (session as { header?: Record<string, unknown> } | null)?.header;
-  if (header === undefined || header === null || typeof header !== "object") return null;
-  const { id, cwd, createdAt, parentSession } = header;
+  const record = session as { header?: Record<string, unknown>; cwd?: unknown } | null;
+  const header = record?.header;
+  if (header === undefined || header === null || typeof header !== "object") {
+    writeHealth({ lastSessionShape: "no-header" });
+    return null;
+  }
+  const { id, createdAt, parentSession } = header;
+  const meta = header.meta as { cwd?: unknown } | undefined;
+  const cwd = header.cwd ?? record?.cwd ?? meta?.cwd;
+  writeHealth({ lastSessionShape: { hasId: typeof id === "string", hasCreatedAt: typeof createdAt === "string",
+    hasHeaderCwd: typeof header.cwd === "string", hasSessionCwd: typeof record?.cwd === "string",
+    headerKeys: Object.keys(header).slice(0, 24) } });
   if (!isBoundedText(id, 200) || !isBoundedText(cwd, 512)) return null;
-  if (typeof createdAt !== "string") return null;
-  return { id, cwd, createdAt, subsession: parentSession !== undefined && parentSession !== null };
+  const created = readCreatedAt(createdAt);
+  if (created === null) return null;
+  return { id, cwd, createdAt: created, subsession: parentSession !== undefined && parentSession !== null };
 }
 
 /** 读取事件种类；缺失或类型不符返回 null，调用方据此丢弃该事件。 */
