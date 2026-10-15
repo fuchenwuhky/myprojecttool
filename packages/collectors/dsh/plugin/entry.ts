@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { ProtectedConfig } from "../../windows/config-store.js";
-import { loadCollectorConfig, resolveConfigRoots } from "../config/read.js";
+import { loadLatestCollectorConfig, resolveConfigRoots } from "../config/read.js";
 import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
 import { ObservationQueue, SEND_TIMEOUT_MS, type SendOutcome } from "../transport/queue.js";
 
@@ -147,11 +147,12 @@ function currentConfig(state: CollectorState, helperScript: string, configRef: s
     state.readAt = now;
     return null;
   }
-  const loaded = loadCollectorConfig(helperScript, roots, new Date(now));
+  // 每次运行都有独立目录，最新目录可能是空的（例如服务刚重启）：按新到旧逐个尝试。
+  const loaded = loadLatestCollectorConfig(helperScript, configRef, new Date(now));
   writeHealth(loaded.ok
     ? { configRootsFound: true, configReadable: true, sourceId: loaded.config.sourceId,
-      confirmedSessions: loaded.config.confirmedSessions.length, run: roots.run }
-    : { configRootsFound: true, configReadable: false, reason: loaded.reason, run: roots.run });
+      confirmedSessions: loaded.config.confirmedSessions.length }
+    : { configRootsFound: true, configReadable: false, reason: loaded.reason });
   state.config = loaded.ok ? loaded.config : null;
   state.readAt = now;
   return state.config;

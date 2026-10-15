@@ -32,3 +32,18 @@ export function loadCollectorConfig(helperScript: string, roots: ConfigRoots, at
   if (config.expiresAt <= at.toISOString()) return { ok: false, reason: "CONFIG_EXPIRED" };
   return { ok: true, config };
 }
+/** 按新到旧尝试各次运行目录，返回第一个能读到的配置；都不行时给出最后一个原因。 */
+export function loadLatestCollectorConfig(helperScript: string, base: string, at: Date): ConfigLoadResult {
+  if (!existsSync(base)) return { ok: false, reason: "CONFIG_UNAVAILABLE" };
+  const names = readdirSync(base).filter(/** 只接受本项目按运行建立的子目录。 */ (name) => name.startsWith("run-")).sort().reverse();
+  let last: ConfigLoadResult = { ok: false, reason: "CONFIG_UNAVAILABLE" };
+  for (const name of names) {
+    const run = join(base, name);
+    const attributes = lstatSync(run);
+    if (attributes.isSymbolicLink() || !attributes.isDirectory()) continue;
+    const loaded = loadCollectorConfig(helperScript, { base, run }, at);
+    if (loaded.ok) return loaded;
+    last = loaded;
+  }
+  return last;
+}
