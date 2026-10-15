@@ -4,6 +4,7 @@
 
 | 文件 | 用途 |
 |---|---|
+| `config-boundary.test.ts` | 边界矩阵：过期／损坏配置、停用不回退、失败退避与恢复、高频事件成本 |
 | `plugin-lag.test.ts` | 规模复刻（111 个运行目录、24 份配置、最新 40 个为空）、助手挂起时的事件循环心跳、事件路径纯内存、刷新单飞、指针优先与有界回退 |
 | `stub-helper.ps1` | 纯 ASCII 助手测试桩：`unprotect` 直接回传文件内容的 base64；`stub-hang.txt` 指定挂起秒数；`stub-fail.flag` 制造失败；每次调用向 `stub-starts.log` 写 start/end 行，用于统计启动次数与并发 |
 

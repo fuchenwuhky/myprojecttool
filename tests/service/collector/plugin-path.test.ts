@@ -30,6 +30,16 @@ async function waitForObservation(deps: ServiceDeps, projectId: string): Promise
   throw new Error("OBSERVATION_TIMEOUT");
 }
 
+/** 换一个未在已确认集合中的会话编号发送事件，断言观察数不变（未确认会话不得上报）。 */
+async function expectUnconfirmedSessionIgnored(events: Map<string, (...args: unknown[]) => void>, deps: ServiceDeps,
+  projectId: string, allowedRoot: string): Promise<void> {
+  events.get("session/event")?.({ header: { id: "会话-未确认", cwd: allowedRoot, createdAt: new Date().toISOString() } },
+    { type: "tool/call", seq: 8, time: "2026-10-14T00:00:01.000Z", data: { name: "read" } });
+  await new Promise(/** 让可能的异步发送有机会发生。 */ (resolve) => setTimeout(resolve, 300));
+  const after = expectSuccess<ObservationPage>(call(deps, "observation.list", { projectId }));
+  assert.equal(after.items.length, 1);
+}
+
 test("插件本体对真实服务跑通候选与观察两条路径", /** 验证投影、队列与传输把白名单摘要真正送达并正确归属。 */ async () => {
   const harness = openHarness();
   let ingress: Ingress | undefined;
@@ -80,6 +90,7 @@ test("插件本体对真实服务跑通候选与观察两条路径", /** 验证�
     assert.equal(item?.pendingReview, false);
     assert.equal(item?.bindingId, bound.bindings[0]?.id);
     assert.equal(item?.taskId, taskId);
+    await expectUnconfirmedSessionIgnored(events, deps, projectId, allowedRoot);
   } finally {
     await ingress?.close();
     closeHarness(harness);
