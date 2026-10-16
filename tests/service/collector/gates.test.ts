@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { OBSERVATION_KINDS } from "../../../packages/contracts/observation/observation.js";
 import type { ObservationPage } from "../../../packages/contracts/observation/observation.js";
 import type { SourceReadResult } from "../../../packages/contracts/identity/source.js";
+import type { RunView } from "../../../packages/contracts/observation/run.js";
 import { readProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
 import { apply } from "../../../packages/collectors/dsh/plugin/entry.js";
 import { awaitRefresh, requestRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
@@ -33,7 +34,8 @@ async function postObservation(port: number, identity: string, sourceId: string,
 
 /** 建立「已启用来源 + 已绑定会话」的真实现场，返回入口、身份与已确认会话编号。 */
 async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise<{ ingress: Ingress; deps: ServiceDeps;
-  projectId: string; sourceId: string; identity: string; confirmedSession: string;
+  projectId: string; taskId: string; runRevision: number; sourceId: string; identity: string; confirmedSession: string;
+  plan: ReturnType<typeof preparePlan>; assignment: ReturnType<typeof prepareAssignment>;
   runtime: ReturnType<typeof apply>; events: Map<string, (...args: unknown[]) => void> }> {
   const { projectId, cycleId } = prepareProject(harness.deps, harness.workspace);
   const taskId = prepareTask(harness.deps, projectId, cycleId, "任务甲");
@@ -67,14 +69,14 @@ async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise
     if (candidates === 0) await new Promise(/** 短暂等待候选送达。 */ (resolve) => setTimeout(resolve, 200));
   }
   assert.equal(candidates, 1, "候选应在发现窗口内送达");
-  expectSuccess(call(deps, "run.bind", { projectId, taskId, sourceId: source.id, sessionRef: header.id,
+  const bound = expectSuccess<RunView>(call(deps, "run.bind", { projectId, taskId, sourceId: source.id, sessionRef: header.id,
     planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "", assignmentId: assignment.assignment.id }));
   // 绑定会改写受保护配置，但插件快照仍处于成功缓存期内，必须强制刷新一次才能看到已确认集合。
   requestRefresh(runtime, { force: true });
   await awaitRefresh(runtime);
   const config = readProtectedConfig(helperScriptPath(), roots);
   return { ingress, deps, projectId, sourceId: source.id, identity: config.sourceIdentity,
-    confirmedSession: header.id, runtime, events };
+    confirmedSession: header.id, runtime, events, taskId, runRevision: bound.run.revision, plan, assignment };
 }
 
 test("未确认会话的观察被服务端入口拒绝", { skip: "已知待修：入口对未确认会话返回 200（见 EVD-20261015-026 第 1 节）" }, /** 验证服务端自身门禁：未经确认的会话不得入库。 */ async () => {
@@ -144,6 +146,54 @@ test("接收端离线时观察记为可见缺口而不是成功", /** 验证失�
     }
     assert.ok(gaps >= 1, `接收端离线应记为可见缺口：${JSON.stringify(opened.runtime.health)}`);
     assert.equal(opened.runtime.counters.sent, sentBefore);
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
+
+/** 轮询到观察条数达到期望值；超时即失败，不无限等待。 */
+async function waitForCount(deps: ServiceDeps, projectId: string, expected: number): Promise<ObservationPage> {
+  const deadline = Date.now() + 12000;
+  let page = expectSuccess<ObservationPage>(call(deps, "observation.list", { projectId }));
+  while (Date.now() < deadline && page.items.length < expected) {
+    await new Promise(/** 短暂等待后重试。 */ (resolve) => setTimeout(resolve, 200));
+    page = expectSuccess<ObservationPage>(call(deps, "observation.list", { projectId }));
+  }
+  return page;
+}
+
+test("同一任务内切换阶段后新观察归属新绑定，旧观察不被改写", /** 验证阶段切换的观察归属矩阵。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const header = { id: opened.confirmedSession, cwd: harness.workspace, createdAt: new Date().toISOString() };
+    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 41, time: new Date().toISOString(),
+      data: { name: "read" } });
+    const first = await waitForCount(opened.deps, opened.projectId, 1);
+    const bindingBefore = first.items.find(/** 取切换前的事件。 */ (item) => item.eventSequence === 41)?.bindingId ?? null;
+    assert.ok(bindingBefore, "切换前应有绑定");
+    const nextStage = opened.plan.stageIds[1] ?? opened.plan.stageIds[0] ?? "";
+    const switched = call(opened.deps, "run.bind", { projectId: opened.projectId, taskId: opened.taskId,
+      sourceId: opened.sourceId, sessionRef: opened.confirmedSession, planRevisionId: opened.plan.revisionId,
+      stageId: nextStage, assignmentId: opened.assignment.assignment.id },
+      { expectedRevision: opened.runRevision });
+    assert.equal(switched.ok, true, `同一任务内切换阶段应被接受：${switched.ok === true ? "" : switched.error}`);
+    requestRefresh(opened.runtime, { force: true });
+    await awaitRefresh(opened.runtime);
+    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 42, time: new Date().toISOString(),
+      data: { name: "read" } });
+    const both = await waitForCount(opened.deps, opened.projectId, 2);
+    const latest = both.items.find(/** 取切换后的事件。 */ (item) => item.eventSequence === 42);
+    const earlier = both.items.find(/** 取切换前的事件。 */ (item) => item.eventSequence === 41);
+    assert.equal(latest?.taskId, opened.taskId, "切换后仍应归属同一任务");
+    assert.notEqual(latest?.bindingId, bindingBefore, "切换后的观察应归属新绑定");
+    assert.equal(earlier?.bindingId, bindingBefore, "切换前的观察不应被改写");
   } finally {
     ingress?.close();
     closeHarness(harness);
