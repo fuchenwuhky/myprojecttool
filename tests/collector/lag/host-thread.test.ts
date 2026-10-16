@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { unprotectFromFileAsync } from "../../../packages/collectors/windows/config-protection.js";
 import { readCurrentRunPointerStateAsync, writeCurrentRunPointer,
   type ProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
 import { apply, runtimeLimits } from "../../../packages/collectors/dsh/plugin/entry.js";
-import { awaitRefresh, createRuntime, disposeRuntime, noteEvent, scheduleHealthFlush,
+import { awaitRefresh, createRuntime, disposeRuntime, noteEvent, requestRefresh, scheduleHealthFlush,
   type PluginRuntime, type RuntimeLimits } from "../../../packages/collectors/dsh/plugin/runtime.js";
 
 /** 诊断与退避的快速预算，便于在毫秒级观察限频与后台写入。 */
@@ -151,4 +152,135 @@ test("诊断写入不在当前同步回合内发生", /** 验证 A03：限频写
   assert.ok(ticks >= 1, `写入期间事件循环应继续推进：${ticks}`);
   disposeRuntime(runtime);
   rmSync(ws.base, { recursive: true, force: true });
+});
+
+/** 统计测试桩启动次数；助手每次调用写一行 start。 */
+function stubStarts(base: string): number {
+  try {
+    return readFileSync(join(base, "stub-starts.log"), "utf8").split("\n")
+      .filter(/** 只统计调用开始行。 */ (line) => line.startsWith("start ")).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** 等待给定条件成立；超时即失败，避免用例无限等待。 */
+async function waitUntil(condition: () => boolean, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline && !condition()) {
+    await new Promise(/** 短暂等待后重试。 */ (resolve) => setTimeout(resolve, 20));
+  }
+  assert.equal(condition(), true, "等待条件超时");
+}
+
+test("L01 已取消的信号在助手启动前即被拒绝", /** 验证卸载后的等待点不再新增助手进程。 */ async () => {
+  const ws = buildWorkspace();
+  const controller = new AbortController();
+  controller.abort();
+  const helper = join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1");
+  const result = await unprotectFromFileAsync(helper, ws.base, join(ws.run, "plugin-config.dat"),
+    { timeoutMs: 2000, signal: controller.signal });
+  assert.equal(result.ok, false);
+  assert.equal(result.ok === false ? result.error : "", "HELPER_CANCELLED");
+  assert.equal(stubStarts(ws.base), 0);
+});
+
+test("L01 刷新开始后立即卸载不产生助手进程", /** 验证初读完成点的校验能阻止后续 spawn。 */ async () => {
+  const ws = buildWorkspace();
+  const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"),
+    ws.base, runtimeLimits);
+  requestRefresh(runtime);
+  disposeRuntime(runtime);
+  await awaitRefresh(runtime);
+  assert.equal(runtime.snapshot, null);
+  assert.equal(stubStarts(ws.base), 0);
+});
+
+test("L01 候选等待期间卸载后不再发送或记账", /** 验证失效检查等待中卸载即不发送、不计数。 */ async () => {
+  const ws = buildWorkspace();
+  const events = new Map<string, (...args: unknown[]) => void>();
+  const runtime = apply(stubContext(events), { configRef: ws.base });
+  const pointer = await readCurrentRunPointerStateAsync(ws.base);
+  assert.ok(pointer);
+  runtime.snapshot = configFor("来源-线程");
+  runtime.snapshotAt = runtime.clock();
+  runtime.snapshotRun = pointer.run;
+  runtime.snapshotPointerMtimeMs = pointer.mtimeMs;
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (/** 记录任何一次发送尝试。 */ async () => {
+    calls += 1;
+    return new Response(null, { status: 200 });
+  }) as typeof fetch;
+  try {
+    events.get("session/created")?.({ header: { id: "会话-线程", cwd: "C:\\占位目录", createdAt: new Date().toISOString() } });
+    disposeRuntime(runtime);
+    await new Promise(/** 给可能的异步发送留出观察窗口。 */ (resolve) => setTimeout(resolve, 80));
+    assert.equal(calls, 0);
+    assert.equal(runtime.counters.sent, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("L02 写入期间的新事件进入后续写入且最终文件含最新计数", /** 验证单在途合并与旧结果不覆盖新计数。 */ async () => {
+  const ws = buildWorkspace();
+  const dir = mkdtempSync(join(tmpdir(), "c01-health-"));
+  const original = process.env.LOCALAPPDATA;
+  process.env.LOCALAPPDATA = dir;
+  try {
+    const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"),
+      ws.base, fastLimits);
+    noteEvent(runtime, "dropped", "config");
+    scheduleHealthFlush(runtime);
+    await waitUntil(/** 等待首次写出完成。 */ () => runtime.healthAttempts >= 1);
+    noteEvent(runtime, "dropped", "config");
+    noteEvent(runtime, "dropped", "config");
+    await waitUntil(/** 等待最新变更被写入。 */ () => runtime.healthSavedSequence === runtime.healthSequence, 4000);
+    const saved = JSON.parse(readFileSync(join(dir, "myprojecttool", "C01", "plugin-health.json"), "utf8")) as
+      { counters: { seen: number } };
+    assert.equal(saved.counters.seen, 3);
+    assert.equal(runtime.healthWriting, false);
+  } finally {
+    if (original === undefined) delete process.env.LOCALAPPDATA;
+    else process.env.LOCALAPPDATA = original;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("L02 卸载后不再发起新的诊断写入", /** 验证卸载后不记账、不调度。 */ async () => {
+  const ws = buildWorkspace();
+  const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"),
+    ws.base, fastLimits);
+  noteEvent(runtime, "dropped", "config");
+  disposeRuntime(runtime);
+  const attempts = runtime.healthAttempts;
+  noteEvent(runtime, "dropped", "config");
+  scheduleHealthFlush(runtime);
+  await new Promise(/** 观察卸载后是否仍有写入。 */ (resolve) => setTimeout(resolve, 120));
+  assert.equal(runtime.healthAttempts, attempts);
+  assert.equal(runtime.counters.seen, 1);
+});
+
+test("L03 整轮截止点覆盖文件读取与助手，超时结算且可恢复", /** 验证单调截止、失败退避、不叠加与合法恢复。 */ async () => {
+  const ws = buildWorkspace();
+  writeFileSync(join(ws.base, "stub-hang.txt"), "30", "utf8");
+  const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
+    { ...runtimeLimits, scan: { helperTimeoutMs: 5000, roundDeadlineMs: 2500 } });
+  const started = Date.now();
+  requestRefresh(runtime);
+  await awaitRefresh(runtime);
+  const elapsed = Date.now() - started;
+  assert.ok(elapsed < 5000, `应在整轮预算内结算：${elapsed}ms`);
+  assert.equal(runtime.snapshot === null, true);
+  assert.equal(runtime.lastError, "ROUND_DEADLINE_EXCEEDED");
+  assert.equal(runtime.nextAttemptAt > runtime.clock(), true);
+  const starts = stubStarts(ws.base);
+  await new Promise(/** 观察超时后是否叠加新助手。 */ (resolve) => setTimeout(resolve, 200));
+  assert.equal(stubStarts(ws.base), starts);
+  rmSync(join(ws.base, "stub-hang.txt"), { force: true });
+  runtime.nextAttemptAt = 0;
+  requestRefresh(runtime, { force: true });
+  await awaitRefresh(runtime);
+  assert.equal(runtime.snapshot === null ? null : runtime.snapshot.sourceId, "来源-线程");
 });
