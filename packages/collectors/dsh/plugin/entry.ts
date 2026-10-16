@@ -192,7 +192,9 @@ function handleSessionEvent(runtime: PluginRuntime, queue: ObservationQueue, ses
   const accepted = queue.enqueue(item);
   noteEvent(runtime, accepted ? "queued" : "dropped", accepted ? undefined : "queue-full");
   noteHealth(runtime, { queue: queue.state });
-  void queue.drain();
+  void queue.drain().finally(/** 发送结束后再次记录队列事实，使失败与缺口在诊断中可见。 */ () => {
+    noteHealth(runtime, { queue: queue.state });
+  });
 }
 
 /** 配置可能已过期时，先触发并在有界时限内等待一次刷新，再取最新快照；只在异步路径调用。 */

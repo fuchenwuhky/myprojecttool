@@ -32,7 +32,8 @@ async function postObservation(port: number, identity: string, sourceId: string,
 
 /** 建立「已启用来源 + 已绑定会话」的真实现场，返回入口、身份与已确认会话编号。 */
 async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise<{ ingress: Ingress; deps: ServiceDeps;
-  projectId: string; sourceId: string; identity: string; confirmedSession: string }> {
+  projectId: string; sourceId: string; identity: string; confirmedSession: string;
+  runtime: ReturnType<typeof apply>; events: Map<string, (...args: unknown[]) => void> }> {
   const { projectId, cycleId } = prepareProject(harness.deps, harness.workspace);
   const taskId = prepareTask(harness.deps, projectId, cycleId, "任务甲");
   const roleId = prepareRole(harness.deps, projectId, "后端施工");
@@ -59,7 +60,7 @@ async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise
   }
   const config = readProtectedConfig(helperScriptPath(), roots);
   return { ingress, deps, projectId, sourceId: source.id, identity: config.sourceIdentity,
-    confirmedSession: header.id };
+    confirmedSession: header.id, runtime, events };
 }
 
 test("未确认会话的观察被服务端入口拒绝", { skip: "已知待修：入口对未确认会话返回 200（见 EVD-20261015-026 第 1 节）" }, /** 验证服务端自身门禁：未经确认的会话不得入库。 */ async () => {
