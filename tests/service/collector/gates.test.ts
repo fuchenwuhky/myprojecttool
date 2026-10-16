@@ -4,9 +4,10 @@ import { copyFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { OBSERVATION_KINDS } from "../../../packages/contracts/observation/observation.js";
 import type { ObservationPage } from "../../../packages/contracts/observation/observation.js";
+import type { SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import { readProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
 import { apply } from "../../../packages/collectors/dsh/plugin/entry.js";
-import { awaitRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
+import { awaitRefresh, requestRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
 import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareAssignment, preparePlan,
   prepareProject, prepareRole, prepareTask } from "../harness.js";
@@ -37,8 +38,8 @@ async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise
   const { projectId, cycleId } = prepareProject(harness.deps, harness.workspace);
   const taskId = prepareTask(harness.deps, projectId, cycleId, "任务甲");
   const roleId = prepareRole(harness.deps, projectId, "后端施工");
-  prepareAssignment(harness.deps, projectId, { taskId, roleId, displayName: "执行者甲" });
-  preparePlan(harness.deps, taskId);
+  const assignment = prepareAssignment(harness.deps, projectId, { taskId, roleId, displayName: "执行者甲" });
+  const plan = preparePlan(harness.deps, taskId);
   const ingress = await startIngress(harness.deps.database);
   const roots = harness.deps.collector?.roots;
   assert.ok(roots);
@@ -58,6 +59,19 @@ async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise
     if (page.items.length > 0) break;
     await new Promise(/** 等待候选确认与首次观察落地。 */ (resolve) => setTimeout(resolve, 200));
   }
+  const candidateDeadline = Date.now() + 12000;
+  let candidates = 0;
+  while (Date.now() < candidateDeadline && candidates === 0) {
+    candidates = expectSuccess<SourceReadResult>(call(deps, "source.read", { projectId, sourceId: source.id }))
+      .discovery.candidates.length;
+    if (candidates === 0) await new Promise(/** 短暂等待候选送达。 */ (resolve) => setTimeout(resolve, 200));
+  }
+  assert.equal(candidates, 1, "候选应在发现窗口内送达");
+  expectSuccess(call(deps, "run.bind", { projectId, taskId, sourceId: source.id, sessionRef: header.id,
+    planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "", assignmentId: assignment.assignment.id }));
+  // 绑定会改写受保护配置，但插件快照仍处于成功缓存期内，必须强制刷新一次才能看到已确认集合。
+  requestRefresh(runtime, { force: true });
+  await awaitRefresh(runtime);
   const config = readProtectedConfig(helperScriptPath(), roots);
   return { ingress, deps, projectId, sourceId: source.id, identity: config.sourceIdentity,
     confirmedSession: header.id, runtime, events };
@@ -100,6 +114,36 @@ test("来源停用后旧身份与旧会话都被入口拒绝", /** 验证停用�
       { expectedRevision: 2 }));
     const denied = await postObservation(opened.ingress.port, opened.identity, opened.sourceId, opened.confirmedSession);
     assert.ok(denied >= 400, `停用后旧身份应被拒绝，实际状态码 ${denied}`);
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
+
+test("接收端离线时观察记为可见缺口而不是成功", /** 验证失败与缺口在诊断事实中可见，且不计入已发送。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const sentBefore = opened.runtime.counters.sent;
+    opened.ingress.close();
+    ingress = undefined;
+    opened.events.get("session/event")?.({ header: { id: opened.confirmedSession, cwd: harness.workspace,
+      createdAt: new Date().toISOString() } },
+      { type: "tool/call", seq: 21, time: new Date().toISOString(), data: { name: "read" } });
+    const deadline = Date.now() + 15000;
+    let gaps = 0;
+    while (Date.now() < deadline) {
+      gaps = (opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0;
+      if (gaps >= 1) break;
+      await new Promise(/** 等待重试结束并记录缺口。 */ (resolve) => setTimeout(resolve, 200));
+    }
+    assert.ok(gaps >= 1, `接收端离线应记为可见缺口：${JSON.stringify(opened.runtime.health)}`);
+    assert.equal(opened.runtime.counters.sent, sentBefore);
   } finally {
     ingress?.close();
     closeHarness(harness);
