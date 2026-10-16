@@ -36,6 +36,7 @@ async function postObservation(port: number, identity: string, sourceId: string,
 async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise<{ ingress: Ingress; deps: ServiceDeps;
   projectId: string; taskId: string; runRevision: number; sourceId: string; identity: string; confirmedSession: string;
   plan: ReturnType<typeof preparePlan>; assignment: ReturnType<typeof prepareAssignment>;
+  roots: { base: string; run: string };
   runtime: ReturnType<typeof apply>; events: Map<string, (...args: unknown[]) => void> }> {
   const { projectId, cycleId } = prepareProject(harness.deps, harness.workspace);
   const taskId = prepareTask(harness.deps, projectId, cycleId, "任务甲");
@@ -76,7 +77,7 @@ async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise
   await awaitRefresh(runtime);
   const config = readProtectedConfig(helperScriptPath(), roots);
   return { ingress, deps, projectId, sourceId: source.id, identity: config.sourceIdentity,
-    confirmedSession: header.id, runtime, events, taskId, runRevision: bound.run.revision, plan, assignment };
+    confirmedSession: header.id, runtime, events, taskId, runRevision: bound.run.revision, plan, assignment, roots };
 }
 
 test("未确认会话的观察被服务端入口拒绝", { skip: "已知待修：入口对未确认会话返回 200（见 EVD-20261015-026 第 1 节）" }, /** 验证服务端自身门禁：未经确认的会话不得入库。 */ async () => {
@@ -194,6 +195,47 @@ test("同一任务内切换阶段后新观察归属新绑定，旧观察不被�
     assert.equal(latest?.taskId, opened.taskId, "切换后仍应归属同一任务");
     assert.notEqual(latest?.bindingId, bindingBefore, "切换后的观察应归属新绑定");
     assert.equal(earlier?.bindingId, bindingBefore, "切换前的观察不应被改写");
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
+
+test("接收端恢复后观察重新送达", /** 验证离线记缺口之后，接收端恢复并能重新送达。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    const header = { id: opened.confirmedSession, cwd: harness.workspace, createdAt: new Date().toISOString() };
+    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 51, time: new Date().toISOString(),
+      data: { name: "read" } });
+    const first = await waitForCount(opened.deps, opened.projectId, 1);
+    assert.equal(first.items.length >= 1, true, "恢复前应已有一次送达");
+    opened.ingress.close();
+    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 52, time: new Date().toISOString(),
+      data: { name: "read" } });
+    const gapDeadline = Date.now() + 15000;
+    while (Date.now() < gapDeadline && ((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0) < 1) {
+      await new Promise(/** 等待缺口被记录。 */ (resolve) => setTimeout(resolve, 200));
+    }
+    assert.ok(((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0) >= 1, "离线期间应记缺口");
+    // 恢复：在新端口重启接收端，重新启用来源以改写配置（含新端口），再强制刷新插件快照。
+    ingress = await startIngress(harness.deps.database);
+    const deps: ServiceDeps = { ...opened.deps,
+      collector: { helperScript: helperScriptPath(), roots: opened.roots, ingressPort: ingress.port } };
+    expectSuccess(call(deps, "source.setEnabled", { projectId: opened.projectId, sourceId: opened.sourceId,
+      enabled: false }, { expectedRevision: 2 }));
+    expectSuccess(call(deps, "source.setEnabled", { projectId: opened.projectId, sourceId: opened.sourceId,
+      enabled: true }, { expectedRevision: 3 }));
+    requestRefresh(opened.runtime, { force: true });
+    await awaitRefresh(opened.runtime);
+    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 53, time: new Date().toISOString(),
+      data: { name: "read" } });
+    const recovered = await waitForCount(deps, opened.projectId, 2);
+    assert.equal(recovered.items.length >= 2, true, "恢复后应重新送达");
   } finally {
     ingress?.close();
     closeHarness(harness);
