@@ -1,0 +1,57 @@
+{
+  "documentId": "EVD-20261016-001-C01-BE-H02A",
+  "recordedAt": "2026-10-16T04:39:43.250Z",
+  "sourceCommit": "321b50951b9ec9c7b759312e71a2df805c2e105b",
+  "baselineMain": "60af1480783d9579c09184e864a1b1096f4ae308",
+  "backendRemoteVerifiedAtReview": true,
+  "artifacts": {
+    "fixture.mjs": {
+      "bytes": 4218,
+      "sha256": "4fda78e60c84247ae407745b93cb45e29d092253b7b77c696d48568ba701cd45"
+    },
+    "recheck-runtime.mjs": {
+      "bytes": 5056,
+      "sha256": "d2b44ddfe3d70e2f48def0ae9cfad74fb2b3d7de53deff82a030df2bd596c890"
+    },
+    "recheck-host.mjs": {
+      "bytes": 4683,
+      "sha256": "91e90ab3c13f00c8a4167407d60778ce8f18f912dfd038abccca0223d270ceee"
+    },
+    "runtime-results.json": {
+      "bytes": 1787,
+      "sha256": "718fddf245870d16a8d2121df67e2db34bd20d283995af16de16a87caa34c17d"
+    },
+    "host-results.json": {
+      "bytes": 1689,
+      "sha256": "ef988b35068605439d1bb13e865e8d1f3a4b77dcfd6fd6f91191ab48d665e0e7"
+    }
+  },
+  "checks": {
+    "runtime": {
+      "exitCode": 0,
+      "specificBehaviorPasses": 6,
+      "wholeStageAccepted": false
+    },
+    "host": {
+      "exitCode": 0,
+      "defectsReproduced": 3,
+      "productPassed": false
+    },
+    "structure": {
+      "directories": 1,
+      "codeFiles": 3,
+      "functions": 25,
+      "issues": 0,
+      "warnings": 0
+    },
+    "documentLinks": {
+      "markdownFiles": 118,
+      "broken": 0
+    },
+    "contentScan": {
+      "files": 19,
+      "findings": 0
+    }
+  },
+  "scope": "Independent isolated source review. No backend working-tree, real dsh, real profile, real HTTP or model changes."
+}

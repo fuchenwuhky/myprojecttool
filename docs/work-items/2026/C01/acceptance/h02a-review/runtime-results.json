@@ -1,0 +1,51 @@
+{
+  "commit": "321b50951b9ec9c7b759312e71a2df805c2e105b",
+  "recordedAt": "2026-10-16T04:35:02.359Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "aa426b042cdfe696cb93a20e087b9926bebd0970aac80dea3ff85279cf8f21f6",
+    "packages/collectors/dsh/plugin/entry.ts": "1e5234c82e57d95b0779323ddc5e311ba982008c2ebd33fed19d787f8486ef45",
+    "packages/collectors/dsh/config/read.ts": "5bf5476b785fa109f9498928ddab8cb4c86d4cada657ebd8eec8573b566342c7",
+    "packages/collectors/dsh/transport/queue.ts": "106b41901a34aa84c89a0d77d132e4a197344ca5791c9f524df7eb740d69fbbc",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "7f0b9a97bf4c4ffeb7ca07580d31caa9f17b33392ef97c103e24d953e2bed24c",
+    "packages/collectors/windows/config-protection.ts": "850eed74266fd861dc4bdab7684cce1e8bc413d59df907febb60c4111649ad12"
+  },
+  "scope": "Synthetic helper and fixed source; checks cover only the named behaviors, not whole D01-D05 acceptance.",
+  "checks": [
+    {
+      "id": "D01-snapshot",
+      "pass": true,
+      "disposed": true,
+      "snapshotRestored": false
+    },
+    {
+      "id": "D02-invalid-pointer",
+      "pass": true,
+      "oldConfigSelected": false,
+      "cases": 3
+    },
+    {
+      "id": "D03-switch",
+      "pass": true,
+      "error": "CONFIG_CHANGED_DURING_READ"
+    },
+    {
+      "id": "D04-staleness",
+      "pass": true,
+      "stale": true,
+      "scope": "staleness predicate only"
+    },
+    {
+      "id": "D05-failed-write-backoff",
+      "pass": true,
+      "attempts": 1
+    },
+    {
+      "id": "failure-backoff",
+      "pass": true,
+      "forcedRequests": 20,
+      "extraAttempts": 0
+    }
+  ]
+}
