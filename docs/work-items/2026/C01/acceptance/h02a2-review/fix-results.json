@@ -1,0 +1,60 @@
+{
+  "commit": "499f2b0cce38df654f35ed47a165b46aa5c36f76",
+  "recordedAt": "2026-10-16T12:55:40.147Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "4df8e4691bf58c5fd1d3ed01ce98f0215bcf6f559fa073975cd74ffa503f4ba5",
+    "packages/collectors/dsh/plugin/entry.ts": "21de6074789352446134d5cb8b842c0440aaf0bb49eb2397f5290673ec6590cd",
+    "packages/collectors/dsh/config/read.ts": "5bf5476b785fa109f9498928ddab8cb4c86d4cada657ebd8eec8573b566342c7",
+    "packages/collectors/dsh/transport/queue.ts": "feccebab2b241d4b0e27927c4990a0d16255dcae057c04b1f3029ca739b84a94",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "ad283537799ae9a61d8cd955903dfdbd1781708d391e2e90d467a551e07e6fb5",
+    "packages/collectors/windows/config-protection.ts": "850eed74266fd861dc4bdab7684cce1e8bc413d59df907febb60c4111649ad12"
+  },
+  "scope": "Nine specific isolated behaviors; not whole H02-A or C01 acceptance.",
+  "checks": [
+    {
+      "id": "D01-helper-pending",
+      "pass": true
+    },
+    {
+      "id": "D02-invalid-pointer",
+      "pass": true,
+      "cases": 3
+    },
+    {
+      "id": "D03-switch",
+      "pass": true
+    },
+    {
+      "id": "D04-staleness",
+      "pass": true,
+      "scope": "staleness predicate only"
+    },
+    {
+      "id": "D05-failure-backoff",
+      "pass": true,
+      "attempts": 1
+    },
+    {
+      "id": "failed-config-force-backoff",
+      "pass": true
+    },
+    {
+      "id": "A01-direct-stack-only",
+      "pass": true,
+      "synchronousReads": 0
+    },
+    {
+      "id": "A02-candidate-only",
+      "pass": true,
+      "aborted": true,
+      "sentAfterDispose": 0
+    },
+    {
+      "id": "A03-held-async-write",
+      "pass": true,
+      "heartbeatProgressBeforeRelease": true
+    }
+  ]
+}

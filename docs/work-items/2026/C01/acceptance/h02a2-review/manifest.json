@@ -1,0 +1,63 @@
+{
+  "documentId": "EVD-20261016-002-C01-BE-H02A2",
+  "recordedAt": "2026-10-16T12:59:03.668Z",
+  "sourceCommit": "499f2b0cce38df654f35ed47a165b46aa5c36f76",
+  "baselineMain": "33109f33a6b5a9ad3fd700fe3fedb3fb4168367f",
+  "backendRemoteVerifiedAtReview": true,
+  "artifacts": {
+    "fixture.mjs": {
+      "bytes": 4282,
+      "sha256": "855ac84b48bb64b24fbb86b58e43bca6b6bf95ec013479e5de41cbb782b92c72"
+    },
+    "check-fixes.mjs": {
+      "bytes": 8619,
+      "sha256": "730e8db575061de661bbeb3c631cc7673874a7ae7f2e73536e9cb5abbb92d084"
+    },
+    "check-regressions.mjs": {
+      "bytes": 6953,
+      "sha256": "d1e5ad6aeeb5e12d7ecbe02c2387dc10a7b297f80f4ea10b09fed6cba2e7998a"
+    },
+    "fix-results.json": {
+      "bytes": 1884,
+      "sha256": "4256adf5bbd61ab604b9d9a5add2acc366a31b8f71e3dcd57d2ed95b927c7708"
+    },
+    "regression-results.json": {
+      "bytes": 2245,
+      "sha256": "63c925326941758a03d2fc5bc3cda47f335fa12579b86cd1f551e5d4bca15340"
+    }
+  },
+  "priorRegressionRun": {
+    "path": "D:/myprojecttool-local/C01/acceptance/20261016-h02a2/h02a2-review-rS6KC1/regression-results.json",
+    "sha256": "6544b1a3036455b103654c87a4d1b802a1966a773dac8682e203c4458905b7b3",
+    "reason": "Added actual helper start counts, then reran the regression checks; both results retain the same five defect conclusions."
+  },
+  "checks": {
+    "fixes": {
+      "exitCode": 0,
+      "specificBehaviorPasses": 9,
+      "wholeStageAccepted": false
+    },
+    "regressions": {
+      "exitCode": 0,
+      "defectsReproduced": 5,
+      "productPassed": false
+    },
+    "structure": {
+      "directories": 1,
+      "codeFiles": 3,
+      "functions": 46,
+      "issues": 0,
+      "warnings": 0
+    },
+    "documentLinks": {
+      "markdownFiles": 124,
+      "broken": 0,
+      "changedFileLinks": 153
+    },
+    "contentScan": {
+      "files": 19,
+      "findings": 0
+    }
+  },
+  "scope": "Fixed-source isolated checks. No backend source changes, real dsh control, real credentials, real HTTP or model invocation."
+}

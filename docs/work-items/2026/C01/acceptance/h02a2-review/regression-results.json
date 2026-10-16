@@ -1,0 +1,59 @@
+{
+  "commit": "499f2b0cce38df654f35ed47a165b46aa5c36f76",
+  "recordedAt": "2026-10-16T12:56:12.427Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "4df8e4691bf58c5fd1d3ed01ce98f0215bcf6f559fa073975cd74ffa503f4ba5",
+    "packages/collectors/dsh/plugin/entry.ts": "21de6074789352446134d5cb8b842c0440aaf0bb49eb2397f5290673ec6590cd",
+    "packages/collectors/dsh/config/read.ts": "5bf5476b785fa109f9498928ddab8cb4c86d4cada657ebd8eec8573b566342c7",
+    "packages/collectors/dsh/transport/queue.ts": "feccebab2b241d4b0e27927c4990a0d16255dcae057c04b1f3029ca739b84a94",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "ad283537799ae9a61d8cd955903dfdbd1781708d391e2e90d467a551e07e6fb5",
+    "packages/collectors/windows/config-protection.ts": "850eed74266fd861dc4bdab7684cce1e8bc413d59df907febb60c4111649ad12"
+  },
+  "scope": "Isolated fixed source, fake host/helper/HTTP, synthetic delay and test-only junction. No real host access.",
+  "harnessAssertions": "Expected defects reproduced; zero exit is not a product pass.",
+  "findings": [
+    {
+      "id": "B01-success-cache-bypassed",
+      "requiredBoundaryPass": false,
+      "unchangedConfig": true,
+      "candidateEvents": 3,
+      "extraRefreshes": 3,
+      "extraHelperStarts": 3
+    },
+    {
+      "id": "B02-indirect-sync-read",
+      "requiredBoundaryPass": false,
+      "pointerReads": 1,
+      "injectedDelayMs": 100,
+      "heartbeatDueMs": 10,
+      "heartbeatActualMs": 120
+    },
+    {
+      "id": "B03-link-validation-diverged",
+      "requiredBoundaryPass": false,
+      "syncRejected": true,
+      "asyncAccepted": true,
+      "scope": "pointer validator only; no real config or transmission"
+    },
+    {
+      "id": "B04-queue-close-accounting",
+      "requiredBoundaryPass": false,
+      "state": {
+        "items": 0,
+        "bytes": -2,
+        "sent": 1,
+        "retried": 0,
+        "gaps": 0
+      }
+    },
+    {
+      "id": "B05-late-refresh-writeback",
+      "requiredBoundaryPass": false,
+      "disposed": true,
+      "rawSnapshotRestored": true,
+      "publicConfigStillBlocked": true
+    }
+  ]
+}
