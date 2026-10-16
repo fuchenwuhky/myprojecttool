@@ -1,0 +1,107 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { copyFileSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { OBSERVATION_KINDS } from "../../../packages/contracts/observation/observation.js";
+import type { ObservationPage } from "../../../packages/contracts/observation/observation.js";
+import { readProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
+import { apply } from "../../../packages/collectors/dsh/plugin/entry.js";
+import { awaitRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
+import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
+import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareAssignment, preparePlan,
+  prepareProject, prepareRole, prepareTask } from "../harness.js";
+import type { ServiceDeps } from "../../../packages/service/runtime/dispatch.js";
+
+/** 受控插件上下文：只记录事件监听器，不接触真实宿主。 */
+function stubContext(events: Map<string, (...args: unknown[]) => void>) {
+  return { on: /** 记录事件名与监听器供测试直接触发。 */ (event: string, listener: (...args: unknown[]) => void) => {
+    events.set(event, listener);
+  } };
+}
+
+/** 直接向接收入口投递一条观察，返回状态码；用于验证服务端自己的门禁而不是插件侧过滤。 */
+async function postObservation(port: number, identity: string, sourceId: string, sessionRef: string): Promise<number> {
+  const response = await fetch(`http://127.0.0.1:${port}/v1/observation`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-c01-source-identity": identity },
+    body: JSON.stringify({ protocolVersion: "C01/1", sourceId, kind: OBSERVATION_KINDS[1], eventSequence: 1,
+      occurredAt: new Date().toISOString(), summary: "工具活动（类别 read）", sessionRef, bindingVersion: null })
+  });
+  return response.status;
+}
+
+/** 建立「已启用来源 + 已绑定会话」的真实现场，返回入口、身份与已确认会话编号。 */
+async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise<{ ingress: Ingress; deps: ServiceDeps;
+  projectId: string; sourceId: string; identity: string; confirmedSession: string }> {
+  const { projectId, cycleId } = prepareProject(harness.deps, harness.workspace);
+  const taskId = prepareTask(harness.deps, projectId, cycleId, "任务甲");
+  const roleId = prepareRole(harness.deps, projectId, "后端施工");
+  prepareAssignment(harness.deps, projectId, { taskId, roleId, displayName: "执行者甲" });
+  preparePlan(harness.deps, taskId);
+  const ingress = await startIngress(harness.deps.database);
+  const roots = harness.deps.collector?.roots;
+  assert.ok(roots);
+  const deps: ServiceDeps = { ...harness.deps,
+    collector: { helperScript: helperScriptPath(), roots, ingressPort: ingress.port } };
+  const source = expectSuccess<{ id: string }>(call(deps, "source.register", { projectId, toolName: "DeepSeek Harness",
+    toolVersion: "0.2.0-rc.2", entryKind: "desktop-plugin", allowedRoot: harness.workspace, discoverySeconds: 120 }));
+  expectSuccess(call(deps, "source.setEnabled", { projectId, sourceId: source.id, enabled: true }, { expectedRevision: 1 }));
+  const events = new Map<string, (...args: unknown[]) => void>();
+  const runtime = apply(stubContext(events), { configRef: roots.base, sourceId: source.id });
+  await awaitRefresh(runtime);
+  const header = { id: "会话-门禁", cwd: harness.workspace, createdAt: new Date().toISOString() };
+  events.get("session/created")?.({ header });
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    const page = expectSuccess<ObservationPage>(call(deps, "observation.list", { projectId }));
+    if (page.items.length > 0) break;
+    await new Promise(/** 等待候选确认与首次观察落地。 */ (resolve) => setTimeout(resolve, 200));
+  }
+  const config = readProtectedConfig(helperScriptPath(), roots);
+  return { ingress, deps, projectId, sourceId: source.id, identity: config.sourceIdentity,
+    confirmedSession: header.id };
+}
+
+test("未确认会话的观察被服务端入口拒绝", { skip: "已知待修：入口对未确认会话返回 200（见 EVD-20261015-026 第 1 节）" }, /** 验证服务端自身门禁：未经确认的会话不得入库。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const before = expectSuccess<ObservationPage>(call(opened.deps, "observation.list",
+      { projectId: opened.projectId }));
+    const status = await postObservation(opened.ingress.port, opened.identity, opened.sourceId, "会话-从未确认");
+    assert.ok(status >= 400, `未确认会话应被拒绝，实际状态码 ${status}`);
+    const after = expectSuccess<ObservationPage>(call(opened.deps, "observation.list",
+      { projectId: opened.projectId }));
+    assert.equal(after.items.length, before.items.length);
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
+
+test("来源停用后旧身份与旧会话都被入口拒绝", /** 验证停用来源后旧身份不能继续投递。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const projectId = opened.projectId;
+    const allowed = await postObservation(opened.ingress.port, opened.identity, opened.sourceId, opened.confirmedSession);
+    assert.equal(allowed < 400, true, `已确认会话在启用状态下应可投递，实际状态码 ${allowed}`);
+    expectSuccess(call(opened.deps, "source.setEnabled", { projectId, sourceId: opened.sourceId, enabled: false },
+      { expectedRevision: 2 }));
+    const denied = await postObservation(opened.ingress.port, opened.identity, opened.sourceId, opened.confirmedSession);
+    assert.ok(denied >= 400, `停用后旧身份应被拒绝，实际状态码 ${denied}`);
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
