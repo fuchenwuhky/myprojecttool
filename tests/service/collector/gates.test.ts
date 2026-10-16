@@ -242,3 +242,26 @@ test("接收端恢复后观察重新送达", /** 验证离线记缺口之后，�
     rmSync(packagedHelper, { force: true });
   }
 });
+
+test("观察摘要不含事件参数或正文内容", /** 验证内容边界：只落白名单摘要，不复制参数、命令或正文。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const secret = "正文内容应被丢弃-9f3a";
+    const header = { id: opened.confirmedSession, cwd: harness.workspace, createdAt: new Date().toISOString() };
+    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 61, time: new Date().toISOString(),
+      data: { name: "read", content: secret, command: `type ${secret}`, output: secret } });
+    const page = await waitForCount(opened.deps, opened.projectId, 1);
+    const item = page.items.find(/** 取本次事件。 */ (entry) => entry.eventSequence === 61);
+    assert.equal(item?.summary, "工具活动（类别 read）", "摘要应为白名单格式");
+    assert.equal(JSON.stringify(page.items).includes(secret), false, "入库内容不得包含事件正文");
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
