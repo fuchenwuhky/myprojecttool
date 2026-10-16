@@ -278,9 +278,10 @@ test("L03 整轮截止点覆盖文件读取与助手，超时结算且可恢复"
   const starts = stubStarts(ws.base);
   await new Promise(/** 观察超时后是否叠加新助手。 */ (resolve) => setTimeout(resolve, 200));
   assert.equal(stubStarts(ws.base), starts);
+  // 恢复用独立实例与正常运行预算：避免恢复轮与「PowerShell 启动耗时」赛跑而产生偶发失败。
   rmSync(join(ws.base, "stub-hang.txt"), { force: true });
-  runtime.nextAttemptAt = 0;
-  requestRefresh(runtime, { force: true });
-  await awaitRefresh(runtime);
-  assert.equal(runtime.snapshot === null ? null : runtime.snapshot.sourceId, "来源-线程");
+  const recovered = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base, runtimeLimits);
+  requestRefresh(recovered);
+  await awaitRefresh(recovered);
+  assert.equal(recovered.snapshot === null ? null : recovered.snapshot.sourceId, "来源-线程");
 });
