@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unprotectFromFileAsync } from "../../../packages/collectors/windows/config-protection.js";
@@ -322,4 +322,44 @@ test("推进单调时钟不会复活已到期配置", /** 验证绝对到期按�
   requestRefresh(runtime, { force: true });
   await awaitRefresh(runtime);
   assert.equal(runtime.snapshot === null, true, "推进单调时钟不得复活已到期配置");
+});
+
+/** 由测试桩日志计算同时运行的助手进程峰值；开始与结束都带时间戳。 */
+function peakHelperConcurrency(base: string): number {
+  const logFile = join(base, "stub-starts.log");
+  if (!existsSync(logFile)) return 0;
+  const events: { at: number; delta: number }[] = [];
+  for (const line of readFileSync(logFile, "utf8").split("\n")) {
+    const parts = line.trim().split(" ");
+    if (parts.length < 3) continue;
+    const at = Date.parse(parts[2] ?? "");
+    if (Number.isNaN(at)) continue;
+    if (parts[0] === "start") events.push({ at, delta: 1 });
+    if (parts[0] === "end") events.push({ at, delta: -1 });
+  }
+  events.sort(/** 同一时刻先减后加，避免把首尾相接算成并发。 */ (left, right) => left.at - right.at || left.delta - right.delta);
+  let current = 0;
+  let peak = 0;
+  for (const event of events) {
+    current += event.delta;
+    peak = Math.max(peak, current);
+  }
+  return peak;
+}
+
+test("并发刷新与高频事件下助手并发数不超过 1", /** 验证单飞约束：同时运行的助手进程峰值为 1。 */ async () => {
+  const ws = buildWorkspace();
+  writeFileSync(join(ws.base, "stub-hang.txt"), "1", "utf8");
+  const events = new Map<string, (...args: unknown[]) => void>();
+  const runtime = apply(stubContext(events), { configRef: ws.base });
+  for (let index = 0; index < 10; index += 1) requestRefresh(runtime, { force: true });
+  for (let index = 0; index < 20; index += 1) {
+    events.get("session/event")?.({ header: { id: "会话-并发", cwd: "C:\\占位目录",
+      createdAt: new Date().toISOString() } }, { type: "tool/call", seq: index, data: { name: "read" } });
+  }
+  await awaitRefresh(runtime);
+  await new Promise(/** 让被取消的助手进程收尾。 */ (resolve) => setTimeout(resolve, 300));
+  assert.equal(peakHelperConcurrency(ws.base) <= 1, true,
+    `同时运行的助手进程应不超过 1，实际峰值 ${peakHelperConcurrency(ws.base)}`);
+  rmSync(join(ws.base, "stub-hang.txt"), { force: true });
 });
