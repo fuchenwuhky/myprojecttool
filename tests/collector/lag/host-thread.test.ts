@@ -285,3 +285,39 @@ test("L03 整轮截止点覆盖文件读取与助手，超时结算且可恢复"
   await awaitRefresh(recovered);
   assert.equal(recovered.snapshot === null ? null : recovered.snapshot.sourceId, "来源-线程");
 });
+
+test("间隔类预算只随单调时钟推进，真实时间流逝不延长缓存", /** 验证成功缓存与退避按单调时钟衡量，不受系统时钟调整影响。 */ async () => {
+  const ws = buildWorkspace();
+  let monotonic = 1000;
+  const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
+    runtimeLimits, /** 注入可控制的单调时钟。 */ () => monotonic);
+  requestRefresh(runtime);
+  await awaitRefresh(runtime);
+  assert.equal(runtime.snapshot === null ? null : runtime.snapshot.sourceId, "来源-线程");
+  const attempts = runtime.attempts;
+  await new Promise(/** 让真实时间流逝，但单调时钟不动。 */ (resolve) => setTimeout(resolve, 150));
+  requestRefresh(runtime);
+  assert.equal(runtime.attempts, attempts, "真实时间流逝不应使成功缓存失效");
+  monotonic += runtimeLimits.successTtlMs + 1;
+  requestRefresh(runtime);
+  assert.equal(runtime.attempts, attempts + 1, "单调时钟越过缓存期后应允许刷新");
+  await awaitRefresh(runtime);
+});
+
+test("推进单调时钟不会复活已到期配置", /** 验证绝对到期按墙上时钟核验，不受间隔时钟影响。 */ async () => {
+  const ws = buildWorkspace();
+  writeFileSync(join(ws.run, "plugin-config.dat"), JSON.stringify({ ...configFor("来源-线程"),
+    expiresAt: "2020-01-01T00:00:00.000Z" }), "utf8");
+  let monotonic = 1000;
+  const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
+    runtimeLimits, /** 注入可控制的单调时钟。 */ () => monotonic);
+  requestRefresh(runtime);
+  await awaitRefresh(runtime);
+  assert.equal(runtime.snapshot === null, true, "已到期配置不得可用");
+  assert.equal(runtime.lastError, "CONFIG_EXPIRED");
+  monotonic += 10 * 365 * 24 * 3600 * 1000;
+  runtime.nextAttemptAt = 0;
+  requestRefresh(runtime, { force: true });
+  await awaitRefresh(runtime);
+  assert.equal(runtime.snapshot === null, true, "推进单调时钟不得复活已到期配置");
+});
