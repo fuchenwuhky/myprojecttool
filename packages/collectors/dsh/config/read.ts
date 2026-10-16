@@ -63,14 +63,25 @@ export async function loadCollectorConfigAsync(helperScript: string, roots: Conf
 export interface CurrentConfigRead {
   readonly limits: ConfigScanLimits;
   readonly signal?: AbortSignal;
+  /** 整轮截止点（单调时钟毫秒）；读取与助手都必须落在剩余预算内。 */
+  readonly deadlineMs?: number;
 }
 
 /** 在整轮时限内读取**当前运行**配置：只读指针指向的那一个目录，可被取消，超时即不可用。 */
 export async function loadCurrentConfig(helperScript: string, base: string, at: Date,
   read: CurrentConfigRead): Promise<ConfigLoadResult> {
-  const roots = await resolveCurrentRoots(base);
+  let roots: ConfigRoots | null;
+  try {
+    roots = await resolveCurrentRoots(base);
+  } catch {
+    return { ok: false, reason: "CONFIG_UNAVAILABLE" };
+  }
   if (roots === null) return { ok: false, reason: "CONFIG_UNAVAILABLE" };
-  const timeoutMs = Math.min(read.limits.helperTimeoutMs, read.limits.roundDeadlineMs);
+  if (read.signal?.aborted === true) return { ok: false, reason: "CONFIG_UNAVAILABLE" };
+  const remaining = read.deadlineMs === undefined ? read.limits.roundDeadlineMs
+    : read.deadlineMs - performance.now();
+  if (remaining <= 0) return { ok: false, reason: "CONFIG_UNAVAILABLE" };
+  const timeoutMs = Math.min(read.limits.helperTimeoutMs, remaining);
   return loadCollectorConfigAsync(helperScript, roots, at, { timeoutMs, signal: read.signal });
 }
 

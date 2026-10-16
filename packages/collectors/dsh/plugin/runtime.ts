@@ -54,6 +54,11 @@ export interface PluginRuntime {
   healthTimer: ReturnType<typeof setTimeout> | null;
   healthWrittenAt: number;
   healthNextAttemptAt: number;
+  /** 诊断写入是否在途：同一插件同时只允许一个写任务。 */
+  healthWriting: boolean;
+  /** 变更序号：每次事件或健康变化递增；写入只保存开始时的序号。 */
+  healthSequence: number;
+  healthSavedSequence: number;
   healthAttempts: number;
   healthFailures: number;
   healthOversized: boolean;
@@ -79,7 +84,8 @@ export function createRuntime(helperScript: string, configRef: string, limits: R
     consecutiveFailures: 0, nextAttemptAt: 0, lastAttemptPointerKey: null, lastSuccessAt: null, lastError: null,
     lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
     healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
-    healthFailures: 0, healthOversized: false, lifecycle: new AbortController(), cleanups: [], ioCalls: 0,
+    healthWriting: false, healthSequence: 0, healthSavedSequence: 0, healthFailures: 0, healthOversized: false,
+    lifecycle: new AbortController(), cleanups: [], ioCalls: 0,
     disposed: false };
 }
 
@@ -94,6 +100,8 @@ export function currentConfig(runtime: PluginRuntime): ProtectedConfig | null {
 /** 记一次事件处理结果；只改内存计数并安排后台限频写出，事件路径不做任何文件操作。 */
 export function noteEvent(runtime: PluginRuntime, outcome: "sent" | "dropped" | "queued" | "failed",
   reason?: string): void {
+  if (runtime.disposed) return;
+  runtime.healthSequence += 1;
   runtime.counters.seen += 1;
   if (outcome === "sent") runtime.counters.sent += 1;
   if (outcome === "queued") runtime.counters.queued += 1;
@@ -109,8 +117,10 @@ export function noteEvent(runtime: PluginRuntime, outcome: "sent" | "dropped" | 
 
 /** 把一段诊断信息并入内存健康记录；实际落盘由限频的后台写出负责。 */
 export function noteHealth(runtime: PluginRuntime, patch: Record<string, unknown>): void {
+  if (runtime.disposed) return;
   runtime.health = { ...runtime.health, ...patch };
   runtime.healthDirty = true;
+  runtime.healthSequence += 1;
 }
 
 /** 判断内存快照是否已失效：停用、无快照、超过成功缓存期，或当前运行指针缺失／损坏／已变化。
@@ -166,19 +176,13 @@ export function awaitRefresh(runtime: PluginRuntime): Promise<void> {
 
 /** 执行一轮刷新：读取前后核对同一运行与配置版本，旧轮次或已停用一律丢弃，不写回、不用于投递。 */
 async function runRefresh(runtime: PluginRuntime, generation: number, controller: AbortController): Promise<void> {
+  const deadlineMs = runtime.clock() + runtime.limits.scan.roundDeadlineMs;
   const before = await readPointer(runtime);
-  let result: ConfigLoadResult;
-  try {
-    noteIo(runtime);
-    result = await loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
-      { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]) });
-  } catch {
-    result = { ok: false, reason: "CONFIG_UNAVAILABLE" };
-  }
-  if (isRoundDiscarded(runtime, generation)) return;
+  if (settleIfExpired(runtime, generation, deadlineMs)) return;
+  const result = await readWithHelper(runtime, generation, deadlineMs, controller);
+  if (result === null) return;
   const after = await readPointer(runtime);
-  // 末次异步读取完成点重新校验：等待期间卸载或已有更新轮次时，不写任何状态。
-  if (isRoundDiscarded(runtime, generation)) return;
+  if (settleIfExpired(runtime, generation, deadlineMs)) return;
   const stable = before !== null && after !== null && before.run === after.run && before.mtimeMs === after.mtimeMs;
   const now = runtime.clock();
   if (result.ok && stable) {
@@ -211,6 +215,38 @@ function isRoundDiscarded(runtime: PluginRuntime, generation: number): boolean {
   return runtime.disposed || generation !== runtime.generation;
 }
 
+/** 执行助手读取并在完成点统一校验；返回 null 表示本轮已失效，调用方必须停止后续步骤。 */
+async function readWithHelper(runtime: PluginRuntime, generation: number, deadlineMs: number,
+  controller: AbortController): Promise<ConfigLoadResult | null> {
+  noteIo(runtime);
+  const result = await loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
+    { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]), deadlineMs });
+  return settleIfExpired(runtime, generation, deadlineMs) ? null : result;
+}
+
+/** 每个等待点统一校验：已失效或已过整轮截止点即结算并返回真，调用方据此停止后续步骤。 */
+function settleIfExpired(runtime: PluginRuntime, generation: number, deadlineMs: number): boolean {
+  if (isRoundDiscarded(runtime, generation)) return true;
+  if (runtime.clock() < deadlineMs) return false;
+  settleExpiredRound(runtime, generation);
+  return true;
+}
+
+/** 整轮超时结算：清空快照、进入退避并标记失效原因，不写成功状态。 */
+function settleExpiredRound(runtime: PluginRuntime, generation: number): void {
+  if (isRoundDiscarded(runtime, generation)) return;
+  const now = runtime.clock();
+  runtime.snapshot = null;
+  runtime.snapshotRun = null;
+  runtime.snapshotPointerMtimeMs = null;
+  runtime.failures += 1;
+  runtime.consecutiveFailures += 1;
+  runtime.lastError = "ROUND_DEADLINE_EXCEEDED";
+  runtime.lastErrorAt = new Date().toISOString();
+  runtime.nextAttemptAt = now + backoffMs(runtime);
+  noteHealth(runtime, { configState: "unavailable", lastError: runtime.lastError });
+}
+
 /** 失败退避：按连续失败次数翻倍并封顶；计时用单调时钟。 */
 function backoffMs(runtime: PluginRuntime): number {
   const factor = Math.min(runtime.consecutiveFailures, 6);
@@ -219,7 +255,7 @@ function backoffMs(runtime: PluginRuntime): number {
 
 /** 安排一次后台健康写出：同一时刻最多一个定时器，成功与失败都按间隔限频。 */
 export function scheduleHealthFlush(runtime: PluginRuntime): void {
-  if (runtime.disposed || runtime.healthTimer !== null || !runtime.healthDirty) return;
+  if (runtime.disposed || runtime.healthWriting || runtime.healthTimer !== null || !runtime.healthDirty) return;
   const now = runtime.clock();
   const earliest = Math.max(runtime.healthWrittenAt + runtime.limits.healthMinIntervalMs,
     runtime.healthNextAttemptAt);
@@ -231,7 +267,9 @@ export function scheduleHealthFlush(runtime: PluginRuntime): void {
 
 /** 执行一次健康写出：成功与失败都记录尝试时间，失败进入退避；任何异常都不向调用方抛出。 */
 async function flushHealthNow(runtime: PluginRuntime): Promise<void> {
-  if (runtime.disposed) return;
+  if (runtime.disposed || runtime.healthWriting) return;
+  runtime.healthWriting = true;
+  const sequence = runtime.healthSequence;
   const now = runtime.clock();
   runtime.healthWrittenAt = now;
   runtime.healthAttempts += 1;
@@ -240,19 +278,28 @@ async function flushHealthNow(runtime: PluginRuntime): Promise<void> {
   if (Buffer.byteLength(payload) > runtime.limits.healthMaxBytes) {
     runtime.healthOversized = true;
     runtime.healthDirty = false;
+    runtime.healthWriting = false;
     return;
   }
   try {
     const file = healthFilePath();
     noteIo(runtime);
     await mkdir(dirname(file), { recursive: true });
+    // 目录创建后与开始写入前各校验一次：卸载即不启动新步骤，也不记账。
+    if (runtime.disposed) {
+      runtime.healthWriting = false;
+      return;
+    }
     await writeFile(file, `${payload}\n`, "utf8");
+    runtime.healthSavedSequence = sequence;
     runtime.healthNextAttemptAt = 0;
-    runtime.healthDirty = false;
+    // 写入期间有新变化时保留待写状态，避免旧结果覆盖新计数。
+    if (runtime.healthSequence === sequence) runtime.healthDirty = false;
   } catch {
     runtime.healthFailures += 1;
     runtime.healthNextAttemptAt = now + runtime.limits.healthFailureBackoffMs;
   }
+  runtime.healthWriting = false;
   if (runtime.healthDirty) scheduleHealthFlush(runtime);
 }
 

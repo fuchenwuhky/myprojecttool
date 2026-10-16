@@ -51,6 +51,12 @@ export function invokeHelperAsync(scriptPath: string, configRoot: string, reques
   options: HelperCallOptions): Promise<ProtectionResult> {
   const { timeoutMs, signal } = options;
   return new Promise(/** 以固定超时或取消结束等待并回收子进程；失败只给稳定编号。 */ (resolve) => {
+    // 已取消的信号在启动前即拒绝：卸载后的等待点不得再新增助手进程。
+    const cancelledBeforeSpawn = signal?.aborted ?? false;
+    if (cancelledBeforeSpawn) {
+      resolve({ ok: false, error: "HELPER_CANCELLED" });
+      return;
+    }
     let settled = false;
     let stdout = "";
     let timer: ReturnType<typeof setTimeout> | null = null;
