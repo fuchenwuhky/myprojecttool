@@ -309,8 +309,10 @@ test("推进单调时钟不会复活已到期配置", /** 验证绝对到期按�
   writeFileSync(join(ws.run, "plugin-config.dat"), JSON.stringify({ ...configFor("来源-线程"),
     expiresAt: "2020-01-01T00:00:00.000Z" }), "utf8");
   let monotonic = 1000;
+  // 放宽助手预算：并行跑整个集成套件时 PowerShell 启动会变慢，过紧的预算会把「已到期」误判成「助手超时」。
+  const wide = { ...runtimeLimits, scan: { helperTimeoutMs: 15000, roundDeadlineMs: 20000 } };
   const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
-    runtimeLimits, /** 注入可控制的单调时钟。 */ () => monotonic);
+    wide, /** 注入可控制的单调时钟。 */ () => monotonic);
   requestRefresh(runtime);
   await awaitRefresh(runtime);
   assert.equal(runtime.snapshot === null, true, "已到期配置不得可用");
