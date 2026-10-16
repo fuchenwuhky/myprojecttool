@@ -149,7 +149,7 @@ test("有效配置不在名称排序首位时仍被定位；指针缺失即不�
   assert.equal(loaded.ok, true);
   assert.equal(stubStarts(ws.base), 1);
   rmSync(join(ws.base, "current-run.json"), { force: true });
-  assert.equal(resolveCurrentRoots(ws.base), null);
+  assert.equal(await resolveCurrentRoots(ws.base), null);
   const fallback = await loadCurrentConfig(stubScript(), ws.base, at, { limits: testLimits });
   assert.equal(fallback.ok, false);
   assert.equal(stubStarts(ws.base), 1);

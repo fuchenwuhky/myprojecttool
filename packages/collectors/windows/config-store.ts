@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { hardenDirectory, protectToFile, unprotectFromFile, unprotectFromFileAsync,
   type HelperCallOptions } from "./config-protection.js";
@@ -124,13 +124,13 @@ export function readCurrentRunPointerState(base: string): CurrentRunPointer | nu
 export async function readCurrentRunPointerStateAsync(base: string): Promise<CurrentRunPointer | null> {
   const target = join(base, pointerFile);
   try {
-    const attributes = await stat(target);
+    const attributes = await lstat(target);
     if (!attributes.isFile() || attributes.isSymbolicLink()) return null;
     if (attributes.size > maxPointerBytes) return null;
     const parsed = JSON.parse(await readFile(target, "utf8")) as { run?: unknown };
     if (typeof parsed.run !== "string" || !runNamePattern.test(parsed.run)) return null;
     const run = join(base, parsed.run);
-    const runAttributes = await stat(run);
+    const runAttributes = await lstat(run);
     if (runAttributes.isSymbolicLink() || !runAttributes.isDirectory()) return null;
     return { run, mtimeMs: attributes.mtimeMs };
   } catch {

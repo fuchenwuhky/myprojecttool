@@ -175,8 +175,10 @@ async function runRefresh(runtime: PluginRuntime, generation: number, controller
   } catch {
     result = { ok: false, reason: "CONFIG_UNAVAILABLE" };
   }
-  if (runtime.disposed || generation !== runtime.generation) return;
+  if (isRoundDiscarded(runtime, generation)) return;
   const after = await readPointer(runtime);
+  // 末次异步读取完成点重新校验：等待期间卸载或已有更新轮次时，不写任何状态。
+  if (isRoundDiscarded(runtime, generation)) return;
   const stable = before !== null && after !== null && before.run === after.run && before.mtimeMs === after.mtimeMs;
   const now = runtime.clock();
   if (result.ok && stable) {
@@ -202,6 +204,11 @@ async function runRefresh(runtime: PluginRuntime, generation: number, controller
       lastErrorAt: runtime.lastErrorAt });
   }
   scheduleHealthFlush(runtime);
+}
+
+/** 判断本轮刷新是否已失效：卸载或已有更新轮次时，任何异步完成点都不得写状态或启动下一步。 */
+function isRoundDiscarded(runtime: PluginRuntime, generation: number): boolean {
+  return runtime.disposed || generation !== runtime.generation;
 }
 
 /** 失败退避：按连续失败次数翻倍并封顶；计时用单调时钟。 */

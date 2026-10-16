@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { readCurrentRunPointerState, readProtectedConfig, readProtectedConfigAsync, type ConfigRoots,
+import { readCurrentRunPointerStateAsync, readProtectedConfig, readProtectedConfigAsync, type ConfigRoots,
   type ProtectedConfig } from "../../windows/config-store.js";
 import type { HelperCallOptions } from "../../windows/config-protection.js";
 
@@ -42,8 +42,8 @@ export function loadCollectorConfig(helperScript: string, roots: ConfigRoots, at
 
 /** 解析当前运行配置根：只认当前运行指针。指针缺失、损坏或目标不安全一律返回 null，
  *  由调用方暂停该来源采集并记录原因，绝不用更早的运行目录兜底。 */
-export function resolveCurrentRoots(base: string): ConfigRoots | null {
-  const pointer = readCurrentRunPointerState(base);
+export async function resolveCurrentRoots(base: string): Promise<ConfigRoots | null> {
+  const pointer = await readCurrentRunPointerStateAsync(base);
   return pointer === null ? null : { base, run: pointer.run };
 }
 
@@ -68,7 +68,7 @@ export interface CurrentConfigRead {
 /** 在整轮时限内读取**当前运行**配置：只读指针指向的那一个目录，可被取消，超时即不可用。 */
 export async function loadCurrentConfig(helperScript: string, base: string, at: Date,
   read: CurrentConfigRead): Promise<ConfigLoadResult> {
-  const roots = resolveCurrentRoots(base);
+  const roots = await resolveCurrentRoots(base);
   if (roots === null) return { ok: false, reason: "CONFIG_UNAVAILABLE" };
   const timeoutMs = Math.min(read.limits.helperTimeoutMs, read.limits.roundDeadlineMs);
   return loadCollectorConfigAsync(helperScript, roots, at, { timeoutMs, signal: read.signal });

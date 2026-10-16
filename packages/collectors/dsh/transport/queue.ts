@@ -80,6 +80,8 @@ export class ObservationQueue {
       while (this.pending.length > 0 && !this.closed) {
         const head = this.pending[0] as PendingItem;
         const outcome = await this.send(head.item.payload, SEND_TIMEOUT_MS);
+        // 关闭后到达的结果不再结算、不重试、不启动下一条；已清空的队列不产生负字节。
+        if (this.closed) return;
         if (outcome === "sent") {
           this.complete(head, "sent");
           continue;
@@ -98,6 +100,7 @@ export class ObservationQueue {
 
   /** 移除队首并按结果累计计数；缺口表示这条观察没有送达。 */
   private complete(head: PendingItem, outcome: "sent" | "gaps"): void {
+    if (this.closed) return;
     this.pending.shift();
     this.bytes -= head.bytes;
     if (outcome === "sent") this.sent += 1;

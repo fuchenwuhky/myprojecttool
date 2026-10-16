@@ -197,7 +197,7 @@ function handleSessionEvent(runtime: PluginRuntime, queue: ObservationQueue, ses
 
 /** 配置可能已过期时，先触发并在有界时限内等待一次刷新，再取最新快照；只在异步路径调用。 */
 async function freshConfig(runtime: PluginRuntime): Promise<ProtectedConfig | null> {
-  if (!isSnapshotStale(runtime)) return currentConfig(runtime);
+  if (!(await isSnapshotStale(runtime))) return currentConfig(runtime);
   requestRefresh(runtime, { force: true });
   await awaitRefresh(runtime);
   return currentConfig(runtime);

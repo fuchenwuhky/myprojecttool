@@ -78,11 +78,11 @@ test("停用后指针目标无配置时不回退旧配置", /** 验证旧运行�
 test("指针缺失、损坏或目标消失时一律不可用", /** 验证不确定当前运行即暂停采集，禁止回退旧目录。 */ async () => {
   const ws = buildPairWorkspace(JSON.stringify(configFor("来源-新")));
   rmSync(join(ws.base, "current-run.json"), { force: true });
-  assert.equal(resolveCurrentRoots(ws.base), null);
+  assert.equal(await resolveCurrentRoots(ws.base), null);
   writeFileSync(join(ws.base, "current-run.json"), "{ 损坏的指针", "utf8");
-  assert.equal(resolveCurrentRoots(ws.base), null);
+  assert.equal(await resolveCurrentRoots(ws.base), null);
   writeCurrentRunPointer(ws.base, join(ws.base, "run-2026-10-15T00-00-002-000Z"));
-  assert.equal(resolveCurrentRoots(ws.base), null);
+  assert.equal(await resolveCurrentRoots(ws.base), null);
   const loaded = await loadCurrentConfig(stubScript(), ws.base, new Date("2026-10-15T00:00:00.000Z"), { limits });
   assert.equal(loaded.ok, false);
 });
