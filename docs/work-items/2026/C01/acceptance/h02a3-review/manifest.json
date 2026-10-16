@@ -1,0 +1,80 @@
+{
+  "documentId": "EVD-20261016-003-C01-BE-H02A3",
+  "recordedAt": "2026-10-16T13:38:05.980Z",
+  "sourceCommit": "4715d4ee12b88cfc9043935f50b1afa5d30166c2",
+  "baselineMain": "f10fe4d1842bf5b4304b6ed8a7eecf245e29af3e",
+  "backendRemoteVerifiedAtReview": true,
+  "artifacts": {
+    "fixture.mjs": {
+      "bytes": 4282,
+      "sha256": "163101046ffe5632811960c6184842439bbeaf61a4b011f97a32cf266d23ec94"
+    },
+    "check-retained.mjs": {
+      "bytes": 8619,
+      "sha256": "730e8db575061de661bbeb3c631cc7673874a7ae7f2e73536e9cb5abbb92d084"
+    },
+    "check-boundaries.mjs": {
+      "bytes": 7435,
+      "sha256": "d592ffb6407cdcf33d30ca9cadc8122eb6efb8372f18059d860fd94a03f24b25"
+    },
+    "check-lifecycle.mjs": {
+      "bytes": 10179,
+      "sha256": "3d45fe0c13dc6cb06611cde15452d3aef5402dc4ecd0cc402c73254c0ffbdcb1"
+    },
+    "fix-results.json": {
+      "bytes": 1884,
+      "sha256": "16265423ea93b4612491f1eb99964cb8771be1871971ebe6239177ebd501680c"
+    },
+    "boundary-results.json": {
+      "bytes": 2425,
+      "sha256": "333c6084bcabfff1800c370792e2c189bb398e892ad689190b020fd46014fdde"
+    },
+    "lifecycle-results.json": {
+      "bytes": 2350,
+      "sha256": "24fc1f985abe1b1efd1fc080f8f402c532cb7db418e37a85dbb1cd7d4d919c0a"
+    }
+  },
+  "previousLifecycleResults": [
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261016-h02a3/h02a3-review-mf3Qy0/lifecycle-results.json",
+      "sha256": "8c1d42645ac7a0216edc31252710df77858742ad153024ba94485bba2b4732a6"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261016-h02a3/h02a3-review-WYS61C/lifecycle-results.json",
+      "sha256": "67e3508b07de7e9f7cb6574dfabde125c3169dad34d56c97490cdbd7e305755f"
+    }
+  ],
+  "checks": {
+    "retained": {
+      "exitCode": 0,
+      "specificBehaviorPasses": 9
+    },
+    "boundaries": {
+      "exitCode": 0,
+      "specificBehaviorPasses": 5
+    },
+    "lifecycle": {
+      "exitCode": 0,
+      "defectsReproduced": 5,
+      "issueGroups": 3,
+      "productPassed": false
+    },
+    "structure": {
+      "directories": 1,
+      "codeFiles": 4,
+      "functions": 77,
+      "issues": 0,
+      "warnings": 0
+    },
+    "documentLinks": {
+      "markdownFiles": 130,
+      "broken": 0,
+      "changedFileLinks": 161
+    },
+    "contentScan": {
+      "files": 21,
+      "findings": 0
+    }
+  },
+  "scope": "Fixed-source isolated checks. No backend source changes, real dsh control, real credentials, real HTTP or model invocation. Whole H02-A not accepted."
+}

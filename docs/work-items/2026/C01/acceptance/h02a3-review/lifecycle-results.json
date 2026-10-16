@@ -1,0 +1,59 @@
+{
+  "commit": "4715d4ee12b88cfc9043935f50b1afa5d30166c2",
+  "recordedAt": "2026-10-16T13:37:41.584Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "317f62fcb26a3aa17621993f7768d7048f126fd90c5e58473970cf26cda32018",
+    "packages/collectors/dsh/plugin/entry.ts": "f68c39221678a19f7af03942060ef00032be70916c62de32a6f21eca83661494",
+    "packages/collectors/dsh/config/read.ts": "a026095434bbfc057179a2e5e2c9e0b640180858c53488282dcace8704dfb9bb",
+    "packages/collectors/dsh/transport/queue.ts": "741886e568888db94691622286819fc84dc27782d0f7a246a9599448ea380a6e",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "4f8c119353e992be473ab45684fc844420b7c0235a4acfcdd45fafbdb527e291",
+    "packages/collectors/windows/config-protection.ts": "850eed74266fd861dc4bdab7684cce1e8bc413d59df907febb60c4111649ad12"
+  },
+  "scope": "Isolated test-only paths, fake helper, no dsh/profile/network/model access.",
+  "harnessAssertions": "Exit zero means the listed remaining defects were reproduced, not product acceptance.",
+  "findings": [
+    {
+      "id": "C01-initial-read-cancel",
+      "requiredBoundaryPass": false,
+      "spawnsAfterDispose": 1,
+      "ioCounterIncrease": 1,
+      "pointerReads": 2,
+      "publicConfigBlocked": true,
+      "scope": "A spawn call occurs then is cancelled; no evidence the helper script completed."
+    },
+    {
+      "id": "C01-candidate-late-accounting",
+      "requiredBoundaryPass": false,
+      "dropsAfterDispose": 1,
+      "dirtyAfterDispose": true,
+      "sent": 0
+    },
+    {
+      "id": "C02-diagnostic-dispose",
+      "requiredBoundaryPass": false,
+      "newWritesAfterDispose": 1,
+      "fileExists": true
+    },
+    {
+      "id": "C02-diagnostic-overlap",
+      "requiredBoundaryPass": false,
+      "concurrentWrites": 2,
+      "newerFileSeen": 2,
+      "finalFileSeen": 1,
+      "runtimeSeen": 2,
+      "dirty": false,
+      "pendingTimer": false
+    },
+    {
+      "id": "C03-round-deadline",
+      "requiredBoundaryPass": false,
+      "configuredRoundMs": 80,
+      "observedPendingMs": 191,
+      "refreshing": true,
+      "heartbeatProgress": true,
+      "scope": "Scaled injected delay; not a real-host hang measurement."
+    }
+  ]
+}
