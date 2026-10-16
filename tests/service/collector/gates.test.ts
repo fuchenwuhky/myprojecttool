@@ -265,3 +265,35 @@ test("观察摘要不含事件参数或正文内容", /** 验证内容边界：�
     rmSync(packagedHelper, { force: true });
   }
 });
+
+test("离线期间的失败全部计为缺口，不出现静默丢失", /** 验证投递与丢失计数：每次失败都留下可见缺口。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    const header = { id: opened.confirmedSession, cwd: harness.workspace, createdAt: new Date().toISOString() };
+    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 71, time: new Date().toISOString(),
+      data: { name: "read" } });
+    const before = await waitForCount(opened.deps, opened.projectId, 1);
+    opened.ingress.close();
+    for (const seq of [72, 73, 74]) {
+      opened.events.get("session/event")?.({ header }, { type: "tool/call", seq, time: new Date().toISOString(),
+        data: { name: "read" } });
+    }
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline && ((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0) < 3) {
+      await new Promise(/** 等待三次失败都被记为缺口。 */ (resolve) => setTimeout(resolve, 200));
+    }
+    const gaps = (opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0;
+    assert.ok(gaps >= 3, `离线期间三次失败都应计为缺口，实际 ${gaps}`);
+    const after = expectSuccess<ObservationPage>(call(opened.deps, "observation.list", { projectId: opened.projectId }));
+    assert.equal(after.items.length, before.items.length, "离线期间不应有观察入库");
+    assert.equal(opened.runtime.counters.sent, 1, "只有离线前那一次计入已发送");
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
