@@ -128,9 +128,9 @@ test("成功后指针失效使快照过期", /** 验证指针删除或变化立�
   requestRefresh(runtime);
   await awaitRefresh(runtime);
   assert.equal(runtime.snapshot === null ? null : runtime.snapshot.sourceId, "来源-新");
-  assert.equal(isSnapshotStale(runtime), false);
+  assert.equal(await isSnapshotStale(runtime), false);
   rmSync(join(ws.base, "current-run.json"), { force: true });
-  assert.equal(isSnapshotStale(runtime), true);
+  assert.equal(await isSnapshotStale(runtime), true);
 });
 
 test("刷新中卸载不写回结果且可重复卸载", /** 验证 D01：取消在途助手、丢弃结果、重复卸载无副作用。 */ async () => {

@@ -1,4 +1,5 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { hardenDirectory, protectToFile, unprotectFromFile, unprotectFromFileAsync,
   type HelperCallOptions } from "./config-protection.js";
@@ -116,6 +117,25 @@ export function readCurrentRunPointerState(base: string): CurrentRunPointer | nu
   if (run === null) return null;
   const mtimeMs = currentRunPointerMtimeMs(base);
   return mtimeMs === null ? null : { run, mtimeMs };
+}
+
+/** 异步读取当前运行指针状态；供宿主内插件路径使用，等待期间不占用宿主线程。
+ *  校验规则与同步版本一致：缺失、损坏、目标不安全或时间不可读都返回 null。 */
+export async function readCurrentRunPointerStateAsync(base: string): Promise<CurrentRunPointer | null> {
+  const target = join(base, pointerFile);
+  try {
+    const attributes = await stat(target);
+    if (!attributes.isFile() || attributes.isSymbolicLink()) return null;
+    if (attributes.size > maxPointerBytes) return null;
+    const parsed = JSON.parse(await readFile(target, "utf8")) as { run?: unknown };
+    if (typeof parsed.run !== "string" || !runNamePattern.test(parsed.run)) return null;
+    const run = join(base, parsed.run);
+    const runAttributes = await stat(run);
+    if (runAttributes.isSymbolicLink() || !runAttributes.isDirectory()) return null;
+    return { run, mtimeMs: attributes.mtimeMs };
+  } catch {
+    return null;
+  }
 }
 
 /** 保护并原子写入配置对象；写入成功后同步更新当前运行指针。 */

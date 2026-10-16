@@ -39,12 +39,17 @@ export class ObservationQueue {
   private retried = 0;
   private gaps = 0;
   private draining: Promise<void> | undefined;
+  private closed = false;
 
   /** 绑定实际发送函数；发送失败不抛回观察回调，只记入队列状态。 */
   constructor(private readonly send: (payload: string, timeoutMs: number) => Promise<SendOutcome>) {}
 
   /** 入队一条观察；单条超限或达到条数／总字节上限时拒绝入队并累加缺口计数。 */
   enqueue(item: QueuedObservation): boolean {
+    if (this.closed) {
+      this.gaps += 1;
+      return false;
+    }
     const bytes = Buffer.byteLength(item.payload, "utf8");
     if (bytes > QUEUE_MAX_ITEM_BYTES || this.pending.length + 1 > QUEUE_MAX_ITEMS
       || this.bytes + bytes > QUEUE_MAX_TOTAL_BYTES) {
@@ -56,6 +61,13 @@ export class ObservationQueue {
     return true;
   }
 
+  /** 关闭队列：清空待发并停止后续入队与发送；卸载时调用，不等待发送完成。 */
+  close(): void {
+    this.closed = true;
+    this.pending.length = 0;
+    this.bytes = 0;
+  }
+
   /** 排空当前队列；同一事件身份最多重试一次，失败不无限排队。 */
   drain(): Promise<void> {
     this.draining ??= this.run();
@@ -65,7 +77,7 @@ export class ObservationQueue {
   /** 逐条发送直到队列为空；可重试失败最多重试一次，其余失败记缺口后丢弃。 */
   private async run(): Promise<void> {
     try {
-      while (this.pending.length > 0) {
+      while (this.pending.length > 0 && !this.closed) {
         const head = this.pending[0] as PendingItem;
         const outcome = await this.send(head.item.payload, SEND_TIMEOUT_MS);
         if (outcome === "sent") {

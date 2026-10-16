@@ -1,6 +1,7 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { readCurrentRunPointerState, type ProtectedConfig } from "../../windows/config-store.js";
+import { readCurrentRunPointerStateAsync, type CurrentRunPointer,
+  type ProtectedConfig } from "../../windows/config-store.js";
 import { loadCurrentConfig, type ConfigLoadResult, type ConfigScanLimits } from "../config/read.js";
 
 /** 运行时预算。间隔类（成功缓存、退避、诊断限频）按**单调时钟**衡量；
@@ -56,6 +57,12 @@ export interface PluginRuntime {
   healthAttempts: number;
   healthFailures: number;
   healthOversized: boolean;
+  /** 插件生命周期取消信号：卸载时统一中止配置刷新与在途 HTTP。 */
+  readonly lifecycle: AbortController;
+  /** 随卸载执行的收尾动作（如关闭队列）；重复卸载只执行一次。 */
+  cleanups: (() => void)[];
+  /** 插件内 I/O 次数；事件回调返回后必须不变，用于证明回调不做文件或进程操作。 */
+  ioCalls: number;
   disposed: boolean;
 }
 
@@ -72,7 +79,8 @@ export function createRuntime(helperScript: string, configRef: string, limits: R
     consecutiveFailures: 0, nextAttemptAt: 0, lastAttemptPointerKey: null, lastSuccessAt: null, lastError: null,
     lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
     healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
-    healthFailures: 0, healthOversized: false, disposed: false };
+    healthFailures: 0, healthOversized: false, lifecycle: new AbortController(), cleanups: [], ioCalls: 0,
+    disposed: false };
 }
 
 /** 取当前可用配置：只用内存快照，且停用后立即失效；绝对到期按墙上时钟核验。 */
@@ -107,12 +115,28 @@ export function noteHealth(runtime: PluginRuntime, patch: Record<string, unknown
 
 /** 判断内存快照是否已失效：停用、无快照、超过成功缓存期，或当前运行指针缺失／损坏／已变化。
  *  只做一次轻量 stat 与指针读取，供异步发送与候选上报路径调用，不在事件回调里使用。 */
-export function isSnapshotStale(runtime: PluginRuntime): boolean {
+export async function isSnapshotStale(runtime: PluginRuntime): Promise<boolean> {
   if (runtime.disposed || runtime.snapshot === null) return true;
   if (runtime.clock() - runtime.snapshotAt >= runtime.limits.successTtlMs) return true;
-  const pointer = readCurrentRunPointerState(runtime.configRef);
+  const pointer = await readPointer(runtime);
   if (pointer === null) return true;
   return pointer.run !== runtime.snapshotRun || pointer.mtimeMs !== runtime.snapshotPointerMtimeMs;
+}
+
+/** 计入一次插件内 I/O；事件回调返回后该计数必须不变。 */
+export function noteIo(runtime: PluginRuntime): void {
+  runtime.ioCalls += 1;
+}
+
+/** 读一次当前运行指针（异步，不占用宿主线程），并计入 I/O 观测。 */
+async function readPointer(runtime: PluginRuntime): Promise<CurrentRunPointer | null> {
+  noteIo(runtime);
+  return readCurrentRunPointerStateAsync(runtime.configRef);
+}
+
+/** 登记一个随插件卸载执行的收尾动作；重复卸载只执行一次。 */
+export function registerCleanup(runtime: PluginRuntime, cleanup: () => void): void {
+  runtime.cleanups.push(cleanup);
 }
 
 /** 触发一次后台配置刷新：同一时刻最多一轮；成功缓存与失败退避都按单调时钟，force 只越过成功缓存，
@@ -142,16 +166,17 @@ export function awaitRefresh(runtime: PluginRuntime): Promise<void> {
 
 /** 执行一轮刷新：读取前后核对同一运行与配置版本，旧轮次或已停用一律丢弃，不写回、不用于投递。 */
 async function runRefresh(runtime: PluginRuntime, generation: number, controller: AbortController): Promise<void> {
-  const before = readCurrentRunPointerState(runtime.configRef);
+  const before = await readPointer(runtime);
   let result: ConfigLoadResult;
   try {
+    noteIo(runtime);
     result = await loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
-      { limits: runtime.limits.scan, signal: controller.signal });
+      { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]) });
   } catch {
     result = { ok: false, reason: "CONFIG_UNAVAILABLE" };
   }
   if (runtime.disposed || generation !== runtime.generation) return;
-  const after = readCurrentRunPointerState(runtime.configRef);
+  const after = await readPointer(runtime);
   const stable = before !== null && after !== null && before.run === after.run && before.mtimeMs === after.mtimeMs;
   const now = runtime.clock();
   if (result.ok && stable) {
@@ -193,12 +218,12 @@ export function scheduleHealthFlush(runtime: PluginRuntime): void {
     runtime.healthNextAttemptAt);
   runtime.healthTimer = setTimeout(/** 到点后清空定时器并执行一次受限写出。 */ () => {
     runtime.healthTimer = null;
-    flushHealthNow(runtime);
+    void flushHealthNow(runtime);
   }, Math.max(0, earliest - now));
 }
 
 /** 执行一次健康写出：成功与失败都记录尝试时间，失败进入退避；任何异常都不向调用方抛出。 */
-function flushHealthNow(runtime: PluginRuntime): void {
+async function flushHealthNow(runtime: PluginRuntime): Promise<void> {
   if (runtime.disposed) return;
   const now = runtime.clock();
   runtime.healthWrittenAt = now;
@@ -212,8 +237,9 @@ function flushHealthNow(runtime: PluginRuntime): void {
   }
   try {
     const file = healthFilePath();
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${payload}\n`, "utf8");
+    noteIo(runtime);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, `${payload}\n`, "utf8");
     runtime.healthNextAttemptAt = 0;
     runtime.healthDirty = false;
   } catch {
@@ -240,8 +266,10 @@ function snapshotFields(runtime: PluginRuntime): Record<string, unknown> {
 export function disposeRuntime(runtime: PluginRuntime): void {
   runtime.disposed = true;
   runtime.generation += 1;
+  runtime.lifecycle.abort();
   runtime.controller?.abort();
   runtime.controller = null;
+  for (const cleanup of runtime.cleanups.splice(0)) cleanup();
   if (runtime.healthTimer !== null) {
     clearTimeout(runtime.healthTimer);
     runtime.healthTimer = null;

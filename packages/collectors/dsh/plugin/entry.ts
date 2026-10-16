@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import type { ProtectedConfig } from "../../windows/config-store.js";
 import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
 import { ObservationQueue, SEND_TIMEOUT_MS, type QueuedObservation, type SendOutcome } from "../transport/queue.js";
-import { createRuntime, currentConfig, disposeRuntime, isSnapshotStale, noteEvent, noteHealth, requestRefresh,
-  scheduleHealthFlush, awaitRefresh, type PluginRuntime, type RuntimeLimits } from "./runtime.js";
+import { createRuntime, currentConfig, disposeRuntime, isSnapshotStale, noteEvent, noteHealth, noteIo, requestRefresh,
+  registerCleanup, scheduleHealthFlush, awaitRefresh, type PluginRuntime, type RuntimeLimits } from "./runtime.js";
 
 /** 插件在 dsh 中的名称；与 bundle patch 的行 id 保持唯一。 */
 export const name = "myprojecttool-c01-collector";
@@ -132,12 +132,15 @@ interface IngressTarget {
   readonly timeoutMs: number;
 }
 
-/** 用固定超时把已序列化的白名单载荷发到本机入口；只按状态码判断结果，不读取响应正文。 */
-async function postPayload(target: IngressTarget, payload: string): Promise<SendOutcome> {
+/** 用固定超时与插件生命周期信号把已序列化的白名单载荷发到本机入口；
+ *  卸载时生命周期信号中止在途请求，只按状态码判断结果，不读取响应正文。 */
+async function postPayload(runtime: PluginRuntime, target: IngressTarget, payload: string): Promise<SendOutcome> {
   const controller = new AbortController();
   const timer = setTimeout(/** 超时即中止本次请求，不无限等待。 */ () => controller.abort(), target.timeoutMs);
+  const signal = AbortSignal.any([controller.signal, runtime.lifecycle.signal]);
+  noteIo(runtime);
   try {
-    const response = await fetch(`http://127.0.0.1:${target.port}${target.path}`, { method: "POST", signal: controller.signal,
+    const response = await fetch(`http://127.0.0.1:${target.port}${target.path}`, { method: "POST", signal,
       headers: { "content-type": "application/json", "x-c01-source-identity": target.identity }, body: payload });
     if (response.ok) return "sent";
     return response.status >= 500 ? "retry" : "failed";
@@ -209,8 +212,9 @@ async function handleSessionCreated(runtime: PluginRuntime, session: unknown): P
   if (config.confirmedSessions.includes(facts.id)) return dropEvent(runtime, "already-confirmed", false);
   const payload = serialize({ protocolVersion: "C01/1", sourceId: config.sourceId, sessionRef: facts.id,
     normalizedCwd: facts.cwd, createdAt: facts.createdAt, origin: facts.subsession ? "subsession" : "created" });
-  const outcome = await postPayload({ port: config.port, path: candidatePath, identity: config.sourceIdentity,
-    timeoutMs: SEND_TIMEOUT_MS }, payload);
+  const outcome = await postPayload(runtime, { port: config.port, path: candidatePath,
+    identity: config.sourceIdentity, timeoutMs: SEND_TIMEOUT_MS }, payload);
+  if (runtime.disposed) return;
   noteEvent(runtime, outcome === "sent" ? "sent" : "failed", outcome === "sent" ? undefined : `candidate-${outcome}`);
 }
 
@@ -228,7 +232,8 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): Plugin
   const queue = new ObservationQueue(/** 发送前确认快照未过期：过期则在有界时限内刷新一次再发送。 */ async (payload) => {
     const current = await freshConfig(runtime);
     if (current === null) return "failed";
-    return postPayload({ port: current.port, path: observationPath, identity: current.sourceIdentity,
+    if (runtime.disposed) return "failed";
+    return postPayload(runtime, { port: current.port, path: observationPath, identity: current.sourceIdentity,
       timeoutMs: SEND_TIMEOUT_MS }, payload);
   });
   ctx.on("session/created", /** 只上报新会话的最少元信息作为候选；子会话标记为 subsession。 */ (session: unknown) => {
@@ -239,7 +244,8 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): Plugin
   ctx.on("session/event", /** 转交会话事件处理；事件路径只做内存操作，不读文件也不启动助手。 */ (session: unknown, event: unknown) => {
     handleSessionEvent(runtime, queue, session, event);
   });
-  ctx.on("dispose", /** 插件卸载时释放后台任务与快照；不等待队列清空，也不阻塞宿主。 */ () => {
+  registerCleanup(runtime, /** 卸载时关闭队列：清空待发并阻止后续新发送。 */ () => queue.close());
+  ctx.on("dispose", /** 插件卸载时释放后台任务、取消在途请求与快照；不等待队列清空，也不阻塞宿主。 */ () => {
     disposeRuntime(runtime);
   });
   requestRefresh(runtime);
