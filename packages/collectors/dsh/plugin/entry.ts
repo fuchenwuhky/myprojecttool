@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ProtectedConfig } from "../../windows/config-store.js";
@@ -226,8 +226,12 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): Plugin
   const helperScript = join(dirname(fileURLToPath(import.meta.url)), "protect.ps1");
   const configRef = typeof config?.configRef === "string" ? config.configRef : "";
   const runtime = createRuntime(helperScript, configRef, runtimeLimits);
-  noteHealth(runtime, { activated: true, name, inject, configRefLength: configRef.length,
-    helperExists: existsSync(helperScript) });
+  noteHealth(runtime, { activated: true, name, inject, configRefLength: configRef.length });
+  void stat(helperScript).then(/** 助手存在性异步记录；失败按不存在处理，不影响采集。 */ () => {
+    noteHealth(runtime, { helperExists: true });
+  }, /** 助手不可读时记录为不存在。 */ () => {
+    noteHealth(runtime, { helperExists: false });
+  });
   scheduleHealthFlush(runtime);
   const queue = new ObservationQueue(/** 发送前确认快照未过期：过期则在有界时限内刷新一次再发送。 */ async (payload) => {
     const current = await freshConfig(runtime);
