@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { loadCurrentConfig } from "../../../packages/collectors/dsh/config/read.js";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -132,4 +133,15 @@ test("B05 刷新与卸载的每个完成点都重新校验代次", /** 验证末
   await awaitRefresh(runtime);
   assert.equal(runtime.snapshot, null);
   assert.equal(runtime.lastSuccessAt, null);
+});
+
+test("助手输出非法内容时按来源不可用处理且不抛错", /** 验证助手成功退出但输出非法时只产生稳定不可用原因。 */ async () => {
+  const ws = buildWorkspace();
+  writeFileSync(join(ws.base, "stub-garbage.flag"), "", "utf8");
+  const loaded = await loadCurrentConfig(stubScript(), ws.base, new Date("2026-10-15T00:00:00.000Z"),
+    { limits: { helperTimeoutMs: 4000, roundDeadlineMs: 8000 } });
+  assert.equal(loaded.ok, false);
+  assert.equal(loaded.ok === false ? loaded.reason : "", "CONFIG_UNAVAILABLE");
+  assert.equal(readFileSync(join(ws.run, "plugin-config.dat"), "utf8").includes("来源-乙"), true,
+    "配置原文件不应被改动");
 });

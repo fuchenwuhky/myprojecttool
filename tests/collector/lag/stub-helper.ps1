@@ -21,6 +21,12 @@ if (Test-Path -LiteralPath (Join-Path $Root "stub-fail.flag")) {
   Add-Content -LiteralPath $log -Value ("end " + $pid2) -Encoding ascii
   exit 1
 }
+if (Test-Path -LiteralPath (Join-Path $Root "stub-garbage.flag")) {
+  # Garbage mode: exit successfully but emit something that is not a valid result.
+  Write-Output "this is not json"
+  Add-Content -LiteralPath $log -Value ("end " + $pid2) -Encoding ascii
+  exit 0
+}
 if ($request.mode -eq "unprotect") {
   $bytes = [System.IO.File]::ReadAllBytes($request.path)
   Write-Output (@{ ok = $true; data = [Convert]::ToBase64String($bytes) } | ConvertTo-Json -Compress)
