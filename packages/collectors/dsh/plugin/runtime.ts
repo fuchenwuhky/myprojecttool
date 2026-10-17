@@ -152,11 +152,18 @@ export function noteIo(runtime: PluginRuntime): void {
   runtime.ioCalls += 1;
 }
 
-/** 读一次当前运行指针（异步，不占用宿主线程），并计入 I/O 观测。 */
+/** 读一次当前运行指针（异步，不占用宿主线程），并计入 I/O 观测与**实际在途计数**；
+ *  可注入读取闸门用于在底层操作未结束时观察等待者是否已退出。 */
 async function readPointer(runtime: PluginRuntime): Promise<CurrentRunPointer | null> {
   noteIo(runtime);
   runtime.pointerReadCount += 1;
-  return readCurrentRunPointerStateAsync(runtime.configRef);
+  runtime.pointerReadsInFlight += 1;
+  try {
+    if (runtime.readGate !== null) await runtime.readGate();
+    return await readCurrentRunPointerStateAsync(runtime.configRef);
+  } finally {
+    runtime.pointerReadsInFlight -= 1;
+  }
 }
 
 /** 登记一个随插件卸载执行的收尾动作；重复卸载只执行一次。 */
