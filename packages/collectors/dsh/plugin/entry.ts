@@ -31,6 +31,7 @@ export const runtimeLimits: RuntimeLimits = {
   healthMinIntervalMs: 10_000,
   healthFailureBackoffMs: 15_000,
   healthMaxBytes: 64 * 1024,
+  staleCheckTimeoutMs: 1_000,
   scan: { helperTimeoutMs: 4_000, roundDeadlineMs: 8_000 }
 };
 

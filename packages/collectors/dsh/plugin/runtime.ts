@@ -13,6 +13,8 @@ export interface RuntimeLimits {
   readonly healthMinIntervalMs: number;
   readonly healthFailureBackoffMs: number;
   readonly healthMaxBytes: number;
+  /** 失效检查（候选与发送前）的独立小额预算；不复用整轮预算，避免影响缓存与时钟语义。 */
+  readonly staleCheckTimeoutMs: number;
   readonly scan: ConfigScanLimits;
 }
 
@@ -68,6 +70,10 @@ export interface PluginRuntime {
   cleanups: (() => void)[];
   /** 插件内 I/O 次数；事件回调返回后必须不变，用于证明回调不做文件或进程操作。 */
   ioCalls: number;
+  /** 共享的在途指针读取：同一时刻只允许一个，后到的等待者共享其结果。 */
+  pointerRead: Promise<CurrentRunPointer | null> | null;
+  /** 实际发起的指针读取次数；用于断言候选检查不会线性堆积文件任务。 */
+  pointerReadCount: number;
   disposed: boolean;
 }
 
@@ -85,7 +91,7 @@ export function createRuntime(helperScript: string, configRef: string, limits: R
     lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
     healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
     healthWriting: false, healthSequence: 0, healthSavedSequence: 0, healthFailures: 0, healthOversized: false,
-    lifecycle: new AbortController(), cleanups: [], ioCalls: 0,
+    lifecycle: new AbortController(), cleanups: [], ioCalls: 0, pointerRead: null, pointerReadCount: 0,
     disposed: false };
 }
 
@@ -128,7 +134,9 @@ export function noteHealth(runtime: PluginRuntime, patch: Record<string, unknown
 export async function isSnapshotStale(runtime: PluginRuntime): Promise<boolean> {
   if (runtime.disposed || runtime.snapshot === null) return true;
   if (runtime.clock() - runtime.snapshotAt >= runtime.limits.successTtlMs) return true;
-  const pointer = await readPointer(runtime);
+  const wait = await sharedPointerRead(runtime, runtime.clock() + runtime.limits.staleCheckTimeoutMs);
+  if (wait.expired) return true;
+  const pointer = wait.value;
   if (pointer === null) return true;
   return pointer.run !== runtime.snapshotRun || pointer.mtimeMs !== runtime.snapshotPointerMtimeMs;
 }
@@ -141,6 +149,7 @@ export function noteIo(runtime: PluginRuntime): void {
 /** 读一次当前运行指针（异步，不占用宿主线程），并计入 I/O 观测。 */
 async function readPointer(runtime: PluginRuntime): Promise<CurrentRunPointer | null> {
   noteIo(runtime);
+  runtime.pointerReadCount += 1;
   return readCurrentRunPointerStateAsync(runtime.configRef);
 }
 
@@ -386,4 +395,16 @@ async function awaitWithDeadline<T>(runtime: PluginRuntime, task: Promise<T>,
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
+}
+
+/** 取一份当前指针状态：同一时刻只允许一个在途读取，后到者共享同一结果；
+ *  到点即返回 expired，调用方按「已失效」处理（L03-b：候选与发送前检查共用同一份读取）。 */
+async function sharedPointerRead(runtime: PluginRuntime,
+  deadlineMs: number): Promise<DeadlineWait<CurrentRunPointer | null>> {
+  if (runtime.pointerRead === null) {
+    runtime.pointerRead = readPointer(runtime).finally(/** 读取结束后清空共享槽位，允许下一轮。 */ () => {
+      runtime.pointerRead = null;
+    });
+  }
+  return awaitWithDeadline(runtime, runtime.pointerRead, deadlineMs);
 }

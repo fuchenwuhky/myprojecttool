@@ -393,3 +393,24 @@ test("截止点在初读阶段即生效：不进入助手调用", /** 验证 L03
   assert.equal(runtime.lastError, "ROUND_DEADLINE_EXCEEDED");
   assert.equal(stubStarts(ws.base), 0, "截止点应在初读阶段即结束本轮，不启动助手");
 });
+
+test("候选前置检查共享同一份在途读取，不线性堆积文件任务", /** 验证 L03-b：20 个候选只应产生一次在途指针读取。 */ async () => {
+  const ws = buildWorkspace();
+  const events = new Map<string, (...args: unknown[]) => void>();
+  const runtime = apply(stubContext(events), { configRef: ws.base });
+  await awaitRefresh(runtime);
+  const pointer = await readCurrentRunPointerStateAsync(ws.base);
+  assert.ok(pointer);
+  runtime.snapshot = configFor("来源-线程");
+  runtime.snapshotAt = runtime.clock();
+  runtime.snapshotRun = pointer.run;
+  runtime.snapshotPointerMtimeMs = pointer.mtimeMs;
+  const before = runtime.pointerReadCount;
+  for (let index = 0; index < 20; index += 1) {
+    events.get("session/created")?.({ header: { id: `会话-堆积-${index}`, cwd: "C:\\占位目录",
+      createdAt: new Date().toISOString() } });
+  }
+  await new Promise(/** 让 20 个候选走完失效检查。 */ (resolve) => setTimeout(resolve, 400));
+  const used = runtime.pointerReadCount - before;
+  assert.ok(used <= 2, `20 个候选不应线性堆积读取，实际新增读取 ${used} 次`);
+});
