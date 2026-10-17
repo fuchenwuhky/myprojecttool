@@ -123,11 +123,17 @@ test("读取期间运行切换时丢弃旧轮次结果", /** 验证 A→B 切换
     writeCurrentRunPointer(ws.base, secondRun);
     await awaitRefresh(runtime);
     const error = runtime.lastError;
+    // 先断言旧快照确实被丢弃，再 dispose；只看错误码会让“保留旧结果”的错误实现漏检。
+    const snapshotDropped = runtime.snapshot === null && runtime.snapshotRun === null;
     errors.push(error);
     disposeRuntime(runtime);
     rmSync(ws.base, { recursive: true, force: true });
-    if (error === "CONFIG_CHANGED_DURING_READ") return;
+    if (error === "CONFIG_CHANGED_DURING_READ") {
+      assert.equal(snapshotDropped, true, "切换运行后旧快照必须已清空");
+      return;
+    }
     if (error !== "CONFIG_UNAVAILABLE" && error !== "ROUND_DEADLINE_EXCEEDED") break;
+    assert.equal(snapshotDropped, true, `环境重试时也不得保留旧快照：${error}`);
   }
   assert.fail(`运行切换本应丢弃旧结果：实际 ${errors.join("/")}`);
 });

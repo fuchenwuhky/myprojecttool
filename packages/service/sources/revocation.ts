@@ -136,14 +136,25 @@ function revokeAndInvalidate(database: ServiceDatabase, collector: CollectorCont
   return invalidateForSource(database, collector, source);
 }
 
-/** 一轮撤销的收口：先补做此前失败的配置失效（V05），force 时再按指针核对一次磁盘配置（V06）。
- *  返回真表示没有遗留失败；没有采集上下文时按无事可做处理。 */
+/** 判断是否存在旧版本遗留、没有失败标记的待补做状态（V05-L）：来源已停用、
+ *  从未记录过配置失效成功，且此前是被撤销停用的（连接状态 unavailable）或已有失败标记。
+ *  这类历史行不能因为“没有标记”就跳过；确认没有此类行时不额外读取受保护文件。 */
+function hasLegacySuspects(database: ServiceDatabase): boolean {
+  const row = database.get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM source WHERE enabled = 0 AND config_invalidated_at IS NULL
+      AND (config_invalidation_failed = 1 OR connection_state = 'unavailable')`);
+  return (row?.n ?? 0) > 0;
+}
+
+/** 一轮撤销的收口：先补做此前失败的配置失效（V05），再处理旧版本遗留的无标记状态（V05-L），
+ *  force 时另外按指针核对一次磁盘配置（V06）。返回真表示没有遗留失败；没有采集上下文时按无事可做处理。 */
 function finishRevocation(database: ServiceDatabase, collector: CollectorContext | null,
   options: RevocationOptions): boolean {
   if (collector === null) return true;
-  const pendingOk = compensatePending(database, collector);
-  if (options.forceConfigCheck !== true) return pendingOk;
-  return invalidateStaleConfig(database, collector) && pendingOk;
+  let ok = compensatePending(database, collector);
+  if (hasLegacySuspects(database) && !invalidateStaleConfig(database, collector)) ok = false;
+  if (options.forceConfigCheck === true && !invalidateStaleConfig(database, collector)) ok = false;
+  return ok;
 }
 
 /** 复核并执行撤销（G01／V01～V03）：对所有失去有效授权的来源先提交停用与身份撤销，再让陈旧配置失效。
