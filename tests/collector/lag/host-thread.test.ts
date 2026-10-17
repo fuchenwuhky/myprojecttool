@@ -363,3 +363,33 @@ test("并发刷新与高频事件下助手并发数不超过 1", /** 验证单�
     `同时运行的助手进程应不超过 1，实际峰值 ${peakHelperConcurrency(ws.base)}`);
   rmSync(join(ws.base, "stub-hang.txt"), { force: true });
 });
+
+test("整轮截止到点即结束调用者等待，且底层助手仍被扣住", /** 验证 L03-a：不依赖助手返回就结束等待并结算。 */ async () => {
+  const ws = buildWorkspace();
+  writeFileSync(join(ws.base, "stub-hang.txt"), "30", "utf8");
+  const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
+    { ...runtimeLimits, scan: { helperTimeoutMs: 20000, roundDeadlineMs: 400 } });
+  const started = Date.now();
+  requestRefresh(runtime);
+  await awaitRefresh(runtime);
+  const elapsed = Date.now() - started;
+  assert.ok(elapsed < 1500, `整轮应在预算内结束调用者等待：${elapsed}ms`);
+  assert.equal(runtime.snapshot === null, true, "到点应清空不可用快照");
+  assert.equal(runtime.lastError, "ROUND_DEADLINE_EXCEEDED");
+  assert.equal(runtime.nextAttemptAt > runtime.clock(), true, "到点应进入退避");
+  const logFile = join(ws.base, "stub-starts.log");
+  const log = existsSync(logFile) ? readFileSync(logFile, "utf8") : "";
+  assert.equal(log.includes("end "), false, "断言时底层助手应仍被扣住（未写出结束行）");
+  rmSync(join(ws.base, "stub-hang.txt"), { force: true });
+});
+
+test("截止点在初读阶段即生效：不进入助手调用", /** 验证 L03-a：整轮预算覆盖初读与目录属性检查。 */ async () => {
+  const ws = buildWorkspace();
+  const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
+    { ...runtimeLimits, scan: { helperTimeoutMs: 20000, roundDeadlineMs: 1 } });
+  requestRefresh(runtime);
+  await awaitRefresh(runtime);
+  assert.equal(runtime.snapshot === null, true, "预算耗尽应清空不可用快照");
+  assert.equal(runtime.lastError, "ROUND_DEADLINE_EXCEEDED");
+  assert.equal(stubStarts(ws.base), 0, "截止点应在初读阶段即结束本轮，不启动助手");
+});
