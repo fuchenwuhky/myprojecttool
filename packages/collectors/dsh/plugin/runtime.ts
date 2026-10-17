@@ -333,11 +333,21 @@ async function flushHealthNow(runtime: PluginRuntime): Promise<void> {
       return;
     }
     await writeFile(file, `${payload}\n`, "utf8");
+    // L02-late：写入完成点核对生命周期；已卸载实例只收尾，不记账、不重排任务。
+    if (runtime.disposed) {
+      runtime.healthWriting = false;
+      return;
+    }
     runtime.healthSavedSequence = sequence;
     runtime.healthNextAttemptAt = 0;
     // 写入期间有新变化时保留待写状态，避免旧结果覆盖新计数。
     if (runtime.healthSequence === sequence) runtime.healthDirty = false;
   } catch {
+    // L02-late：失败完成点同样核对生命周期，卸载后的迟到失败不改记账。
+    if (runtime.disposed) {
+      runtime.healthWriting = false;
+      return;
+    }
     runtime.healthFailures += 1;
     runtime.healthNextAttemptAt = now + runtime.limits.healthFailureBackoffMs;
   }
