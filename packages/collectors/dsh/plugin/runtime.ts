@@ -174,34 +174,60 @@ export function awaitRefresh(runtime: PluginRuntime): Promise<void> {
   return runtime.refreshing ?? Promise.resolve();
 }
 
-/** 执行一轮刷新：读取前后核对同一运行与配置版本，旧轮次或已停用一律丢弃，不写回、不用于投递。 */
-async function runRefresh(runtime: PluginRuntime, generation: number, controller: AbortController): Promise<void> {
-  const deadlineMs = runtime.clock() + runtime.limits.scan.roundDeadlineMs;
-  const before = await readPointer(runtime);
-  if (settleIfExpired(runtime, generation, deadlineMs)) return;
-  const result = await readWithHelper(runtime, generation, deadlineMs, controller);
-  if (result === null) return;
-  const after = await readPointer(runtime);
-  if (settleIfExpired(runtime, generation, deadlineMs)) return;
-  const stable = before !== null && after !== null && before.run === after.run && before.mtimeMs === after.mtimeMs;
+/** 一轮读取的产物：初读与末读的指针状态、助手读取结果；三者受同一截止点约束。 */
+interface RoundRead {
+  readonly before: CurrentRunPointer | null;
+  readonly after: CurrentRunPointer | null;
+  readonly result: ConfigLoadResult;
+}
+
+/** 执行整轮读取（初读→助手→末读），每步只消费同一截止点的剩余预算；
+ *  任一步到点即结算并返回 null，本轮失效同样返回 null，调用方必须停止后续步骤。 */
+async function readRound(runtime: PluginRuntime, generation: number, deadlineMs: number,
+  controller: AbortController): Promise<RoundRead | null> {
+  const beforeWait = await awaitWithDeadline(runtime, readPointer(runtime), deadlineMs);
+  if (beforeWait.expired) {
+    settleExpiredRound(runtime, generation);
+    return null;
+  }
+  if (isRoundDiscarded(runtime, generation)) return null;
+  const helperTask = readWithHelper(runtime, generation, deadlineMs, controller);
+  const helperWait = await awaitWithDeadline(runtime, helperTask, deadlineMs);
+  if (helperWait.expired) {
+    settleExpiredRound(runtime, generation);
+    return null;
+  }
+  if (helperWait.value === null) return null;
+  const afterWait = await awaitWithDeadline(runtime, readPointer(runtime), deadlineMs);
+  if (afterWait.expired) {
+    settleExpiredRound(runtime, generation);
+    return null;
+  }
+  return { before: beforeWait.value, after: afterWait.value, result: helperWait.value };
+}
+
+/** 把一轮读取结果写入运行时状态：运行稳定且配置可用才更新快照，否则清空并进入退避。 */
+function applyRound(runtime: PluginRuntime, read: RoundRead): void {
+  const stable = read.before !== null && read.after !== null && read.before.run === read.after.run
+    && read.before.mtimeMs === read.after.mtimeMs;
   const now = runtime.clock();
-  if (result.ok && stable) {
-    runtime.snapshot = result.config;
-    runtime.snapshotRun = after.run;
-    runtime.snapshotPointerMtimeMs = after.mtimeMs;
+  if (read.result.ok && stable) {
+    runtime.snapshot = read.result.config;
+    runtime.snapshotRun = read.after === null ? null : read.after.run;
+    runtime.snapshotPointerMtimeMs = read.after === null ? null : read.after.mtimeMs;
     runtime.snapshotAt = now;
     runtime.consecutiveFailures = 0;
     runtime.nextAttemptAt = 0;
     runtime.lastSuccessAt = new Date().toISOString();
-    noteHealth(runtime, { configState: "readable", sourceId: result.config.sourceId,
-      confirmedSessions: result.config.confirmedSessions.length, lastError: runtime.lastError });
+    noteHealth(runtime, { configState: "readable", sourceId: read.result.config.sourceId,
+      confirmedSessions: read.result.config.confirmedSessions.length, lastError: runtime.lastError });
   } else {
     runtime.snapshot = null;
     runtime.snapshotRun = null;
     runtime.snapshotPointerMtimeMs = null;
     runtime.failures += 1;
     runtime.consecutiveFailures += 1;
-    runtime.lastError = result.ok ? "CONFIG_CHANGED_DURING_READ" : result.reason;
+    runtime.lastError = read.result.ok ? "CONFIG_CHANGED_DURING_READ" : read.result.reason;
     runtime.lastErrorAt = new Date().toISOString();
     runtime.nextAttemptAt = now + backoffMs(runtime);
     noteHealth(runtime, { configState: "unavailable", lastError: runtime.lastError,
@@ -210,6 +236,13 @@ async function runRefresh(runtime: PluginRuntime, generation: number, controller
   scheduleHealthFlush(runtime);
 }
 
+/** 执行一轮刷新：读取前后核对同一运行与配置版本，旧轮次或已停用一律丢弃，不写回、不用于投递。 */
+async function runRefresh(runtime: PluginRuntime, generation: number, controller: AbortController): Promise<void> {
+  const deadlineMs = runtime.clock() + runtime.limits.scan.roundDeadlineMs;
+  const read = await readRound(runtime, generation, deadlineMs, controller);
+  if (read === null) return;
+  applyRound(runtime, read);
+}
 /** 判断本轮刷新是否已失效：卸载或已有更新轮次时，任何异步完成点都不得写状态或启动下一步。 */
 function isRoundDiscarded(runtime: PluginRuntime, generation: number): boolean {
   return runtime.disposed || generation !== runtime.generation;
@@ -332,4 +365,25 @@ export function disposeRuntime(runtime: PluginRuntime): void {
   runtime.snapshotRun = null;
   runtime.snapshotPointerMtimeMs = null;
   runtime.healthDirty = false;
+}
+
+/** 一次受截止点约束的等待结果：expired 表示到点已结束调用者等待。 */
+type DeadlineWait<T> = { readonly expired: true } | { readonly expired: false; readonly value: T };
+
+/** 在整轮截止点前等待给定任务；到点即返回 expired，调用方据此结算并停止后续步骤。
+ *  底层文件操作可能仍在运行，其结果由代次校验隔离，不得据此写回状态。 */
+async function awaitWithDeadline<T>(runtime: PluginRuntime, task: Promise<T>,
+  deadlineMs: number): Promise<DeadlineWait<T>> {
+  const remaining = deadlineMs - runtime.clock();
+  if (remaining <= 0) return { expired: true };
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const expiry = new Promise<DeadlineWait<T>>(/** 到点即结束调用者等待。 */ (resolve) => {
+    timer = setTimeout(/** 到点即让等待结束。 */ () => resolve({ expired: true }), remaining);
+  });
+  try {
+    const finished = task.then(/** 正常完成时包装为未过期结果。 */ (value) => ({ expired: false as const, value }));
+    return await Promise.race([finished, expiry]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
