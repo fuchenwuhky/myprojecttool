@@ -300,3 +300,29 @@ test("离线期间的失败全部计为缺口，不出现静默丢失", /** 验�
     rmSync(packagedHelper, { force: true });
   }
 });
+
+test("接收端拒绝非白名单摘要，且不入库", /** 验证接收端自己检查内容：自由文本摘要被拒。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const before = expectSuccess<ObservationPage>(call(opened.deps, "observation.list", { projectId: opened.projectId }));
+    const response = await fetch(`http://127.0.0.1:${opened.ingress.port}/v1/observation`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-c01-source-identity": opened.identity },
+      body: JSON.stringify({ protocolVersion: "C01/1", sourceId: opened.sourceId, kind: OBSERVATION_KINDS[1],
+        eventSequence: 91, occurredAt: new Date().toISOString(), summary: "原始正文片段-应被拒绝",
+        sessionRef: opened.confirmedSession, bindingVersion: null })
+    });
+    assert.equal(response.status, 400, `非白名单摘要应被拒绝，实际状态码 ${response.status}`);
+    const after = expectSuccess<ObservationPage>(call(opened.deps, "observation.list", { projectId: opened.projectId }));
+    assert.equal(after.items.length, before.items.length, "非白名单摘要不得入库");
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
