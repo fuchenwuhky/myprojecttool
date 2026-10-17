@@ -8,7 +8,7 @@ import { build } from "vite";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const staging = join(root, "out", "collector-plugin");
 const bundleName = "@myprojecttool/c01-collector";
-const bundleVersion = "0.2.2";
+const bundleVersion = "0.2.3";
 const rowId = "myprojecttool-c01-collector";
 
 /** 写出插件包清单：声明唯一 bundle patch 与入口，不声明依赖、安装脚本或构建步骤。 */
