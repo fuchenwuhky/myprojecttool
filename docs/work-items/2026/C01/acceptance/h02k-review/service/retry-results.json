@@ -1,0 +1,82 @@
+{
+  "commit": "0699a0bf2d6d83c6e6e66f443b07bf8f2bfb7ca4",
+  "recordedAt": "2026-10-17T12:11:00.065Z",
+  "checks": [
+    {
+      "id": "V04-write-failure-visible-and-database-revoked",
+      "pass": true,
+      "error": "SERVICE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1,
+      "failedWrites": 3,
+      "successfulWrites": 0
+    },
+    {
+      "id": "V05-next-write-reconciles-after-lock-release",
+      "pass": true,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0,
+      "failedWrites": 3,
+      "successfulWrites": 1
+    },
+    {
+      "id": "explicit-same-context-recovery",
+      "pass": true,
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0,
+      "failedWrites": 3,
+      "successfulWrites": 1
+    },
+    {
+      "id": "reported-failure-keeps-database-revoked",
+      "pass": true,
+      "error": "SERVICE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1,
+      "failedWrites": 3,
+      "successfulWrites": 0
+    },
+    {
+      "id": "V05-retry-after-reported-failure",
+      "pass": true,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0,
+      "failedWrites": 3,
+      "successfulWrites": 1
+    },
+    {
+      "id": "V06-fresh-run-recovery-invalidates-pointed-config",
+      "pass": true,
+      "freshRunCreated": true,
+      "restored": 0,
+      "pointerStillOldRun": true,
+      "pointerConfigActive": false,
+      "pointerConfirmedCount": 0
+    },
+    {
+      "id": "V05-legacy-unmarked-retry",
+      "pass": true,
+      "setupOldConfigActive": true,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0,
+      "failedWrites": 0,
+      "successfulWrites": 1
+    }
+  ],
+  "scope": "Synthetic lock and missing-context faults; actual dispatch/SQLite/DPAPI. Recovery functions exercised in old and fresh run contexts; no actual application restart."
+}

@@ -1,0 +1,179 @@
+{
+  "recordedAt": "2026-10-17T12:07:19.026Z",
+  "sourceCommit": "0699a0bf2d6d83c6e6e66f443b07bf8f2bfb7ca4",
+  "declaredBuildCommit": "f78fc8fd93e46c536732e9f157ff253ba7b9cdb2",
+  "applicationInputsUnchanged": true,
+  "buildIdentityMode": "Explicitly reconstruct declared f78fc8f clean build constants; snapshot is not a Git checkout.",
+  "bundleBytes": 155722,
+  "deliveredSha256": "a0bb24dfacc01a4b7c05b471b77e2e0324122b69125c93a6fe20dd201f34c3f8",
+  "rebuiltSha256": "a0bb24dfacc01a4b7c05b471b77e2e0324122b69125c93a6fe20dd201f34c3f8",
+  "byteIdentical": true,
+  "sourceMapFiles": [
+    {
+      "path": "packages/contracts/common/protocol.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/common/errors.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/common/result.ts",
+      "match": true
+    },
+    {
+      "path": "packages/collectors/windows/config-protection.ts",
+      "match": true
+    },
+    {
+      "path": "packages/collectors/windows/config-store.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/runtime/collector-context.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/observation/observation.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/permissions/scope.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/common/paging/cursor.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/audit/audit.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/observations/config.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/observations/identity.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/sources/revocation.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/identity/source.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/observations/discovery.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/common/validate.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/observations/observation.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/observations/ingress.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/permissions/context.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/storage/directory.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/storage/migrations/schema.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/storage/migrations/index.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/storage/database.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/storage/paging.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/identity/actors/actor.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/identity/roles/role.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/identity/assignments/assignment.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/operations/result.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/project/plan.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/projects/plans/secret-scan.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/projects/plans/plan.ts",
+      "match": true
+    },
+    {
+      "path": "packages/contracts/project/project.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/projects/project.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/projects/tasks/task.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/projects/snapshot.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/runs/run.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/sources/source.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/storage/probe.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/runtime/dispatch.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/verification/scale.ts",
+      "match": true
+    },
+    {
+      "path": "packages/service/runtime/entry.ts",
+      "match": true
+    }
+  ],
+  "executedApplication": false,
+  "installed": false
+}

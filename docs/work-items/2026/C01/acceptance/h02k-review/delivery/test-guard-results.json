@@ -1,0 +1,23 @@
+{
+  "commit": "0699a0bf2d6d83c6e6e66f443b07bf8f2bfb7ca4",
+  "checks": {
+    "current": {
+      "exitCode": 1,
+      "signal": null,
+      "error": null
+    },
+    "restored": {
+      "exitCode": 1,
+      "signal": null,
+      "error": null
+    },
+    "currentMissedMutation": false,
+    "restoredAssertionCaughtMutation": true
+  },
+  "originalsRestored": true,
+  "originalHashes": {
+    "runtime": "40d965d0323169dd90cbd1e01716090d3e37054396790f1b9f9948fb17d30c1f",
+    "test": "655e3eb31353eae4c2e36c216395c034066208fa1d643c0818edee2a5c199061"
+  },
+  "scope": "Mutation only in disposable compiled archive; product worktree untouched. This tests assertion strength, not a current production failure."
+}

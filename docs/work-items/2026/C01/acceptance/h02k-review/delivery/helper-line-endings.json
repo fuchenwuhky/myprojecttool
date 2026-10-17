@@ -1,0 +1,13 @@
+{
+  "canonical": {
+    "bytes": 7121,
+    "sha256": "f39d810e75c1a63789ec65066064ea993c8f8c84cc018f846407021d82a3781f"
+  },
+  "delivered": {
+    "bytes": 7274,
+    "sha256": "6230872bac65622f9f7b8029bae8673dabc90a9890e163a3fcfbc1adba7c9bb3"
+  },
+  "matchesCanonical": false,
+  "matchesWindowsCheckout": true,
+  "archiveMatchesDelivered": true
+}

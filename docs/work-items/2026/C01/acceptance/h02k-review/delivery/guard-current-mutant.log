@@ -1,0 +1,28 @@
+✖ 读取期间运行切换时丢弃旧轮次结果 (1778.9835ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1953.041
+
+✖ failing tests:
+
+test at build\tests\tests\collector\lag\config-boundary.test.js:98:1
+✖ 读取期间运行切换时丢弃旧轮次结果 (1778.9835ms)
+  AssertionError [ERR_ASSERTION]: 切换运行后旧快照必须已清空
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02k-review/source-0699a0b/build/tests/tests/collector/lag/config-boundary.test.js:120:20)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
