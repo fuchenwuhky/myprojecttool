@@ -70,6 +70,8 @@ export interface PluginRuntime {
   cleanups: (() => void)[];
   /** 插件内 I/O 次数；事件回调返回后必须不变，用于证明回调不做文件或进程操作。 */
   ioCalls: number;
+  /** 写入前闸门：默认为空；测试可注入以扣住写入开始时机，不改变写入调用本身。 */
+  writeGate: (() => Promise<void>) | null;
   /** 共享的在途指针读取：同一时刻只允许一个，后到的等待者共享其结果。 */
   pointerRead: Promise<CurrentRunPointer | null> | null;
   /** 实际发起的指针读取次数；用于断言候选检查不会线性堆积文件任务。 */
@@ -91,7 +93,7 @@ export function createRuntime(helperScript: string, configRef: string, limits: R
     lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
     healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
     healthWriting: false, healthSequence: 0, healthSavedSequence: 0, healthFailures: 0, healthOversized: false,
-    lifecycle: new AbortController(), cleanups: [], ioCalls: 0, pointerRead: null, pointerReadCount: 0,
+    lifecycle: new AbortController(), cleanups: [], ioCalls: 0, writeGate: null, pointerRead: null, pointerReadCount: 0,
     disposed: false };
 }
 
@@ -327,6 +329,7 @@ async function flushHealthNow(runtime: PluginRuntime): Promise<void> {
     const file = healthFilePath();
     noteIo(runtime);
     await mkdir(dirname(file), { recursive: true });
+    if (runtime.writeGate !== null) await runtime.writeGate();
     // 目录创建后与开始写入前各校验一次：卸载即不启动新步骤，也不记账。
     if (runtime.disposed) {
       runtime.healthWriting = false;
