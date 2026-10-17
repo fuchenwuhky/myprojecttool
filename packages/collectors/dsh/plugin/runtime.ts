@@ -329,9 +329,8 @@ async function flushHealthNow(runtime: PluginRuntime): Promise<void> {
     const file = healthFilePath();
     noteIo(runtime);
     await mkdir(dirname(file), { recursive: true });
-    if (runtime.writeGate !== null) await runtime.writeGate();
-    // 目录创建后与开始写入前各校验一次：卸载即不启动新步骤，也不记账。
-    if (runtime.disposed) {
+    // 闸门（可注入）后统一校验一次：卸载即不启动新步骤，也不记账。
+    if (!(await readyToWrite(runtime))) {
       runtime.healthWriting = false;
       return;
     }
@@ -420,4 +419,10 @@ async function sharedPointerRead(runtime: PluginRuntime,
     });
   }
   return awaitWithDeadline(runtime, runtime.pointerRead, deadlineMs);
+}
+
+/** 写入前的统一准入：先过可注入闸门，再核对生命周期；返回假表示不得写入。 */
+async function readyToWrite(runtime: PluginRuntime): Promise<boolean> {
+  if (runtime.writeGate !== null) await runtime.writeGate();
+  return !runtime.disposed;
 }
