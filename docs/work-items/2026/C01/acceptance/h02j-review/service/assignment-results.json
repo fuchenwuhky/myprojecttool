@@ -1,0 +1,31 @@
+{
+  "commit": "f380d178e8c8985532bfe26d960f1e81e38fa806",
+  "recordedAt": "2026-10-17T11:15:57.655Z",
+  "checks": [
+    {
+      "id": "legal-late-history-current-binding",
+      "pass": true,
+      "status": 200,
+      "pendingReview": false,
+      "taskAttributed": true,
+      "bindingAttributed": true
+    },
+    {
+      "id": "natural-end-new-event",
+      "pass": true,
+      "status": 200,
+      "pendingReview": true,
+      "taskAttributed": false,
+      "bindingAttributed": false
+    },
+    {
+      "id": "actual-end-precedes-planned-end",
+      "pass": true,
+      "status": 200,
+      "pendingReview": true,
+      "taskAttributed": false,
+      "bindingAttributed": false
+    }
+  ],
+  "scope": "Synthetic persisted assignment times and real HTTP/SQLite; current binding only, not full R01 or real-host acceptance."
+}

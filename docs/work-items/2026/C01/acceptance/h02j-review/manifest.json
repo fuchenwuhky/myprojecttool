@@ -1,0 +1,1005 @@
+{
+  "documentId": "EVD-20261017-008-C01-BE-H02J",
+  "recordedAt": "2026-10-17T11:27:37.231Z",
+  "reviewer": "Codex planning and independent acceptance",
+  "plannerBase": "9e65a0fd2fc14f095dd985916f9bf4a5e60cbbab",
+  "reviewBranch": "codex/c01-h02j-review-20261017",
+  "sourceCommit": "f380d178e8c8985532bfe26d960f1e81e38fa806",
+  "backendWorktreeCleanAtReview": true,
+  "backendRemoteMatchedAtReview": true,
+  "conclusion": {
+    "originalV04V05V06": "6/6 specified observations pass",
+    "remaining": [
+      "V05-L legacy false-success state without failure marker bypasses ordinary-request compensation",
+      "B01 backup protection not implemented",
+      "B02 blank YAML line leaves project configuration behind",
+      "B03 backup integrity not checked before target writes",
+      "T01 bounded retry test removed old snapshot discard assertion"
+    ],
+    "H03": "not admitted",
+    "installed": false,
+    "realHostOperated": false,
+    "collectionResumed": false,
+    "realProfilesAccessed": false,
+    "cashAdded": 0,
+    "modelValidationCallsAdded": 0
+  },
+  "checks": {
+    "typescript": {
+      "command": "node node_modules/typescript/bin/tsc --project tsconfig.json",
+      "exitCode": 0
+    },
+    "build": {
+      "command": "node scripts/verification/plugin/build-plugin.mjs",
+      "exitCode": 0
+    },
+    "package": {
+      "pass": true,
+      "candidateBytes": 16349,
+      "candidateSha256": "174c79a5621fae0567a0e894e6fc7bdf3de55e3f5697ec3556df225c4619c508",
+      "rebuiltByteIdentical": true,
+      "files": {
+        "index.js": "07f46b79220266e392249e2cf7b0e0f1ed8781f690ca578d1624948297257fbc",
+        "package.json": "e627352d81bd2ffc329f0f4ffca326e1f88a8d7c5f4eeaad316cea1ac729ab8b",
+        "protect.ps1": "6230872bac65622f9f7b8029bae8673dabc90a9890e163a3fcfbc1adba7c9bb3",
+        "cordis.patch.yml": "785e90fccad8d741a7c3934a5ad3868e6c9cfcc12f25a271355c3424ca6b165e"
+      },
+      "helperMatchesCanonicalGitBlob": false,
+      "helperMatchesGitWithWindowsCrlf": true,
+      "canonicalHelperSha256": "f39d810e75c1a63789ec65066064ea993c8f8c84cc018f846407021d82a3781f",
+      "lockSha256": "2a82f0238a93f92ccdd98b645e9dd503678bf6bdb18735f0c0c0d784ba5aec37",
+      "exportForm": "apply",
+      "inject": [
+        "sessions"
+      ],
+      "entryApplied": false,
+      "node": "v24.14.0",
+      "npm": "11.9.0",
+      "vite": "8.3.4",
+      "typescript": "7.0.2"
+    },
+    "receiver": {
+      "cases": [
+        {
+          "id": "allowed-0",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-1",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-2",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-3",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-4",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-5",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-6",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-7",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-8",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-9",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-10",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-11",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-12",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-13",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-14",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-15",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        }
+      ],
+      "expectedStored": 12,
+      "storedCount": 12,
+      "allUnassignedPendingReview": true,
+      "pass": true,
+      "scope": "Actual loopback HTTP and SQLite, synthetic source; no dsh or external network."
+    },
+    "originalService": {
+      "pass": 7,
+      "fail": []
+    },
+    "authority": {
+      "pass": 11,
+      "fail": []
+    },
+    "revocation": {
+      "pass": 6,
+      "fail": []
+    },
+    "assignment": {
+      "pass": 3,
+      "fail": []
+    },
+    "originalRetry": {
+      "pass": 6,
+      "fail": []
+    },
+    "extendedRetry": {
+      "pass": 6,
+      "fail": [
+        "V05-legacy-unmarked-retry"
+      ]
+    },
+    "syntheticBackup": {
+      "pass": 1,
+      "fail": [
+        "B01-protected-backup",
+        "B02-project-yaml-row-completely-removed",
+        "B03-backup-integrity-before-writes"
+      ]
+    },
+    "testGuard": {
+      "commit": "f380d178e8c8985532bfe26d960f1e81e38fa806",
+      "checks": {
+        "current": {
+          "exitCode": 0,
+          "signal": null,
+          "error": null
+        },
+        "restored": {
+          "exitCode": 1,
+          "signal": null,
+          "error": null
+        },
+        "currentMissedMutation": true,
+        "restoredAssertionCaughtMutation": true
+      },
+      "originalsRestored": true,
+      "originalHashes": {
+        "runtime": "40d965d0323169dd90cbd1e01716090d3e37054396790f1b9f9948fb17d30c1f",
+        "test": "218b3634d2fc68350db12d55c0b38ef1bfa5228f1e3f4b5bec95030377058c47"
+      },
+      "scope": "Mutation only in disposable compiled archive; product worktree untouched. This tests assertion strength, not a current production failure."
+    },
+    "unit": {
+      "pass": 36,
+      "fail": 0,
+      "skipped": 0,
+      "attempts": 1,
+      "commit": "f380d178e8c8985532bfe26d960f1e81e38fa806",
+      "start": "2026-10-17T11:17:17.518Z",
+      "end": "2026-10-17T11:17:24.244Z",
+      "exitCode": 0,
+      "error": null
+    },
+    "integration": {
+      "pass": 143,
+      "fail": 0,
+      "skipped": 0,
+      "attempts": 1,
+      "commit": "f380d178e8c8985532bfe26d960f1e81e38fa806",
+      "start": "2026-10-17T11:14:39.759Z",
+      "end": "2026-10-17T11:17:17.507Z",
+      "exitCode": 0,
+      "error": null
+    },
+    "structure": {
+      "packages": {
+        "directories": 32,
+        "files": 55,
+        "functions": 407,
+        "issues": [],
+        "warnings": [
+          {
+            "file": "collectors/dsh/plugin/runtime.ts",
+            "line": 345,
+            "rule": "function-target",
+            "actual": 42
+          },
+          {
+            "file": "collectors/windows/config-protection.ts",
+            "line": 50,
+            "rule": "function-target",
+            "actual": 46
+          },
+          {
+            "file": "collectors/windows/config-protection.ts",
+            "line": 53,
+            "rule": "function-target",
+            "actual": 43
+          },
+          {
+            "file": "service/verification/scale.ts",
+            "line": 62,
+            "rule": "function-target",
+            "actual": 43
+          }
+        ]
+      },
+      "scripts": {
+        "directories": 7,
+        "files": 21,
+        "functions": 107,
+        "issues": [],
+        "warnings": []
+      },
+      "tests": {
+        "directories": 16,
+        "files": 39,
+        "functions": 442,
+        "issues": [],
+        "warnings": [
+          {
+            "file": "service/collector/collector.test.ts",
+            "line": 84,
+            "rule": "function-target",
+            "actual": 58
+          },
+          {
+            "file": "service/collector/discovery.test.ts",
+            "line": 46,
+            "rule": "function-target",
+            "actual": 46
+          },
+          {
+            "file": "service/collector/gates.test.ts",
+            "line": 36,
+            "rule": "function-target",
+            "actual": 41
+          },
+          {
+            "file": "service/collector/plugin-path.test.ts",
+            "line": 43,
+            "rule": "function-target",
+            "actual": 57
+          },
+          {
+            "file": "service/contract/operations.test.ts",
+            "line": 141,
+            "rule": "function-target",
+            "actual": 41
+          },
+          {
+            "file": "service/contract/reopen.test.ts",
+            "line": 18,
+            "rule": "function-target",
+            "actual": 56
+          },
+          {
+            "file": "service/recovery/recovery.test.ts",
+            "line": 80,
+            "rule": "function-target",
+            "actual": 54
+          },
+          {
+            "file": "service/recovery/recovery.test.ts",
+            "line": 161,
+            "rule": "function-target",
+            "actual": 48
+          }
+        ]
+      },
+      "apps": {
+        "directories": 9,
+        "files": 21,
+        "functions": 138,
+        "issues": [],
+        "warnings": []
+      },
+      "review": {
+        "directories": 3,
+        "files": 9,
+        "functions": 48,
+        "issues": [],
+        "warnings": []
+      }
+    },
+    "licenses": {
+      "packages": 230,
+      "missingTexts": 0,
+      "issues": []
+    },
+    "documentationLinks": {
+      "root": "docs",
+      "files": 202,
+      "broken": 0
+    },
+    "applicationInspection": {
+      "app": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/resources/app.asar",
+      "bytes": 19814113,
+      "sha256": "5cce69e8d31e313a95686736dfe1dfe535b2049cb1a70218b68f3c80d12becb3",
+      "entryCount": 226,
+      "entries": {
+        "entry.cjs": {
+          "bytes": 154993,
+          "sha256": "a2d4f807cfb188c8e1496a00d5b8c13719a37165d532d806803a88348673c3ca"
+        },
+        "entry.cjs.map": {
+          "bytes": 284086,
+          "sha256": "4d71e2ebd43072c2ce9d7b85f37072da5c33f355dbd86832f3be0083b1ee38cc"
+        },
+        "bootstrap.cjs": {
+          "bytes": 49957,
+          "sha256": "092c2180b4d1f738370ac4fe648f50677554c3838b72a38a48433ca839ddb109"
+        },
+        "bridge.cjs": {
+          "bytes": 7604,
+          "sha256": "934bbfec0d0c5acb958f8b7a8b58836deb446599562401cfe66267c5580c817c"
+        }
+      },
+      "executedApplication": false,
+      "installed": false,
+      "protectionHelper": {
+        "path": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/resources/protect.ps1",
+        "bytes": 7274,
+        "sha256": "6230872bac65622f9f7b8029bae8673dabc90a9890e163a3fcfbc1adba7c9bb3",
+        "matchesCanonicalGit": false,
+        "matchesGitWithWindowsCrlf": true,
+        "lineEndingEvidence": "Canonical Git LF differs; exact Windows CRLF transformation matches delivered helper and candidate."
+      },
+      "executable": {
+        "path": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/MyProjectToolC01Internal.exe",
+        "bytes": 246302720,
+        "sha256": "d9911beac6e6ef2e6f9a30bd81cb8b8da4d9b0647a015ead8e42b9295957adb7",
+        "executed": false
+      }
+    },
+    "applicationRebuild": {
+      "recordedAt": "2026-10-17T11:15:38.767Z",
+      "sourceCommit": "f380d178e8c8985532bfe26d960f1e81e38fa806",
+      "declaredBuildCommit": "f8e14ee97458acbe20bab7de0f5d5dc6b986c828",
+      "applicationInputsUnchanged": true,
+      "buildIdentityMode": "Explicitly reconstruct declared f8e14ee clean build constants; snapshot is not a Git checkout.",
+      "bundleBytes": 154993,
+      "deliveredSha256": "a2d4f807cfb188c8e1496a00d5b8c13719a37165d532d806803a88348673c3ca",
+      "rebuiltSha256": "a2d4f807cfb188c8e1496a00d5b8c13719a37165d532d806803a88348673c3ca",
+      "byteIdentical": true,
+      "sourceMapFiles": [
+        {
+          "path": "packages/contracts/common/protocol.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/errors.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/result.ts",
+          "match": true
+        },
+        {
+          "path": "packages/collectors/windows/config-protection.ts",
+          "match": true
+        },
+        {
+          "path": "packages/collectors/windows/config-store.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/runtime/collector-context.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/observation/observation.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/permissions/scope.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/paging/cursor.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/audit/audit.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/config.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/identity.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/sources/revocation.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/identity/source.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/discovery.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/validate.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/observation.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/ingress.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/permissions/context.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/directory.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/migrations/schema.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/migrations/index.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/database.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/paging.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/identity/actors/actor.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/identity/roles/role.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/identity/assignments/assignment.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/operations/result.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/project/plan.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/plans/secret-scan.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/plans/plan.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/project/project.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/project.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/tasks/task.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/snapshot.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/runs/run.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/sources/source.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/probe.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/runtime/dispatch.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/verification/scale.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/runtime/entry.ts",
+          "match": true
+        }
+      ],
+      "executedApplication": false,
+      "installed": false
+    },
+    "helperLineEndings": {
+      "canonical": {
+        "bytes": 7121,
+        "sha256": "f39d810e75c1a63789ec65066064ea993c8f8c84cc018f846407021d82a3781f"
+      },
+      "delivered": {
+        "bytes": 7274,
+        "sha256": "6230872bac65622f9f7b8029bae8673dabc90a9890e163a3fcfbc1adba7c9bb3"
+      },
+      "matchesCanonical": false,
+      "matchesWindowsCheckout": true,
+      "archiveMatchesDelivered": true
+    },
+    "contentCredentialScan": {
+      "changedFiles": 41,
+      "candidateFiles": 4,
+      "backendCommits": 5,
+      "backendFileVersions": 22,
+      "findings": [],
+      "limitation": "Pattern scan plus reviewed content; not an absolute guarantee."
+    },
+    "previousNineteenFaultProbesRerun": false
+  },
+  "environment": {
+    "node": "v24.14.0",
+    "dependencyMode": "Existing dependencies reused by junction; compile and build only in independent archive snapshot",
+    "psModulePath": "Removed only in test Node child environments",
+    "isolatedRoot": "D:/myprojecttool-local/C01/acceptance/20261017-h02j",
+    "helperInput": "Canonical Git LF used for isolated tests; explicit CRLF checkout reconstruction for package comparison",
+    "applicationBuildIdentity": "Explicit reconstruction of declared f8e14ee clean build constants",
+    "fileLock": "Own PowerShell helper opened only synthetic ciphertext with FileShare.Read; normal stdin release",
+    "recoveryLimit": "Old/fresh CollectorContext functions and synthetic profile files; no real application restart",
+    "mutation": "Only independent compiled runtime/test temporarily changed, restored byte-for-byte; full suites completed before mutation",
+    "guardLogRefinement": "Initial assertion printed synthetic static data; converted to boolean assertion and reran only mutation comparison to retain no identity body in final logs"
+  },
+  "rawEvidence": [
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/application-inspection.json",
+      "bytes": 1563,
+      "sha256": "bc8cc02143e8b967e1cae6949764da699fce28a6114be64addd85f765cf9957d"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/application-rebuild.json",
+      "bytes": 4323,
+      "sha256": "fa3f8fa26aa48bf86eb88ab02814c23653011d3eec88607852796110e9470df9"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/archive-export-protect.ps1.txt",
+      "bytes": 7274,
+      "sha256": "6230872bac65622f9f7b8029bae8673dabc90a9890e163a3fcfbc1adba7c9bb3"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/assignment-results.json",
+      "bytes": 828,
+      "sha256": "e4fc888d2be8b1437879fb04d2bac85a73ee52f090729b9555748efb20bce78e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/assignment-stdout.json",
+      "bytes": 828,
+      "sha256": "e4fc888d2be8b1437879fb04d2bac85a73ee52f090729b9555748efb20bce78e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/authority-results.json",
+      "bytes": 2274,
+      "sha256": "eeea4305d0cf1de085284cdf40a8de26c765f1c3a864d14334728f5edd2a5301"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/authority-stdout.json",
+      "bytes": 2274,
+      "sha256": "eeea4305d0cf1de085284cdf40a8de26c765f1c3a864d14334728f5edd2a5301"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/backup-results.json",
+      "bytes": 770,
+      "sha256": "4bd91c9fc3b28c2a5cbb954c65df4acb72a8bed549cf8398e8f3148b889cd6e3"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/candidate-canonical-lf.tgz",
+      "bytes": 16329,
+      "sha256": "d21ced24fe3ad11dc4478b01b4c6ed423175efc2d91175de9aca0981e85853c7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/check-application-helper.cjs",
+      "bytes": 1158,
+      "sha256": "984abfb82009e8d70768fa800ca949e4d935b066e9c08814668d3ee3976c21f0"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/compare-helper.cjs",
+      "bytes": 846,
+      "sha256": "ad66d778e2399512472fe8f60e3a95ad7728c637c18cad465bc8ea920bfffe67"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/content-scan.json",
+      "bytes": 200,
+      "sha256": "f4f5b81d1c4f99ffd9a4fd256c3cd85f22528a83438e6a2e7e710f3ee817c5d8"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/delivery.json",
+      "bytes": 3434,
+      "sha256": "2e42b251d771d077e3382c499c9cc7cbf1c51e80f221a75a77e438cf6f5d78b9"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/document-links.json",
+      "bytes": 40,
+      "sha256": "8c7a97a4d3d50e7f2b9377f6522144bb4fac79c428d1bb8e55497eabe7bfaa7d"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/finalize-evidence.mjs",
+      "bytes": 6490,
+      "sha256": "4be2c98ced33a088a370a8d90ffd73c77c325c953ef6341ce36332c003dc6910"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/guard-current-mutant.log",
+      "bytes": 181,
+      "sha256": "c0ff53add6eafd8c9fb31e89dfc1d486a2a96bac212c33b2a6bcc0b02f81c688"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/guard-restored-mutant.log",
+      "bytes": 911,
+      "sha256": "aa19fecef0ca95ebbba98671adb0256cf1af368de8b27c0e7769f542072debb7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/helper-line-endings.json",
+      "bytes": 345,
+      "sha256": "52a73bd91103e0164c1af2b4375dac07ecfc145e961e420956aff9940eccefdd"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/inspect-application.mjs",
+      "bytes": 908,
+      "sha256": "89e8587cf91ca756b218229c139f2c151d5ec31190d89918df86506f71517802"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/integration-exit.json",
+      "bytes": 168,
+      "sha256": "14a078fcfed6f6f7bfcd62ff2585fc7bf6ef3c41316df985cd907696b219d02d"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/integration-first.log",
+      "bytes": 11320,
+      "sha256": "e1fd58880a2e3117c4c038b0a3aa47f667355304e1bf9bf5908f1d4471b1fa2e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/licenses.json",
+      "bytes": 46,
+      "sha256": "75c2b46b4357bd0519548552103ef371b3b341b02da0d6d85d526ef40735b1d7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/prepare-docs.cjs",
+      "bytes": 6406,
+      "sha256": "b4b23381ae26396f08b89ad99a0810b6ad6e0134bcf7c8c6ebb8518bc1b98c87"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/rebuild-application.mjs",
+      "bytes": 2809,
+      "sha256": "a786c6c2b3fe9ef1feeb921dd3020759d45f5d98c25d1b611c7d88cc90c0434f"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/rebuild-checkout-package.cjs",
+      "bytes": 894,
+      "sha256": "c1295119e24a84ae094b8853db2154733ddaafcbcfc63de790a9e145b2c6a710"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/retry-extended-stdout.json",
+      "bytes": 2255,
+      "sha256": "e891ec4e28a6d004cbbec7aa81ef0b6be6e82ef4c3a47a7da9662f65d490af48"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/retry-original-results.json",
+      "bytes": 1946,
+      "sha256": "99816b6108553b2eef7df01e9c9e680a660fa2058bd873890b2c3a345dbe0f95"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/retry-results.json",
+      "bytes": 2255,
+      "sha256": "e891ec4e28a6d004cbbec7aa81ef0b6be6e82ef4c3a47a7da9662f65d490af48"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/retry-stdout.json",
+      "bytes": 1946,
+      "sha256": "99816b6108553b2eef7df01e9c9e680a660fa2058bd873890b2c3a345dbe0f95"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/revocation-results.json",
+      "bytes": 1984,
+      "sha256": "ea92c7fdde4d6ef5a4e40975bc02b5725a0bf843eef091a5a1bed32575f81722"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/revocation-stdout.json",
+      "bytes": 1984,
+      "sha256": "ea92c7fdde4d6ef5a4e40975bc02b5725a0bf843eef091a5a1bed32575f81722"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/run-suites.cjs",
+      "bytes": 1080,
+      "sha256": "d937d3c3f3b415598dc05bc0b65e68d2cd4858b3142205d10ad80aaea365db0f"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/service-results.json",
+      "bytes": 1805,
+      "sha256": "3b55b97e528b9c77d2f3400bacc14e5cac55e8fa1050767135de2d6e91033a55"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/service-stdout.json",
+      "bytes": 1806,
+      "sha256": "8948c5d342495348fb15b5ada2d4c49c58da4c80269bbedac7ad1e171c1d275e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/source.zip",
+      "bytes": 375330,
+      "sha256": "340016ce1e5724f7ae4fd37e95cfdcfd40b6374cf88e409d1547b083d82d739a"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/stage-and-verify.cjs",
+      "bytes": 662,
+      "sha256": "d9cb6ca7dc21763400e26c231bfee5ac81a801ae5da99915699e80bcb34628e3"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/structure-apps.json",
+      "bytes": 72,
+      "sha256": "72f277cb9edc0959444b6e54b81cbac38f996a65e0277d0cfef7baee675fdce7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/structure-packages.json",
+      "bytes": 448,
+      "sha256": "7cb79228a07962e239a2bd5e07ba4d404746f58c3de02c09045f67989b14587e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/structure-review.json",
+      "bytes": 70,
+      "sha256": "6ebd52df6fa6afd77b9c4105bd6235303d0083592e782da6171b24764f05c3cf"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/structure-scripts.json",
+      "bytes": 72,
+      "sha256": "f908cc5f8703037e79e88c513728067ec1add61f3adbd08d0a5fcc65a8e5ef03"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/structure-tests.json",
+      "bytes": 816,
+      "sha256": "0cb7a6b1cf54f39585755d5f28871068467c7b028a2618c870888a8e7b9072d7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/test-guard-results.json",
+      "bytes": 703,
+      "sha256": "c2ce68a7d4c8c805d533ab40fb48732a8eac381518a9b4a0927391f13cf5c4da"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/unit-exit.json",
+      "bytes": 168,
+      "sha256": "6be0152636e86b47f568c37f5dfad2b54a388e258f46327f93b42ca29ff5bfb1"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02j/unit.log",
+      "bytes": 2517,
+      "sha256": "da3d8cb7d540f29a88722359bad35867721474fedd8f002b6cf0ec85b9e855f5"
+    }
+  ],
+  "trackedFiles": [
+    {
+      "path": "docs/work-items/2026/C01/acceptance/COD-20261015-010-C01-BE验收工具与证据-v1.12.md",
+      "sha256": "fafaa8e3e78a9230b592e23ad71016bd7bf49cdbbd272dd5e3e54edf05e5c5ad"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/README.md",
+      "sha256": "685243adf4b18b3857c2bca644136b429aa9a3927fa6ac5b206e5d43ae5f03ad"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/guard-restored-mutant.log",
+      "sha256": "5326c5f8423339e93966d1c3d5350051aadd3af6cc0d2ad924f1ca3fbb0e0a10"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "0b21b152b57c2acd09e676f4f456ac11b07551871f2bb4438482d10e8f459846"
+    },
+    {
+      "path": "README.md",
+      "sha256": "c56003580377ffc4bb90b96fdd0895fc6b1b0fb435d81377f9bde64ada2037b7"
+    },
+    {
+      "path": "docs/work-items/2026/C01/README.md",
+      "sha256": "e719c406d18c2c46b6ddf8e596765bbb7c7f83150a8292149656dfb0ade4911d"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/README.md",
+      "sha256": "5f190c9fddd0611839bc396ffa42bfdaa8d9194ecfc9b4c2526a493fffdbb2e0"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/README.md",
+      "sha256": "dd8e5336b7a71232ab083d73b40cdabbb5505ba03783cc22747ba7c24bceda08"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/application-inspection.json",
+      "sha256": "bc8cc02143e8b967e1cae6949764da699fce28a6114be64addd85f765cf9957d"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/application-rebuild.json",
+      "sha256": "fa3f8fa26aa48bf86eb88ab02814c23653011d3eec88607852796110e9470df9"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/backup-results.json",
+      "sha256": "4bd91c9fc3b28c2a5cbb954c65df4acb72a8bed549cf8398e8f3148b889cd6e3"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/check-backup.mjs",
+      "sha256": "e1e8757e85b67c0019764ecf203afd9f618d773b93f47c181e2f5be02dcbe53e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/check-delivery.mjs",
+      "sha256": "a90ab46a24429a0ef5c7ce419ed3d616ec8bb5b880d7343c48b27f98cb205629"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/check-service.mjs",
+      "sha256": "3603636eecda41fd033357aa761b34c5c21de7179eb53bd15ef3d25f6d01864b"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/check-test-guard.mjs",
+      "sha256": "021e91b3d806287bb80ad47f6942728263f3aa77c53e759eff6699acde484d0b"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/guard-current-mutant.log",
+      "sha256": "c0ff53add6eafd8c9fb31e89dfc1d486a2a96bac212c33b2a6bcc0b02f81c688"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/helper-line-endings.json",
+      "sha256": "52a73bd91103e0164c1af2b4375dac07ecfc145e961e420956aff9940eccefdd"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/integration-first.log",
+      "sha256": "1726f748e33ea5b0251a3d2be1c8153ad585c10f1a488c6063d7662322604bd0"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/results.json",
+      "sha256": "2e42b251d771d077e3382c499c9cc7cbf1c51e80f221a75a77e438cf6f5d78b9"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/service-results.json",
+      "sha256": "8948c5d342495348fb15b5ada2d4c49c58da4c80269bbedac7ad1e171c1d275e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/test-guard-results.json",
+      "sha256": "c2ce68a7d4c8c805d533ab40fb48732a8eac381518a9b4a0927391f13cf5c4da"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/delivery/unit.log",
+      "sha256": "3a6fe74b6de4c32e46ab5fafcc420b2473e102d88fa74a3228c8456d1041bd50"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/README.md",
+      "sha256": "805b0190e5b3a9b45a5df71702461c86c4acc870a86bd7c320b881e590607baa"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/assignment-results.json",
+      "sha256": "e4fc888d2be8b1437879fb04d2bac85a73ee52f090729b9555748efb20bce78e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/authority-results.json",
+      "sha256": "eeea4305d0cf1de085284cdf40a8de26c765f1c3a864d14334728f5edd2a5301"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/check-assignment.mjs",
+      "sha256": "b4cf96e1f3be7b4eaf4e49c8d75b2051b7167ced06a5648571348420c4d3714e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/check-authority.mjs",
+      "sha256": "ce5af61a38edb36bd86e52201f8a3cfaefcd41f383d2e60b633300b8778756be"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/check-retry.mjs",
+      "sha256": "45038eb6ecb461c346af979f47c7e24b3122d2a9d98ebc4022a8f8bfcde7cc5e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/check-revocation.mjs",
+      "sha256": "ec8699809edbbe5eebd3ce5a8a4b671d3f315ec862fd42b8d17ed8859d9b7d28"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/fixture.mjs",
+      "sha256": "c6b401ec791f05ce3eb4dbf785c4a017c2a235248712eddfcb6e7692fc1cce13"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/retry-original-results.json",
+      "sha256": "99816b6108553b2eef7df01e9c9e680a660fa2058bd873890b2c3a345dbe0f95"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/retry-results.json",
+      "sha256": "e891ec4e28a6d004cbbec7aa81ef0b6be6e82ef4c3a47a7da9662f65d490af48"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02j-review/service/revocation-results.json",
+      "sha256": "ea92c7fdde4d6ef5a4e40975bc02b5725a0bf843eef091a5a1bed32575f81722"
+    },
+    {
+      "path": "docs/work-items/2026/C01/handoff/README.md",
+      "sha256": "220e0f374459466a2369845a0f4de226cafadde0fba3af0335f7de1571a9010c"
+    },
+    {
+      "path": "docs/work-items/2026/C01/rework/README.md",
+      "sha256": "a1b09fb1f8677815dbf7c07822791c22cb492b7562053214cfa9db6c598feb16"
+    },
+    {
+      "path": "docs/work-items/2026/C01/rework/RWK-20261015-003-C01-BE插件候选专项返工-v1.12.md",
+      "sha256": "d43de3fd9030954679700803c21f2bfddf07b9505532099aafd2ec3f7d51469c"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/CHK-20261012-001-C01-BE-v0.16.md",
+      "sha256": "4d84d8b3a9ec033925df7dfdc38b6ffe9e3922e7d8701b75c234756f5bf64c6e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/EVD-20261012-002-C01-BE-v0.16.md",
+      "sha256": "e3711ec6ad33e9ff4670c93211f72c31c75413d2d2dae21d46a9c9856ae1383d"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/README.md",
+      "sha256": "edc5dd6fb06eecb1a85648d057f3e3554ac579830599b8b327381430dac26f0a"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/RMP-20261012-001-C01-BE-v0.16.md",
+      "sha256": "a85b6765d8c81cff40201c4e9e5f553dabdd947901f18e6d6b8f5856274b9710"
+    }
+  ],
+  "hashConvention": "Tracked text CRLF normalized to LF to match Git blob; repository logs trim trailing whitespace and final empty lines, raw logs unchanged; manifest excludes itself."
+}

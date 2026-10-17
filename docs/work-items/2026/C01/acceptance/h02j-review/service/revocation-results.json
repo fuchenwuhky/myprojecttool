@@ -1,0 +1,79 @@
+{
+  "commit": "f380d178e8c8985532bfe26d960f1e81e38fa806",
+  "recordedAt": "2026-10-17T11:15:40.154Z",
+  "checks": [
+    {
+      "id": "normal-disable",
+      "pass": true,
+      "enabled": false,
+      "revision": 3,
+      "connection": "disabled",
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0
+    },
+    {
+      "id": "V01-reenable-revoked",
+      "pass": true,
+      "accepted": false,
+      "error": "SCOPE_DENIED",
+      "enabled": false,
+      "revision": 3,
+      "connection": "disabled",
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0
+    },
+    {
+      "id": "V02-rejected-bind-revocation",
+      "pass": true,
+      "accepted": false,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": false,
+      "revision": 3,
+      "connection": "unavailable",
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0,
+      "revocationAuditCount": 1
+    },
+    {
+      "id": "receiver-rejects-revoked",
+      "pass": true,
+      "response": {
+        "status": 403,
+        "pendingReview": null,
+        "taskAttributed": false,
+        "bindingAttributed": false
+      },
+      "enabled": false,
+      "revision": 3,
+      "connection": "unavailable",
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0
+    },
+    {
+      "id": "V03-receiver-config-revoked",
+      "pass": true,
+      "enabled": false,
+      "revision": 3,
+      "connection": "unavailable",
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0
+    },
+    {
+      "id": "V03-recovery-config-revoked",
+      "pass": true,
+      "restored": 0,
+      "enabled": false,
+      "revision": 3,
+      "connection": "unavailable",
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0
+    }
+  ],
+  "scope": "Synthetic grant lifecycle, actual dispatch/SQLite/protected files/loopback receiver; no real host or credentials."
+}

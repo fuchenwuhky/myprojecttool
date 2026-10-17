@@ -1,0 +1,40 @@
+{
+  "app": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/resources/app.asar",
+  "bytes": 19814113,
+  "sha256": "5cce69e8d31e313a95686736dfe1dfe535b2049cb1a70218b68f3c80d12becb3",
+  "entryCount": 226,
+  "entries": {
+    "entry.cjs": {
+      "bytes": 154993,
+      "sha256": "a2d4f807cfb188c8e1496a00d5b8c13719a37165d532d806803a88348673c3ca"
+    },
+    "entry.cjs.map": {
+      "bytes": 284086,
+      "sha256": "4d71e2ebd43072c2ce9d7b85f37072da5c33f355dbd86832f3be0083b1ee38cc"
+    },
+    "bootstrap.cjs": {
+      "bytes": 49957,
+      "sha256": "092c2180b4d1f738370ac4fe648f50677554c3838b72a38a48433ca839ddb109"
+    },
+    "bridge.cjs": {
+      "bytes": 7604,
+      "sha256": "934bbfec0d0c5acb958f8b7a8b58836deb446599562401cfe66267c5580c817c"
+    }
+  },
+  "executedApplication": false,
+  "installed": false,
+  "protectionHelper": {
+    "path": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/resources/protect.ps1",
+    "bytes": 7274,
+    "sha256": "6230872bac65622f9f7b8029bae8673dabc90a9890e163a3fcfbc1adba7c9bb3",
+    "matchesCanonicalGit": false,
+    "matchesGitWithWindowsCrlf": true,
+    "lineEndingEvidence": "Canonical Git LF differs; exact Windows CRLF transformation matches delivered helper and candidate."
+  },
+  "executable": {
+    "path": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/MyProjectToolC01Internal.exe",
+    "bytes": 246302720,
+    "sha256": "d9911beac6e6ef2e6f9a30bd81cb8b8da4d9b0647a015ead8e42b9295957adb7",
+    "executed": false
+  }
+}
