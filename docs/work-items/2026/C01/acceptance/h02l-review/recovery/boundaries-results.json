@@ -1,0 +1,24 @@
+{
+  "commit": "1548f018273e3e12e8d08474124125834c46e785",
+  "checks": [
+    {
+      "id": "B02-indented-comment-positive",
+      "pass": true,
+      "error": null,
+      "exactOtherEntriesPreserved": true,
+      "projectConfigRemains": false,
+      "safeRejection": false,
+      "conflicts": 0
+    },
+    {
+      "id": "B02-same-level-comment",
+      "pass": true,
+      "error": null,
+      "exactOtherEntriesPreserved": true,
+      "projectConfigRemains": false,
+      "safeRejection": false,
+      "conflicts": 0
+    }
+  ],
+  "scope": "Synthetic valid three-entry YAML sequences; compare exact non-comment surviving lines. No external YAML parser, real profile or host operations."
+}

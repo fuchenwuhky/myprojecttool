@@ -1,0 +1,39 @@
+{
+  "commit": "1548f018273e3e12e8d08474124125834c46e785",
+  "checks": [
+    {
+      "id": "B02-C-first",
+      "pass": true,
+      "dryRunUnchanged": true,
+      "neighborsExact": true,
+      "projectGone": true,
+      "laterSettingsPreserved": true,
+      "locksUnchanged": true,
+      "expectedConflict": true,
+      "previewReportsChanges": true
+    },
+    {
+      "id": "B02-C-middle",
+      "pass": true,
+      "dryRunUnchanged": true,
+      "neighborsExact": true,
+      "projectGone": true,
+      "laterSettingsPreserved": true,
+      "locksUnchanged": true,
+      "expectedConflict": true,
+      "previewReportsChanges": true
+    },
+    {
+      "id": "B02-C-last",
+      "pass": true,
+      "dryRunUnchanged": true,
+      "neighborsExact": true,
+      "projectGone": true,
+      "laterSettingsPreserved": true,
+      "locksUnchanged": true,
+      "expectedConflict": true,
+      "previewReportsChanges": true
+    }
+  ],
+  "scope": "Synthetic valid YAML only; no external parser. Top-level comments before name/config/value, blanks and adjacent entries."
+}

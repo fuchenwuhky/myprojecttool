@@ -1,0 +1,29 @@
+{
+  "commit": "1548f018273e3e12e8d08474124125834c46e785",
+  "recordedAt": "2026-10-17T12:46:21.069Z",
+  "checks": [
+    {
+      "id": "B01-protected-backup",
+      "pass": true,
+      "syntheticMarkerCopiedPlaintext": false
+    },
+    {
+      "id": "B02-project-yaml-row-completely-removed",
+      "pass": true,
+      "idRemoved": true,
+      "configurationLeftBehind": false,
+      "reportedConflicts": 0
+    },
+    {
+      "id": "other-user-values-preserved",
+      "pass": true
+    },
+    {
+      "id": "B03-backup-integrity-before-writes",
+      "pass": true,
+      "corruptedBackupRejected": true,
+      "targetUnchanged": true
+    }
+  ],
+  "scope": "Synthetic files only; placeholder is not a credential. No real profile, backups, host or plugin operations."
+}
