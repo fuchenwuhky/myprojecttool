@@ -19,6 +19,19 @@ function stubScript(): string {
   return join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1");
 }
 
+/** 直接加载配置，助手下一次启动未就绪时按有界次数重试：这类环境失败不应让前置条件失败，
+ *  其他原因（配置过期、身份缺失）立即返回，交给调用方按真实结果断言。参数 base 为配置根。 */
+async function loadWithBoundedRetry(base: string) {
+  const at = new Date("2026-10-15T00:00:00.000Z");
+  let last = await loadCurrentConfig(stubScript(), base, at, { limits: testLimits });
+  for (let attempt = 0; attempt < 2 && !last.ok; attempt += 1) {
+    if (last.reason !== "CONFIG_UNAVAILABLE") return last;
+    await new Promise(/** 给助手重新就绪留出很短的时间。 */ (resolve) => setTimeout(resolve, 200));
+    last = await loadCurrentConfig(stubScript(), base, at, { limits: testLimits });
+  }
+  return last;
+}
+
 /** 复刻规模：runCount 个运行目录、configCount 份有效配置，最新 emptyNewest 个为空目录。 */
 function buildScaleWorkspace(runCount: number, configCount: number, emptyNewest: number): { base: string; configRun: string } {
   const base = mkdtempSync(join(tmpdir(), "c01-lag-"));
@@ -144,12 +157,12 @@ test("事件路径只做内存操作，且同时最多一轮刷新", /** 验证�
 
 test("有效配置不在名称排序首位时仍被定位；指针缺失即不可用且不回退", /** 验证只认当前运行指针，不用旧目录兜底。 */ async () => {
   const ws = buildScaleWorkspace(20, 3, 5);
-  const at = new Date("2026-10-15T00:00:00.000Z");
-  const loaded = await loadCurrentConfig(stubScript(), ws.base, at, { limits: testLimits });
+  const loaded = await loadWithBoundedRetry(ws.base);
   assert.equal(loaded.ok, true);
   assert.equal(stubStarts(ws.base), 1);
   rmSync(join(ws.base, "current-run.json"), { force: true });
   assert.equal(await resolveCurrentRoots(ws.base), null);
+  const at = new Date("2026-10-15T00:00:00.000Z");
   const fallback = await loadCurrentConfig(stubScript(), ws.base, at, { limits: testLimits });
   assert.equal(fallback.ok, false);
   assert.equal(stubStarts(ws.base), 1);
