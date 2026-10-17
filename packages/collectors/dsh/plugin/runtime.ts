@@ -417,6 +417,7 @@ async function awaitWithDeadline<T>(runtime: PluginRuntime, task: Promise<T>,
   const remaining = deadlineMs - runtime.clock();
   if (remaining <= 0) return { expired: true };
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let onAbort: (() => void) | null = null;
   const expiry = new Promise<DeadlineWait<T>>(/** 到点即结束调用者等待。 */ (resolve) => {
     timer = setTimeout(/** 到点即让等待结束。 */ () => resolve({ expired: true }), remaining);
   });
@@ -428,11 +429,14 @@ async function awaitWithDeadline<T>(runtime: PluginRuntime, task: Promise<T>,
         resolve({ expired: true });
         return;
       }
-      runtime.lifecycle.signal.addEventListener("abort", /** 取消即结算。 */ () => resolve({ expired: true }), { once: true });
+      onAbort = /** 取消即结算。 */ () => resolve({ expired: true });
+      runtime.lifecycle.signal.addEventListener("abort", onAbort);
     });
     return await Promise.race([finished, expiry, cancelled]);
   } finally {
     if (timer !== null) clearTimeout(timer);
+    // D10：等待结束即移除监听，避免已完成等待的取消监听持续累积。
+    if (onAbort !== null) runtime.lifecycle.signal.removeEventListener("abort", onAbort);
   }
 }
 
