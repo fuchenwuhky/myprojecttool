@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname } from "node:path";
 import { join } from "node:path";
 import type { Source, SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import type { RunView } from "../../../packages/contracts/observation/run.js";
@@ -140,6 +142,38 @@ test("没有发现窗口时候选被拒绝", /** 验证未登记窗口的来源�
     assert.equal((await response.json() as { error: string }).error, "SOURCE_UNVERIFIED");
   } finally {
     await ingress?.close();
+    closeHarness(harness);
+  }
+});
+
+test("来源目录必须位于项目授权目录之内", /** 验证 F04a：未授权、父目录越界、授权缺失与目录连接替换都拒绝，合法目录通过。 */ async () => {
+  const harness = openHarness();
+  try {
+    const { projectId } = prepareProject(harness.deps, harness.workspace);
+    const granted = join(harness.workspace, "验证 项目目录");
+    mkdirSync(granted);
+    const countSources = /** 统计本项目当前来源条数，用于核对拒绝后不留残留。 */ (): number =>
+      harness.deps.database.all<{ id: string }>("SELECT id FROM source WHERE project_id = ?", [projectId]).length;
+    const register = /** 以给定目录登记一个来源。 */ (allowedRoot: string) =>
+      call(harness.deps, "source.register", { projectId, toolName: "DeepSeek Harness", toolVersion: "0.2.0-rc.2",
+        entryKind: "desktop-plugin", allowedRoot, discoverySeconds: 60 });
+    const before = countSources();
+    const inside = register(join(granted, "子目录-合法"));
+    mkdirSync(join(granted, "子目录-合法"));
+    const insideOk = register(join(granted, "子目录-合法"));
+    assert.equal(insideOk.ok, true, `授权目录内的子目录应可登记：${insideOk.ok === true ? "" : insideOk.error}`);
+    const outside = mkdtempSync(join(tmpdir(), "c01-outside-"));
+    const outsideResult = register(outside);
+    assert.equal(outsideResult.ok, false, "授权目录之外不得登记");
+    const parentResult = register(dirname(harness.workspace));
+    assert.equal(parentResult.ok, false, "授权目录的父目录不得登记");
+    const junction = join(harness.workspace, "链接-来源");
+    symlinkSync(granted, junction, "junction");
+    const junctionResult = register(junction);
+    assert.equal(junctionResult.ok, false, "目录连接不得作为来源目录");
+    assert.equal(countSources(), before + 1, "拒绝后不得留下越界来源");
+    assert.equal(inside.ok, false, "不存在的目录不得登记");
+  } finally {
     closeHarness(harness);
   }
 });
