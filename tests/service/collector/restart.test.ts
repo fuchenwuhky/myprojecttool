@@ -8,7 +8,7 @@ import { closeHarness, helperScriptPath, openHarness, prepareProject, prepareSou
 /** 一条观察提交的占位内容；只含白名单字段，不含任何宿主原始内容。 */
 function submission(sourceId: string): Record<string, unknown> {
   return { protocolVersion: "C01/1", sourceId, kind: "tool_activity", eventSequence: 1,
-    occurredAt: "2026-10-14T00:00:00.000Z", summary: "占位观察摘要", sessionRef: "会话-占位", bindingVersion: null };
+    occurredAt: "2026-10-14T00:00:00.000Z", summary: "工具活动（类别 read）", sessionRef: "会话-占位", bindingVersion: null };
 }
 
 test("服务重启后启用来源在新运行目录重写配置并轮换身份", /** 验证重启后插件仍读到配置，且旧身份立即失效。 */ async () => {

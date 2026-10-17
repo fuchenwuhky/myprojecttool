@@ -22,7 +22,7 @@ const stages = [
 /** 一条观察提交的占位内容；只含白名单字段，不含任何宿主原始内容。 */
 function submission(sourceId: string, sequence: number): Record<string, unknown> {
   return { protocolVersion: "C01/1", sourceId, kind: "tool_activity", eventSequence: sequence,
-    occurredAt: "2026-10-13T00:00:00.000Z", summary: `占位观察摘要 ${sequence}`, sessionRef: "会话-占位",
+    occurredAt: "2026-10-13T00:00:00.000Z", summary: "工具活动（类别 read）", sessionRef: "会话-占位",
     bindingVersion: null };
 }
 

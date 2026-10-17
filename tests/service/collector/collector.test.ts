@@ -14,7 +14,7 @@ import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepa
 /** 一次合法观察提交的测试内容；只含占位文字，不含真实会话内容。 */
 function submission(sourceId: string, eventSequence: number): Record<string, unknown> {
   return { protocolVersion: "C01/1", sourceId, kind: "session_start", eventSequence,
-    occurredAt: "2026-10-13T00:00:00.000Z", summary: "占位观察摘要", sessionRef: "会话-占位", bindingVersion: null };
+    occurredAt: "2026-10-13T00:00:00.000Z", summary: "会话开始", sessionRef: "会话-占位", bindingVersion: null };
 }
 
 test("来源身份至少 256 位且只保存核验表示", /** 验证秘密长度、加盐核验表示与恒定时间比较的判定。 */ () => {
@@ -105,7 +105,7 @@ test("接收入口只接受回环内的合法单条观察并拒绝越界请求",
     const listed = expectSuccess<ObservationPage>(call(harness.deps, "observation.list", { projectId }));
     assert.equal(listed.items.length, 1);
     assert.equal(listed.items[0]?.duplicateCount, 1);
-    assert.equal(listed.items[0]?.summary, "占位观察摘要");
+    assert.equal(listed.items[0]?.summary, "会话开始");
     const browser = await fetch(url, { method: "POST", headers: { ...headers, origin: "https://example.invalid" },
       body: JSON.stringify(submission(sourceId, 2)) });
     assert.equal(browser.status, 403);
