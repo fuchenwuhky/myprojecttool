@@ -9,15 +9,16 @@ import { restoreBatch } from "../../scripts/verification/plugin/restore-plugin-p
 const bundle = "@myprojecttool/c01-collector";
 const marker = "PLACEHOLDER_BACKUP_SECRET_NOT_REAL";
 
-/** 一份合成 profile：本项目条目带块内空行、其他插件、用户改过的提供方与占位“秘密”。 */
-function buildProfile(name, blankLine = false) {
+/** 一份合成 profile：本项目条目带块内空行/同层注释、其他插件、用户改过的提供方与占位“秘密”。 */
+function buildProfile(name, blankLine = false, sameLevelComment = false) {
   const root = mkdtempSync(join(tmpdir(), `c01-${name}-`));
   writeFileSync(join(root, "package.json"), `${JSON.stringify({ name: "synthetic-profile",
     dependencies: { [bundle]: "file:./collector.tgz", "@other/plugin": "1.0.0" },
     dsh: { profile: { bundles: ["dsh-base", bundle, "@other/plugin"] }, provider: "user-changed" } }, null, 2)}\n`,
     "utf8");
   const row = ["- id: myprojecttool-c01-collector", "  name: '@myprojecttool/c01-collector'",
-    ...(blankLine ? [""] : []), "  config:", "    sourceId: PLACEHOLDER_SOURCE"];
+    ...(blankLine ? [""] : []), ...(sameLevelComment ? ["# 本项目配置如下"] : []), "  config:",
+    "    sourceId: PLACEHOLDER_SOURCE"];
   writeFileSync(join(root, "cordis.patch.yml"),
     ["# 合成配置", "plugins:", "  - id: dsh-base", "    config:", "      theme: light", ...row,
       "  - id: provider", "    config:", `      apiKey: ${marker}`, ""].join("\n"), "utf8");
@@ -35,8 +36,8 @@ function applyUserChanges(profile) {
   appendFileSync(join(profile, "pnpm-lock.yaml"), "# 用户后来改动\n", "utf8");
 }
 
-test("撤回只删除本项目条目并保留用户后来改动", /** 验证块内空行、邻接条目、用户改动与其他插件都正确处理。 */ () => {
-  const profile = buildProfile("blank-row", true);
+test("撤回只删除本项目条目并保留用户后来改动", /** 验证块内空行、同层注释、邻接条目、用户改动与其他插件都正确处理。 */ () => {
+  const profile = buildProfile("blank-row", true, true);
   const backupRoot = mkdtempSync(join(tmpdir(), "c01-backup-"));
   try {
     const prepared = prepareBackup(profile, backupRoot);

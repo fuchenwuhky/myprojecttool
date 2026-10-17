@@ -33,15 +33,16 @@ function indentOf(line) {
   return line.length - line.trimStart().length;
 }
 
-/** 找到本项目条目块的结束位置（含）：从起始行之后包含空行与更深缩进的行，
- *  遇到下一个条目（任意缩进的 `- id:`／`- name:`）或同层/更浅的行即停；
- *  末尾连续空行不计入块，避免吞掉邻接插件之间的分隔。参数 lines 为全部行，start 为起始下标。 */
+/** 找到本项目条目块的结束位置（含）：从起始行之后包含空行、注释与更深缩进的行，
+ *  注释和空行本身**不能**结束条目（同层注释也属于本项目条目内部）；遇到下一个条目
+ *  （任意缩进的 `- id:`／`- name:`）或同层/更浅的正文行即停。
+ *  末尾连续空行与独立注释不计入块，避免吞掉邻接插件之间的分隔。参数 lines 为全部行，start 为起始下标。 */
 function blockEnd(lines, start) {
   const base = indentOf(lines[start]);
   let last = start;
   for (let index = start + 1; index < lines.length; index += 1) {
     const line = lines[index];
-    if (line.trim() === "") continue;
+    if (line.trim() === "" || line.trimStart().startsWith("#")) continue;
     if (/^\s*-\s*(id|name):/.test(line)) break;
     if (indentOf(line) <= base) break;
     last = index;
