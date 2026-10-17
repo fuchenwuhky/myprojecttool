@@ -326,3 +326,28 @@ test("接收端拒绝非白名单摘要，且不入库", /** 验证接收端自�
     rmSync(packagedHelper, { force: true });
   }
 });
+
+test("已确认会话切换阶段后仍保持已核对", /** 验证 F05：确认事实是持久记录，合法阶段切换不得降级为未核对。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const nextStage = opened.plan.stageIds[1] ?? opened.plan.stageIds[0] ?? "";
+    const switched = call(opened.deps, "run.bind", { projectId: opened.projectId, taskId: opened.taskId,
+      sourceId: opened.sourceId, sessionRef: opened.confirmedSession, planRevisionId: opened.plan.revisionId,
+      stageId: nextStage, assignmentId: opened.assignment.assignment.id },
+      { expectedRevision: opened.runRevision });
+    assert.equal(switched.ok, true, `阶段切换应被接受：${switched.ok === true ? "" : switched.error}`);
+    const row = harness.deps.database.get<{ session_check: string }>(
+      "SELECT session_check FROM run WHERE source_id = ? AND session_ref = ?",
+      [opened.sourceId, opened.confirmedSession]);
+    assert.equal(row?.session_check, "verified", "阶段切换后已确认会话应保持 verified");
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
