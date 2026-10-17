@@ -6,7 +6,7 @@ import { OBSERVATION_KINDS } from "../../../packages/contracts/observation/obser
 import type { ObservationPage } from "../../../packages/contracts/observation/observation.js";
 import type { SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import type { RunView } from "../../../packages/contracts/observation/run.js";
-import { readProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
+import { readCurrentRunPointerStateAsync, readProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
 import { apply } from "../../../packages/collectors/dsh/plugin/entry.js";
 import { awaitRefresh, requestRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
@@ -345,6 +345,36 @@ test("已确认会话切换阶段后仍保持已核对", /** 验证 F05：确认
       "SELECT session_check FROM run WHERE source_id = ? AND session_ref = ?",
       [opened.sourceId, opened.confirmedSession]);
     assert.equal(row?.session_check, "verified", "阶段切换后已确认会话应保持 verified");
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
+
+test("从未被发现的会话不得进入已确认采集集合", /** 验证 F04b：绑定未发现会话只产生声明式运行，不获得已确认通道。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const neverDiscovered = "会话-从未发现";
+    const bound = call(opened.deps, "run.bind", { projectId: opened.projectId, taskId: opened.taskId,
+      sourceId: opened.sourceId, sessionRef: neverDiscovered, planRevisionId: opened.plan.revisionId,
+      stageId: opened.plan.stageIds[0] ?? "", assignmentId: opened.assignment.assignment.id });
+    const row = harness.deps.database.get<{ session_check: string }>(
+      "SELECT session_check FROM run WHERE source_id = ? AND session_ref = ?", [opened.sourceId, neverDiscovered]);
+    const pointer = await readCurrentRunPointerStateAsync(opened.roots.base);
+    const config = pointer === null ? null
+      : readProtectedConfig(helperScriptPath(), { base: opened.roots.base, run: pointer.run });
+    process.stdout.write(`F04B_DIAG ${JSON.stringify({ bindOk: bound.ok === true,
+      bindError: bound.ok === true ? null : bound.error, sessionCheck: row?.session_check ?? null,
+      confirmed: config === null ? null : config.confirmedSessions })}\n`);
+    assert.equal(row?.session_check, "declared", "未发现会话的运行应为声明式");
+    assert.equal(config?.confirmedSessions.includes(neverDiscovered) ?? false, false, "声明式运行不得进入已确认集合");
+    assert.equal(config?.confirmedSessions.includes(opened.confirmedSession) ?? false, true, "已核对会话应在集合内");
   } finally {
     ingress?.close();
     closeHarness(harness);
