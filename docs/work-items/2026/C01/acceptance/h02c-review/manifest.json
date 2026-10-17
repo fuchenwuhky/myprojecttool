@@ -1,0 +1,152 @@
+{
+  "documentId": "EVD-20261017-001-C01-BE-H02C",
+  "recordedAt": "2026-10-17T03:28:52.953Z",
+  "sourceCommit": "cfc4cd93dad3bfe4ac366a713a770ca5618ecce1",
+  "deliveryCommit": "765cce5cae37fee363477308f4cfc4025a41296e",
+  "baselineMain": "4578cfe6ea48e1be2f666ff7cc9bd299ddce8f4e",
+  "backendRemoteVerified": true,
+  "artifacts": {
+    "boundary-results.json": {
+      "bytes": 2425,
+      "sha256": "1b0c384d2820cddac22cf923828101a7cc403976c68dbc2cb1448021e8a30b36"
+    },
+    "check-boundaries.mjs": {
+      "bytes": 7435,
+      "sha256": "d592ffb6407cdcf33d30ca9cadc8122eb6efb8372f18059d860fd94a03f24b25"
+    },
+    "check-deadlines.mjs": {
+      "bytes": 5608,
+      "sha256": "374551b728928b3786619b4c7572d24f75cdfb8f4c0e1a2d8d577f85a7ff619e"
+    },
+    "check-lifecycle.mjs": {
+      "bytes": 9378,
+      "sha256": "7129e64108063dd38796206f30210fb17d2be1cf366987e19fc99b6759af7ccf"
+    },
+    "check-retained.mjs": {
+      "bytes": 8619,
+      "sha256": "730e8db575061de661bbeb3c631cc7673874a7ae7f2e73536e9cb5abbb92d084"
+    },
+    "deadline-results.json": {
+      "bytes": 3210,
+      "sha256": "81fd9e9c4429eb6febc85bda9814c0cb0d58c93b17aba413a3708fdf1c54f8e8"
+    },
+    "fix-results.json": {
+      "bytes": 1884,
+      "sha256": "2cdad443dd0fe1766976c103d1d8447fed91ef0376b880debe944377afe0c064"
+    },
+    "fixture.mjs": {
+      "bytes": 4281,
+      "sha256": "dec7a8a4b7687479a95a46de193a40a41f2a8b6c711e4a516caaa577d7d6a70e"
+    },
+    "lifecycle-results.json": {
+      "bytes": 2644,
+      "sha256": "10f8985e8af7f158a58db8151368d94765aec6eca8b2aea3b3c8ad58d4752577"
+    },
+    "README.md": {
+      "bytes": 8873,
+      "sha256": "831db86d3b99dc90e6d2dc843f33beb8b704c5eb5d2fd880ab696ed9c1508b92"
+    },
+    "supplement/check-delivery.mjs": {
+      "bytes": 4924,
+      "sha256": "aab3aff50e58199a583dd512f4b9a9071fd339b522c5687d31cbc681a38d629a"
+    },
+    "supplement/h02b-first-attempt.log": {
+      "bytes": 10158,
+      "sha256": "9ea36af8b697b83bf7407df50d54e86682f49befa1b6daf3c647848661d630ef"
+    },
+    "supplement/h02b-tests.log": {
+      "bytes": 1409,
+      "sha256": "d4dd05ab36d94a2437e6414a76fa474d349e635a925c18a23140c8242e7a091b"
+    },
+    "supplement/README.md": {
+      "bytes": 1456,
+      "sha256": "c1fbb9ea704689ee24bedd94b9721ee589533d4ed7976746a91865a91791af7e"
+    },
+    "supplement/results.json": {
+      "bytes": 1432,
+      "sha256": "460cfee57bb5a959c7aa49f6d23cccd7ce785d0a18eeaac390f63b7a40f80842"
+    }
+  },
+  "externalArtifacts": {
+    "canonical-build.log": {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\canonical-build.log",
+      "bytes": 357,
+      "sha256": "f098eeed99e7e88830e4007659d115f46548f4d9ac58370bee52138cfd8e85e2"
+    },
+    "archive-crlf-rebuild.tgz": {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\archive-crlf-rebuild.tgz",
+      "bytes": 14861,
+      "sha256": "c7f2bc3433a8292679a57f6f341cb76879e15a97d9f39996e626db29f47492b9"
+    },
+    "archive-crlf-protect.ps1": {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\archive-crlf-protect.ps1",
+      "bytes": 6668,
+      "sha256": "6154f89c293773958cb9ce377488b2154caaa6f80e384685cdef68505ec8f5bb"
+    },
+    "source.tar": {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\source.tar",
+      "bytes": 983040,
+      "sha256": "147e228c4c6058685d1ea330c6217e39d676f99970f248c095031b1dbcdfa611"
+    },
+    "out/collector-plugin/myprojecttool-c01-collector-0.2.1.tgz": {
+      "path": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\out\\collector-plugin\\myprojecttool-c01-collector-0.2.1.tgz",
+      "bytes": 14847,
+      "sha256": "d44fdbf04035be23e38dc477665a806b9a42074ffa07bf3c916c06a9a11b4c2a"
+    }
+  },
+  "runtimeRoots": {
+    "retained": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\h02c-review-RIT703",
+    "boundaries": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\h02c-review-N280Vk",
+    "lifecycle": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\h02c-review-s7rsYe",
+    "deadlines": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\h02c-review-AYKVUn",
+    "supplement": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287"
+  },
+  "priorDeadlineRuns": [
+    "h02c-review-3vg6zY",
+    "h02c-review-6bsRH3"
+  ],
+  "checks": {
+    "specificBehaviorsPassed": 19,
+    "remainingDefectCases": 6,
+    "remainingGroups": [
+      "L02-late",
+      "L03"
+    ],
+    "backendH02bTestCases": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "originalEnvironmentAttempt": {
+        "pass": 0,
+        "fail": 7,
+        "reason": "CONFIG_HARDEN_FAILED"
+      }
+    },
+    "typescript": {
+      "exitCode": 0
+    },
+    "candidateProvenance": {
+      "byteIdentical": true,
+      "acceptedForInstallation": false
+    },
+    "fullC01Accepted": false,
+    "H03Admitted": false,
+    "structure": {
+      "directories": 2,
+      "codeFiles": 6,
+      "functions": 94,
+      "issues": 0,
+      "warnings": 0
+    },
+    "documentLinks": {
+      "markdownFiles": 144,
+      "broken": 0
+    },
+    "contentScan": {
+      "changedFiles": 29,
+      "candidateFiles": 4,
+      "findings": 0
+    }
+  },
+  "scope": "Fixed-source independent probes and targeted authored H02-B rerun. No real dsh, source worktree edits, external host, actual user credentials, model invocation or installation. Runtime probes use fake helper; supplementary service uses actual DPAPI/SQLite/loopback with synthetic test identity kept out of Git."
+}

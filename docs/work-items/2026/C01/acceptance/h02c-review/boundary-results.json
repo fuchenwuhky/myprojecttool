@@ -1,0 +1,82 @@
+{
+  "commit": "cfc4cd93dad3bfe4ac366a713a770ca5618ecce1",
+  "recordedAt": "2026-10-17T03:20:40.991Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "e34b2a1adc0573c5e22e282de51e25ae7dd632b3fbc93596962c23a4ae39a0f9",
+    "packages/collectors/dsh/plugin/entry.ts": "af6f2ac198c7ab004a2c3ddf74b17fe8720cb137a777abc29da954da0b5a19f0",
+    "packages/collectors/dsh/config/read.ts": "7a9a066dd4a1aee5def0651ddb6906b479cbb26a8efec25362c5528ac7ed4940",
+    "packages/collectors/dsh/transport/queue.ts": "741886e568888db94691622286819fc84dc27782d0f7a246a9599448ea380a6e",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "4f8c119353e992be473ab45684fc844420b7c0235a4acfcdd45fafbdb527e291",
+    "packages/collectors/windows/config-protection.ts": "982c819368f2d5a0a628dbaa5d5e2b82dacbfcba0aabd43fc443baecebc2a912"
+  },
+  "scope": "Five prior counterexamples, isolated fixed source; not whole-stage acceptance.",
+  "checks": [
+    {
+      "id": "B01-success-cache",
+      "pass": true,
+      "candidates": 3,
+      "extraRefreshes": 0,
+      "extraHelperStarts": 0
+    },
+    {
+      "id": "B02-complete-read-chain",
+      "pass": true,
+      "synchronousReads": 0,
+      "asyncPointerReads": 3,
+      "heartbeatBeforeRelease": true
+    },
+    {
+      "id": "B03-junction",
+      "pass": true,
+      "normalAccepted": true,
+      "junctionRejectedByBoth": true
+    },
+    {
+      "id": "B04-late-queue-results",
+      "pass": true,
+      "cases": [
+        {
+          "outcome": "sent",
+          "sends": 1,
+          "state": {
+            "items": 0,
+            "bytes": 0,
+            "sent": 0,
+            "retried": 0,
+            "gaps": 1
+          }
+        },
+        {
+          "outcome": "failed",
+          "sends": 1,
+          "state": {
+            "items": 0,
+            "bytes": 0,
+            "sent": 0,
+            "retried": 0,
+            "gaps": 1
+          }
+        },
+        {
+          "outcome": "retry",
+          "sends": 1,
+          "state": {
+            "items": 0,
+            "bytes": 0,
+            "sent": 0,
+            "retried": 0,
+            "gaps": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "B05-final-read-disposal",
+      "pass": true,
+      "pointerReads": 3,
+      "stateUnchanged": true
+    }
+  ]
+}

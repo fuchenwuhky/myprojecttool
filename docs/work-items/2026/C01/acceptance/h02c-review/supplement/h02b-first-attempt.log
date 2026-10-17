@@ -1,0 +1,155 @@
+TAP version 13
+# Subtest: 未确认会话的观察被受理但不归属任何绑定
+not ok 1 - 未确认会话的观察被受理但不归属任何绑定
+  ---
+  duration_ms: 681.7812
+  type: 'test'
+  location: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\build\\tests\\tests\\service\\collector\\gates.test.js:72:1'
+  failureType: 'testCodeFailure'
+  error: 'CONFIG_HARDEN_FAILED'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    prepareConfigRoot (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/packages/collectors/windows/config-store.js:49:15)
+    openCollectorContext (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:18:48)
+    openHarness (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:25:41)
+    TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/collector/gates.test.js:73:21)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.start (node:internal/test_runner/test:1015:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+  ...
+# Subtest: 来源停用后旧身份与旧会话都被入口拒绝
+not ok 2 - 来源停用后旧身份与旧会话都被入口拒绝
+  ---
+  duration_ms: 644.2654
+  type: 'test'
+  location: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\build\\tests\\tests\\service\\collector\\gates.test.js:95:1'
+  failureType: 'testCodeFailure'
+  error: 'CONFIG_HARDEN_FAILED'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    prepareConfigRoot (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/packages/collectors/windows/config-store.js:49:15)
+    openCollectorContext (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:18:48)
+    openHarness (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:25:41)
+    TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/collector/gates.test.js:96:21)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: 接收端离线时观察记为可见缺口而不是成功
+not ok 3 - 接收端离线时观察记为可见缺口而不是成功
+  ---
+  duration_ms: 661.461
+  type: 'test'
+  location: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\build\\tests\\tests\\service\\collector\\gates.test.js:116:1'
+  failureType: 'testCodeFailure'
+  error: 'CONFIG_HARDEN_FAILED'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    prepareConfigRoot (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/packages/collectors/windows/config-store.js:49:15)
+    openCollectorContext (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:18:48)
+    openHarness (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:25:41)
+    TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/collector/gates.test.js:117:21)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: 同一任务内切换阶段后新观察归属新绑定，旧观察不被改写
+not ok 4 - 同一任务内切换阶段后新观察归属新绑定，旧观察不被改写
+  ---
+  duration_ms: 642.7991
+  type: 'test'
+  location: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\build\\tests\\tests\\service\\collector\\gates.test.js:156:1'
+  failureType: 'testCodeFailure'
+  error: 'CONFIG_HARDEN_FAILED'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    prepareConfigRoot (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/packages/collectors/windows/config-store.js:49:15)
+    openCollectorContext (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:18:48)
+    openHarness (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:25:41)
+    TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/collector/gates.test.js:157:21)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: 接收端恢复后观察重新送达
+not ok 5 - 接收端恢复后观察重新送达
+  ---
+  duration_ms: 625.4536
+  type: 'test'
+  location: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\build\\tests\\tests\\service\\collector\\gates.test.js:192:1'
+  failureType: 'testCodeFailure'
+  error: 'CONFIG_HARDEN_FAILED'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    prepareConfigRoot (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/packages/collectors/windows/config-store.js:49:15)
+    openCollectorContext (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:18:48)
+    openHarness (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:25:41)
+    TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/collector/gates.test.js:193:21)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: 观察摘要不含事件参数或正文内容
+not ok 6 - 观察摘要不含事件参数或正文内容
+  ---
+  duration_ms: 716.7142
+  type: 'test'
+  location: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\build\\tests\\tests\\service\\collector\\gates.test.js:233:1'
+  failureType: 'testCodeFailure'
+  error: 'CONFIG_HARDEN_FAILED'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    prepareConfigRoot (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/packages/collectors/windows/config-store.js:49:15)
+    openCollectorContext (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:18:48)
+    openHarness (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:25:41)
+    TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/collector/gates.test.js:234:21)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: 离线期间的失败全部计为缺口，不出现静默丢失
+not ok 7 - 离线期间的失败全部计为缺口，不出现静默丢失
+  ---
+  duration_ms: 674.4597
+  type: 'test'
+  location: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02c\\source-cfc4cd9-78753287\\build\\tests\\tests\\service\\collector\\gates.test.js:256:1'
+  failureType: 'testCodeFailure'
+  error: 'CONFIG_HARDEN_FAILED'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    prepareConfigRoot (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/packages/collectors/windows/config-store.js:49:15)
+    openCollectorContext (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:18:48)
+    openHarness (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/harness.js:25:41)
+    TestContext.<anonymous> (file:///D:/myprojecttool-local/C01/acceptance/20261017-h02c/source-cfc4cd9-78753287/build/tests/tests/service/collector/gates.test.js:257:21)
+    Test.runInAsyncScope (node:async_hooks:228:14)
+    Test.run (node:internal/test_runner/test:1118:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+    Test.postRun (node:internal/test_runner/test:1247:19)
+    Test.run (node:internal/test_runner/test:1175:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 0
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4930.9879
