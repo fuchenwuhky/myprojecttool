@@ -31,14 +31,16 @@ export function refreshSourceConfig(context: CollectorContext, database: Service
 
 /** 读取某来源已确认的会话编号，按登记顺序返回；用于写入受保护配置。 */
 function confirmedSessions(database: ServiceDatabase, sourceId: string): string[] {
-  return database.all<RunRow>("SELECT * FROM run WHERE source_id = ? ORDER BY created_at", [sourceId])
+  // F04b：只导出人工确认过的会话；声明式运行不得进入已确认采集集合。
+  return database.all<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_check = 'verified' ORDER BY created_at", [sourceId])
     .map(/** 只取会话引用，不返回其他列。 */ (run) => run.session_ref);
 }
 
 /** 读取某来源每个会话当前仍生效的绑定版本；没有生效绑定的会话不出现在结果里。 */
 function bindingVersionsOf(database: ServiceDatabase, sourceId: string): Record<string, { runId: string; bindingId: string }> {
   const versions: Record<string, { runId: string; bindingId: string }> = {};
-  const runs = database.all<RunRow>("SELECT * FROM run WHERE source_id = ? ORDER BY created_at", [sourceId]);
+  // F04b：绑定版本同样只对已核对会话下发，避免未确认对象获得已确认通道。
+  const runs = database.all<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_check = 'verified' ORDER BY created_at", [sourceId]);
   for (const run of runs) {
     const binding = database.get<RunBindingRow>("SELECT * FROM run_binding WHERE run_id = ? AND effective_to IS NULL", [run.id]);
     if (binding) versions[run.session_ref] = { runId: run.id, bindingId: binding.id };
