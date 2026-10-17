@@ -414,3 +414,29 @@ test("候选前置检查共享同一份在途读取，不线性堆积文件任�
   const used = runtime.pointerReadCount - before;
   assert.ok(used <= 2, `20 个候选不应线性堆积读取，实际新增读取 ${used} 次`);
 });
+
+test("卸载后到达的诊断写入完成不再记账", /** 验证 L02-late：迟到完成只收尾，不改保存序号、失败次数与退避。 */ async () => {
+  const ws = buildWorkspace();
+  const dir = mkdtempSync(join(tmpdir(), "c01-late-"));
+  const original = process.env.LOCALAPPDATA;
+  process.env.LOCALAPPDATA = dir;
+  try {
+    const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
+      { ...runtimeLimits, healthMinIntervalMs: 0 });
+    noteEvent(runtime, "dropped", "config");
+    scheduleHealthFlush(runtime);
+    await new Promise(/** 让写入任务真正开始（已越过第一个 await）。 */ (resolve) => setTimeout(resolve, 5));
+    const savedBefore = runtime.healthSavedSequence;
+    const failuresBefore = runtime.healthFailures;
+    const nextBefore = runtime.healthNextAttemptAt;
+    disposeRuntime(runtime);
+    await new Promise(/** 让迟到的写入完成回调执行。 */ (resolve) => setTimeout(resolve, 200));
+    assert.equal(runtime.healthSavedSequence, savedBefore, "卸载后不得更新保存序号");
+    assert.equal(runtime.healthFailures, failuresBefore, "卸载后不得增加失败次数");
+    assert.equal(runtime.healthNextAttemptAt, nextBefore, "卸载后不得改退避时间");
+  } finally {
+    if (original === undefined) delete process.env.LOCALAPPDATA;
+    else process.env.LOCALAPPDATA = original;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
