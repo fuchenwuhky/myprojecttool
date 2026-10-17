@@ -1,0 +1,792 @@
+{
+  "documentId": "EVD-20261017-006-C01-BE-H02H",
+  "recordedAt": "2026-10-17T09:41:46.270Z",
+  "reviewer": "Codex planning and independent acceptance",
+  "plannerBase": "54d0b6b0bca4afb556253104ecf95335b457d5f4",
+  "reviewBranch": "codex/c01-h02h-review-20261017",
+  "sourceCommit": "5e91d06bdebbddd67e46fbac5ce99eb3fd536eb0",
+  "deliveryCommit": "5e91d06bdebbddd67e46fbac5ce99eb3fd536eb0",
+  "backendWorktreeCleanAtReview": true,
+  "backendRemoteMatchedAtReview": true,
+  "conclusion": {
+    "originalG01G02G03": "specified probes pass",
+    "H02A": "previous isolated fix conclusion retained; collector inputs unchanged",
+    "remaining": "V01 re-enable, V02 transactional revocation consistency, V03 collector configuration invalidation",
+    "H03": "not admitted",
+    "realHost": "not operated",
+    "installed": false,
+    "collectionResumed": false,
+    "cashAdded": 0
+  },
+  "checks": {
+    "typeScript": {
+      "command": "node node_modules/typescript/bin/tsc --project tsconfig.json",
+      "exitCode": 0
+    },
+    "build": {
+      "command": "node scripts/verification/plugin/build-plugin.mjs",
+      "exitCode": 0
+    },
+    "package": {
+      "pass": true,
+      "candidateBytes": 16120,
+      "candidateSha256": "55dd2885f8ad54075658bc56f702e9ccd1f5d40154f247f2795c022f154f319e",
+      "rebuiltByteIdentical": true,
+      "files": {
+        "index.js": "07f46b79220266e392249e2cf7b0e0f1ed8781f690ca578d1624948297257fbc",
+        "package.json": "34fd0978895b2a369d7bbb8bca43bf182b46eb3ad99ef2d038658ab397c69d32",
+        "protect.ps1": "f09db0e1a036982e673c11bb89ffec7ed5a8462a3d25f2329a5905b9fc88ebed",
+        "cordis.patch.yml": "785e90fccad8d741a7c3934a5ad3868e6c9cfcc12f25a271355c3424ca6b165e"
+      },
+      "helperMatchesCanonicalGitBlob": true,
+      "lockSha256": "2a82f0238a93f92ccdd98b645e9dd503678bf6bdb18735f0c0c0d784ba5aec37",
+      "exportForm": "apply",
+      "inject": [
+        "sessions"
+      ],
+      "entryApplied": false,
+      "node": "v24.14.0",
+      "npm": "11.9.0",
+      "vite": "8.3.4",
+      "typescript": "7.0.2"
+    },
+    "receiver": {
+      "cases": [
+        {
+          "id": "allowed-0",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-1",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-2",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-3",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-4",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-5",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-6",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-7",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-8",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-9",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-10",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "allowed-11",
+          "status": 200,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-12",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-13",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-14",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        },
+        {
+          "id": "rejected-15",
+          "status": 400,
+          "pass": true,
+          "rejectedInputNotEchoed": true
+        }
+      ],
+      "expectedStored": 12,
+      "storedCount": 12,
+      "allUnassignedPendingReview": true,
+      "pass": true,
+      "scope": "Actual loopback HTTP and SQLite, synthetic source; no dsh or external network."
+    },
+    "originalService": {
+      "pass": 7,
+      "fail": []
+    },
+    "authority": {
+      "pass": 11,
+      "fail": []
+    },
+    "revocation": {
+      "pass": 2,
+      "fail": [
+        "V01-reenable-revoked",
+        "V02-rejected-bind-revocation",
+        "V03-receiver-config-revoked",
+        "V03-recovery-config-revoked"
+      ]
+    },
+    "assignment": {
+      "pass": 3,
+      "fail": []
+    },
+    "unit": {
+      "pass": 34,
+      "fail": 0,
+      "skip": 0,
+      "attempts": 1,
+      "exitCode": 0
+    },
+    "integration": {
+      "pass": 132,
+      "fail": 0,
+      "skip": 0,
+      "attempts": 1,
+      "exitCode": 0
+    },
+    "previousFaultInjectionRerun": false,
+    "structure": {
+      "packages": {
+        "directories": 32,
+        "files": 54,
+        "functions": 391,
+        "issues": [],
+        "warnings": [
+          {
+            "file": "collectors/dsh/plugin/runtime.ts",
+            "line": 345,
+            "rule": "function-target",
+            "actual": 42
+          },
+          {
+            "file": "collectors/windows/config-protection.ts",
+            "line": 50,
+            "rule": "function-target",
+            "actual": 46
+          },
+          {
+            "file": "collectors/windows/config-protection.ts",
+            "line": 53,
+            "rule": "function-target",
+            "actual": 43
+          },
+          {
+            "file": "service/verification/scale.ts",
+            "line": 62,
+            "rule": "function-target",
+            "actual": 43
+          }
+        ]
+      },
+      "scripts": {
+        "directories": 7,
+        "files": 20,
+        "functions": 99,
+        "issues": [],
+        "warnings": []
+      },
+      "tests": {
+        "directories": 16,
+        "files": 36,
+        "functions": 408,
+        "issues": [],
+        "warnings": [
+          {
+            "file": "service/collector/collector.test.ts",
+            "line": 84,
+            "rule": "function-target",
+            "actual": 58
+          },
+          {
+            "file": "service/collector/discovery.test.ts",
+            "line": 46,
+            "rule": "function-target",
+            "actual": 46
+          },
+          {
+            "file": "service/collector/gates.test.ts",
+            "line": 36,
+            "rule": "function-target",
+            "actual": 41
+          },
+          {
+            "file": "service/collector/plugin-path.test.ts",
+            "line": 43,
+            "rule": "function-target",
+            "actual": 57
+          },
+          {
+            "file": "service/contract/operations.test.ts",
+            "line": 141,
+            "rule": "function-target",
+            "actual": 41
+          },
+          {
+            "file": "service/contract/reopen.test.ts",
+            "line": 18,
+            "rule": "function-target",
+            "actual": 56
+          },
+          {
+            "file": "service/recovery/recovery.test.ts",
+            "line": 80,
+            "rule": "function-target",
+            "actual": 54
+          },
+          {
+            "file": "service/recovery/recovery.test.ts",
+            "line": 161,
+            "rule": "function-target",
+            "actual": 48
+          }
+        ]
+      },
+      "apps": {
+        "directories": 9,
+        "files": 21,
+        "functions": 138,
+        "issues": [],
+        "warnings": []
+      },
+      "review": {
+        "directories": 3,
+        "files": 6,
+        "functions": 32,
+        "issues": [],
+        "warnings": []
+      }
+    },
+    "documentationLinks": {
+      "root": "docs",
+      "files": 186,
+      "broken": 0
+    },
+    "applicationInspection": {
+      "app": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/resources/app.asar",
+      "bytes": 19785963,
+      "sha256": "d223b06ac84d84892432a580c756cc7381abb4cba3f4259f498a107c000b318f",
+      "entryCount": 226,
+      "entries": {
+        "entry.cjs": {
+          "bytes": 143251,
+          "sha256": "5a953084417c10bbd87f4d64384926294c0b0b7dfe769ee8ff3fce48f28ab835"
+        },
+        "entry.cjs.map": {
+          "bytes": 267678,
+          "sha256": "fa9853aa42cb6e4d4dfa731bf2c8076204b00eb1cfbd7648bf031ba0a3a423c6",
+          "sources": [
+            "../../packages/contracts/common/protocol.ts",
+            "../../packages/contracts/common/errors.ts",
+            "../../packages/contracts/common/result.ts",
+            "../../packages/collectors/windows/config-protection.ts",
+            "../../packages/collectors/windows/config-store.ts",
+            "../../packages/contracts/observation/observation.ts",
+            "../../packages/service/permissions/scope.ts",
+            "../../packages/contracts/common/paging/cursor.ts",
+            "../../packages/service/audit/audit.ts",
+            "../../packages/service/observations/config.ts",
+            "../../packages/service/observations/identity.ts",
+            "../../packages/service/sources/revocation.ts",
+            "../../packages/contracts/identity/source.ts",
+            "../../packages/service/observations/discovery.ts",
+            "../../packages/contracts/common/validate.ts",
+            "../../packages/service/observations/observation.ts",
+            "../../packages/service/observations/ingress.ts",
+            "../../packages/service/permissions/context.ts",
+            "../../packages/service/storage/directory.ts",
+            "../../packages/service/storage/migrations/schema.ts",
+            "../../packages/service/storage/migrations/index.ts",
+            "../../packages/service/storage/database.ts",
+            "../../packages/service/storage/paging.ts",
+            "../../packages/service/identity/actors/actor.ts",
+            "../../packages/service/identity/roles/role.ts",
+            "../../packages/service/identity/assignments/assignment.ts",
+            "../../packages/service/operations/result.ts",
+            "../../packages/contracts/project/plan.ts",
+            "../../packages/service/projects/plans/secret-scan.ts",
+            "../../packages/service/projects/plans/plan.ts",
+            "../../packages/contracts/project/project.ts",
+            "../../packages/service/projects/project.ts",
+            "../../packages/service/projects/tasks/task.ts",
+            "../../packages/service/projects/snapshot.ts",
+            "../../packages/service/runs/run.ts",
+            "../../packages/service/sources/source.ts",
+            "../../packages/service/storage/probe.ts",
+            "../../packages/service/runtime/dispatch.ts",
+            "../../packages/service/verification/scale.ts",
+            "../../packages/service/runtime/entry.ts"
+          ],
+          "contentsCount": 40
+        },
+        "bootstrap.cjs": {
+          "bytes": 49957,
+          "sha256": "2c90f981c995d3ac40af01b92e58aadec43c7bc21d0d12d4f7e565ed6c0d43dc"
+        },
+        "bridge.cjs": {
+          "bytes": 7604,
+          "sha256": "934bbfec0d0c5acb958f8b7a8b58836deb446599562401cfe66267c5580c817c"
+        }
+      }
+    },
+    "applicationServiceRebuild": {
+      "recordedAt": "2026-10-17T09:40:31.840Z",
+      "sourceCommit": "5e91d06bdebbddd67e46fbac5ce99eb3fd536eb0",
+      "declaredBuildCommit": "1e821ccf50cca15427672ca119298c03512e00f4",
+      "applicationInputsUnchanged": true,
+      "buildIdentityMode": "Explicitly reconstruct declared 1e821cc clean build constants; snapshot is not a Git checkout.",
+      "bundleBytes": 143251,
+      "deliveredSha256": "5a953084417c10bbd87f4d64384926294c0b0b7dfe769ee8ff3fce48f28ab835",
+      "rebuiltSha256": "5a953084417c10bbd87f4d64384926294c0b0b7dfe769ee8ff3fce48f28ab835",
+      "byteIdentical": true,
+      "sourceMapFiles": [
+        {
+          "path": "packages/contracts/common/protocol.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/errors.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/result.ts",
+          "match": true
+        },
+        {
+          "path": "packages/collectors/windows/config-protection.ts",
+          "match": true
+        },
+        {
+          "path": "packages/collectors/windows/config-store.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/observation/observation.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/permissions/scope.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/paging/cursor.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/audit/audit.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/config.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/identity.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/sources/revocation.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/identity/source.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/discovery.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/common/validate.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/observation.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/observations/ingress.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/permissions/context.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/directory.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/migrations/schema.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/migrations/index.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/database.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/paging.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/identity/actors/actor.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/identity/roles/role.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/identity/assignments/assignment.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/operations/result.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/project/plan.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/plans/secret-scan.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/plans/plan.ts",
+          "match": true
+        },
+        {
+          "path": "packages/contracts/project/project.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/project.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/tasks/task.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/projects/snapshot.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/runs/run.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/sources/source.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/storage/probe.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/runtime/dispatch.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/verification/scale.ts",
+          "match": true
+        },
+        {
+          "path": "packages/service/runtime/entry.ts",
+          "match": true
+        }
+      ],
+      "executedApplication": false,
+      "installed": false
+    },
+    "contentCredentialScan": {
+      "files": 30,
+      "candidateFiles": 4,
+      "findings": [],
+      "limitation": "Pattern scan plus content review; not an absolute guarantee. Commit range scanned separately before push."
+    }
+  },
+  "environment": {
+    "node": "v24.14.0",
+    "npm": "11.9.0",
+    "vite": "8.3.4",
+    "typescript": "7.0.2",
+    "dependencyMode": "Existing dependency junction; no dependency or construction source mutation",
+    "psModulePath": "removed only within test Node children",
+    "helperInput": "canonical Git LF blob",
+    "initialExportCorrection": "Nonexistent root Forge/Vite file pathspecs caused archive failure before export; actual tracked apps configuration used on retry.",
+    "isolatedRoot": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/",
+    "applicationBuildIdentity": "Reconstructed declared 1e821cc clean constants; not the snapshot Git identity"
+  },
+  "rawEvidence": [
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/application-inspection.json",
+      "sha256": "0abc95995f68289df82c25bf66d426b7e5c7e06b8fb29f3c7a154e2590c624f2"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/application-rebuild.json",
+      "sha256": "f3398a678afb30a1f01f7586a72b28e688693ba2098b12f0f56572cb0c3bd72d"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/archive-export-protect.ps1.txt",
+      "sha256": "6154f89c293773958cb9ce377488b2154caaa6f80e384685cdef68505ec8f5bb"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/assignment-results.json",
+      "sha256": "b8d416b0d79384738c39dd6d7ff832d3455c3a61871d4356aa346fed98969ebc"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/assignment-stdout.json",
+      "sha256": "b8d416b0d79384738c39dd6d7ff832d3455c3a61871d4356aa346fed98969ebc"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/authority-results.json",
+      "sha256": "f0b3843dc21d3e8560a4ac2ef5c209fca7cd2d96444710a11a9ade80962337c7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/authority-stdout.json",
+      "sha256": "f0b3843dc21d3e8560a4ac2ef5c209fca7cd2d96444710a11a9ade80962337c7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/delivery.json",
+      "sha256": "cc14ff76860bf75630322b25cf8e71927cc17263cb18d8cacf6fc18e8f9107a7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/document-links.json",
+      "sha256": "1e1d50e1779714980aab6fb9c07551661a9781f027e476c392329c164b09779e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/integration-exit.json",
+      "sha256": "2ec609998ce235304f1ad6349751ff172d6b042da39e0da338fa78eeabe57004"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/integration-first.log",
+      "sha256": "947a0c0c37e1ede57be13bb6b2c209455fdf7c67973493d9a5046060ff264ee0"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/rebuild-application.mjs",
+      "sha256": "bf9b6c6d34d50d7d9683b7f0341b682ec76eae98742b4a28c7a8c6fcc371ab35"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/revocation-results.json",
+      "sha256": "a4c0b62349962b28ff02620281d4862633eebc71f16e2b1db6cd589b31517b7e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/revocation-stdout.json",
+      "sha256": "a4c0b62349962b28ff02620281d4862633eebc71f16e2b1db6cd589b31517b7e"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/service-results.json",
+      "sha256": "4f30dac24bc71da2fc6378d989a19ea4b1de5f6d0e9c02dfabc60af8aaf2b322"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/service-stdout.json",
+      "sha256": "f8b7833c3d788964ea4a7cb361d732c528479102d8acff83f6e9483cf180782a"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/source.zip",
+      "sha256": "c3c7b15eff0b9e8874ebe3121f0a9a920cccc23471bc1adc93e09083ec1a2ba4"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/structure-apps.json",
+      "sha256": "72f277cb9edc0959444b6e54b81cbac38f996a65e0277d0cfef7baee675fdce7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/structure-packages.json",
+      "sha256": "570496062fc59f4c72a4eeaae875db1c103e67b4094324f2511771176c11a5bb"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/structure-review.json",
+      "sha256": "9082299d96e04ba8241bbdeb9d370fc060885b579c8491f8b835bfe91b1f80f7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/structure-scripts.json",
+      "sha256": "a6cf22ce1cc03c27bf5748090715e2aee5446c62be87846992c2e1f4f8284e5a"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/structure-tests.json",
+      "sha256": "0389fb048688972e53ae4b70854167e6438036345bedba6c5e23e9a9d979630a"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/unit-exit.json",
+      "sha256": "fe85cceb474303eb80a5ca9a60b16d92208a8e0b38647647654b0c42447b51f7"
+    },
+    {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02h/unit.log",
+      "sha256": "f9856c754f6156ea738eca3a431064c8f63c6e9ad5350faf4926b942316517ff"
+    }
+  ],
+  "trackedFiles": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "36426bbaa775bde67a84f426a6e5e1f78538eff5f81e0184facb8606daf17709"
+    },
+    {
+      "path": "README.md",
+      "sha256": "377338d93684b800c9c037704d667211f82a990019a47e78ec04222d8e75d1f3"
+    },
+    {
+      "path": "docs/work-items/2026/C01/README.md",
+      "sha256": "5539492f91d0c0074911f8cfe506116df4d1edca5b52aa52c0f6450b3a99cdf9"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/COD-20261015-010-C01-BE验收工具与证据-v1.10.md",
+      "sha256": "2d031006359ee52a9418f5f0adb8bec1a9c069a79601dac27e1952531c07d1e6"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/README.md",
+      "sha256": "9d11e96ef70b653e81f7f39ec763ea25ef9c3ebb5f86c9e73b7311c4407a55a6"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/README.md",
+      "sha256": "2fc8dbb61ed288ff0eb92c10511283d0a79448b6bedb9872ca05193d9fa8cfdd"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/README.md",
+      "sha256": "d1c3d7a4de54294133243d78893f2c7da8d60274193f7c924d4913e437750501"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/application-inspection.json",
+      "sha256": "e3da9fbcc2b2010c63336e854bff3b20be213f34c7fbe03d2e32891118de21b2"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/application-rebuild.json",
+      "sha256": "f3398a678afb30a1f01f7586a72b28e688693ba2098b12f0f56572cb0c3bd72d"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/check-delivery.mjs",
+      "sha256": "c4078f82e4a4d218375b427ff4872c514c6ad545a0b26447dab5ddcc590944ee"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/check-service.mjs",
+      "sha256": "457fbcf10d645ea0331598be161a453d2ae488e2e3493caca9401e789748b3b1"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/integration-first.log",
+      "sha256": "947a0c0c37e1ede57be13bb6b2c209455fdf7c67973493d9a5046060ff264ee0"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/results.json",
+      "sha256": "cc14ff76860bf75630322b25cf8e71927cc17263cb18d8cacf6fc18e8f9107a7"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/service-results.json",
+      "sha256": "f8b7833c3d788964ea4a7cb361d732c528479102d8acff83f6e9483cf180782a"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/delivery/unit.log",
+      "sha256": "f9856c754f6156ea738eca3a431064c8f63c6e9ad5350faf4926b942316517ff"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/README.md",
+      "sha256": "2eece5d7086b4905a6352363d94ce95d11bc1803558108b1d9fcfaeefba38608"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/assignment-results.json",
+      "sha256": "b8d416b0d79384738c39dd6d7ff832d3455c3a61871d4356aa346fed98969ebc"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/authority-results.json",
+      "sha256": "f0b3843dc21d3e8560a4ac2ef5c209fca7cd2d96444710a11a9ade80962337c7"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/check-assignment.mjs",
+      "sha256": "b4cf96e1f3be7b4eaf4e49c8d75b2051b7167ced06a5648571348420c4d3714e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/check-authority.mjs",
+      "sha256": "ce5af61a38edb36bd86e52201f8a3cfaefcd41f383d2e60b633300b8778756be"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/check-revocation.mjs",
+      "sha256": "ec8699809edbbe5eebd3ce5a8a4b671d3f315ec862fd42b8d17ed8859d9b7d28"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/fixture.mjs",
+      "sha256": "3a5fece05a333c7f8afce94cc8bac7d2778351bfd0c92d59567f58fbb90d10fd"
+    },
+    {
+      "path": "docs/work-items/2026/C01/acceptance/h02h-review/service/revocation-results.json",
+      "sha256": "a4c0b62349962b28ff02620281d4862633eebc71f16e2b1db6cd589b31517b7e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/handoff/README.md",
+      "sha256": "4019436e68c66d9dff4ce28b33a415530c05039d34a4064b92dc71d9c477cbfd"
+    },
+    {
+      "path": "docs/work-items/2026/C01/rework/README.md",
+      "sha256": "ca98bb9040017e54d614467ae81720a098d7e0a16e03fadc9980a4ee661ee64b"
+    },
+    {
+      "path": "docs/work-items/2026/C01/rework/RWK-20261015-003-C01-BE插件候选专项返工-v1.10.md",
+      "sha256": "c5040254b26d488707d996d168567b5de9681562f1e44d0e6b945a2c11ec3784"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/CHK-20261012-001-C01-BE-v0.14.md",
+      "sha256": "0338cb1e128b15e5af502a85d7052c0c281a48479594b23db08ab8cc46e0185e"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/EVD-20261012-002-C01-BE-v0.14.md",
+      "sha256": "00abf7094b4026887bc2fe7c9a9bb04e20606b5c447c97a2b6c1c11eadf8ad1d"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/README.md",
+      "sha256": "71149bb5a4a1861a96ba574c09d5812717a6973393f4bdd41df72817099bc0fc"
+    },
+    {
+      "path": "docs/work-items/2026/C01/route/RMP-20261012-001-C01-BE-v0.14.md",
+      "sha256": "4dcb42d4e206404e034316cf519f938099b4f0c177bc01bf4775795800a5efcf"
+    }
+  ],
+  "hashConvention": "Tracked text normalized CRLF to LF, matching Git blobs; generated manifest excluded from itself."
+}

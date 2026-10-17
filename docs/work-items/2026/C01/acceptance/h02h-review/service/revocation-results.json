@@ -1,0 +1,79 @@
+{
+  "commit": "5e91d06bdebbddd67e46fbac5ce99eb3fd536eb0",
+  "recordedAt": "2026-10-17T09:33:56.051Z",
+  "checks": [
+    {
+      "id": "normal-disable",
+      "pass": true,
+      "enabled": false,
+      "revision": 3,
+      "connection": "disabled",
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0
+    },
+    {
+      "id": "V01-reenable-revoked",
+      "pass": false,
+      "accepted": true,
+      "error": null,
+      "enabled": true,
+      "revision": 4,
+      "connection": "unverified",
+      "activeIdentities": 1,
+      "configActive": true,
+      "confirmedCount": 1
+    },
+    {
+      "id": "V02-rejected-bind-revocation",
+      "pass": false,
+      "accepted": false,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": true,
+      "revision": 2,
+      "connection": "unverified",
+      "activeIdentities": 1,
+      "configActive": false,
+      "confirmedCount": 0,
+      "revocationAuditCount": 0
+    },
+    {
+      "id": "receiver-rejects-revoked",
+      "pass": true,
+      "response": {
+        "status": 403,
+        "pendingReview": null,
+        "taskAttributed": false,
+        "bindingAttributed": false
+      },
+      "enabled": false,
+      "revision": 3,
+      "connection": "unavailable",
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1
+    },
+    {
+      "id": "V03-receiver-config-revoked",
+      "pass": false,
+      "enabled": false,
+      "revision": 3,
+      "connection": "unavailable",
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1
+    },
+    {
+      "id": "V03-recovery-config-revoked",
+      "pass": false,
+      "restored": 0,
+      "enabled": false,
+      "revision": 3,
+      "connection": "unavailable",
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1
+    }
+  ],
+  "scope": "Synthetic grant lifecycle, actual dispatch/SQLite/protected files/loopback receiver; no real host or credentials."
+}

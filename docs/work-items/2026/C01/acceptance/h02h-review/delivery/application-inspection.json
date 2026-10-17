@@ -1,0 +1,67 @@
+{
+  "app": "D:/myprojecttool-worktrees/C01-BE/out/MyProjectTool C01 内部验证-win32-x64/resources/app.asar",
+  "bytes": 19785963,
+  "sha256": "d223b06ac84d84892432a580c756cc7381abb4cba3f4259f498a107c000b318f",
+  "entryCount": 226,
+  "entries": {
+    "entry.cjs": {
+      "bytes": 143251,
+      "sha256": "5a953084417c10bbd87f4d64384926294c0b0b7dfe769ee8ff3fce48f28ab835"
+    },
+    "entry.cjs.map": {
+      "bytes": 267678,
+      "sha256": "fa9853aa42cb6e4d4dfa731bf2c8076204b00eb1cfbd7648bf031ba0a3a423c6",
+      "sources": [
+        "../../packages/contracts/common/protocol.ts",
+        "../../packages/contracts/common/errors.ts",
+        "../../packages/contracts/common/result.ts",
+        "../../packages/collectors/windows/config-protection.ts",
+        "../../packages/collectors/windows/config-store.ts",
+        "../../packages/contracts/observation/observation.ts",
+        "../../packages/service/permissions/scope.ts",
+        "../../packages/contracts/common/paging/cursor.ts",
+        "../../packages/service/audit/audit.ts",
+        "../../packages/service/observations/config.ts",
+        "../../packages/service/observations/identity.ts",
+        "../../packages/service/sources/revocation.ts",
+        "../../packages/contracts/identity/source.ts",
+        "../../packages/service/observations/discovery.ts",
+        "../../packages/contracts/common/validate.ts",
+        "../../packages/service/observations/observation.ts",
+        "../../packages/service/observations/ingress.ts",
+        "../../packages/service/permissions/context.ts",
+        "../../packages/service/storage/directory.ts",
+        "../../packages/service/storage/migrations/schema.ts",
+        "../../packages/service/storage/migrations/index.ts",
+        "../../packages/service/storage/database.ts",
+        "../../packages/service/storage/paging.ts",
+        "../../packages/service/identity/actors/actor.ts",
+        "../../packages/service/identity/roles/role.ts",
+        "../../packages/service/identity/assignments/assignment.ts",
+        "../../packages/service/operations/result.ts",
+        "../../packages/contracts/project/plan.ts",
+        "../../packages/service/projects/plans/secret-scan.ts",
+        "../../packages/service/projects/plans/plan.ts",
+        "../../packages/contracts/project/project.ts",
+        "../../packages/service/projects/project.ts",
+        "../../packages/service/projects/tasks/task.ts",
+        "../../packages/service/projects/snapshot.ts",
+        "../../packages/service/runs/run.ts",
+        "../../packages/service/sources/source.ts",
+        "../../packages/service/storage/probe.ts",
+        "../../packages/service/runtime/dispatch.ts",
+        "../../packages/service/verification/scale.ts",
+        "../../packages/service/runtime/entry.ts"
+      ],
+      "contentsCount": 40
+    },
+    "bootstrap.cjs": {
+      "bytes": 49957,
+      "sha256": "2c90f981c995d3ac40af01b92e58aadec43c7bc21d0d12d4f7e565ed6c0d43dc"
+    },
+    "bridge.cjs": {
+      "bytes": 7604,
+      "sha256": "934bbfec0d0c5acb958f8b7a8b58836deb446599562401cfe66267c5580c817c"
+    }
+  }
+}
