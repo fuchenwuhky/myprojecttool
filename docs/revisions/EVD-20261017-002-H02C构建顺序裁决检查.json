@@ -1,0 +1,57 @@
+{
+  "documentId": "EVD-20261017-002",
+  "date": "2026-10-17",
+  "timezone": "Asia/Shanghai",
+  "status": "local-documentation-checks-passed-before-commit",
+  "baselineMain": "0e84b4b00a376aa0660a24a52b4d406a3f516adf",
+  "decision": "DEC-20261017-002",
+  "backend": {
+    "branch": "backend/C01",
+    "sourceCommit": "f98fca1e32a5aedb30396821573e449840d09b12",
+    "workingTreeCleanAtCheck": true,
+    "remoteCommitVerified": "f98fca1e32a5aedb30396821573e449840d09b12",
+    "buildScript": "scripts/verification/plugin/build-plugin.mjs",
+    "buildScriptSha256": "754aa93507ed87cf4965b8497e886c4b4fc8006d29f8995e73db2ecd6b318edd",
+    "declaredBundleVersion": "0.2.0"
+  },
+  "scope": "Construction sequence and fixed-source provenance review only. Permit build of an unaccepted candidate after committing a new package version.",
+  "independentFunctionalRetestExecuted": false,
+  "packageBuilt": false,
+  "pluginInstalled": false,
+  "collectionResumed": false,
+  "realDshControlled": false,
+  "backendSourceChanged": false,
+  "frontendChanged": false,
+  "modelValidationCalls": 0,
+  "newCashSpending": 0,
+  "synchronization": "Verify both main and documentation branch after push; this pre-commit record does not claim completion.",
+  "checks": {
+    "changedFiles": 16,
+    "secretPatternFindings": 0,
+    "allDocumentLinks": {
+      "files": 137,
+      "broken": 0
+    },
+    "changedFileLinks": {
+      "count": 218,
+      "broken": 0
+    }
+  },
+  "contentSha256GitLF": {
+    "AGENTS.md": "eff770ccf9bc8bdf7c2658cd175fa3fa98745b7691058d3cb956096dd53bf0a6",
+    "README.md": "e2d6e21f0398069460dc669ea35fb9fe953f2258edf94ad0aa095ec12235b9de",
+    "docs/README.md": "a55c052af92dffb506cca50ca5d539f4133888ca913de569e672cf989405cd43",
+    "docs/decisions/README.md": "0b53734ff844da4a722b37c023ca5683a7c95e61dde41e05788b0f6614e1ffc5",
+    "docs/revisions/README.md": "97dcc77a7d8cf57e4f300b3bc0add7beb3db5de2aac3707c254d54bacb3a3268",
+    "docs/work-items/2026/C01/README.md": "54ef443da794e694889cbca1baf3688d03a432a5c0993dfabbf46157abca55a0",
+    "docs/work-items/2026/C01/acceptance/README.md": "6f43cabf8fcb3a0eb5aa144c11028f0b2c6ebcea9e6fb2a9d1c681123158ff53",
+    "docs/work-items/2026/C01/handoff/README.md": "318de27d982cd372157aca913cb6119d334b0058ca180a0a6845141f2a0b6f02",
+    "docs/work-items/2026/C01/rework/README.md": "a7d97a097f70d6024723de37de2e4e75ab20b48ae7391c15bee69ea17eddcb7d",
+    "docs/work-items/2026/C01/route/README.md": "67e0a426644ee23e17f6d42f8e8002025077c08bb6b09e5ef64ef86c46446547",
+    "docs/decisions/DEC-20261017-002-H02C候选构建顺序裁决-v1.0.md": "ef7fd13f3a81be5338b05b9481540c2e0564c767141f3844c0a466daa5e0932a",
+    "docs/work-items/2026/C01/rework/RWK-20261015-003-C01-BE插件候选专项返工-v1.4.md": "530862be7dc7fd4ee62cb3b1bdc9a0e8c0021b73da18676686f78eab06e32df3",
+    "docs/work-items/2026/C01/route/CHK-20261012-001-C01-BE-v0.8.md": "7789b489f9072a4d55406e8fc6d2297180d9f542f2566f58d868387f9a1ced80",
+    "docs/work-items/2026/C01/route/EVD-20261012-002-C01-BE-v0.8.md": "4e4114b6828ed622e23fb4b5eaa9f120f8cd3053f0accb54a3a4ce69a314e2dd",
+    "docs/work-items/2026/C01/route/RMP-20261012-001-C01-BE-v0.8.md": "5e38ce8211fc1a02bbd6844b94c2c7590c67f517ab2743d0affacde25dd9d2bf"
+  }
+}
