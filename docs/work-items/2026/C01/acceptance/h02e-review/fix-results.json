@@ -1,0 +1,61 @@
+{
+  "root": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02e\\h02e-review-JLGa48",
+  "commit": "ea4bd0a02f5c5b1d5413786358cce534fc0f2a21",
+  "recordedAt": "2026-10-17T05:46:12.405Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "77a649a2577f11ee4bffdfbdfbc73e6b049926de1e3252c61cf9bdcf5ace5635",
+    "packages/collectors/dsh/plugin/entry.ts": "a6517bcf4060a42b0f3d6fab380a3ab659c8c8b6eb9ef22a7029da4a6cd4be0e",
+    "packages/collectors/dsh/config/read.ts": "7a9a066dd4a1aee5def0651ddb6906b479cbb26a8efec25362c5528ac7ed4940",
+    "packages/collectors/dsh/transport/queue.ts": "741886e568888db94691622286819fc84dc27782d0f7a246a9599448ea380a6e",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "4f8c119353e992be473ab45684fc844420b7c0235a4acfcdd45fafbdb527e291",
+    "packages/collectors/windows/config-protection.ts": "982c819368f2d5a0a628dbaa5d5e2b82dacbfcba0aabd43fc443baecebc2a912"
+  },
+  "scope": "Nine specific isolated behaviors; not whole H02-A or C01 acceptance.",
+  "checks": [
+    {
+      "id": "D01-helper-pending",
+      "pass": true
+    },
+    {
+      "id": "D02-invalid-pointer",
+      "pass": true,
+      "cases": 3
+    },
+    {
+      "id": "D03-switch",
+      "pass": true
+    },
+    {
+      "id": "D04-staleness",
+      "pass": true,
+      "scope": "staleness predicate only"
+    },
+    {
+      "id": "D05-failure-backoff",
+      "pass": true,
+      "attempts": 1
+    },
+    {
+      "id": "failed-config-force-backoff",
+      "pass": true
+    },
+    {
+      "id": "A01-direct-stack-only",
+      "pass": true,
+      "synchronousReads": 0
+    },
+    {
+      "id": "A02-candidate-only",
+      "pass": true,
+      "aborted": true,
+      "sentAfterDispose": 0
+    },
+    {
+      "id": "A03-held-async-write",
+      "pass": true,
+      "heartbeatProgressBeforeRelease": true
+    }
+  ]
+}

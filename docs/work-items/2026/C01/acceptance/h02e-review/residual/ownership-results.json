@@ -1,0 +1,89 @@
+{
+  "root": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02e\\h02e-review-UALVhS",
+  "commit": "ea4bd0a02f5c5b1d5413786358cce534fc0f2a21",
+  "recordedAt": "2026-10-17T05:50:01.591Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "77a649a2577f11ee4bffdfbdfbc73e6b049926de1e3252c61cf9bdcf5ace5635",
+    "packages/collectors/dsh/plugin/entry.ts": "a6517bcf4060a42b0f3d6fab380a3ab659c8c8b6eb9ef22a7029da4a6cd4be0e",
+    "packages/collectors/dsh/config/read.ts": "7a9a066dd4a1aee5def0651ddb6906b479cbb26a8efec25362c5528ac7ed4940",
+    "packages/collectors/dsh/transport/queue.ts": "741886e568888db94691622286819fc84dc27782d0f7a246a9599448ea380a6e",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "4f8c119353e992be473ab45684fc844420b7c0235a4acfcdd45fafbdb527e291",
+    "packages/collectors/windows/config-protection.ts": "982c819368f2d5a0a628dbaa5d5e2b82dacbfcba0aabd43fc443baecebc2a912"
+  },
+  "scope": "Isolated fixed source with synthetic paths and helper; no real dsh, model or external network.",
+  "exitMeaning": "Zero means the probes finished; inspect each pass field.",
+  "checks": [
+    {
+      "id": "D07-nested-read-ownership",
+      "pass": false,
+      "measuredPeak": 5,
+      "reportedInFlight": 0,
+      "rounds": [
+        {
+          "attempts": 1,
+          "failures": 1,
+          "activeActualReads": 1,
+          "reportedInFlight": 0
+        },
+        {
+          "attempts": 2,
+          "failures": 2,
+          "activeActualReads": 2,
+          "reportedInFlight": 0
+        },
+        {
+          "attempts": 3,
+          "failures": 3,
+          "activeActualReads": 3,
+          "reportedInFlight": 0
+        },
+        {
+          "attempts": 4,
+          "failures": 4,
+          "activeActualReads": 4,
+          "reportedInFlight": 0
+        },
+        {
+          "attempts": 5,
+          "failures": 5,
+          "activeActualReads": 5,
+          "reportedInFlight": 0
+        }
+      ],
+      "scope": "150ms rounds with 20ms capped backoff; initial reads finish, nested file reads remain held."
+    },
+    {
+      "id": "D10-finished-wait-listener-release",
+      "pass": false,
+      "samples": [
+        {
+          "completed": 0,
+          "listeners": 3
+        },
+        {
+          "completed": 10,
+          "listeners": 13
+        },
+        {
+          "completed": 20,
+          "listeners": 23
+        },
+        {
+          "completed": 30,
+          "listeners": 33
+        }
+      ],
+      "scope": "Actual completed freshness reads, no pending file operation and no network."
+    },
+    {
+      "id": "D11-read-gate-and-counter-wiring",
+      "pass": false,
+      "gateCalls": 0,
+      "reportedInFlight": 0,
+      "snapshotReadyWhileGateClosed": true,
+      "scope": "Gate remains unresolved at observation; no product source edits."
+    }
+  ]
+}
