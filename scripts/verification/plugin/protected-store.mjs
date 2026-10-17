@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** 本文件所在目录；固定工具副本放在仓库外时，助手与脚本同目录。 */
+const here = dirname(fileURLToPath(import.meta.url));
 /** 仓库根：本文件位于 scripts/verification/plugin，向上三级即仓库根。 */
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
-/** 复用产品同一个受审阅助手做 DPAPI 保护，不为备份另写加密实现。 */
+/** 仓库内助手路径；复制到仓库外使用时由 resolveHelper 改用同目录副本。 */
 export const helperScript = join(repoRoot, "packages", "collectors", "windows", "protect.ps1");
 
 /** 计算字节的 SHA-256；用于记录与恢复前核对完整性。 */
@@ -44,9 +46,12 @@ export function unprotectBytes(helper, root, targetPath) {
   return Buffer.from(String(parsed.data ?? ""), "base64");
 }
 
-/** 读取目录旁的助手路径；测试可用显式路径覆盖。 */
+/** 解析要用的助手：显式路径优先；其次本文件同目录的 `protect.ps1`（固定工具副本场景）；
+ *  都没有时用仓库内路径。这样把脚本复制到仓库外仍用同一个受审阅助手，不需要改代码或新建仓库。 */
 export function resolveHelper(explicit) {
-  return explicit ?? helperScript;
+  if (explicit) return explicit;
+  const sibling = join(here, "protect.ps1");
+  return existsSync(sibling) ? sibling : helperScript;
 }
 
 /** 计算文件所在目录，供助手根目录参数使用。 */
