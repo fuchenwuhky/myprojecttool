@@ -1,0 +1,71 @@
+{
+  "target": "9b5fbc8b5bbced743eac66b79af265d4970fe190",
+  "generatedAt": "2026-10-17T10:37:07.480Z",
+  "scope": "synthetic isolated acceptance; no real host/model interaction",
+  "results": [
+    {
+      "id": "R01-ended-assignment",
+      "expected": "reject or unassigned restricted record",
+      "actual": {
+        "status": 200,
+        "pendingReview": true,
+        "boundToEndedAssignment": false
+      },
+      "pass": true
+    },
+    {
+      "id": "R02-stale-stage",
+      "expected": "second switch rejected with CONFLICT_VERSION",
+      "actual": {
+        "firstRevision": 1,
+        "secondOk": true,
+        "secondRevision": 2,
+        "staleOk": false,
+        "finalStageIsStaleChoice": false
+      },
+      "pass": true
+    },
+    {
+      "id": "R03-cross-task",
+      "actual": "SCOPE_DENIED",
+      "pass": true
+    },
+    {
+      "id": "R04-scope-confirmation",
+      "expected": "ungranted root rejected; undiscovered session not in confirmed sessions",
+      "actual": {
+        "ungrantedRootAccepted": false,
+        "sessionCheck": "declared",
+        "undiscoveredSessionInConfirmedConfig": false
+      },
+      "pass": true
+    },
+    {
+      "id": "R05-summary",
+      "expected": "reject or remove prohibited content before storage/display",
+      "actual": {
+        "status": 400,
+        "unchangedPlaceholderReturned": false
+      },
+      "pass": true
+    },
+    {
+      "id": "R06-fixed-term",
+      "expected": "allow explicit early end with correct revision",
+      "actual": {
+        "ok": true,
+        "error": null
+      },
+      "pass": true
+    },
+    {
+      "id": "R07-confirmation-loss",
+      "expected": "verified after both bindings",
+      "actual": {
+        "before": "verified",
+        "after": "verified"
+      },
+      "pass": true
+    }
+  ]
+}

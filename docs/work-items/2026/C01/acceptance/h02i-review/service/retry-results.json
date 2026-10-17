@@ -1,0 +1,70 @@
+{
+  "commit": "9b5fbc8b5bbced743eac66b79af265d4970fe190",
+  "recordedAt": "2026-10-17T10:38:18.313Z",
+  "checks": [
+    {
+      "id": "V04-write-failure-visible-and-database-revoked",
+      "pass": false,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1,
+      "failedWrites": 0,
+      "successfulWrites": 1
+    },
+    {
+      "id": "V05-next-write-reconciles-after-lock-release",
+      "pass": false,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1,
+      "failedWrites": 0,
+      "successfulWrites": 1
+    },
+    {
+      "id": "explicit-same-context-recovery",
+      "pass": true,
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": false,
+      "confirmedCount": 0,
+      "failedWrites": 0,
+      "successfulWrites": 2
+    },
+    {
+      "id": "reported-failure-keeps-database-revoked",
+      "pass": true,
+      "error": "SERVICE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1,
+      "failedWrites": 1,
+      "successfulWrites": 0
+    },
+    {
+      "id": "V05-retry-after-reported-failure",
+      "pass": false,
+      "error": "SOURCE_UNAVAILABLE",
+      "enabled": false,
+      "activeIdentities": 0,
+      "configActive": true,
+      "confirmedCount": 1,
+      "failedWrites": 1,
+      "successfulWrites": 0
+    },
+    {
+      "id": "V06-fresh-run-recovery-invalidates-pointed-config",
+      "pass": false,
+      "freshRunCreated": true,
+      "restored": 0,
+      "pointerStillOldRun": true,
+      "pointerConfigActive": true,
+      "pointerConfirmedCount": 1
+    }
+  ],
+  "scope": "Synthetic lock and missing-context faults; actual dispatch/SQLite/DPAPI. Recovery functions exercised in old and fresh run contexts; no actual application restart."
+}
