@@ -433,7 +433,7 @@ test("卸载后放开的写入闸门不再记账也不落盘", /** 验证 L02-la
     };
     noteEvent(runtime, "dropped", "config");
     scheduleHealthFlush(runtime);
-    await new Promise(/** 让写入任务进入被扣住的状态。 */ (resolve) => setTimeout(resolve, 20));
+    await new Promise(/** 让写入任务进入被扣住的状态；写入被闸门扣住，放宽余量不会让它完成。 */ (resolve) => setTimeout(resolve, 300));
     assert.equal(runtime.healthWriting, true, "写入任务应在途");
     const savedBefore = runtime.healthSavedSequence;
     const failuresBefore = runtime.healthFailures;

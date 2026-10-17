@@ -76,6 +76,10 @@ export interface PluginRuntime {
   pointerRead: Promise<CurrentRunPointer | null> | null;
   /** 实际发起的指针读取次数；用于断言候选检查不会线性堆积文件任务。 */
   pointerReadCount: number;
+  /** 实际在途的指针读取数（底层操作未结束即计数）；用于断言资源上限。 */
+  pointerReadsInFlight: number;
+  /** 读取闸门：默认为空；测试可注入以扣住底层读取的完成时机。 */
+  readGate: (() => Promise<void>) | null;
   disposed: boolean;
 }
 
@@ -93,7 +97,7 @@ export function createRuntime(helperScript: string, configRef: string, limits: R
     lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
     healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
     healthWriting: false, healthSequence: 0, healthSavedSequence: 0, healthFailures: 0, healthOversized: false,
-    lifecycle: new AbortController(), cleanups: [], ioCalls: 0, writeGate: null, pointerRead: null, pointerReadCount: 0,
+    lifecycle: new AbortController(), cleanups: [], ioCalls: 0, writeGate: null, pointerRead: null, pointerReadCount: 0, pointerReadsInFlight: 0, readGate: null,
     disposed: false };
 }
 
