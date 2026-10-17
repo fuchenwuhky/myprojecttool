@@ -96,3 +96,18 @@ export function requireGrant(database: ServiceDatabase, grantId: string): Direct
   if (row.revoked_at !== null) fail("SCOPE_DENIED");
   return row;
 }
+
+/** 核对页面传来的目录就是本项目已授权的可信目录（F04a）：按项目绑定的目录授权逐项核验，
+ *  未授权、父目录越界、授权缺失（已撤销）、目录连接或符号链接替换一律拒绝，并返回授权路径。 */
+export function requireProjectGrant(database: ServiceDatabase, project: ProjectRow, requested: string): string {
+  const grant = database.get<DirectoryGrantRow>("SELECT * FROM directory_grant WHERE id = ?",
+    [project.directory_grant_id]);
+  if (!grant) fail("SCOPE_DENIED");
+  const normalized = normalizeGrantPath(requested);
+  // 允许授权目录本身及其子目录；父目录越界、兄弟同前缀目录一律拒绝。
+  const grantPath = grant.normalized_path.toLowerCase();
+  const candidate = normalized.toLowerCase();
+  const within = candidate === grantPath || candidate.startsWith(grantPath.endsWith("\\") ? grantPath : `${grantPath}\\`);
+  if (!within) fail("SCOPE_DENIED");
+  return normalized;
+}

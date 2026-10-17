@@ -10,7 +10,7 @@ import { rememberSecret } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
 import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
 import type { SourceRow } from "../permissions/rows.js";
-import { requireProject, requireSource } from "../permissions/scope.js";
+import { requireProject, requireProjectGrant, requireSource } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
 import type { OperationOutcome } from "../operations/result.js";
 
@@ -67,11 +67,13 @@ export function restoreEnabledSources(database: ServiceDatabase, collector: Coll
 /** 登记来源：一律以未配置、能力待验证开始，注册不等于接通；可同时登记一次发现窗口。 */
 export function registerSource(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<Source> {
   const projectId = requireText(request.params.projectId, 64);
-  requireProject(database, projectId);
+  const project = requireProject(database, projectId);
   const toolName = requireText(request.params.toolName, 100);
   const toolVersion = requireText(request.params.toolVersion, 100);
   const entryKind = requireText(request.params.entryKind, 100);
-  const allowedRoot = optionalText(request.params.allowedRoot, 512);
+  // F04a：页面传来的目录必须与本项目已授权的可信目录一致，不直接采信文本。
+  const requestedRoot = optionalText(request.params.allowedRoot, 512);
+  const allowedRoot = requestedRoot === null ? null : requireProjectGrant(database, project, requestedRoot);
   const discoverySeconds = readDiscoverySeconds(request.params.discoverySeconds);
   const initial = initialSourceState();
   const id = randomUUID();
@@ -91,7 +93,7 @@ export function registerSource(database: ServiceDatabase, request: RequestEnvelo
 /** 读取来源：指定编号时读取单个并附上发现状态；否则只列出本项目来源。 */
 export function readSources(database: ServiceDatabase, request: RequestEnvelope): SourceReadResult {
   const projectId = requireText(request.params.projectId, 64);
-  requireProject(database, projectId);
+  const project = requireProject(database, projectId);
   const sourceId = optionalText(request.params.sourceId, 64);
   if (sourceId !== null) {
     const row = requireSource(database, projectId, sourceId);
@@ -106,7 +108,7 @@ export function readSources(database: ServiceDatabase, request: RequestEnvelope)
 export function setSourceEnabled(database: ServiceDatabase, request: RequestEnvelope, entry: string,
   collector: CollectorContext | null): OperationOutcome<Source> {
   const projectId = requireText(request.params.projectId, 64);
-  requireProject(database, projectId);
+  const project = requireProject(database, projectId);
   const sourceId = requireText(request.params.sourceId, 64);
   const row = requireSource(database, projectId, sourceId);
   if ((request.expectedRevision ?? 0) !== row.revision) fail("CONFLICT_VERSION");
