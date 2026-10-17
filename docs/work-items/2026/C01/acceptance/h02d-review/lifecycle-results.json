@@ -1,0 +1,83 @@
+{
+  "root": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02d\\h02d-review-fo5hyN",
+  "commit": "698a0b22c27c4289f96d9719ef279918e5cf5df7",
+  "recordedAt": "2026-10-17T05:10:42.152Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "f7bced845e80ae5f74400e8b8319dca51a07d6f7f446eb7fa8614a1664902658",
+    "packages/collectors/dsh/plugin/entry.ts": "a6517bcf4060a42b0f3d6fab380a3ab659c8c8b6eb9ef22a7029da4a6cd4be0e",
+    "packages/collectors/dsh/config/read.ts": "7a9a066dd4a1aee5def0651ddb6906b479cbb26a8efec25362c5528ac7ed4940",
+    "packages/collectors/dsh/transport/queue.ts": "741886e568888db94691622286819fc84dc27782d0f7a246a9599448ea380a6e",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "4f8c119353e992be473ab45684fc844420b7c0235a4acfcdd45fafbdb527e291",
+    "packages/collectors/windows/config-protection.ts": "982c819368f2d5a0a628dbaa5d5e2b82dacbfcba0aabd43fc443baecebc2a912"
+  },
+  "scope": "Synthetic paths and helper; no real dsh, profile, network, credentials or model.",
+  "exitMeaning": "Zero means probes completed; inspect each pass field for acceptance.",
+  "checks": [
+    {
+      "id": "L01-read-1",
+      "pass": true,
+      "lateSpawns": 0,
+      "extraIo": 0
+    },
+    {
+      "id": "L01-read-2",
+      "pass": true,
+      "lateSpawns": 0,
+      "extraIo": 0
+    },
+    {
+      "id": "L01-candidate",
+      "pass": true,
+      "requests": 0,
+      "countersUnchanged": true
+    },
+    {
+      "id": "L02-directory-disposal",
+      "pass": true,
+      "newWritesAfterDispose": 0
+    },
+    {
+      "id": "L02-single-writer",
+      "pass": true,
+      "maxOutstandingWrites": 1,
+      "totalWrites": 2,
+      "finalSeen": 3
+    },
+    {
+      "id": "L02-late-write-success",
+      "pass": true,
+      "before": {
+        "savedSequence": 0,
+        "failures": 0,
+        "nextAttemptAt": 0,
+        "dirty": false
+      },
+      "after": {
+        "savedSequence": 0,
+        "failures": 0,
+        "nextAttemptAt": 0,
+        "dirty": false
+      },
+      "scope": "Already-issued OS write may finish; requirement concerns late bookkeeping, not retracting disk I/O."
+    },
+    {
+      "id": "L02-late-write-failure",
+      "pass": true,
+      "before": {
+        "savedSequence": 0,
+        "failures": 0,
+        "nextAttemptAt": 0,
+        "dirty": false
+      },
+      "after": {
+        "savedSequence": 0,
+        "failures": 0,
+        "nextAttemptAt": 0,
+        "dirty": false
+      },
+      "scope": "Already-issued OS write may finish; requirement concerns late bookkeeping, not retracting disk I/O."
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "recordedAt": "2026-10-17T05:17:54.033Z",
+  "source": "698a0b22c27c4289f96d9719ef279918e5cf5df7",
+  "delivery": "1083313b348e35a6a79e5d3f7ff6537f0cee06c0",
+  "planningBase": "be5c31dcc26f9d4ebfe2ef99bd5509c83969c4ed",
+  "candidate": "0.2.2",
+  "candidateSha256": "27d9bea155c445a4bb5982b15974a5c470cae0e7c25d0c0761ba10a2a971c285",
+  "decision": "not accepted; H02-A open, H03 not admitted",
+  "retained": {
+    "passed": 18,
+    "regressed": [
+      "B05"
+    ]
+  },
+  "newlyConfirmed": [
+    "L02-late success/failure bookkeeping",
+    "initial/nested/final deadline ends caller wait",
+    "shared candidate freshness read",
+    "receiver summary allowlist and pending unassigned rows",
+    "byte-identical canonical Git rebuild"
+  ],
+  "remaining": [
+    "B05 final-read disposal regression",
+    "D07 outstanding reads accumulate across retry",
+    "D08 duplicate timeout settlement",
+    "D09 disposal does not finish file wait"
+  ],
+  "scope": "Isolated fixed source; no installation, real dsh control, remote login, model calls or construction-worktree changes",
+  "tools": {
+    "node": "24.14.0",
+    "npm": "11.9.0",
+    "vite": "8.3.4",
+    "typescript": "7.0.2"
+  },
+  "checks": {
+    "typescript": {
+      "exit": 0,
+      "command": "node node_modules/typescript/bin/tsc --project tsconfig.json"
+    },
+    "serviceGates": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 121437.8395,
+      "exit": 0,
+      "processOnlyEnvironment": "PSModulePath removed; LOCALAPPDATA/TEMP/TMP point to new isolated paths"
+    },
+    "sourceStructure": {
+      "packages": {
+        "directories": 32,
+        "files": 53,
+        "functions": 378,
+        "issues": [],
+        "warnings": [
+          {
+            "file": "collectors/dsh/plugin/runtime.ts",
+            "line": 313,
+            "rule": "function-target",
+            "actual": 42
+          },
+          {
+            "file": "collectors/windows/config-protection.ts",
+            "line": 50,
+            "rule": "function-target",
+            "actual": 46
+          },
+          {
+            "file": "collectors/windows/config-protection.ts",
+            "line": 53,
+            "rule": "function-target",
+            "actual": 43
+          },
+          {
+            "file": "service/verification/scale.ts",
+            "line": 62,
+            "rule": "function-target",
+            "actual": 43
+          }
+        ]
+      },
+      "scripts": {
+        "directories": 7,
+        "files": 20,
+        "functions": 99,
+        "issues": [],
+        "warnings": []
+      },
+      "tests": {
+        "directories": 14,
+        "files": 33,
+        "functions": 357,
+        "issues": [],
+        "warnings": [
+          {
+            "file": "service/collector/collector.test.ts",
+            "line": 84,
+            "rule": "function-target",
+            "actual": 58
+          },
+          {
+            "file": "service/collector/discovery.test.ts",
+            "line": 44,
+            "rule": "function-target",
+            "actual": 46
+          },
+          {
+            "file": "service/collector/gates.test.ts",
+            "line": 36,
+            "rule": "function-target",
+            "actual": 41
+          },
+          {
+            "file": "service/collector/plugin-path.test.ts",
+            "line": 43,
+            "rule": "function-target",
+            "actual": 57
+          },
+          {
+            "file": "service/contract/operations.test.ts",
+            "line": 141,
+            "rule": "function-target",
+            "actual": 41
+          },
+          {
+            "file": "service/contract/reopen.test.ts",
+            "line": 18,
+            "rule": "function-target",
+            "actual": 56
+          },
+          {
+            "file": "service/recovery/recovery.test.ts",
+            "line": 59,
+            "rule": "function-target",
+            "actual": 56
+          },
+          {
+            "file": "service/recovery/recovery.test.ts",
+            "line": 142,
+            "rule": "function-target",
+            "actual": 48
+          }
+        ]
+      },
+      "apps": {
+        "directories": 9,
+        "files": 21,
+        "functions": 138,
+        "issues": [],
+        "warnings": []
+      }
+    },
+    "reviewStructure": {
+      "directories": 3,
+      "files": 7,
+      "functions": 111,
+      "issues": [],
+      "warnings": [
+        {
+          "file": "check-deadlines.mjs",
+          "line": 19,
+          "rule": "function-target",
+          "actual": 41
+        }
+      ]
+    },
+    "initialStructureScopeCorrection": "First root scan included generated packages and temporary fixtures. Retained external log; reran authored source directories separately without excluding authored files.",
+    "documentation": {
+      "markdownFiles": 153,
+      "brokenLinks": 0
+    },
+    "contentScan": {
+      "changedFiles": 31,
+      "candidateFiles": 4,
+      "highConfidenceFindings": 0,
+      "meaning": "Pattern scan plus manual review; no guarantee of absolute secret absence."
+    }
+  },
+  "canonicalization": "git archive output applied CRLF to protect.ps1 even with core.autocrlf=false; preserved first output, restored helper from the fixed raw Git blob, then rebuilt byte-identically",
+  "hashEncoding": "Tracked text digests cover LF-normalized UTF-8 Git content; external digests cover raw bytes",
+  "files": {
+    "boundary-results.json": "bb1bcd354ca59059d9881ae8973316167829c3a6dad6d76e08ab8747353ccd18",
+    "check-boundaries.mjs": "e7004a1353cfc0995a3501d3ae3522a57c7261bc6d18a387ccf0fb0fe07e5cb5",
+    "check-deadlines.mjs": "8552a3a704368738fbdd64d4fbb7478788f59ad700300a0d11a52db46ebcf701",
+    "check-lifecycle.mjs": "7129e64108063dd38796206f30210fb17d2be1cf366987e19fc99b6759af7ccf",
+    "check-retained.mjs": "730e8db575061de661bbeb3c631cc7673874a7ae7f2e73536e9cb5abbb92d084",
+    "deadline-results.json": "7fbe28eae0d9a7104a6ae75adbda1db02b57314a69b46ef4d450a8b8033acd92",
+    "delivery/check-delivery.mjs": "d193cdb80c89e73004c03e017390219d811649f307cc1ef851452c9aa73bc31e",
+    "delivery/gates-tests.log": "1e7cd92a465e7ee4bd100b4ff2afd60bc29e3545911b920867fb8cfecf82b366",
+    "delivery/README.md": "54ce3b4ccc7e0db5d587df098328a32de0b313497382fb2f8e3e3390d3c13036",
+    "delivery/results.json": "a09417fbc3830a2721a0970d6d691fc5644d8994ac64f4ca18ce9611aaa18041",
+    "fix-results.json": "94804186094c0ad4ea64c33c494bf4448db0b3f4d6f98ff6aa59b8d98835d13a",
+    "fixture.mjs": "ec30c7e7ff3c21930deb054491e3205714058d316e4c78fc4fc2c5ee51995996",
+    "lifecycle-results.json": "11fe525329740921a105563d191ef5bf7f5f62f3b2869292f51c6bb728fd31b5",
+    "README.md": "a105ee9013987f8a9579f564c5a1deae7b1c593d635503db04e88dad397fff4a",
+    "residual/check-resources.mjs": "9aefad8ea97b082ec9e29c90d59e63ac3d9e9c6c46634d2d1d03b19dc5a667fd",
+    "residual/README.md": "ba16b2a7c3edd074361a78f10cee1493412ea3443544c030deca612679cb3643",
+    "residual/results.json": "801b412aeccbe6531388ed902166c83001f971a4f161109b21ffff95d6690a2b"
+  },
+  "external": {
+    "build-plugin.log": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/build-plugin.log",
+      "sha256": "5467756ac3df010efe620b7f8f54ec0bc9dc4e3c919e997473b915662490b63c"
+    },
+    "archive-export-build.log": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/archive-export-build.log",
+      "sha256": "3412d07d72f2168274f9d0a2054403649efbd86a9daaf30a9f877ca8d6b83b87"
+    },
+    "structure-result.json": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/structure-result.json",
+      "sha256": "905d4faadc38fc2987c094cff5e6dca155ef671c5517bd17b8cd424557370901"
+    },
+    "structure-packages.json": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/structure-packages.json",
+      "sha256": "caa556ac4d4dc10b14784d9e4d3233a8b500b413502ee199e159475ea89dabb4"
+    },
+    "structure-scripts.json": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/structure-scripts.json",
+      "sha256": "20796650a64a8f8747f7b6b7acc112d2ed3c9128224c9ef665f9c085a92bbc1f"
+    },
+    "structure-tests.json": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/structure-tests.json",
+      "sha256": "c78b45b08b4f54a5aec62512a4a8b7a8acd0aed83cc4ebb2d7ace81d8d12e590"
+    },
+    "structure-apps.json": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/structure-apps.json",
+      "sha256": "d6e84b55f5b8dbfd360c3a06109edbe99bc97abf12ade14ca032c3282c58f318"
+    },
+    "gates-tests.log": {
+      "path": "D:/myprojecttool-local/C01/acceptance/20261017-h02d/source-698a0b2/gates-tests.log",
+      "sha256": "1e7cd92a465e7ee4bd100b4ff2afd60bc29e3545911b920867fb8cfecf82b366"
+    }
+  }
+}

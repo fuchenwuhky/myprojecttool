@@ -1,0 +1,92 @@
+{
+  "root": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02d\\h02d-review-wmtbfk",
+  "commit": "698a0b22c27c4289f96d9719ef279918e5cf5df7",
+  "recordedAt": "2026-10-17T05:10:45.801Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "f7bced845e80ae5f74400e8b8319dca51a07d6f7f446eb7fa8614a1664902658",
+    "packages/collectors/dsh/plugin/entry.ts": "a6517bcf4060a42b0f3d6fab380a3ab659c8c8b6eb9ef22a7029da4a6cd4be0e",
+    "packages/collectors/dsh/config/read.ts": "7a9a066dd4a1aee5def0651ddb6906b479cbb26a8efec25362c5528ac7ed4940",
+    "packages/collectors/dsh/transport/queue.ts": "741886e568888db94691622286819fc84dc27782d0f7a246a9599448ea380a6e",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "4f8c119353e992be473ab45684fc844420b7c0235a4acfcdd45fafbdb527e291",
+    "packages/collectors/windows/config-protection.ts": "982c819368f2d5a0a628dbaa5d5e2b82dacbfcba0aabd43fc443baecebc2a912"
+  },
+  "scope": "Isolated synthetic file waits; no real dsh or network.",
+  "exitMeaning": "Zero means probes completed; inspect pass fields, not the process exit, for product acceptance.",
+  "checks": [
+    {
+      "id": "L03-round-read-1",
+      "pass": true,
+      "budgetMs": 80,
+      "beforeRelease": {
+        "elapsedMs": 239,
+        "settled": true,
+        "refreshing": false,
+        "lastError": "ROUND_DEADLINE_EXCEEDED",
+        "failures": 1,
+        "nextAttemptAt": 5914.2308
+      },
+      "attemptsAfterTenExtraRequests": 1,
+      "afterRelease": {
+        "lastError": "ROUND_DEADLINE_EXCEEDED",
+        "failures": 1
+      },
+      "scope": "Injected asynchronous file delay; heartbeat continues, not proof of real-host UI blocking."
+    },
+    {
+      "id": "L03-round-read-2",
+      "pass": true,
+      "budgetMs": 80,
+      "beforeRelease": {
+        "elapsedMs": 242,
+        "settled": true,
+        "refreshing": false,
+        "lastError": "ROUND_DEADLINE_EXCEEDED",
+        "failures": 1,
+        "nextAttemptAt": 6378.5802
+      },
+      "attemptsAfterTenExtraRequests": 1,
+      "afterRelease": {
+        "lastError": "ROUND_DEADLINE_EXCEEDED",
+        "failures": 2
+      },
+      "scope": "Injected asynchronous file delay; heartbeat continues, not proof of real-host UI blocking."
+    },
+    {
+      "id": "L03-round-read-3",
+      "pass": true,
+      "budgetMs": 2500,
+      "beforeRelease": {
+        "elapsedMs": 2655,
+        "settled": true,
+        "refreshing": false,
+        "lastError": "ROUND_DEADLINE_EXCEEDED",
+        "failures": 1,
+        "nextAttemptAt": 9258.671699999999
+      },
+      "attemptsAfterTenExtraRequests": 1,
+      "afterRelease": {
+        "lastError": "ROUND_DEADLINE_EXCEEDED",
+        "failures": 1
+      },
+      "scope": "Injected asynchronous file delay; heartbeat continues, not proof of real-host UI blocking."
+    },
+    {
+      "id": "L03-freshness-fanout",
+      "pass": true,
+      "candidates": 20,
+      "budgetMs": 80,
+      "observedHoldMs": 240,
+      "beforeDispose": {
+        "activeReads": 2,
+        "peakReads": 2,
+        "requests": 0,
+        "seen": 20,
+        "refreshAttempts": 2
+      },
+      "sendsAfterDispose": 0,
+      "scope": "Twenty controlled callbacks; resource fanout evidence, not a host load benchmark."
+    }
+  ]
+}
