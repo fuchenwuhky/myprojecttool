@@ -1,6 +1,7 @@
 import { test } from "node:test";
+import { getEventListeners } from "node:events";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeCurrentRunPointer, type ProtectedConfig } from "../../../../packages/collectors/windows/config-store.js";
@@ -93,4 +94,33 @@ test("卸载立即结束等待，且末读卸载后不写回快照", /** 验证 
   await new Promise(/** 让迟到的读取完成回调执行。 */ (resolve) => setTimeout(resolve, 300));
   assert.equal(runtime.snapshot === null, true, "卸载后不得写回快照");
   assert.equal(runtime.lastSuccessAt, null, "卸载后不得写回成功时间");
+});
+
+test("五轮超时后助手任务不累积", /** 验证 D07：内部读并入有界资源，实际在途助手数不超过 1。 */ async () => {
+  const ws = buildWorkspace();
+  writeFileSync(join(ws.base, "stub-hang.txt"), "30", "utf8");
+  const runtime = createRuntime(stubScript(), ws.base,
+    { ...runtimeLimits, scan: { helperTimeoutMs: 4000, roundDeadlineMs: 120 } });
+  for (let round = 0; round < 5; round += 1) {
+    runtime.nextAttemptAt = 0;
+    requestRefresh(runtime, { force: true });
+    await awaitRefresh(runtime);
+  }
+  assert.ok(runtime.helpersInFlight <= 1, `实际在途助手应不超过 1，实际 ${runtime.helpersInFlight}`);
+  rmSync(join(ws.base, "stub-hang.txt"), { force: true });
+});
+
+test("连续检查后取消监听不累积", /** 验证 D10：等待结束即移除 abort 监听。 */ async () => {
+  const ws = buildWorkspace();
+  const runtime = createRuntime(stubScript(), ws.base,
+    { ...runtimeLimits, scan: { helperTimeoutMs: 4000, roundDeadlineMs: 8000 } });
+  const signal = runtime.lifecycle.signal;
+  const before = getEventListeners(signal, "abort").length;
+  for (let round = 0; round < 30; round += 1) {
+    runtime.nextAttemptAt = 0;
+    requestRefresh(runtime, { force: true });
+    await awaitRefresh(runtime);
+  }
+  const after = getEventListeners(signal, "abort").length;
+  assert.ok(after - before <= 2, `30 轮后取消监听不应累积：before=${before} after=${after}`);
 });

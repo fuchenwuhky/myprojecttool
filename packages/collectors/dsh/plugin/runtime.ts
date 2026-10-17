@@ -78,6 +78,10 @@ export interface PluginRuntime {
   pointerReadCount: number;
   /** 实际在途的指针读取数（底层操作未结束即计数）；用于断言资源上限。 */
   pointerReadsInFlight: number;
+  /** 实际在途的助手任务数（底层进程未结束即计数）；用于断言内部读的资源上限。 */
+  helpersInFlight: number;
+  /** 共享的在途助手任务：同一时刻只允许一个。 */
+  helperTask: Promise<ConfigLoadResult> | null;
   /** 读取闸门：默认为空；测试可注入以扣住底层读取的完成时机。 */
   readGate: (() => Promise<void>) | null;
   disposed: boolean;
@@ -97,7 +101,7 @@ export function createRuntime(helperScript: string, configRef: string, limits: R
     lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
     healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
     healthWriting: false, healthSequence: 0, healthSavedSequence: 0, healthFailures: 0, healthOversized: false,
-    lifecycle: new AbortController(), cleanups: [], ioCalls: 0, writeGate: null, pointerRead: null, pointerReadCount: 0, pointerReadsInFlight: 0, readGate: null,
+    lifecycle: new AbortController(), cleanups: [], ioCalls: 0, writeGate: null, pointerRead: null, pointerReadCount: 0, pointerReadsInFlight: 0, helpersInFlight: 0, helperTask: null, readGate: null,
     disposed: false };
 }
 
@@ -279,12 +283,21 @@ function isRoundDiscarded(runtime: PluginRuntime, generation: number): boolean {
   return runtime.disposed || generation !== runtime.generation;
 }
 
-/** 执行助手读取并在完成点统一校验；返回 null 表示本轮已失效，调用方必须停止后续步骤。 */
+/** 执行助手读取并在完成点统一校验；同一时刻只允许一个在途助手任务，后到者共享其结果，
+ *  因此连续多轮超时不会留下多个未完成任务（D07：内部读并入有界资源管理）。 */
 async function readWithHelper(runtime: PluginRuntime, generation: number, deadlineMs: number,
   controller: AbortController): Promise<ConfigLoadResult> {
-  noteIo(runtime);
-  return loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
-    { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]), deadlineMs });
+  if (runtime.helperTask === null) {
+    noteIo(runtime);
+    runtime.helpersInFlight += 1;
+    runtime.helperTask = loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
+      { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]), deadlineMs })
+      .finally(/** 助手任务真正结束后释放槽位与在途计数。 */ () => {
+        runtime.helpersInFlight -= 1;
+        runtime.helperTask = null;
+      });
+  }
+  return runtime.helperTask;
 }
 
 /** 每个等待点统一校验：已失效或已过整轮截止点即结算并返回真，调用方据此停止后续步骤。 */
