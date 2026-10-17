@@ -48,7 +48,8 @@ function bindingVersionsOf(database: ServiceDatabase, sourceId: string): Record<
   return versions;
 }
 
-/** 写入受保护配置：端口、来源、有效期、目录许可、已确认会话、绑定版本与加密身份。 */
+/** 写入受保护配置：端口、来源、有效期、目录许可、已确认会话、绑定版本与加密身份。
+ *  写成功后清除“配置已失效／待补做”状态，表示当前配置有效。 */
 export function writeSourceConfig(context: CollectorContext, database: ServiceDatabase, source: SourceRow, secret: string): void {
   const issuedAt = new Date();
   const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: secret,
@@ -56,6 +57,7 @@ export function writeSourceConfig(context: CollectorContext, database: ServiceDa
     confirmedSessions: confirmedSessions(database, source.id), bindingVersions: bindingVersionsOf(database, source.id),
     issuedAt: issuedAt.toISOString(), expiresAt: new Date(issuedAt.getTime() + validityMs).toISOString() };
   writeProtectedConfig(context.helperScript, context.roots, config);
+  database.run("UPDATE source SET config_invalidated_at = NULL, config_invalidation_failed = 0 WHERE id = ?", [source.id]);
 }
 
 /** 停用来源时写入不可用配置：身份置空且立即到期，插件按来源不可用处理而不匿名退化。
@@ -67,6 +69,8 @@ export function disableSourceConfig(context: CollectorContext, database: Service
     port: context.ingressPort, allowedRoot: target.allowed_root, confirmedSessions: [],
     bindingVersions: bindingVersionsOf(database, target.id), issuedAt: now, expiresAt: now };
   writeProtectedConfig(context.helperScript, context.roots, config);
+  database.run("UPDATE source SET config_invalidated_at = ?, config_invalidation_failed = 0 WHERE id = ?",
+    [now, target.id]);
 }
 
 /** 重新读取当前受保护配置；供绑定变化后核对与证明登记使用。 */

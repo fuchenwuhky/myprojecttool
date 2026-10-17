@@ -114,6 +114,10 @@ export interface SourceRow {
   readonly revision: number;
   readonly discovery_started_at: string | null;
   readonly discovery_expires_at: string | null;
+  /** 受保护配置最近一次成功失效的时间；null 表示尚未记录或又写回了有效配置。 */
+  readonly config_invalidated_at: string | null;
+  /** 配置失效写入失败待补做的标记；1 表示下一次入口必须重试（V05）。 */
+  readonly config_invalidation_failed: number;
 }
 
 export interface SessionCandidateRow {

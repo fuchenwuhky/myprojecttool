@@ -45,18 +45,28 @@ function Resolve-Target {
 }
 
 # 用当前用户范围保护明文并原子替换目标文件；临时文件只保存密文。
+# Move-Item 的访问被拒属于非终止错误，必须显式 -ErrorAction Stop 才会进入 catch；
+# 替换后再核对目标存在且长度等于本次密文，两者都满足才返回成功；失败时清理临时密文。
 function Invoke-Protect {
   param([string]$Target, [string]$Base64)
+  $temporary = $null
   try {
     $plain = [Convert]::FromBase64String($Base64)
     $scope = [System.Security.Cryptography.DataProtectionScope]::CurrentUser
     $cipher = [System.Security.Cryptography.ProtectedData]::Protect($plain, $null, $scope)
     $temporary = $Target + '.tmp-' + [Guid]::NewGuid().ToString('n')
     [System.IO.File]::WriteAllBytes($temporary, $cipher)
-    Move-Item -LiteralPath $temporary -Destination $Target -Force
+    Move-Item -LiteralPath $temporary -Destination $Target -Force -ErrorAction Stop
+    $temporary = $null
+    $written = Get-Item -LiteralPath $Target -Force -ErrorAction Stop
+    if ($written.Length -ne $cipher.Length) { return $false }
     return $true
   } catch {
     return $false
+  } finally {
+    if ($null -ne $temporary -and (Test-Path -LiteralPath $temporary)) {
+      Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+    }
   }
 }
 

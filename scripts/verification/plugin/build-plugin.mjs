@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+﻿import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { build } from "vite";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const staging = join(root, "out", "collector-plugin");
 const bundleName = "@myprojecttool/c01-collector";
-const bundleVersion = "0.2.4";
+const bundleVersion = "0.2.5";
 const rowId = "myprojecttool-c01-collector";
 
 /** 写出插件包清单：声明唯一 bundle patch 与入口，不声明依赖、安装脚本或构建步骤。 */

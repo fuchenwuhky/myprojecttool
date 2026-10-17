@@ -2,7 +2,8 @@ import { recordChange } from "../audit/audit.js";
 import type { SourceRow } from "../permissions/rows.js";
 import { isProjectGrantValid } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
-import { disableSourceConfig, readSourceConfig, rememberSecret, type CollectorContext } from "../observations/config.js";
+import { readCurrentRunPointerState, readProtectedConfig, type ProtectedConfig } from "../../collectors/windows/config-store.js";
+import { disableSourceConfig, rememberSecret, type CollectorContext } from "../observations/config.js";
 import { revokeIdentities } from "../observations/identity.js";
 
 /** 一次复核的实际结果：本次停用的来源数与配置失效失败次数（0 或 1，配置根只有一个槽位）。 */
@@ -52,38 +53,65 @@ function configStillPermitted(database: ServiceDatabase, sourceId: string): bool
   return source.enabled === 1 && isProjectGrantValid(database, source.project_id);
 }
 
-/** 让磁盘上的受保护配置失效（V03）：只处理仍指向已停用或已失去授权的来源的配置。
- *  返回真表示当前配置已不能当许可使用（本来已失效或已成功失效）；写失败返回假并留审计，供调用方上报。 */
+/** 读取插件实际会用的配置：先按 current-run 指针定位运行目录（V06），指针缺失或损坏才退回本次上下文；
+ *  读不到返回 null，由调用方按“未知”处理，不能当成“新目录为空就等于已失效”。 */
+function readPointedConfig(collector: CollectorContext): ProtectedConfig | null {
+  const pointer = readCurrentRunPointerState(collector.roots.base);
+  const run = pointer?.run ?? collector.roots.run;
+  try {
+    return readProtectedConfig(collector.helperScript, { base: collector.roots.base, run });
+  } catch {
+    return null;
+  }
+}
+
+/** 让磁盘上的受保护配置失效（V03／V06）：按指针指向的实际运行目录核对，只处理仍指向
+ *  已停用或已失去授权的来源的配置。返回真表示当前配置已不能当许可使用；
+ *  写失败返回假并留审计，由调用方上报并在下一次入口补做。 */
 export function invalidateStaleConfig(database: ServiceDatabase, collector: CollectorContext | null): boolean {
   if (collector === null) return true;
-  let config;
-  try {
-    config = readSourceConfig(collector);
-  } catch {
-    // 读不到就无法当作许可使用；插件侧同样按不可用处理，不需要再写。
-    return true;
-  }
+  const config = readPointedConfig(collector);
+  if (config === null) return compensatePending(database, collector);
   if (config.sourceIdentity === "") return true;
   if (configStillPermitted(database, config.sourceId)) return true;
   return writeInvalidConfig(database, collector, config.sourceId, config.allowedRoot);
 }
 
-/** 为已失效来源写入不可用配置并留审计；写入失败只记结果，不抛出，由调用方决定上报方式。 */
+/** 补做已知失败的配置失效（V05）：数据库里标记了待补做的来源逐个重试，
+ *  即使来源早已停用、也没有新的撤销动作，也会在这里收口。返回真表示没有遗留失败。 */
+export function compensatePending(database: ServiceDatabase, collector: CollectorContext | null): boolean {
+  if (collector === null) return true;
+  const pending = database.all<SourceRow>(
+    "SELECT * FROM source WHERE config_invalidation_failed = 1 ORDER BY created_at");
+  let ok = true;
+  for (const source of pending) {
+    if (!writeInvalidConfig(database, collector, source.id, source.allowed_root)) ok = false;
+  }
+  return ok;
+}
+
+/** 为已失效来源写入不可用配置并留审计；写入失败只记结果与待补做标记，不抛出，由调用方决定上报方式。 */
 function writeInvalidConfig(database: ServiceDatabase, collector: CollectorContext, sourceId: string,
   allowedRoot: string | null): boolean {
   const source = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
   try {
     disableSourceConfig(collector, database, { id: sourceId, allowed_root: source?.allowed_root ?? allowedRoot });
   } catch {
-    recordChange(database, { projectId: source?.project_id ?? null, entry: "service.grantCheck",
-      action: "source.configInvalidated", objectType: "source", objectId: sourceId, fromRevision: null, toRevision: null,
-      result: "failed", reason: "CONFIG_WRITE_FAILED" });
+    markConfigFailure(database, sourceId, source?.project_id ?? null);
     return false;
   }
   recordChange(database, { projectId: source?.project_id ?? null, entry: "service.grantCheck",
     action: "source.configInvalidated", objectType: "source", objectId: sourceId, fromRevision: null, toRevision: null,
     result: "succeeded", reason: "授权失效后清理采集配置" });
   return true;
+}
+
+/** 记录一次配置失效写入失败：写待补做标记并留失败审计，下一次入口据此重试（V05）。 */
+export function markConfigFailure(database: ServiceDatabase, sourceId: string, projectId: string | null): void {
+  database.run("UPDATE source SET config_invalidation_failed = 1 WHERE id = ?", [sourceId]);
+  recordChange(database, { projectId, entry: "service.grantCheck", action: "source.configInvalidated",
+    objectType: "source", objectId: sourceId, fromRevision: null, toRevision: null, result: "failed",
+    reason: "CONFIG_WRITE_FAILED" });
 }
 
 /** 复核选项：forceConfigCheck 为真时即使本次没有撤销也检查磁盘配置是否仍指向失效来源，
@@ -95,20 +123,33 @@ export interface RevocationOptions {
 /** 让某个已撤销来源的配置失效（V03）：配置属于其它仍有效来源时不动它；读不到配置时仍尝试写不可用配置，
  *  这样写失败会以审计和返回值体现，而不是被“读不到就当已经失效”掩盖。返回真表示该来源已没有有效配置。 */
 function invalidateForSource(database: ServiceDatabase, collector: CollectorContext, source: SourceRow): boolean {
-  let config = null;
-  try {
-    config = readSourceConfig(collector);
-  } catch {
-    config = null;
-  }
+  const config = readPointedConfig(collector);
   if (config !== null && config.sourceIdentity !== "" && config.sourceId !== source.id) return true;
   return writeInvalidConfig(database, collector, source.id, source.allowed_root);
 }
 
+/** 对一个失去授权的来源执行撤销并让它的配置失效；返回配置失效是否成功。 */
+function revokeAndInvalidate(database: ServiceDatabase, collector: CollectorContext | null, source: SourceRow,
+  reason: string): boolean {
+  revokeOne(database, source, reason);
+  if (collector === null) return true;
+  return invalidateForSource(database, collector, source);
+}
+
+/** 一轮撤销的收口：先补做此前失败的配置失效（V05），force 时再按指针核对一次磁盘配置（V06）。
+ *  返回真表示没有遗留失败；没有采集上下文时按无事可做处理。 */
+function finishRevocation(database: ServiceDatabase, collector: CollectorContext | null,
+  options: RevocationOptions): boolean {
+  if (collector === null) return true;
+  const pendingOk = compensatePending(database, collector);
+  if (options.forceConfigCheck !== true) return pendingOk;
+  return invalidateStaleConfig(database, collector) && pendingOk;
+}
+
 /** 复核并执行撤销（G01／V01～V03）：对所有失去有效授权的来源先提交停用与身份撤销，再让陈旧配置失效。
- *  数据库改动与文件写入分开：文件失败不回滚数据库，只计入 configFailures 并留下失败审计，
+ *  数据库改动与文件写入分开：文件失败不回滚数据库，只计入 configFailures 并留下待补做标记，
  *  因此业务动作随后失败也不会出现“库仍启用、身份有效、配置已清空”的矛盾状态。
- *  forceConfigCheck 为真时即使本次没有撤销也检查磁盘配置是否仍指向失效来源（启动恢复、接收入口）。 */
+ *  每次调用都会补做此前失败的配置失效（V05）；forceConfigCheck 为真时再按指针核对一次磁盘配置（V06）。 */
 export function revokeSourcesWithoutGrant(database: ServiceDatabase, collector: CollectorContext | null,
   reason: string, options: RevocationOptions = {}): RevocationReport {
   const sources = database.all<SourceRow>("SELECT * FROM source ORDER BY created_at");
@@ -117,10 +158,9 @@ export function revokeSourcesWithoutGrant(database: ServiceDatabase, collector: 
   for (const source of sources) {
     if (isProjectGrantValid(database, source.project_id)) continue;
     if (!needsRevocation(readState(database, source.id))) continue;
-    revokeOne(database, source, reason);
+    if (!revokeAndInvalidate(database, collector, source, reason)) failed = true;
     revoked += 1;
-    if (collector !== null && !invalidateForSource(database, collector, source)) failed = true;
   }
-  if (options.forceConfigCheck === true && collector !== null && !invalidateStaleConfig(database, collector)) failed = true;
+  if (!finishRevocation(database, collector, options)) failed = true;
   return { revoked, configFailures: failed ? 1 : 0 };
 }

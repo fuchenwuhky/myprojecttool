@@ -250,5 +250,10 @@ export const MIGRATIONS: readonly Migration[] = [
   ] },
   { version: 9, statements: [
     "ALTER TABLE assignment ADD COLUMN ended_at TEXT"
+  ] },
+  { version: 10, statements: [
+    // 配置失效的持久状态：成功时间用于证明已收口，失败标记用于下一次入口补做（V05）。
+    "ALTER TABLE source ADD COLUMN config_invalidated_at TEXT",
+    "ALTER TABLE source ADD COLUMN config_invalidation_failed INTEGER NOT NULL DEFAULT 0"
   ] }
 ];
