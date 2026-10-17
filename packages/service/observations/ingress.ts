@@ -120,9 +120,24 @@ function orNull<T>(value: unknown): T | null {
   return value === undefined || value === null ? null : value as T;
 }
 
-/** 判断三个必填文本字段是否都在长度范围内。 */
+/** 接收端白名单摘要格式：只接受投影定义的有限格式，不接收自由文本或原始正文。
+ *  按 DEC-20261017-003，接收端必须自己检查内容，不能只依赖插件过滤。 */
+const summaryPatterns: readonly RegExp[] = [
+  /^会话开始$/,
+  /^等待说明（人工来源）$/,
+  /^工具活动（类别 (read|search|edit|shell|other)）(，结果异常)?$/
+];
+
+/** 判断摘要是否属于白名单格式；非白名单一律拒绝，避免原始正文进入存储。 */
+function isWhitelistedSummary(value: unknown): boolean {
+  return typeof value === "string"
+    && summaryPatterns.some(/** 命中任一白名单格式即接受。 */ (pattern) => pattern.test(value));
+}
+
+/** 判断三个必填文本字段是否都在长度范围内，且摘要属于接收端白名单格式。 */
 function hasRequiredText(value: Record<string, unknown>): boolean {
-  return isText(value.sourceId, 64) && isText(value.summary, OBSERVATION_SUMMARY_MAX) && isText(value.sessionRef, SESSION_REF_MAX);
+  return isText(value.sourceId, 64) && isText(value.summary, OBSERVATION_SUMMARY_MAX) && isText(value.sessionRef, SESSION_REF_MAX)
+    && isWhitelistedSummary(value.summary);
 }
 
 /** 判断提交只含给定白名单字段；多出任何字段都拒绝，不忽略未知内容。 */
