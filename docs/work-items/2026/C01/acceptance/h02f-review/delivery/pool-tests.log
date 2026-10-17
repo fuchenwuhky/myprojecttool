@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: 反复超时重试后底层读取不累积，且迟到结果不重复结算
+ok 1 - 反复超时重试后底层读取不累积，且迟到结果不重复结算
+  ---
+  duration_ms: 934.2116
+  type: 'test'
+  ...
+# Subtest: 候选与刷新混合时底层读取仍受同一上限约束
+ok 2 - 候选与刷新混合时底层读取仍受同一上限约束
+  ---
+  duration_ms: 521.5314
+  type: 'test'
+  ...
+# Subtest: 卸载立即结束等待，且末读卸载后不写回快照
+ok 3 - 卸载立即结束等待，且末读卸载后不写回快照
+  ---
+  duration_ms: 370.2308
+  type: 'test'
+  ...
+# Subtest: 五轮超时后助手任务不累积
+ok 4 - 五轮超时后助手任务不累积
+  ---
+  duration_ms: 431.9517
+  type: 'test'
+  ...
+# Subtest: 连续检查后取消监听不累积
+ok 5 - 连续检查后取消监听不累积
+  ---
+  duration_ms: 17339.5939
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20147.095

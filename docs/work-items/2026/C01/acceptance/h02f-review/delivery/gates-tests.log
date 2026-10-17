@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: 未确认会话的观察被受理但不归属任何绑定
+ok 1 - 未确认会话的观察被受理但不归属任何绑定
+  ---
+  duration_ms: 12374.3612
+  type: 'test'
+  ...
+# Subtest: 来源停用后旧身份与旧会话都被入口拒绝
+ok 2 - 来源停用后旧身份与旧会话都被入口拒绝
+  ---
+  duration_ms: 12591.2448
+  type: 'test'
+  ...
+# Subtest: 接收端离线时观察记为可见缺口而不是成功
+ok 3 - 接收端离线时观察记为可见缺口而不是成功
+  ---
+  duration_ms: 12276.0013
+  type: 'test'
+  ...
+# Subtest: 同一任务内切换阶段后新观察归属新绑定，旧观察不被改写
+ok 4 - 同一任务内切换阶段后新观察归属新绑定，旧观察不被改写
+  ---
+  duration_ms: 13840.8351
+  type: 'test'
+  ...
+# Subtest: 接收端恢复后观察重新送达
+ok 5 - 接收端恢复后观察重新送达
+  ---
+  duration_ms: 14507.212
+  type: 'test'
+  ...
+# Subtest: 观察摘要不含事件参数或正文内容
+ok 6 - 观察摘要不含事件参数或正文内容
+  ---
+  duration_ms: 12248.6923
+  type: 'test'
+  ...
+# Subtest: 离线期间的失败全部计为缺口，不出现静默丢失
+ok 7 - 离线期间的失败全部计为缺口，不出现静默丢失
+  ---
+  duration_ms: 12687.9335
+  type: 'test'
+  ...
+# Subtest: 接收端拒绝非白名单摘要，且不入库
+ok 8 - 接收端拒绝非白名单摘要，且不入库
+  ---
+  duration_ms: 12187.4809
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112224.7679
