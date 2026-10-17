@@ -1,0 +1,41 @@
+✔ 合法信封通过并保留输入 (1.4468ms)
+✔ 旧协议明确拒绝且不回显原文 (0.2145ms)
+✔ 错误字段、伪造身份和错误修订被拒绝 (0.4121ms)
+✔ 可信窗口请求被原样转交并附带主进程上下文 (3.491ms)
+✔ 目录选择结果只在适用时附带 (0.7327ms)
+✔ 伪造窗口、框架和包外来源均被拒绝 (1.0466ms)
+✔ 未登记方法、旧协议和伪造身份被拒绝 (0.5446ms)
+✔ 业务进程失败结果被原样带回 (0.2714ms)
+✔ 拒绝结果不回显原始输入 (0.3595ms)
+node:internal/test_runner/harness:121
+      throw err;
+      ^
+
+Error: ENOENT: no such file or directory, open 'D:\myprojecttool-local\C01\acceptance\20261017-h02g\source-160a033\docs\work-items\2026\C01\delivery\S01\license-declarations.json'
+    at readFileSync (node:fs:440:20)
+    at file:///D:/myprojecttool-local/C01/acceptance/20261017-h02g/source-160a033/scripts/evidence/license-source.mjs:7:33
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02g\\source-160a033\\docs\\work-items\\2026\\C01\\delivery\\S01\\license-declarations.json'
+}
+
+Node.js v24.14.0
+✖ D:\myprojecttool-local\C01\acceptance\20261017-h02g\source-160a033\tests\quality\harness.test.mjs (216.1788ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 330.7645
+
+✖ failing tests:
+
+test at tests\quality\harness.test.mjs:1:1
+✖ D:\myprojecttool-local\C01\acceptance\20261017-h02g\source-160a033\tests\quality\harness.test.mjs (216.1788ms)
+  'test failed'

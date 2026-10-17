@@ -1,0 +1,76 @@
+{
+  "root": "D:\\myprojecttool-local\\C01\\acceptance\\20261017-h02g\\h02g-review-MLCODK",
+  "commit": "160a033bb95ba5a428d3e01226d7029c785a4716",
+  "recordedAt": "2026-10-17T07:45:44.859Z",
+  "node": "v24.14.0",
+  "sourceHashes": {
+    "packages/collectors/dsh/plugin/runtime.ts": "55e2e4a51692a2bc4ef0829de4fae846c306221c105ea9b3b0926b967cce67cd",
+    "packages/collectors/dsh/plugin/entry.ts": "a6517bcf4060a42b0f3d6fab380a3ab659c8c8b6eb9ef22a7029da4a6cd4be0e",
+    "packages/collectors/dsh/config/read.ts": "7a9a066dd4a1aee5def0651ddb6906b479cbb26a8efec25362c5528ac7ed4940",
+    "packages/collectors/dsh/transport/queue.ts": "741886e568888db94691622286819fc84dc27782d0f7a246a9599448ea380a6e",
+    "packages/collectors/dsh/projection/project.ts": "4a27f7f3643e544db0f28dfc1326e52f5593fd6b15d0f210c1a47e74794821aa",
+    "packages/collectors/windows/config-store.ts": "4f8c119353e992be473ab45684fc844420b7c0235a4acfcdd45fafbdb527e291",
+    "packages/collectors/windows/config-protection.ts": "982c819368f2d5a0a628dbaa5d5e2b82dacbfcba0aabd43fc443baecebc2a912"
+  },
+  "scope": "Fixed-source isolated synthetic paths; no real dsh, model or external network.",
+  "exitMeaning": "Zero means the probes finished; inspect each pass field.",
+  "checks": [
+    {
+      "id": "D07-resource-retention",
+      "pass": true,
+      "declaredGlobalReadLimit": 1,
+      "measuredPeakReads": 1,
+      "rounds": [
+        {
+          "attempts": 1,
+          "failures": 1,
+          "activeReads": 1
+        },
+        {
+          "attempts": 2,
+          "failures": 2,
+          "activeReads": 1
+        },
+        {
+          "attempts": 3,
+          "failures": 3,
+          "activeReads": 1
+        },
+        {
+          "attempts": 4,
+          "failures": 4,
+          "activeReads": 1
+        },
+        {
+          "attempts": 5,
+          "failures": 5,
+          "activeReads": 1
+        }
+      ],
+      "scope": "Five real retries with shortened budgets; unfinished operations remain held throughout."
+    },
+    {
+      "id": "D08-single-settlement",
+      "pass": true,
+      "attempts": 1,
+      "before": {
+        "failures": 1,
+        "consecutiveFailures": 1,
+        "nextAttemptAt": 10129.8727
+      },
+      "after": {
+        "failures": 1,
+        "consecutiveFailures": 1,
+        "nextAttemptAt": 10129.8727
+      }
+    },
+    {
+      "id": "D09-dispose-ends-wait",
+      "pass": true,
+      "settledWhileHeld": true,
+      "activeReadsWhileHeld": 1,
+      "observationMs": 100,
+      "configuredDeadlineMs": 2000
+    }
+  ]
+}

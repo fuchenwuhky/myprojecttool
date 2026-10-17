@@ -1,0 +1,90 @@
+{
+  "commit": "160a033bb95ba5a428d3e01226d7029c785a4716",
+  "recordedAt": "2026-10-17T07:47:12.061Z",
+  "node": "v24.14.0",
+  "checks": [
+    {
+      "id": "F04a-within",
+      "pass": true,
+      "accepted": true,
+      "error": null,
+      "sourceDelta": 1
+    },
+    {
+      "id": "F04a-outside",
+      "pass": true,
+      "accepted": false,
+      "error": "SCOPE_DENIED",
+      "sourceDelta": 0
+    },
+    {
+      "id": "F04a-parent",
+      "pass": true,
+      "accepted": false,
+      "error": "SCOPE_DENIED",
+      "sourceDelta": 0
+    },
+    {
+      "id": "F04a-junction",
+      "pass": true,
+      "accepted": false,
+      "error": "SCOPE_DENIED",
+      "sourceDelta": 0
+    },
+    {
+      "id": "F04a-absent",
+      "pass": true,
+      "accepted": false,
+      "error": "NOT_FOUND",
+      "sourceDelta": 0
+    },
+    {
+      "id": "F04a-revoked",
+      "pass": false,
+      "accepted": true,
+      "error": null,
+      "sourceDelta": 1,
+      "boundary": "Grant row still exists with revoked_at set; not a deleted row."
+    },
+    {
+      "id": "F04b-config-exclusion",
+      "pass": true,
+      "sessionCheck": "declared",
+      "excluded": true
+    },
+    {
+      "id": "F04b-receiver-recheck",
+      "pass": false,
+      "status": 200,
+      "pendingReview": false,
+      "taskAttributed": true,
+      "bindingAttributed": true,
+      "boundary": "Authenticated minimal input carries declared run binding IDs; must not acquire confirmed attribution."
+    },
+    {
+      "id": "F04b-verified-positive",
+      "pass": true,
+      "status": 200,
+      "pendingReview": false,
+      "taskAttributed": true,
+      "bindingAttributed": true
+    },
+    {
+      "id": "F05-confirmation-retained",
+      "pass": true,
+      "before": "verified",
+      "after": "verified"
+    },
+    {
+      "id": "F04b-expired-candidate",
+      "pass": false,
+      "wasUnconfirmed": true,
+      "bindAccepted": true,
+      "sessionCheck": "verified",
+      "promoted": true,
+      "included": true,
+      "boundary": "Both stored expiry fields precede now; no source.read call to mask missing validation on bind."
+    }
+  ],
+  "scope": "Independent compiled snapshot, fresh synthetic data, real service/SQLite/loopback HTTP; no real host, credentials or external network."
+}

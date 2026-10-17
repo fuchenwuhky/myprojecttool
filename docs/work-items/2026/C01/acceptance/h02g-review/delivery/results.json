@@ -1,0 +1,132 @@
+{
+  "commit": "160a033bb95ba5a428d3e01226d7029c785a4716",
+  "recordedAt": "2026-10-17T07:47:10.130Z",
+  "package": {
+    "pass": true,
+    "candidateBytes": 16120,
+    "candidateSha256": "55dd2885f8ad54075658bc56f702e9ccd1f5d40154f247f2795c022f154f319e",
+    "rebuiltByteIdentical": true,
+    "files": {
+      "index.js": "07f46b79220266e392249e2cf7b0e0f1ed8781f690ca578d1624948297257fbc",
+      "package.json": "34fd0978895b2a369d7bbb8bca43bf182b46eb3ad99ef2d038658ab397c69d32",
+      "protect.ps1": "f09db0e1a036982e673c11bb89ffec7ed5a8462a3d25f2329a5905b9fc88ebed",
+      "cordis.patch.yml": "785e90fccad8d741a7c3934a5ad3868e6c9cfcc12f25a271355c3424ca6b165e"
+    },
+    "helperMatchesCanonicalGitBlob": true,
+    "lockSha256": "2a82f0238a93f92ccdd98b645e9dd503678bf6bdb18735f0c0c0d784ba5aec37",
+    "exportForm": "apply",
+    "inject": [
+      "sessions"
+    ],
+    "entryApplied": false,
+    "node": "v24.14.0",
+    "npm": "11.9.0",
+    "vite": "8.3.4",
+    "typescript": "7.0.2"
+  },
+  "receiver": {
+    "cases": [
+      {
+        "id": "allowed-0",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-1",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-2",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-3",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-4",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-5",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-6",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-7",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-8",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-9",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-10",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "allowed-11",
+        "status": 200,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "rejected-12",
+        "status": 400,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "rejected-13",
+        "status": 400,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "rejected-14",
+        "status": 400,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      },
+      {
+        "id": "rejected-15",
+        "status": 400,
+        "pass": true,
+        "rejectedInputNotEchoed": true
+      }
+    ],
+    "expectedStored": 12,
+    "storedCount": 12,
+    "allUnassignedPendingReview": true,
+    "pass": true,
+    "scope": "Actual loopback HTTP and SQLite, synthetic source; no dsh or external network."
+  }
+}
