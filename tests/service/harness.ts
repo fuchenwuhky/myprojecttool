@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+﻿import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,7 @@ import type { ProjectSnapshot, Task } from "../../packages/contracts/project/pro
 import type { TrustedContext } from "../../packages/service/permissions/context.js";
 import { prepareConfigRoot } from "../../packages/collectors/windows/config-store.js";
 import type { CollectorContext } from "../../packages/service/observations/config.js";
+import { setActiveCollector } from "../../packages/service/runtime/collector-context.js";
 import { dispatch, type ServiceDeps } from "../../packages/service/runtime/dispatch.js";
 import { openDatabase } from "../../packages/service/storage/database.js";
 
@@ -35,12 +36,15 @@ export function openCollectorContext(workspace: string, ingressPort = 0): Collec
   return { ingressPort, helperScript, roots: prepareConfigRoot(helperScript, join(workspace, "collector-config")) };
 }
 
-/** 建立隔离工作区与真实数据库，供测试直接调用真实派发入口。 */
+/** 建立隔离工作区与真实数据库，供测试直接调用真实派发入口。
+ *  同时登记本次运行的采集上下文：接收入口撤销来源时要用它写不可用配置，与真实业务进程一致。 */
 export function openHarness(): Harness {
   const workspace = mkdtempSync(join(tmpdir(), "c01-s04-"));
   const dataDirectory = join(workspace, "隔离 数据");
   const database = openDatabase(dataDirectory);
-  const deps: ServiceDeps = { database, collector: openCollectorContext(workspace),
+  const collector = openCollectorContext(workspace);
+  setActiveCollector(collector);
+  const deps: ServiceDeps = { database, collector,
     runtime: { servicePid: process.pid, nodeVersion: process.version, electronVersion: "test" } };
   return { deps, workspace, dataDirectory };
 }

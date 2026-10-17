@@ -58,12 +58,14 @@ export function writeSourceConfig(context: CollectorContext, database: ServiceDa
   writeProtectedConfig(context.helperScript, context.roots, config);
 }
 
-/** 停用来源时写入不可用配置：身份置空且立即到期，插件按来源不可用处理而不匿名退化。 */
-export function disableSourceConfig(context: CollectorContext, database: ServiceDatabase, source: SourceRow): void {
+/** 停用来源时写入不可用配置：身份置空且立即到期，插件按来源不可用处理而不匿名退化。
+ *  target 只要求编号与目录：来源行已被删除时也要能按配置里记录的来源编号清理。 */
+export function disableSourceConfig(context: CollectorContext, database: ServiceDatabase,
+  target: { readonly id: string; readonly allowed_root: string | null }): void {
   const now = new Date().toISOString();
-  const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: "",
-    port: context.ingressPort, allowedRoot: source.allowed_root, confirmedSessions: [],
-    bindingVersions: bindingVersionsOf(database, source.id), issuedAt: now, expiresAt: now };
+  const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: target.id, sourceIdentity: "",
+    port: context.ingressPort, allowedRoot: target.allowed_root, confirmedSessions: [],
+    bindingVersions: bindingVersionsOf(database, target.id), issuedAt: now, expiresAt: now };
   writeProtectedConfig(context.helperScript, context.roots, config);
 }
 

@@ -1,5 +1,6 @@
 import { PROTOCOL_VERSION, type Method, type RequestEnvelope } from "../../contracts/common/protocol.js";
 import { failure, OperationError, success, type OperationResult } from "../../contracts/common/result.js";
+import { fail } from "../../contracts/common/result.js";
 import type { SystemStatus } from "../../contracts/common/status.js";
 import { optionalText, readLimit, requireText } from "../../contracts/common/validate.js";
 import type { AuditPage } from "../../contracts/observation/audit.js";
@@ -78,12 +79,12 @@ function getStatus(deps: ServiceDeps, request: RequestEnvelope): OperationResult
   return success(request.requestId, null, null, status);
 }
 
-/** 在采集类写入前复核目录授权（G01）：授权撤销后先停用本项目中失去许可的来源，再交给原写入动作。
- *  调用方已核对过项目存在；函数只做来源复核与停用，不改变本次请求的成功或失败。 */
-function enforceGrant(deps: ServiceDeps, projectId: string): void {
-  const enabled = deps.database.all<{ id: string }>("SELECT id FROM source WHERE enabled = 1 AND project_id = ?",
-    [projectId]);
-  if (enabled.length > 0) revokeSourcesWithoutGrant(deps.database, deps.collector, "写入前核对目录授权");
+/** 采集类写入在进入业务事务之前先复核目录授权（G01／V02）：撤销在独立事务内提交，
+ *  随后的业务动作无论成功还是失败都不会回滚本次停用与身份撤销。
+ *  配置失效写入失败时不隐藏：以 SERVICE_UNAVAILABLE 结束本次请求，数据库状态保持不变，下次复核会重试。 */
+function reconcileBeforeWrite(deps: ServiceDeps): void {
+  const report = revokeSourcesWithoutGrant(deps.database, deps.collector, "写入前核对目录授权");
+  if (report.configFailures > 0) fail("SERVICE_UNAVAILABLE");
 }
 
 /** 目录选择：只有主进程原生选择器给出路径时才登记授权引用，取消返回明确结果。 */
@@ -111,23 +112,20 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "assignment.save": write(/** 建立任职。 */ (deps, request, context) => saveAssignment(deps.database, request, context.entry)),
   "assignment.end": write(/** 结束任职。 */ (deps, request, context) => endAssignment(deps.database, request, context.entry)),
   "assignment.list": /** 转交任职列表读取。 */ (deps, request) => readOnly(request, listAssignments(deps.database, request)),
-  "source.register": write(/** 登记来源；先按有效授权停用已失去许可的来源。 */ (deps, request, context) => {
-    enforceGrant(deps, requireProject(deps.database, requireText(request.params.projectId, 64)).id);
-    return registerSource(deps.database, request, context.entry);
-  }),
+  "source.register": write(/** 登记来源；撤销复核已在业务事务之前完成。 */ (deps, request, context) =>
+    registerSource(deps.database, request, context.entry)),
   "source.read": /** 转交来源读取。 */ (deps, request) => readOnly(request, readSources(deps.database, request)),
-  "source.setEnabled": write(/** 启停来源并按需轮换身份与受保护配置；启用前核对目录授权。 */ (deps, request, context) => {
-    enforceGrant(deps, requireProject(deps.database, requireText(request.params.projectId, 64)).id);
-    return setSourceEnabled(deps.database, request, context.entry, deps.collector);
-  }),
-  "run.bind": write(/** 绑定运行与阶段；绑定前核对目录授权。 */ (deps, request, context) => {
-    enforceGrant(deps, requireProject(deps.database, requireText(request.params.projectId, 64)).id);
-    return bindRun(deps.database, request, context.entry, deps.collector);
-  }),
+  "source.setEnabled": write(/** 启停来源；启用前由业务入口自身核对有效授权。 */ (deps, request, context) =>
+    setSourceEnabled(deps.database, request, context.entry, deps.collector)),
+  "run.bind": write(/** 绑定运行与阶段。 */ (deps, request, context) =>
+    bindRun(deps.database, request, context.entry, deps.collector)),
   "run.read": /** 转交运行与绑定区间读取。 */ (deps, request) => readOnly(request, readRun(deps.database, request)),
   "observation.list": /** 转交观察摘要读取。 */ (deps, request) => readOnly(request, listObservations(deps.database, request)),
   "audit.list": /** 转交更改历史读取。 */ (deps, request) => readOnly(request, auditList(deps, request))
 };
+
+/** 会改变采集许可的写入方法；调用前先独立完成撤销复核，避免业务失败把撤销一并回滚。 */
+const grantGuardedMethods: ReadonlySet<Method> = new Set<Method>(["source.register", "source.setEnabled", "run.bind"]);
 
 /** 把已批准方法转交对应处理函数；任何稳定错误都转成失败结果，不让异常越过进程边界。 */
 export function dispatch(deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext): OperationResult<unknown> {
@@ -135,6 +133,7 @@ export function dispatch(deps: ServiceDeps, request: RequestEnvelope, context: T
   const handler: Handler | undefined = handlers[request.method];
   if (!handler) return failure(request.requestId, "UNSUPPORTED_VERSION");
   try {
+    if (grantGuardedMethods.has(request.method)) reconcileBeforeWrite(deps);
     return handler(deps, request, context);
   } catch (error) {
     return failure(request.requestId, error instanceof OperationError ? error.code : "STORAGE_UNAVAILABLE");

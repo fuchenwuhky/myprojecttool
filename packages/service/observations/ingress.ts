@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+﻿import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { isRecord } from "../../contracts/common/protocol.js";
 import { OperationError } from "../../contracts/common/result.js";
 import { OBSERVATION_KINDS, OBSERVATION_MAX_BYTES, OBSERVATION_SUMMARY_MAX, SESSION_REF_MAX,
@@ -6,6 +6,8 @@ import { OBSERVATION_KINDS, OBSERVATION_MAX_BYTES, OBSERVATION_SUMMARY_MAX, SESS
 import type { ServiceDatabase } from "../storage/database.js";
 import { isProjectGrantValid } from "../permissions/scope.js";
 import { revokeSourcesWithoutGrant } from "../sources/revocation.js";
+import type { CollectorContext } from "./config.js";
+import { activeCollector } from "../runtime/collector-context.js";
 import { acceptCandidate, type CandidateInput } from "./discovery.js";
 import { verifyIdentity } from "./identity.js";
 import { storeObservation, type ObservationInput } from "./observation.js";
@@ -231,18 +233,22 @@ function acceptSessionCandidate(database: ServiceDatabase, parsed: unknown, resp
   }
 }
 
-/** 接收前复核目录授权与来源（G01）：身份通过后仍按当前有效授权核对，授权撤销即停用该来源。
+/** 接收前复核目录授权与来源（G01／V03）：身份通过后仍按当前有效授权核对，授权撤销即停用该来源，
+ *  并用本次运行的采集上下文让受保护配置失效（写失败由撤销报告与审计体现，不影响拒收结论）。
  *  返回 null 表示可以继续处理；否则返回本次提交应回复的稳定拒绝。 */
-function checkGrantBoundary(database: ServiceDatabase, sourceId: string): Rejection | null {
+function checkGrantBoundary(database: ServiceDatabase, sourceId: string,
+  collector: CollectorContext | null): Rejection | null {
   const source = database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
   if (!source) return null;
   if (isProjectGrantValid(database, source.project_id)) return null;
-  revokeSourcesWithoutGrant(database, null, "接收时核对目录授权");
+  revokeSourcesWithoutGrant(database, collector, "接收时核对目录授权", { forceConfigCheck: true });
   return { status: 403, error: "SOURCE_UNAVAILABLE" };
 }
 
-/** 处理一次受限提交：逐项校验边界与身份，落盘后才回复成功；来源记录不存在时交由各入口按不可用处理。 */
-async function handle(database: ServiceDatabase, request: IncomingMessage, response: ServerResponse): Promise<void> {
+/** 处理一次受限提交：逐项校验边界与身份，落盘后才回复成功；来源记录不存在时交由各入口按不可用处理。
+ *  collector 由本次运行的采集上下文提供（可能尚未就绪），用于撤销时同步失效受保护配置。 */
+async function handle(database: ServiceDatabase, request: IncomingMessage, response: ServerResponse,
+  collector: () => CollectorContext | null): Promise<void> {
   const route = request.method === "POST" ? routeOf(request) : null;
   if (route === null) {
     respond(response, 404, { ok: false, error: "NOT_FOUND" });
@@ -270,7 +276,7 @@ async function handle(database: ServiceDatabase, request: IncomingMessage, respo
     respond(response, 403, { ok: false, error: verdict.reason });
     return;
   }
-  const boundary = checkGrantBoundary(database, sourceId);
+  const boundary = checkGrantBoundary(database, sourceId, collector());
   if (boundary) {
     respond(response, boundary.status, { ok: false, error: boundary.error });
     return;
@@ -298,10 +304,12 @@ function listen(server: Server): Promise<Ingress> {
   });
 }
 
-/** 启动受限接收入口；只监听 127.0.0.1 的动态端口，不监听外部网卡、不改防火墙。 */
-export function startIngress(database: ServiceDatabase): Promise<Ingress> {
+/** 启动受限接收入口；只监听 127.0.0.1 的动态端口，不监听外部网卡、不改防火墙。
+ *  collector 用取值函数传入：端口在监听成功后才确定，撤销时需要它写不可用配置；
+ *  没有显式传入时使用本次运行登记的采集上下文。 */
+export function startIngress(database: ServiceDatabase, collector: () => CollectorContext | null = activeCollector): Promise<Ingress> {
   const server = createServer(/** 每个请求独立处理，未预料的失败只回稳定编号。 */ (request, response) => {
-    handle(database, request, response).catch(/** 未预料的失败不输出异常正文。 */ () => {
+    handle(database, request, response, collector).catch(/** 未预料的失败不输出异常正文。 */ () => {
       if (!response.headersSent) respond(response, 503, { ok: false, error: "SERVICE_UNAVAILABLE" });
     });
   });

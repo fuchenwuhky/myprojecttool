@@ -10,8 +10,9 @@ import { rememberSecret } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
 import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
 import type { SourceRow } from "../permissions/rows.js";
-import { requireProject, requireProjectPath, requireSource } from "../permissions/scope.js";
-import { revokeSourcesWithoutGrant } from "./revocation.js";import type { ServiceDatabase } from "../storage/database.js";
+import { isProjectGrantValid, requireProject, requireProjectPath, requireSource } from "../permissions/scope.js";
+import { revokeSourcesWithoutGrant, invalidateStaleConfig } from "./revocation.js";
+import type { ServiceDatabase } from "../storage/database.js";
 import type { OperationOutcome } from "../operations/result.js";
 
 /** 单项能力只接受已登记状态；未知值按 unknown 返回，不升级为可用。 */
@@ -50,11 +51,17 @@ function openWindowOnEnable(database: ServiceDatabase, sourceId: string, params:
   if (seconds !== null) openDiscoveryWindow(database, sourceId, seconds, new Date());
 }
 
-/** 服务启动时先停用授权已撤销的来源，再恢复启用中的来源：为每个启用来源轮换身份并把配置写进本次运行目录。
- *  参数 collector 为 null（没有采集上下文）时不做任何事并返回 0。 */
+/** 服务启动时先复核并撤销失去授权的来源，再恢复启用中的来源：为每个启用来源轮换身份并把配置写进本次运行目录。
+ *  参数 collector 为 null（没有采集上下文）时只做数据库侧复核并返回 0；恢复路径强制检查陈旧配置，
+ *  因此上一次运行遗留的“已停用但配置仍有效”也能在这里收口（V03）。 */
 export function restoreEnabledSources(database: ServiceDatabase, collector: CollectorContext | null): number {
+  const report = revokeSourcesWithoutGrant(database, collector, "启动恢复时核对目录授权", { forceConfigCheck: true });
+  if (report.configFailures > 0) {
+    recordChange(database, { projectId: null, entry: "service.restore", action: "source.configInvalidated",
+      objectType: "source", objectId: "", fromRevision: null, toRevision: null, result: "failed",
+      reason: "CONFIG_WRITE_FAILED" });
+  }
   if (collector === null) return 0;
-  revokeSourcesWithoutGrant(database, collector, "启动恢复时核对目录授权");
   const rows = database.all<SourceRow>("SELECT * FROM source WHERE enabled = 1 ORDER BY created_at");
   const now = new Date();
   for (const source of rows) {
@@ -107,16 +114,21 @@ export function readSources(database: ServiceDatabase, request: RequestEnvelope)
   return { sources: rows.map(toSource), discovery: { windowExpiresAt: null, candidates: [] } };
 }
 
-/** 启用或停用来源：启用回到待验证并轮换身份，停用撤销身份；都写入受保护配置且保留历史。 */
-export function setSourceEnabled(database: ServiceDatabase, request: RequestEnvelope, entry: string,
-  collector: CollectorContext | null): OperationOutcome<Source> {
-  const projectId = requireText(request.params.projectId, 64);
-  const project = requireProject(database, projectId);
-  const sourceId = requireText(request.params.sourceId, 64);
-  const row = requireSource(database, projectId, sourceId);
-  if ((request.expectedRevision ?? 0) !== row.revision) fail("CONFLICT_VERSION");
-  if (collector === null) fail("SERVICE_UNAVAILABLE");
-  const enabled = requireBoolean(request.params.enabled);
+/** 一次启停所需的上下文；打包传递以保持参数个数在约定范围内。 */
+interface ToggleInput {
+  readonly database: ServiceDatabase;
+  readonly entry: string;
+  readonly projectId: string;
+  readonly sourceId: string;
+  readonly row: SourceRow;
+  readonly enabled: boolean;
+  readonly collector: CollectorContext;
+  readonly params: Record<string, unknown>;
+}
+
+/** 落库执行启停：轮换身份、更新状态、写更改记录并重写受保护配置；返回新修订与实际读取的来源行。 */
+function applyToggle(input: ToggleInput): OperationOutcome<Source> {
+  const { database, entry, projectId, sourceId, row, enabled, collector } = input;
   const revision = row.revision + 1;
   const connectionState = enabled ? "unverified" : "disabled";
   const now = new Date().toISOString();
@@ -127,10 +139,29 @@ export function setSourceEnabled(database: ServiceDatabase, request: RequestEnve
   recordChange(database, { projectId, entry, action: "source.setEnabled", objectType: "source", objectId: sourceId,
     fromRevision: row.revision, toRevision: revision, result: "succeeded", reason: enabled ? "启用" : "停用" });
   rememberSecret(sourceId, secret);
-  openWindowOnEnable(database, sourceId, request.params, enabled);
+  openWindowOnEnable(database, sourceId, input.params, enabled);
   const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
   if (!saved) fail("STORAGE_UNAVAILABLE");
   if (secret === null) disableSourceConfig(collector, database, saved);
   else writeSourceConfig(collector, database, saved, secret);
   return { objectId: sourceId, revision, data: toSource(saved) };
+}
+
+/** 启用或停用来源：启用前必须核对本项目授权仍有效（V01），启用后回到待验证并轮换身份，停用撤销身份；
+ *  都写入受保护配置且保留历史。启用被拒时不签发身份、不写有效配置，来源保持停用。 */
+export function setSourceEnabled(database: ServiceDatabase, request: RequestEnvelope, entry: string,
+  collector: CollectorContext | null): OperationOutcome<Source> {
+  const projectId = requireText(request.params.projectId, 64);
+  requireProject(database, projectId);
+  const sourceId = requireText(request.params.sourceId, 64);
+  const row = requireSource(database, projectId, sourceId);
+  if ((request.expectedRevision ?? 0) !== row.revision) fail("CONFLICT_VERSION");
+  if (collector === null) fail("SERVICE_UNAVAILABLE");
+  const enabled = requireBoolean(request.params.enabled);
+  if (enabled && !isProjectGrantValid(database, projectId)) {
+    // V01：拒绝启用时顺手清理可能遗留的陈旧配置，避免旧配置继续被当成许可。
+    invalidateStaleConfig(database, collector);
+    fail("SCOPE_DENIED");
+  }
+  return applyToggle({ database, entry, projectId, sourceId, row, enabled, collector, params: request.params });
 }

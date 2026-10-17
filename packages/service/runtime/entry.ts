@@ -1,8 +1,9 @@
-import { join } from "node:path";
+﻿import { join } from "node:path";
 import { isRecord, validateEnvelope } from "../../contracts/common/protocol.js";
 import { failure, type OperationResult } from "../../contracts/common/result.js";
 import { prepareConfigRoot } from "../../collectors/windows/config-store.js";
 import type { CollectorContext } from "../observations/config.js";
+import { setActiveCollector } from "./collector-context.js";
 import { startIngress, type Ingress } from "../observations/ingress.js";
 import { readTrustedContext, type TrustedContext } from "../permissions/context.js";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -22,16 +23,20 @@ function collectorConfigBase(): string | null {
   return join(local, "myprojecttool", "C01", "collector-config");
 }
 
-/** 启动受限接收入口并建立本次运行的受保护配置根；失败关闭已启动的入口并只影响采集相关操作。 */
+/** 启动受限接收入口并建立本次运行的受保护配置根；失败关闭已启动的入口并只影响采集相关操作。
+ *  先建配置根、再启动入口：撤销时需要用同一上下文写不可用配置，端口在监听成功后才回填。 */
 async function prepareCollector(database: ServiceDatabase, helperScript: string | undefined): Promise<CollectorContext | null> {
   const base = collectorConfigBase();
   if (!helperScript || base === null) return null;
+  let current: CollectorContext | null = null;
   let started: Ingress | undefined;
   try {
-    started = await startIngress(database);
     const roots = prepareConfigRoot(helperScript, base);
+    started = await startIngress(database, /** 撤销时读取本次运行的采集上下文。 */ () => current);
+    current = { ingressPort: started.port, helperScript, roots };
+    setActiveCollector(current);
     ingress = started;
-    return { ingressPort: started.port, helperScript, roots };
+    return current;
   } catch {
     await started?.close();
     return null;
