@@ -80,7 +80,7 @@ async function openBoundSource(harness: ReturnType<typeof openHarness>): Promise
     confirmedSession: header.id, runtime, events, taskId, runRevision: bound.run.revision, plan, assignment, roots };
 }
 
-test("未确认会话的观察被服务端入口拒绝", { skip: "已知待修：入口对未确认会话返回 200（见 EVD-20261015-026 第 1 节）" }, /** 验证服务端自身门禁：未经确认的会话不得入库。 */ async () => {
+test("未确认会话的观察被受理但不归属任何绑定", /** 验证已定方向 A：候选会话的观察入库、不进入任务或绑定归属。 */ async () => {
   const harness = openHarness();
   const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
   copyFileSync(helperScriptPath(), packagedHelper);
@@ -91,10 +91,13 @@ test("未确认会话的观察被服务端入口拒绝", { skip: "已知待修�
     const before = expectSuccess<ObservationPage>(call(opened.deps, "observation.list",
       { projectId: opened.projectId }));
     const status = await postObservation(opened.ingress.port, opened.identity, opened.sourceId, "会话-从未确认");
-    assert.ok(status >= 400, `未确认会话应被拒绝，实际状态码 ${status}`);
+    assert.equal(status, 200, `按已定方向 A：未确认会话的观察应被受理，实际状态码 ${status}`);
     const after = expectSuccess<ObservationPage>(call(opened.deps, "observation.list",
       { projectId: opened.projectId }));
-    assert.equal(after.items.length, before.items.length);
+    assert.equal(after.items.length, before.items.length + 1, "按已定方向 A：观察应入库");
+    const stored = after.items.find(/** 取刚入库的那条观察。 */ (item) => item.sessionRef === "会话-从未确认");
+    assert.equal(stored?.taskId, null, "未确认会话的观察不得归属任务");
+    assert.equal(stored?.bindingId, null, "未确认会话的观察不得归属绑定");
   } finally {
     ingress?.close();
     closeHarness(harness);
