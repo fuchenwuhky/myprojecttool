@@ -196,24 +196,32 @@ interface RoundRead {
  *  任一步到点即结算并返回 null，本轮失效同样返回 null，调用方必须停止后续步骤。 */
 async function readRound(runtime: PluginRuntime, generation: number, deadlineMs: number,
   controller: AbortController): Promise<RoundRead | null> {
-  const beforeWait = await awaitWithDeadline(runtime, readPointer(runtime), deadlineMs);
-  if (beforeWait.expired) {
+  let settled = false;
+  const settleOnce = /** 每轮只结算一次：迟到完成不得重复记账、不得延长退避。 */ (): void => {
+    if (settled) return;
+    settled = true;
     settleExpiredRound(runtime, generation);
+  };
+  const beforeWait = await sharedPointerRead(runtime, deadlineMs);
+  if (beforeWait.expired) {
+    settleOnce();
     return null;
   }
   if (isRoundDiscarded(runtime, generation)) return null;
   const helperTask = readWithHelper(runtime, generation, deadlineMs, controller);
   const helperWait = await awaitWithDeadline(runtime, helperTask, deadlineMs);
   if (helperWait.expired) {
-    settleExpiredRound(runtime, generation);
+    settleOnce();
     return null;
   }
   if (helperWait.value === null) return null;
-  const afterWait = await awaitWithDeadline(runtime, readPointer(runtime), deadlineMs);
+  const afterWait = await sharedPointerRead(runtime, deadlineMs);
   if (afterWait.expired) {
-    settleExpiredRound(runtime, generation);
+    settleOnce();
     return null;
   }
+  // B05：末读之后、写回结果之前再校验一次代次与生命周期；卸载后不写回、不投递。
+  if (isRoundDiscarded(runtime, generation)) return null;
   return { before: beforeWait.value, after: afterWait.value, result: helperWait.value };
 }
 
@@ -251,7 +259,8 @@ function applyRound(runtime: PluginRuntime, read: RoundRead): void {
 async function runRefresh(runtime: PluginRuntime, generation: number, controller: AbortController): Promise<void> {
   const deadlineMs = runtime.clock() + runtime.limits.scan.roundDeadlineMs;
   const read = await readRound(runtime, generation, deadlineMs, controller);
-  if (read === null) return;
+  // 写回之前再校验一次：已卸载或已有更新轮次时不得应用本轮结果。
+  if (read === null || isRoundDiscarded(runtime, generation)) return;
   applyRound(runtime, read);
 }
 /** 判断本轮刷新是否已失效：卸载或已有更新轮次时，任何异步完成点都不得写状态或启动下一步。 */
@@ -261,11 +270,10 @@ function isRoundDiscarded(runtime: PluginRuntime, generation: number): boolean {
 
 /** 执行助手读取并在完成点统一校验；返回 null 表示本轮已失效，调用方必须停止后续步骤。 */
 async function readWithHelper(runtime: PluginRuntime, generation: number, deadlineMs: number,
-  controller: AbortController): Promise<ConfigLoadResult | null> {
+  controller: AbortController): Promise<ConfigLoadResult> {
   noteIo(runtime);
-  const result = await loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
+  return loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
     { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]), deadlineMs });
-  return settleIfExpired(runtime, generation, deadlineMs) ? null : result;
 }
 
 /** 每个等待点统一校验：已失效或已过整轮截止点即结算并返回真，调用方据此停止后续步骤。 */
@@ -403,7 +411,15 @@ async function awaitWithDeadline<T>(runtime: PluginRuntime, task: Promise<T>,
   });
   try {
     const finished = task.then(/** 正常完成时包装为未过期结果。 */ (value) => ({ expired: false as const, value }));
-    return await Promise.race([finished, expiry]);
+    // D09：取消（卸载）立即结束调用者等待，不依赖底层文件操作返回。
+    const cancelled = new Promise<DeadlineWait<T>>(/** 生命周期取消时立刻结算等待。 */ (resolve) => {
+      if (runtime.lifecycle.signal.aborted) {
+        resolve({ expired: true });
+        return;
+      }
+      runtime.lifecycle.signal.addEventListener("abort", /** 取消即结算。 */ () => resolve({ expired: true }), { once: true });
+    });
+    return await Promise.race([finished, expiry, cancelled]);
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
