@@ -4,6 +4,8 @@ import { OperationError } from "../../contracts/common/result.js";
 import { OBSERVATION_KINDS, OBSERVATION_MAX_BYTES, OBSERVATION_SUMMARY_MAX, SESSION_REF_MAX,
   type ObservationKind } from "../../contracts/observation/observation.js";
 import type { ServiceDatabase } from "../storage/database.js";
+import { isProjectGrantValid } from "../permissions/scope.js";
+import { revokeSourcesWithoutGrant } from "../sources/revocation.js";
 import { acceptCandidate, type CandidateInput } from "./discovery.js";
 import { verifyIdentity } from "./identity.js";
 import { storeObservation, type ObservationInput } from "./observation.js";
@@ -229,7 +231,17 @@ function acceptSessionCandidate(database: ServiceDatabase, parsed: unknown, resp
   }
 }
 
-/** 处理一次受限提交：逐项校验边界与身份，落盘后才回复成功。 */
+/** 接收前复核目录授权与来源（G01）：身份通过后仍按当前有效授权核对，授权撤销即停用该来源。
+ *  返回 null 表示可以继续处理；否则返回本次提交应回复的稳定拒绝。 */
+function checkGrantBoundary(database: ServiceDatabase, sourceId: string): Rejection | null {
+  const source = database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
+  if (!source) return null;
+  if (isProjectGrantValid(database, source.project_id)) return null;
+  revokeSourcesWithoutGrant(database, null, "接收时核对目录授权");
+  return { status: 403, error: "SOURCE_UNAVAILABLE" };
+}
+
+/** 处理一次受限提交：逐项校验边界与身份，落盘后才回复成功；来源记录不存在时交由各入口按不可用处理。 */
 async function handle(database: ServiceDatabase, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const route = request.method === "POST" ? routeOf(request) : null;
   if (route === null) {
@@ -256,6 +268,11 @@ async function handle(database: ServiceDatabase, request: IncomingMessage, respo
   const verdict = verifyIdentity(database, sourceId, identity);
   if (!verdict.ok) {
     respond(response, 403, { ok: false, error: verdict.reason });
+    return;
+  }
+  const boundary = checkGrantBoundary(database, sourceId);
+  if (boundary) {
+    respond(response, boundary.status, { ok: false, error: boundary.error });
     return;
   }
   if (route === "candidate") acceptSessionCandidate(database, parsed, response);

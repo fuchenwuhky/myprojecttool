@@ -18,6 +18,7 @@ import { readProjectSnapshot } from "../projects/snapshot.js";
 import { listTasks, saveTask } from "../projects/tasks/task.js";
 import { bindRun, readRun } from "../runs/run.js";
 import { readSources, registerSource, setSourceEnabled } from "../sources/source.js";
+import { revokeSourcesWithoutGrant } from "../sources/revocation.js";
 import type { ServiceDatabase } from "../storage/database.js";
 import { readProbeSummary } from "../storage/probe.js";
 
@@ -77,6 +78,14 @@ function getStatus(deps: ServiceDeps, request: RequestEnvelope): OperationResult
   return success(request.requestId, null, null, status);
 }
 
+/** 在采集类写入前复核目录授权（G01）：授权撤销后先停用本项目中失去许可的来源，再交给原写入动作。
+ *  调用方已核对过项目存在；函数只做来源复核与停用，不改变本次请求的成功或失败。 */
+function enforceGrant(deps: ServiceDeps, projectId: string): void {
+  const enabled = deps.database.all<{ id: string }>("SELECT id FROM source WHERE enabled = 1 AND project_id = ?",
+    [projectId]);
+  if (enabled.length > 0) revokeSourcesWithoutGrant(deps.database, deps.collector, "写入前核对目录授权");
+}
+
 /** 目录选择：只有主进程原生选择器给出路径时才登记授权引用，取消返回明确结果。 */
 function chooseDirectory(deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext): OperationOutcome<unknown> {
   const purpose = optionalText(request.params.purpose, 50) ?? "project-directory";
@@ -102,11 +111,19 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "assignment.save": write(/** 建立任职。 */ (deps, request, context) => saveAssignment(deps.database, request, context.entry)),
   "assignment.end": write(/** 结束任职。 */ (deps, request, context) => endAssignment(deps.database, request, context.entry)),
   "assignment.list": /** 转交任职列表读取。 */ (deps, request) => readOnly(request, listAssignments(deps.database, request)),
-  "source.register": write(/** 登记来源。 */ (deps, request, context) => registerSource(deps.database, request, context.entry)),
+  "source.register": write(/** 登记来源；先按有效授权停用已失去许可的来源。 */ (deps, request, context) => {
+    enforceGrant(deps, requireProject(deps.database, requireText(request.params.projectId, 64)).id);
+    return registerSource(deps.database, request, context.entry);
+  }),
   "source.read": /** 转交来源读取。 */ (deps, request) => readOnly(request, readSources(deps.database, request)),
-  "source.setEnabled": write(/** 启停来源并按需轮换身份与受保护配置。 */ (deps, request, context) =>
-    setSourceEnabled(deps.database, request, context.entry, deps.collector)),
-  "run.bind": write(/** 绑定运行与阶段。 */ (deps, request, context) => bindRun(deps.database, request, context.entry, deps.collector)),
+  "source.setEnabled": write(/** 启停来源并按需轮换身份与受保护配置；启用前核对目录授权。 */ (deps, request, context) => {
+    enforceGrant(deps, requireProject(deps.database, requireText(request.params.projectId, 64)).id);
+    return setSourceEnabled(deps.database, request, context.entry, deps.collector);
+  }),
+  "run.bind": write(/** 绑定运行与阶段；绑定前核对目录授权。 */ (deps, request, context) => {
+    enforceGrant(deps, requireProject(deps.database, requireText(request.params.projectId, 64)).id);
+    return bindRun(deps.database, request, context.entry, deps.collector);
+  }),
   "run.read": /** 转交运行与绑定区间读取。 */ (deps, request) => readOnly(request, readRun(deps.database, request)),
   "observation.list": /** 转交观察摘要读取。 */ (deps, request) => readOnly(request, listObservations(deps.database, request)),
   "audit.list": /** 转交更改历史读取。 */ (deps, request) => readOnly(request, auditList(deps, request))

@@ -5,7 +5,7 @@ import { fail } from "../../contracts/common/result.js";
 import { optionalText, readLimit, requireText } from "../../contracts/common/validate.js";
 import type { ObservationKind, ObservationPage, ObservationSummary } from "../../contracts/observation/observation.js";
 import type { ObservationRow, RunBindingRow, RunRow, SourceRow } from "../permissions/rows.js";
-import { requireProject } from "../permissions/scope.js";
+import { isProjectGrantValid, requireProject } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
 
 /** 一条已通过边界校验的观察提交；字段都在白名单内，不含提示词、参数或正文。 */
@@ -75,11 +75,21 @@ function withinAssignment(database: ServiceDatabase, assignmentId: string, occur
   return effectiveEnd === null || occurred <= effectiveEnd;
 }
 
-/** 解析提交的绑定归属：没有运行、没有当前绑定、版本不一致或任职区间不符，一律按待核对处理。 */
-function resolveBinding(database: ServiceDatabase, input: ObservationInput): BindingResolution {
+/** 判断运行是否已核对（G02）：接收端独立核对会话确认事实，不依赖插件或配置过滤；
+ *  声明式运行即使带着合法编号和来源身份也不得获得已确认归属。 */
+function isVerifiedRun(run: RunRow): boolean {
+  return run.session_check === "verified";
+}
+
+/** 解析提交的绑定归属：没有运行、没有当前绑定、版本不一致、运行未核对、来源授权已撤销
+ *  或任职区间不符，一律按待核对处理（G02）。 */
+function resolveBinding(database: ServiceDatabase, input: ObservationInput, source: SourceRow): BindingResolution {
   const run = database.get<RunRow>("SELECT * FROM run WHERE source_id = ? AND session_ref = ?",
     [input.sourceId, input.sessionRef]);
   if (!run) return { runId: null, taskId: null, bindingId: null, matched: false };
+  if (!isVerifiedRun(run) || !isProjectGrantValid(database, source.project_id)) {
+    return { runId: run.id, taskId: null, bindingId: null, matched: false };
+  }
   const binding = database.get<RunBindingRow>("SELECT * FROM run_binding WHERE run_id = ? AND effective_to IS NULL", [run.id]);
   if (!binding || input.bindingVersion === null) return { runId: run.id, taskId: null, bindingId: null, matched: false };
   const matched = input.bindingVersion.runId === run.id && input.bindingVersion.bindingId === binding.id;
@@ -106,7 +116,7 @@ export function storeObservation(database: ServiceDatabase, input: ObservationIn
     database.run("UPDATE observation SET duplicate_count = duplicate_count + 1 WHERE id = ?", [existing.id]);
     return { observationId: existing.id, pendingReview: existing.pending_review === 1, duplicate: true };
   }
-  const resolution = resolveBinding(database, input);
+  const resolution = resolveBinding(database, input, source);
   const id = randomUUID();
   database.run(`INSERT INTO observation
     (id, project_id, task_id, run_id, binding_id, source_id, session_ref, kind, event_sequence, occurred_at, received_at, summary, pending_review, duplicate_count)

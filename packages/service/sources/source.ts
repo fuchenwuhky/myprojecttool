@@ -10,8 +10,8 @@ import { rememberSecret } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
 import { disableSourceConfig, writeSourceConfig, type CollectorContext } from "../observations/config.js";
 import type { SourceRow } from "../permissions/rows.js";
-import { requireProject, requireProjectGrant, requireSource } from "../permissions/scope.js";
-import type { ServiceDatabase } from "../storage/database.js";
+import { requireProject, requireProjectPath, requireSource } from "../permissions/scope.js";
+import { revokeSourcesWithoutGrant } from "./revocation.js";import type { ServiceDatabase } from "../storage/database.js";
 import type { OperationOutcome } from "../operations/result.js";
 
 /** 单项能力只接受已登记状态；未知值按 unknown 返回，不升级为可用。 */
@@ -50,9 +50,11 @@ function openWindowOnEnable(database: ServiceDatabase, sourceId: string, params:
   if (seconds !== null) openDiscoveryWindow(database, sourceId, seconds, new Date());
 }
 
-/** 服务启动时恢复启用中的来源：为每个启用来源轮换身份并把配置写进本次运行目录。 */
+/** 服务启动时先停用授权已撤销的来源，再恢复启用中的来源：为每个启用来源轮换身份并把配置写进本次运行目录。
+ *  参数 collector 为 null（没有采集上下文）时不做任何事并返回 0。 */
 export function restoreEnabledSources(database: ServiceDatabase, collector: CollectorContext | null): number {
   if (collector === null) return 0;
+  revokeSourcesWithoutGrant(database, collector, "启动恢复时核对目录授权");
   const rows = database.all<SourceRow>("SELECT * FROM source WHERE enabled = 1 ORDER BY created_at");
   const now = new Date();
   for (const source of rows) {
@@ -64,7 +66,8 @@ export function restoreEnabledSources(database: ServiceDatabase, collector: Coll
   return rows.length;
 }
 
-/** 登记来源：一律以未配置、能力待验证开始，注册不等于接通；可同时登记一次发现窗口。 */
+/** 登记来源：一律以未配置、能力待验证开始，注册不等于接通；可同时登记一次发现窗口。
+ *  entry 记入更改留痕；G01：撤销的授权行不再放行，目录核对失败的请求不留来源。 */
 export function registerSource(database: ServiceDatabase, request: RequestEnvelope, entry: string): OperationOutcome<Source> {
   const projectId = requireText(request.params.projectId, 64);
   const project = requireProject(database, projectId);
@@ -73,7 +76,7 @@ export function registerSource(database: ServiceDatabase, request: RequestEnvelo
   const entryKind = requireText(request.params.entryKind, 100);
   // F04a：页面传来的目录必须与本项目已授权的可信目录一致，不直接采信文本。
   const requestedRoot = optionalText(request.params.allowedRoot, 512);
-  const allowedRoot = requestedRoot === null ? null : requireProjectGrant(database, project, requestedRoot);
+  const allowedRoot = requestedRoot === null ? null : requireProjectPath(database, project, requestedRoot);
   const discoverySeconds = readDiscoverySeconds(request.params.discoverySeconds);
   const initial = initialSourceState();
   const id = randomUUID();

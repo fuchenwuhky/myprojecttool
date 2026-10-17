@@ -146,7 +146,8 @@ test("没有发现窗口时候选被拒绝", /** 验证未登记窗口的来源�
   }
 });
 
-test("来源目录必须位于项目授权目录之内", /** 验证 F04a：未授权、父目录越界、授权缺失与目录连接替换都拒绝，合法目录通过。 */ async () => {
+test("来源目录必须位于项目授权目录之内", /** 验证 F04a 的路径边界：授权内子目录通过；授权外、父目录越界、目录连接与不存在目录都拒绝。
+ *  本用例**不覆盖**授权行已撤销的情形，撤销与授权失效联动见 tests/service/authority/grant-chain.test.ts。 */ async () => {
   const harness = openHarness();
   try {
     const { projectId } = prepareProject(harness.deps, harness.workspace);

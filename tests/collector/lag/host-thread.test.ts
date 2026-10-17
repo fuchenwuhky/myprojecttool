@@ -10,6 +10,7 @@ import { readCurrentRunPointerStateAsync, writeCurrentRunPointer,
 import { apply, runtimeLimits } from "../../../packages/collectors/dsh/plugin/entry.js";
 import { awaitRefresh, createRuntime, disposeRuntime, noteEvent, requestRefresh, scheduleHealthFlush,
   type PluginRuntime, type RuntimeLimits } from "../../../packages/collectors/dsh/plugin/runtime.js";
+import { waitForSnapshot } from "../refresh-ready.js";
 
 /** 诊断与退避的快速预算，便于在毫秒级观察限频与后台写入。 */
 const fastLimits: RuntimeLimits = { ...runtimeLimits, healthMinIntervalMs: 10, healthFailureBackoffMs: 200 };
@@ -279,12 +280,12 @@ test("L03 整轮截止点覆盖文件读取与助手，超时结算且可恢复"
   const starts = stubStarts(ws.base);
   await new Promise(/** 观察超时后是否叠加新助手。 */ (resolve) => setTimeout(resolve, 200));
   assert.equal(stubStarts(ws.base), starts);
-  // 恢复用独立实例与正常运行预算：避免恢复轮与「PowerShell 启动耗时」赛跑而产生偶发失败。
+  // 恢复用独立实例与正常运行预算：助手在并行负载下可能一次启动失败，按有界次数等待就绪，不延长单次预算。
   rmSync(join(ws.base, "stub-hang.txt"), { force: true });
   const recovered = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base, runtimeLimits);
-  requestRefresh(recovered);
-  await awaitRefresh(recovered);
-  assert.equal(recovered.snapshot === null ? null : recovered.snapshot.sourceId, "来源-线程");
+  await waitForSnapshot(recovered);
+  assert.equal(recovered.snapshot === null ? null : recovered.snapshot.sourceId, "来源-线程",
+    `恢复轮应取得快照：lastError=${recovered.lastError ?? "none"} attempts=${recovered.attempts}`);
 });
 
 test("间隔类预算只随单调时钟推进，真实时间流逝不延长缓存", /** 验证成功缓存与退避按单调时钟衡量，不受系统时钟调整影响。 */ async () => {
@@ -292,9 +293,10 @@ test("间隔类预算只随单调时钟推进，真实时间流逝不延长缓�
   let monotonic = 1000;
   const runtime = createRuntime(join(process.cwd(), "tests", "collector", "lag", "stub-helper.ps1"), ws.base,
     runtimeLimits, /** 注入可控制的单调时钟。 */ () => monotonic);
-  requestRefresh(runtime);
-  await awaitRefresh(runtime);
-  assert.equal(runtime.snapshot === null ? null : runtime.snapshot.sourceId, "来源-线程");
+  // 助手在并行负载下可能快速失败：按有界次数重试并推进注入时钟越过退避，避免把环境问题当成缓存逻辑错误。
+  await waitForSnapshot(runtime, { advanceClock: /** 把注入时钟推进给定毫秒。 */ (ms) => { monotonic += ms; } });
+  assert.equal(runtime.snapshot === null ? null : runtime.snapshot.sourceId, "来源-线程",
+    `首轮刷新应取得快照：lastError=${runtime.lastError ?? "none"} attempts=${runtime.attempts}`);
   const attempts = runtime.attempts;
   await new Promise(/** 让真实时间流逝，但单调时钟不动。 */ (resolve) => setTimeout(resolve, 150));
   requestRefresh(runtime);

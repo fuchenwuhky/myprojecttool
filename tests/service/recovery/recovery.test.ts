@@ -11,6 +11,7 @@ import type { PlanRevision } from "../../../packages/contracts/project/plan.js";
 import type { Task, TaskPage } from "../../../packages/contracts/project/project.js";
 import type { Source } from "../../../packages/contracts/identity/source.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
+import { acceptCandidate } from "../../../packages/service/observations/discovery.js";
 import { openDatabase, schemaVersion } from "../../../packages/service/storage/database.js";
 import { dataFilePath } from "../../../packages/service/storage/directory.js";
 import { readProtectedConfig } from "../../../packages/collectors/windows/config-store.js";
@@ -56,6 +57,26 @@ test("写入失败不回复成功，已确认结果仍可按原请求编号取�
   }
 });
 
+/** 结束执行者甲的任职并改用执行者乙，再以所见修订重新绑定会话-甲；返回新任职编号与切换后的最新绑定。
+ *  传入的 harness 必须是本次用例打开的真实环境，deps 用于走真实派发入口。 */
+function switchAssignment(harness: Harness, scope: { projectId: string; taskId: string; roleId: string; sourceId: string;
+  planRevisionId: string; stageId: string; firstAssignmentId: string; firstRevision: number; runRevision: number }): {
+  assignmentId: string; latestId: string | undefined } {
+  const { projectId, taskId, roleId, sourceId, planRevisionId, stageId } = scope;
+  expectSuccess(call(harness.deps, "assignment.end", { projectId, assignmentId: scope.firstAssignmentId,
+    endedAt: "2026-10-13T00:00:00.000Z", reason: "验证用结束" }, { expectedRevision: scope.firstRevision }));
+  const second = expectSuccess<AssignmentView>(call(harness.deps, "assignment.save", { projectId, taskId, roleId,
+    actor: { displayName: "执行者乙", tool: "DeepSeek Harness", model: "deepseekv4.1flash", environment: "Windows 本机" },
+    scope: "本任务后端范围", grantedBasis: "DEC-20261012-003 已批准路线", startsAt: "2026-10-13T01:00:00.000Z",
+    endsAt: null, predecessorId: scope.firstAssignmentId }));
+  // 新契约：换任职后的重新绑定同样必须携带所见修订。
+  const rebound = expectSuccess<RunView>(call(harness.deps, "run.bind", { projectId, taskId, sourceId,
+    sessionRef: "会话-甲", planRevisionId, stageId, assignmentId: second.assignment.id },
+    { expectedRevision: scope.runRevision }));
+  const latest = rebound.bindings.find(/** 取切换后的当前绑定。 */ (item) => item.effectiveTo === null);
+  return { assignmentId: second.assignment.id, latestId: latest?.id };
+}
+
 test("重复事件只保留一项有效观察，迟到事件不改新绑定", /** 验证去重只累加计数，旧绑定版本的事件进入待核对区。 */ async () => {
   const harness = openHarness();
   let ingress: Ingress | undefined;
@@ -65,10 +86,15 @@ test("重复事件只保留一项有效观察，迟到事件不改新绑定", /*
     const roleId = prepareRole(harness.deps, projectId, "后端施工");
     const first = prepareAssignment(harness.deps, projectId, { taskId, roleId, displayName: "执行者甲" });
     const plan = preparePlan(harness.deps, taskId);
-    const sourceId = prepareSource(harness.deps, projectId);
+    const sourceId = prepareSource(harness.deps, projectId, 120);
+    // 已确认会话需要先经发现产生候选再人工确认；未确认的绑定是声明式运行，接收端不会归属（G02）。
+    const now = new Date();
+    acceptCandidate(harness.deps.database, { sourceId, sessionRef: "会话-甲", normalizedCwd: harness.workspace,
+      createdAt: now.toISOString(), origin: "created" }, now);
     const bound = expectSuccess<RunView>(call(harness.deps, "run.bind", { projectId, taskId, sourceId,
       sessionRef: "会话-甲", planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "",
       assignmentId: first.assignment.id }));
+    assert.equal(bound.run.sessionCheck, "verified");
     const current = bound.bindings.find(/** 取当前生效绑定。 */ (item) => item.effectiveTo === null);
     assert.ok(current);
     ingress = await startIngress(harness.deps.database);
@@ -83,18 +109,11 @@ test("重复事件只保留一项有效观察，迟到事件不改新绑定", /*
     const one = expectSuccess<ObservationPage>(call(harness.deps, "observation.list", { projectId }));
     assert.equal(one.items.length, 1);
     assert.equal(one.items[0]?.duplicateCount, 1);
-    expectSuccess(call(harness.deps, "assignment.end", { projectId, assignmentId: first.assignment.id,
-      endedAt: "2026-10-13T00:00:00.000Z", reason: "验证用结束" }, { expectedRevision: first.assignment.revision }));
-    const second = expectSuccess<AssignmentView>(call(harness.deps, "assignment.save", { projectId, taskId, roleId,
-      actor: { displayName: "执行者乙", tool: "DeepSeek Harness", model: "deepseekv4.1flash", environment: "Windows 本机" },
-      scope: "本任务后端范围", grantedBasis: "DEC-20261012-003 已批准路线", startsAt: "2026-10-13T01:00:00.000Z",
-      endsAt: null, predecessorId: first.assignment.id }));
-    // 新契约：换任职后的重新绑定同样必须携带所见修订。
-    const rebound = expectSuccess<RunView>(call(harness.deps, "run.bind", { projectId, taskId, sourceId,
-      sessionRef: "会话-甲", planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "",
-      assignmentId: second.assignment.id }, { expectedRevision: bound.run.revision }));
-    const latest = rebound.bindings.find(/** 取切换后的当前绑定。 */ (item) => item.effectiveTo === null);
-    assert.notEqual(latest?.id, current.id);
+    const switched = switchAssignment(harness, { projectId, taskId, roleId, sourceId, planRevisionId: plan.revisionId,
+      stageId: plan.stageIds[0] ?? "", firstAssignmentId: first.assignment.id, firstRevision: first.assignment.revision,
+      runRevision: bound.run.revision });
+    const latestId = switched.latestId;
+    assert.notEqual(latestId, current.id);
     const late = await fetch(url, { method: "POST", headers, body: JSON.stringify(submission(sourceId, 2, binding)) });
     assert.equal(late.status, 200);
     assert.equal((await late.json() as { pendingReview: boolean }).pendingReview, true);
@@ -106,8 +125,8 @@ test("重复事件只保留一项有效观察，迟到事件不改新绑定", /*
     assert.equal(lateRow?.taskId, null);
     const afterBind = expectSuccess<RunView>(call(harness.deps, "run.read", { projectId, runId: bound.run.id }));
     const stillCurrent = afterBind.bindings.find(/** 新绑定未被迟到事件改写。 */ (item) => item.effectiveTo === null);
-    assert.equal(stillCurrent?.id, latest?.id);
-    assert.equal(stillCurrent?.assignmentId, second.assignment.id);
+    assert.equal(stillCurrent?.id, latestId);
+    assert.equal(stillCurrent?.assignmentId, switched.assignmentId);
   } finally {
     await ingress?.close();
     closeHarness(harness);

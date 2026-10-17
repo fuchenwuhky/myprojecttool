@@ -78,8 +78,24 @@ export function acceptCandidate(database: ServiceDatabase, input: CandidateInput
   return id;
 }
 
-/** 确认一个候选会话；命中未确认候选时写入确认时间并返回真。 */
+/** 判断候选此刻是否仍有效（G03）：确认时不得依赖先打开列表触发清理。来源必须有发现窗口、
+ *  窗口未到期，且候选自身的窗口到期时间晚于确认时刻；任一不满足即视为过期，不得补认。 */
+function isCandidateEffective(database: ServiceDatabase, sourceId: string, sessionRef: string, at: Date): boolean {
+  const source = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
+  const expiresAt = source?.discovery_expires_at ?? null;
+  const startedAt = source?.discovery_started_at ?? null;
+  if (startedAt === null || expiresAt === null) return false;
+  const candidate = database.get<{ window_expires_at: string }>(
+    "SELECT window_expires_at FROM ingress_session_candidate WHERE source_id = ? AND session_ref = ?", [sourceId, sessionRef]);
+  if (!candidate) return false;
+  const now = at.toISOString();
+  return now <= expiresAt && now <= candidate.window_expires_at;
+}
+
+/** 确认一个候选会话：确认入口自身核对有效窗口（G03），命中未确认且仍在有效期内的候选时
+ *  写入确认时间并返回真；过期候选不写确认、不升级，已确认历史不受影响。 */
 export function confirmCandidate(database: ServiceDatabase, sourceId: string, sessionRef: string, at: Date): boolean {
+  if (!isCandidateEffective(database, sourceId, sessionRef, at)) return false;
   const changed = database.run(
     "UPDATE ingress_session_candidate SET confirmed_at = ? WHERE source_id = ? AND session_ref = ? AND confirmed_at IS NULL",
     [at.toISOString(), sourceId, sessionRef]);

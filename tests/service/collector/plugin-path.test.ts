@@ -6,7 +6,7 @@ import type { ObservationPage } from "../../../packages/contracts/observation/ob
 import type { RunView } from "../../../packages/contracts/observation/run.js";
 import type { SourceReadResult } from "../../../packages/contracts/identity/source.js";
 import { apply } from "../../../packages/collectors/dsh/plugin/entry.js";
-import { awaitRefresh, requestRefresh } from "../../../packages/collectors/dsh/plugin/runtime.js";
+import { waitForSnapshot } from "../../collector/refresh-ready.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
 import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareAssignment, preparePlan,
   prepareProject, prepareRole, prepareTask } from "../harness.js";
@@ -62,7 +62,8 @@ test("插件本体对真实服务跑通候选与观察两条路径", /** 验证�
     expectSuccess(call(deps, "source.setEnabled", { projectId, sourceId: source.id, enabled: true }, { expectedRevision: 1 }));
     const events = new Map<string, (...args: unknown[]) => void>();
     const runtime = apply(stubContext(events), { configRef: roots.base, sourceId: source.id });
-    await awaitRefresh(runtime);
+    // 首次刷新在并行负载下可能因助手未就绪而失败：有界重试并越过失败退避，再进入候选与观察两条路径。
+    await waitForSnapshot(runtime);
     const header = { id: "会话-插件", cwd: allowedRoot, createdAt: new Date().toISOString() };
     events.get("session/created")?.({ header });
     const deadline = Date.now() + 8000;
@@ -76,8 +77,8 @@ test("插件本体对真实服务跑通候选与观察两条路径", /** 验证�
     const bound = expectSuccess<RunView>(call(deps, "run.bind", { projectId, taskId, sourceId: source.id,
       sessionRef: "会话-插件", planRevisionId: plan.revisionId, stageId: plan.stageIds[0] ?? "",
       assignmentId: assignment.assignment.id }));
-    requestRefresh(runtime, { force: true });
-    await awaitRefresh(runtime);
+    await waitForSnapshot(runtime, { force: true, until: /** 快照已包含刚绑定的会话。 */ (item) =>
+      item.confirmedSessions.includes("会话-插件") });
     events.get("session/event")?.({ header }, { type: "tool/call", seq: 7, time: "2026-10-14T00:00:00.000Z",
       data: { name: "read" } });
     const page = await waitForObservation(deps, projectId);

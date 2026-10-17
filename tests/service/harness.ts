@@ -100,10 +100,18 @@ export function prepareRole(deps: ServiceDeps, projectId: string, name: string):
   return expectSuccess<{ id: string }>(call(deps, "role.save", { projectId, name, description: "验证用角色", enabled: true })).id;
 }
 
-/** 通过真实入口登记并启用一个来源，返回来源编号；启用后仍是待验证。 */
-export function prepareSource(deps: ServiceDeps, projectId: string): string {
+/** 通过真实入口登记并启用一个来源，返回来源编号；启用后仍是待验证。
+ *  走真实原生目录选择登记项目目录授权，来源目录设在项目目录内（G01 后授权外的目录不能登记）；
+ *  discoverySeconds 有值时同时打开发现窗口，便于真实候选登记。 */
+export function prepareSource(deps: ServiceDeps, projectId: string, discoverySeconds: number | null = null): string {
+  const project = deps.database.get<{ directory_grant_id: string }>("SELECT directory_grant_id FROM project WHERE id = ?",
+    [projectId]);
+  const grant = project ? deps.database.get<{ normalized_path: string }>("SELECT normalized_path FROM directory_grant WHERE id = ?",
+    [project.directory_grant_id]) : undefined;
+  if (!grant) throw new Error("PROJECT_GRANT_MISSING");
   const source = expectSuccess<Source>(call(deps, "source.register", { projectId, toolName: "DeepSeek Harness",
-    toolVersion: "0.2.0-rc.2", entryKind: "desktop-plugin", allowedRoot: null }));
+    toolVersion: "0.2.0-rc.2", entryKind: "desktop-plugin", allowedRoot: grant.normalized_path,
+    ...(discoverySeconds === null ? {} : { discoverySeconds }) }));
   expectSuccess<Source>(call(deps, "source.setEnabled", { projectId, sourceId: source.id, enabled: true }, { expectedRevision: 1 }));
   return source.id;
 }

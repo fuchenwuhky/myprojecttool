@@ -97,12 +97,31 @@ export function requireGrant(database: ServiceDatabase, grantId: string): Direct
   return row;
 }
 
-/** 核对页面传来的目录就是本项目已授权的可信目录（F04a）：按项目绑定的目录授权逐项核验，
- *  未授权、父目录越界、授权缺失（已撤销）、目录连接或符号链接替换一律拒绝，并返回授权路径。 */
-export function requireProjectGrant(database: ServiceDatabase, project: ProjectRow, requested: string): string {
-  const grant = database.get<DirectoryGrantRow>("SELECT * FROM directory_grant WHERE id = ?",
-    [project.directory_grant_id]);
-  if (!grant) fail("SCOPE_DENIED");
+/** 读取项目当前有效的可信目录授权；授权行不存在、已被撤销或状态不是生效时一律按范围拒绝（G01），
+ *  撤销的授权行不得因为“行还在”而继续产生采集许可。 */
+export function requireProjectGrant(database: ServiceDatabase, project: ProjectRow): DirectoryGrantRow {
+  const grant = requireGrant(database, project.directory_grant_id);
+  if (grant.purpose !== "project-directory") fail("SCOPE_DENIED");
+  return grant;
+}
+
+/** 判断项目当前是否仍有有效的可信目录授权；供来源恢复与接收入口在每次使用前独立复核，
+ *  是撤销授权后停用来源、拒绝接收的统一判定，不依赖页面或缓存。 */
+export function isProjectGrantValid(database: ServiceDatabase, projectId: string): boolean {
+  const project = database.get<ProjectRow>("SELECT * FROM project WHERE id = ?", [projectId]);
+  if (!project) return false;
+  try {
+    requireProjectGrant(database, project);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 核对页面传来的目录就是本项目已授权的可信目录（F04a）：先核授权行仍有效（G01），
+ *  再核路径未越界，授权外、父目录越界、目录连接或符号链接替换一律拒绝，并返回规范化路径。 */
+export function requireProjectPath(database: ServiceDatabase, project: ProjectRow, requested: string): string {
+  const grant = requireProjectGrant(database, project);
   const normalized = normalizeGrantPath(requested);
   // 允许授权目录本身及其子目录；父目录越界、兄弟同前缀目录一律拒绝。
   const grantPath = grant.normalized_path.toLowerCase();
