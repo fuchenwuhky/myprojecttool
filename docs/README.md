@@ -6,7 +6,7 @@
 |---|---|---|
 | collaboration | 已确认协作规则与可复用空白表单 | [协作约定 v1.4](collaboration/GOV-0001-协作约定-v1.4.md) |
 | decisions | 用户决定、批准对象与范围 | [前端条款批准](decisions/DEC-20261013-002-前端设计协作条款批准-v1.0.md)、[视觉与布局参考澄清](decisions/DEC-20261015-001-前端视觉与布局参考澄清-v1.0.md) |
-| initialization | 本地 Git 与个人 GitHub 初始化 | [初始化记录](initialization/INI-0001-项目初始化记录-v1.0.md) |
+| initialization | 本地 Git、个人 GitHub 及测试环境登记 | [初始化记录](initialization/INI-0001-项目初始化记录-v1.0.md)、[测试主机与凭证引用](initialization/INI-0002-测试主机与凭证引用-v1.0.md) |
 | product | 产品方向和业务要求 | [产品目录](product/README.md) |
 | plans | 首版目标、开发周期和后续平台 | [总体计划 v0.1](plans/MPL-0001-总体计划-v0.1.md) |
 | research | 可借鉴项目、采集方式与软件交付限制 | [调研目录](research/README.md) |

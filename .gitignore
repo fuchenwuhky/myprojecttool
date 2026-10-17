@@ -10,6 +10,8 @@
 *.keystore
 credentials.json
 secrets.json
+# The user-provided test-host login file stays outside this repository.
+服务器登录信息.txt
 .local/
 .runtime/
 .cache/
