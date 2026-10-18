@@ -28,7 +28,9 @@ import {
   buildRoleRenameModalHtml,
   buildAddRoleModalHtml,
   buildAssignRoleModalHtml,
-  buildAddTaskModalHtml
+  buildAddTaskModalHtml,
+  buildRecordDetailDrawerHtml,
+  buildBindRunModalHtml
 } from "./modals.js";
 
 /** 映射项目视图模型。 */
@@ -94,18 +96,32 @@ function toStepViewModels(s: AppState): StepViewModel[] {
 
 /** 将单条观察数据转换为记录展示模型。 */
 function mapSingleRecord(obs: ObservationSummary): RecordViewModel {
+  const isManual = obs.bindingId !== null && !obs.sourceId.includes("system");
   return {
     id: obs.id,
     title: obs.summary,
     summary: obs.summary,
     stageId: obs.bindingId,
-    stageLabel: obs.bindingId ? "已关联步骤" : "尚未确认",
+    stageLabel: obs.bindingId ? "已关联步骤" : "等你确认",
     source: obs.sourceId.includes("dsh") ? "dsh" : "manual",
     sourceLabel: obs.sourceId,
-    time: (obs.occurredAt ?? obs.receivedAt).substring(11, 16) || "刚刚",
+    time: obs.occurredAt ? obs.occurredAt.substring(11, 16) : (obs.receivedAt.substring(11, 16) || "刚刚"),
     kind: obs.kind,
-    verified: !obs.pendingReview
+    verified: !obs.pendingReview,
+    occurredAt: obs.occurredAt,
+    collectedAt: obs.receivedAt,
+    sessionRef: obs.sessionRef,
+    runId: obs.runId,
+    isManualStage: isManual
   };
+}
+
+/** 映射能力状态字段。 */
+function mapCapState(st?: string): "未知" | "待验证" | "已验证可用" | "不支持" {
+  if (st === "verified") return "已验证可用";
+  if (st === "unverified") return "待验证";
+  if (st === "unsupported") return "不支持";
+  return "未知";
 }
 
 /** 映射观察记录视图模型。 */
@@ -157,14 +173,25 @@ function toRoleViewModels(s: AppState): RoleViewModel[] {
 
 /** 将单个工具来源转换为来源展示模型。 */
 function mapSingleSource(src: Source, discovery: DiscoveryState | null): SourceViewModel {
+  const caps = src.capabilities;
   return {
     id: src.id,
-    name: `${src.toolName} ${src.toolVersion}`,
-    status: src.enabled ? "正常可用" : "未开放远程端口",
+    name: src.toolName,
+    version: src.toolVersion,
+    status: src.enabled ? (src.connectionState === "observable" ? "正常可用" : "手动记录模式") : "已停用",
     duty: src.entryKind,
-    basis: src.capabilities.stageRecognition === "verified" ? "已验证可用" : "待验证",
+    basis: src.lastVerifiedAt ? `已于 ${src.lastVerifiedAt.substring(0, 10)} 独立验证` : "待下阶段验证",
     currentSession: discovery?.candidates[0]?.sessionRef ?? "未连接活动会话",
-    runtimeDir: src.allowedRoot ?? "本机项目根目录"
+    runtimeDir: src.allowedRoot ?? "本机项目根目录",
+    allowedRoot: src.allowedRoot,
+    enabled: src.enabled,
+    revision: src.revision,
+    capabilities: {
+      eventIdentity: mapCapState(caps?.eventIdentity),
+      stageRecognition: mapCapState(caps?.stageRecognition),
+      backfill: mapCapState(caps?.backfill),
+      fieldSummary: mapCapState(caps?.fieldSummary)
+    }
   };
 }
 
@@ -296,6 +323,10 @@ function buildOverlaysHtml(s: AppState): string {
     modalHtml = buildAssignRoleModalHtml(s);
   } else if (s.activeDialog === "addTask") {
     modalHtml = buildAddTaskModalHtml(s);
+  } else if (s.activeDialog === "recordDetail") {
+    modalHtml = buildRecordDetailDrawerHtml(s);
+  } else if (s.activeDialog === "bindRun") {
+    modalHtml = buildBindRunModalHtml(s);
   }
   const toastHtml = s.toastMessage ? `<div class="toast" role="status">${escapeHtml(s.toastMessage)}</div>` : "";
   return modalHtml + toastHtml;

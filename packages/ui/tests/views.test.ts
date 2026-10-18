@@ -58,6 +58,11 @@ function testRecordsView(): void {
   assert.ok(!recordsHtml.includes('<p>查看工具做了什么，以及记录属于哪一步。</p>'), '说明性副标题必须彻底移除');
   assert.ok(recordsHtml.includes('执行了一次检查'));
   assert.ok(recordsHtml.includes('data-action="query-operation-result"'), '记录页必须包含操作结果查询入口 (动作5)');
+  assert.ok(recordsHtml.includes('发生: 未提供'), '发生时间缺失必须显示未提供，不用取得时间填充 (A06/动作3)');
+  assert.ok(recordsHtml.includes('发生: 14:32:00'), '发生时间存在时如实展示 (A06/动作3)');
+  assert.ok(recordsHtml.includes('工具记录，阶段由人工关联'), '人工指定阶段必须明确标记“工具记录，阶段由人工关联” (A06/动作2)');
+  assert.ok(recordsHtml.includes('data-action="open-record-detail"'), '单条记录必须支持打开详情抽屉 (A06/动作3)');
+  assert.ok(recordsHtml.includes('默认每页 50 条'), '分页默认每页 50 条 (A06/动作3)');
 }
 
 /** 测试项目设置视图渲染、409 状态及副标题移除回归。 */
@@ -76,6 +81,14 @@ function testSourcesView(): void {
   assert.ok(!sourcesHtml.includes('<p>知道工具能提供什么，确认会话属于哪项工作。</p>'), '说明性副标题必须彻底移除');
   assert.ok(sourcesHtml.includes('dsh'));
   assert.ok(sourcesHtml.includes('反重力'));
+  assert.ok(sourcesHtml.includes('0.2.5'), '工具版本必须呈现 (动作1)');
+  assert.ok(sourcesHtml.includes('DEC-20261017-004'), '验证依据必须呈现 (动作1)');
+  assert.ok(sourcesHtml.includes('D:/myprojecttool-worktrees/C01-BE'), '允许观察范围必须呈现 (动作1)');
+  assert.ok(sourcesHtml.includes('已验证可用'), '能力矩阵必须包含已验证可用 (动作1)');
+  assert.ok(sourcesHtml.includes('待验证'), '反重力未验证时如实显示待验证 (动作1)');
+  assert.ok(sourcesHtml.includes('不支持'), '能力矩阵必须包含不支持 (动作1)');
+  assert.ok(sourcesHtml.includes('data-action="toggle-source"'), '卡片必须包含启停切换按钮 (动作1)');
+  assert.ok(sourcesHtml.includes('工具记录，阶段由人工关联'), '表单中必须明确标注工具记录由人工关联 (动作2)');
 }
 
 /**
@@ -88,5 +101,5 @@ export function runViewTests(): void {
   testRecordsView();
   testSetupView();
   testSourcesView();
-  console.log('✔ [PASS] All 5 view renderers, S03 plan & role assertions, and XSS tests passed');
+  console.log('✔ [PASS] All 5 view renderers, S03 & S04 plan, role, source & record assertions, and XSS tests passed');
 }

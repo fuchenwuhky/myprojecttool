@@ -307,3 +307,127 @@ export function buildAssignRoleModalHtml(state: AppState): string {
     </div>
   </div>`;
 }
+
+/** 构建工作记录详情只读查看抽屉模态框。 */
+export function buildRecordDetailDrawerHtml(state: AppState): string {
+  const obs = state.observations.find(/** 匹配当前选中的观测编号。 */ (o) => o.id === state.activeRecordId);
+  if (!obs) return "";
+  const stageNotice = obs.bindingId
+    ? `已关联步骤 #${escapeHtml(obs.bindingId)}（工具记录，阶段由人工关联）`
+    : "等你确认（尚未关联步骤）";
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="record-drawer-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="record-drawer-title">观测记录详情</h2>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body form-body">
+        <div class="form-group">
+          <strong>记录编号：</strong><span>${escapeHtml(obs.id)}</span>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>工具来源</label>
+            <div>${escapeHtml(obs.sourceId)}</div>
+          </div>
+          <div class="form-group">
+            <label>观察性质</label>
+            <div>${escapeHtml(obs.kind)}</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>发生时间</label>
+            <div>${escapeHtml(obs.occurredAt ?? "未提供")}</div>
+          </div>
+          <div class="form-group">
+            <label>取得时间</label>
+            <div>${escapeHtml(obs.receivedAt)}</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>所属步骤与阶段性质</label>
+          <div>${stageNotice}</div>
+        </div>
+        <div class="form-group">
+          <label>会话引用</label>
+          <div>${escapeHtml(obs.sessionRef)}</div>
+        </div>
+        <div class="form-group">
+          <label>记录摘要 (白名单纯文本，上限 500 字符)</label>
+          <div class="code-block" style="padding:10px;background:var(--bg-soft);border-radius:6px;font-size:13px;word-break:break-all;">${escapeHtml(obs.summary.slice(0, 500))}</div>
+        </div>
+        <div class="form-group">
+          <label>审查状态与统计</label>
+          <div>${obs.pendingReview ? "待核对确认" : "已确认"} · 重复记录计数：${obs.duplicateCount}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="button primary" data-action="close-dialog">完成查看</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/** 构建运行阶段人工绑定对话框。 */
+export function buildBindRunModalHtml(state: AppState): string {
+  const errHtml = state.bindError ? `<div class="error-banner">${escapeHtml(state.bindError)}</div>` : "";
+  const sources = state.sources.filter(/** 过滤有效启用的来源。 */ (s) => s.enabled !== false);
+  const sourceOpts = sources.length > 0
+    ? sources.map(/** 构造来源选择项。 */ (s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.toolName)} ${escapeHtml(s.toolVersion)} (${escapeHtml(s.entryKind)})</option>`).join("")
+    : '<option value="SRC-001">dsh 0.2.5 (本地插件)</option>';
+  const defaultSession = state.discovery?.candidates[0]?.sessionRef ?? "sess-20261013-004";
+  const tasks = state.project?.tasks ?? [];
+  const taskOpts = tasks.length > 0
+    ? tasks.map(/** 构造任务选择项。 */ (t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.taskType)})</option>`).join("")
+    : '<option value="TASK-001">当前核心任务</option>';
+  const stages = state.planRevision?.stages ?? [];
+  const stageOpts = stages.length > 0
+    ? stages.map(/** 构造阶段选择项。 */ (st) => `<option value="${escapeHtml(st.name)}">第 ${st.ordinal} 阶段 · ${escapeHtml(st.name)}</option>`).join("")
+    : '<option value="STAGE-002">第 2 步 · 制作桌面安装包与本地存储</option>';
+  const activeAssigns = state.assignments.filter(/** 只选有效未结束的任职。 */ (a) => !a.assignment.endedAt);
+  const assignOpts = activeAssigns.length > 0
+    ? activeAssigns.map(/** 构造任职选择项。 */ (a) => `<option value="${escapeHtml(a.assignment.id)}">${escapeHtml(a.role.name)} (${escapeHtml(a.actor.displayName)} · ${escapeHtml(a.actor.tool)})</option>`).join("")
+    : '<option value="ASSIGN-001">后端开发 (dsh + deepseek)</option>';
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bind-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="bind-modal-title">将工具运行与业务阶段绑定</h2>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body form-body">
+        ${errHtml}
+        <div class="form-group">
+          <label for="bind-source-id">选择有效工具来源</label>
+          <select id="bind-source-id">${sourceOpts}</select>
+        </div>
+        <div class="form-group">
+          <label for="bind-session-ref">工具会话引用 (需经真实来源上报或发现)</label>
+          <input id="bind-session-ref" type="text" value="${escapeHtml(defaultSession)}" />
+        </div>
+        <div class="form-group">
+          <label for="bind-task-id">目标任务</label>
+          <select id="bind-task-id">${taskOpts}</select>
+        </div>
+        <div class="form-group">
+          <label for="bind-stage-id">目标计划阶段</label>
+          <select id="bind-stage-id">${stageOpts}</select>
+        </div>
+        <div class="form-group">
+          <label for="bind-assign-id">对应有效任职</label>
+          <select id="bind-assign-id">${assignOpts}</select>
+        </div>
+        <div class="bind-preview-box" style="margin-top:12px;padding:10px;background:var(--bg-soft);border-radius:6px;border:1px solid var(--border-color);">
+          <strong style="color:var(--text-primary);font-size:13px;">关联核对说明</strong>
+          <p style="margin:4px 0 0;font-size:12px;color:var(--text-secondary);">工具记录，阶段由人工关联。该操作将建立新绑定区间，不修改历史事件归属。</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="button outline" data-action="close-dialog">取消</button>
+        <button class="button primary" data-action="submit-bind-run">确认绑定</button>
+      </div>
+    </div>
+  </div>`;
+}

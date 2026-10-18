@@ -41,6 +41,11 @@ export interface RecordViewModel {
   readonly time: string;
   readonly kind: string;
   readonly verified: boolean;
+  readonly occurredAt?: string | null;
+  readonly collectedAt?: string;
+  readonly sessionRef?: string;
+  readonly runId?: string | null;
+  readonly isManualStage?: boolean;
 }
 
 /** 成员分工角色展示模型 */
@@ -57,13 +62,26 @@ export interface RoleViewModel {
   readonly revision?: number;
 }
 
+/** 工具来源能力矩阵 */
+export interface SourceCapabilityViewModel {
+  readonly eventIdentity: '未知' | '待验证' | '已验证可用' | '不支持';
+  readonly stageRecognition: '未知' | '待验证' | '已验证可用' | '不支持';
+  readonly backfill: '未知' | '待验证' | '已验证可用' | '不支持';
+  readonly fieldSummary: '未知' | '待验证' | '已验证可用' | '不支持';
+}
+
 /** 工具来源展示模型 */
 export interface SourceViewModel {
   readonly id: string;
   readonly name: string;
-  readonly status: '正常可用' | '手动记录模式' | '未开放远程端口';
+  readonly version?: string;
+  readonly status: '正常可用' | '手动记录模式' | '未开放远程端口' | '已停用' | '不可用';
   readonly duty: string;
   readonly basis: string;
   readonly currentSession: string;
   readonly runtimeDir: string;
+  readonly allowedRoot?: string | null;
+  readonly enabled?: boolean;
+  readonly revision?: number;
+  readonly capabilities?: SourceCapabilityViewModel;
 }

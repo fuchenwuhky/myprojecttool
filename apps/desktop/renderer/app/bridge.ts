@@ -11,6 +11,7 @@ import type { RolePage, AssignmentPage, Role, AssignmentView } from "../../../..
 import type { SourceReadResult, Source } from "../../../../packages/contracts/identity/source.js";
 import type { ObservationPage } from "../../../../packages/contracts/observation/observation.js";
 import type { AuditPage } from "../../../../packages/contracts/observation/audit.js";
+import type { RunView } from "../../../../packages/contracts/observation/run.js";
 
 /**
  * 读取本地系统与数据库服务运行状态。
@@ -187,4 +188,31 @@ export async function listAudit(projectId: string, limit = 50): Promise<Operatio
  */
 export async function getOperationResult(requestId: string): Promise<OperationResult<unknown>> {
   return window.myprojecttool.getOperationResult({ requestId });
+}
+
+/**
+ * 登记新工具来源。
+ * @param params 来源注册参数
+ * @returns 注册后的来源结果
+ */
+export async function registerSource(params: Record<string, unknown>): Promise<OperationResult<Source>> {
+  return window.myprojecttool.registerSource(params);
+}
+
+/**
+ * 将工具会话运行与业务阶段绑定。
+ * @param params 运行绑定参数
+ * @returns 绑定后的运行视图
+ */
+export async function bindRun(params: Record<string, unknown>): Promise<OperationResult<RunView>> {
+  return window.myprojecttool.bindRun(params);
+}
+
+/**
+ * 读取运行及其绑定记录。
+ * @param params 查询参数
+ * @returns 运行视图
+ */
+export async function readRun(params: { projectId: string; runId: string }): Promise<OperationResult<RunView>> {
+  return window.myprojecttool.readRun(params);
 }

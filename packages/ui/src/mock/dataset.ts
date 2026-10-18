@@ -57,7 +57,12 @@ export const MOCK_RECORDS: ReadonlyArray<RecordViewModel> = [
     sourceLabel: 'dsh',
     time: '14:32',
     kind: '自动记录',
-    verified: false
+    verified: false,
+    occurredAt: '2026-10-18T14:32:00Z',
+    collectedAt: '2026-10-18T14:32:02Z',
+    sessionRef: 'sess-20261013-004',
+    runId: 'RUN-001',
+    isManualStage: true
   },
   {
     id: 'REC-002',
@@ -69,7 +74,12 @@ export const MOCK_RECORDS: ReadonlyArray<RecordViewModel> = [
     sourceLabel: 'dsh',
     time: '14:28',
     kind: '自动记录',
-    verified: false
+    verified: false,
+    occurredAt: '2026-10-18T14:28:00Z',
+    collectedAt: '2026-10-18T14:28:03Z',
+    sessionRef: 'sess-20261013-004',
+    runId: 'RUN-001',
+    isManualStage: false
   },
   {
     id: 'REC-003',
@@ -81,7 +91,12 @@ export const MOCK_RECORDS: ReadonlyArray<RecordViewModel> = [
     sourceLabel: '人工补充',
     time: '14:20',
     kind: '人工说明',
-    verified: true
+    verified: true,
+    occurredAt: null,
+    collectedAt: '2026-10-18T14:20:00Z',
+    sessionRef: 'manual-session',
+    runId: null,
+    isManualStage: true
   },
   {
     id: 'REC-004',
@@ -93,7 +108,12 @@ export const MOCK_RECORDS: ReadonlyArray<RecordViewModel> = [
     sourceLabel: 'dsh',
     time: '14:18',
     kind: '自动记录',
-    verified: false
+    verified: false,
+    occurredAt: '2026-10-18T14:18:00Z',
+    collectedAt: '2026-10-18T14:18:05Z',
+    sessionRef: 'sess-20261018-new',
+    runId: null,
+    isManualStage: false
   },
   {
     id: 'REC-005',
@@ -105,7 +125,12 @@ export const MOCK_RECORDS: ReadonlyArray<RecordViewModel> = [
     sourceLabel: '施工者补充',
     time: '13:56',
     kind: '执行者陈述',
-    verified: true
+    verified: true,
+    occurredAt: '2026-10-18T13:56:00Z',
+    collectedAt: '2026-10-18T13:56:01Z',
+    sessionRef: 'manual-session',
+    runId: null,
+    isManualStage: true
   },
   {
     id: 'REC-006',
@@ -117,7 +142,12 @@ export const MOCK_RECORDS: ReadonlyArray<RecordViewModel> = [
     sourceLabel: '系统',
     time: '13:40',
     kind: '自动记录',
-    verified: true
+    verified: true,
+    occurredAt: '2026-10-18T13:40:00Z',
+    collectedAt: '2026-10-18T13:40:00Z',
+    sessionRef: 'sys-session',
+    runId: null,
+    isManualStage: false
   }
 ];
 
@@ -168,28 +198,58 @@ export const MOCK_SOURCES: ReadonlyArray<SourceViewModel> = [
   {
     id: 'SRC-001',
     name: 'dsh',
+    version: '0.2.5',
     status: '正常可用',
     duty: '具备自动采集与命令执行能力，已绑定至第 2 步',
-    basis: '已通过本机探针握手检测',
+    basis: 'DEC-20261017-004 受控验证通过',
     currentSession: 'sess-20261013-004 (进行中)',
-    runtimeDir: 'D:/myprojecttool-local/C01/runtime'
+    runtimeDir: 'D:/myprojecttool-local/C01/runtime',
+    allowedRoot: 'D:/myprojecttool-worktrees/C01-BE',
+    enabled: true,
+    revision: 1,
+    capabilities: {
+      eventIdentity: '已验证可用',
+      stageRecognition: '已验证可用',
+      backfill: '已验证可用',
+      fieldSummary: '已验证可用'
+    }
   },
   {
     id: 'SRC-002',
     name: '反重力',
+    version: '待验证',
     status: '手动记录模式',
     duty: '通过人工方式登记操作与步骤关联',
-    basis: '当前用于界面改稿，尚未配置自动上报',
+    basis: '当前用于界面改稿，待下阶段独立验证',
     currentSession: '专用会话 01 (活动中)',
-    runtimeDir: 'D:/myprojecttool-worktrees/C01-UI'
+    runtimeDir: 'D:/myprojecttool-worktrees/C01-UI',
+    allowedRoot: 'D:/myprojecttool-worktrees/C01-UI',
+    enabled: true,
+    revision: 1,
+    capabilities: {
+      eventIdentity: '待验证',
+      stageRecognition: '待验证',
+      backfill: '不支持',
+      fieldSummary: '待验证'
+    }
   },
   {
     id: 'SRC-003',
     name: '外部探针',
+    version: '未启用',
     status: '未开放远程端口',
     duty: '遵循安全约定：首发版本不提前开启远程入口',
     basis: '首版规划明确第一周期仅限本机监控',
     currentSession: '无会话',
-    runtimeDir: '未启用'
+    runtimeDir: '未启用',
+    allowedRoot: null,
+    enabled: false,
+    revision: 1,
+    capabilities: {
+      eventIdentity: '不支持',
+      stageRecognition: '不支持',
+      backfill: '不支持',
+      fieldSummary: '不支持'
+    }
   }
 ];

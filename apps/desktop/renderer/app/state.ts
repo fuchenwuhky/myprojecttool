@@ -46,6 +46,7 @@ export interface AppState {
   planRevisionError: string | null;
   addRoleError: string | null;
   assignError: string | null;
+  bindError: string | null;
   assigningRole: Role | null;
   planRevisions: PlanRevision[];
   selectedPlanRevisionId: string | null;
@@ -87,6 +88,7 @@ export const state: AppState = {
   planRevisionError: null,
   addRoleError: null,
   assignError: null,
+  bindError: null,
   assigningRole: null,
   selectedPlanRevisionId: null,
   newTaskDraft: null,

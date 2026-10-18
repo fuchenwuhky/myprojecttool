@@ -1,9 +1,40 @@
 /**
  * @file sources.ts
- * @description 5. 工具关联视图渲染器：工具卡片与关联核对确认表单。
+ * @description 5. 工具关联视图渲染器：工具卡片、能力矩阵与关联核对确认表单。
  */
-import type { SourceViewModel } from '../types/models.js';
+import type { SourceViewModel, SourceCapabilityViewModel } from '../types/models.js';
 import { escapeHtml, renderBadge, renderFacts } from '../components/common.js';
+
+/**
+ * 渲染单个能力标签 HTML。
+ * @param label 能力名称
+ * @param state 能力状态
+ * @returns 标签 HTML
+ */
+function renderCapTag(label: string, state: '未知' | '待验证' | '已验证可用' | '不支持'): string {
+  return `<span class="capability-tag" style="display:inline-flex;gap:4px;font-size:12px;padding:2px 6px;border-radius:4px;background:var(--bg-soft);border:1px solid var(--border-color);">
+    <span style="color:var(--text-secondary);">${escapeHtml(label)}:</span>
+    <strong>${escapeHtml(state)}</strong>
+  </span>`;
+}
+
+/**
+ * 渲染工具来源能力矩阵标签组。
+ * @param caps 能力集合
+ * @returns 能力组 HTML
+ */
+function renderCapabilitiesBlock(caps?: SourceCapabilityViewModel): string {
+  const c = caps ?? { eventIdentity: '未知', stageRecognition: '未知', backfill: '不支持', fieldSummary: '未知' };
+  return `<div class="source-capabilities" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border-color);">
+    <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);">能力状态标签 (与连接状态独立)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      ${renderCapTag('事件标识', c.eventIdentity)}
+      ${renderCapTag('阶段识别', c.stageRecognition)}
+      ${renderCapTag('历史补录', c.backfill)}
+      ${renderCapTag('摘要提取', c.fieldSummary)}
+    </div>
+  </div>`;
+}
 
 /**
  * 渲染单个工具来源卡片 HTML。
@@ -12,20 +43,30 @@ import { escapeHtml, renderBadge, renderFacts } from '../components/common.js';
  */
 function renderSourceCard(s: SourceViewModel): string {
   const statusType = s.status === '正常可用' ? 'success' : (s.status === '手动记录模式' ? 'warning' : 'neutral');
+  const isEnabled = s.enabled !== false;
+  const toggleBtnText = isEnabled ? '停用此来源' : '启用此来源';
+  const toggleBtnCls = isEnabled ? 'button small outline' : 'button small primary';
 
   return `<div class="source-card">
     <div class="source-card-header">
-      <strong>${escapeHtml(s.name)}</strong>
+      <strong>${escapeHtml(s.name)}${s.version ? ` (${escapeHtml(s.version)})` : ''}</strong>
       ${renderBadge(s.status, statusType)}
     </div>
     <p>${escapeHtml(s.duty)}</p>
     <dl class="facts">
       ${renderFacts([
-        ['连接依据', s.basis],
+        ['允许观察范围', s.allowedRoot ?? '项目根目录内'],
+        ['验证依据', s.basis],
         ['当前会话', s.currentSession],
         ['运行目录', s.runtimeDir]
       ])}
     </dl>
+    ${renderCapabilitiesBlock(s.capabilities)}
+    <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+      <button class="${toggleBtnCls}" data-action="toggle-source" data-source-id="${escapeHtml(s.id)}" data-enabled="${String(isEnabled)}" data-rev="${s.revision ?? 1}">
+        ${toggleBtnText}
+      </button>
+    </div>
   </div>`;
 }
 
@@ -55,7 +96,7 @@ export function renderSourcesView(
             <option value="sess-20261013-004">dsh · 会话 sess-20261013-004 (活动中)</option>
             <option value="sess-anti-001">反重力 · 界面改稿专用会话 (活动中)</option>
           </select>
-          <span class="form-explain">选择当前正在产生操作记录的有效工具会话。</span>
+          <span class="form-explain">选择当前正在产生操作记录且经后端核准的有效工具会话。</span>
         </div>
         <div class="form-group">
           <label for="bind-target-stage">目标步骤</label>
@@ -77,12 +118,12 @@ export function renderSourcesView(
 
       <div class="bind-preview-box">
         <strong>关联核对确认</strong>
-        <p id="bind-preview-text">即将关联：工具会话 [sess-20261013-004] ➔ 第 2 步 ➔ 承担者 [后端开发 (dsh)]。关联操作将打上“手动关联”标识，不修改历史记录。</p>
+        <p id="bind-preview-text">即将关联：工具记录，阶段由人工关联。关联操作将建立新绑定区间，不修改历史事件归属。</p>
       </div>
 
       <div class="form-actions">
         <button class="button primary" data-action="confirm-bind">确认关联</button>
-        <span class="form-explain" style="margin-left:auto;">失效任职或失效来源不能新绑定；关联生效后不回写前序事件。</span>
+        <span class="form-explain" style="margin-left:auto;">工具记录，阶段由人工关联；失效任职或失效来源不能新绑定。</span>
       </div>
     </div>
   </section>`;

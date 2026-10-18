@@ -34,15 +34,21 @@ function buildEmptyRecordsState(): string {
 function renderRecordRow(r: RecordViewModel): string {
   const stageText = r.stageId ? `第 ${escapeHtml(r.stageId)} 步` : '等你确认';
   const stageCls = r.stageId ? '' : 'pending';
+  const occurredText = r.occurredAt ? (r.occurredAt.length >= 19 ? r.occurredAt.substring(11, 19) : r.occurredAt) : '未提供';
+  const collectedText = r.collectedAt ? (r.collectedAt.length >= 19 ? r.collectedAt.substring(11, 19) : r.collectedAt) : r.time;
+  const manualTag = r.isManualStage ? '<small style="display:block;font-size:10px;color:var(--text-secondary);margin-top:2px;">工具记录，阶段由人工关联</small>' : '';
 
-  return `<button class="record-row" data-record="${escapeHtml(r.id)}">
+  return `<button class="record-row" data-record="${escapeHtml(r.id)}" data-action="open-record-detail" data-record-id="${escapeHtml(r.id)}">
     <span class="record-main">
       <strong>${escapeHtml(r.title)}</strong>
-      <small>${escapeHtml(r.sourceLabel)} · ${escapeHtml(r.summary)}</small>
+      <small>${escapeHtml(r.sourceLabel)} · ${escapeHtml(r.summary.length > 500 ? r.summary.substring(0, 500) + '…' : r.summary)}</small>
     </span>
-    <span class="record-stage ${stageCls}">${stageText}</span>
+    <span class="record-stage ${stageCls}">${stageText}${manualTag}</span>
     <span class="record-kind">${escapeHtml(r.kind)}</span>
-    <time class="record-time">${escapeHtml(r.time)}</time>
+    <div class="record-time-block" style="display:flex;flex-direction:column;font-size:11px;color:var(--text-secondary);text-align:right;">
+      <span>发生: ${escapeHtml(occurredText)}</span>
+      <span>取得: ${escapeHtml(collectedText)}</span>
+    </div>
   </button>`;
 }
 
@@ -98,17 +104,17 @@ export function renderRecordsView(
 
     <div id="record-results" role="tabpanel">
       <div class="records-caption">
-        <span>今天 · 10 月 15 日</span>
-        <span>显示 ${filtered.length} 条</span>
+        <span>当前视图 · 共 ${records.length} 条</span>
+        <span>显示 ${filtered.length} 条 (默认每页 50 条)</span>
       </div>
       <div class="record-columns" aria-hidden="true">
         <span>做了什么</span>
         <span>所属步骤</span>
         <span>记录方式</span>
-        <span>时间</span>
+        <span>时间 (发生/取得)</span>
       </div>
       ${contentHtml}
-      <p class="records-footnote">记录说明发生了什么，工作是否完成仍需查看验收结果。</p>
+      <p class="records-footnote">记录说明发生了什么，工作是否完成仍需查看验收结果。发生时间缺失标注“未提供”，人工指定步骤标有“工具记录，阶段由人工关联”。</p>
     </div>
   </section>`;
 }
