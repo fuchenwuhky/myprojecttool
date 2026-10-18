@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>开发进度 · 三套简洁工作台</title>
+  <link rel="icon" href="assets/icons/layers.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/foundation.css">
+  <link rel="stylesheet" href="styles/workspace.css">
+  <link rel="stylesheet" href="styles/themes.css">
+  <link rel="stylesheet" href="styles/library.css">
+  <script src="scripts/data.js" defer></script>
+  <script src="scripts/components.js" defer></script>
+  <script src="pages/work.js" defer></script>
+  <script src="pages/records.js" defer></script>
+  <script src="pages/documents.js" defer></script>
+  <script src="pages/blocks.js" defer></script>
+  <script src="pages/library.js" defer></script>
+  <script src="scripts/app.js" defer></script>
+</head>
+<body data-theme="clear">
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="review-bar" aria-label="风格比较工具">
+    <a class="review-brand" href="#overview">简洁工作台 <span>设计提案 · 2026.10</span></a>
+    <div class="theme-switch" role="group" aria-label="选择风格">
+      <button data-theme-choice="clear" aria-pressed="true">A 清晰</button>
+      <button data-theme-choice="paper" aria-pressed="false">B 书页</button>
+      <button data-theme-choice="precise" aria-pressed="false">C 精密</button>
+    </div>
+    <div class="review-options">
+      <label class="art-toggle"><input id="art-toggle" type="checkbox" checked> 显示贴图</label>
+      <button class="button small" data-go="library">模板与素材 <span aria-hidden="true">↗</span></button>
+    </div>
+  </header>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="项目导航">
+      <a class="brand" href="#overview"><span class="brand-glyph" aria-hidden="true">▥</span> 开发进度</a>
+      <div class="project"><span class="project-letter">m</span><div><strong>我的开发工具</strong><small>个人项目</small></div></div>
+      <p class="nav-label">工作区</p>
+      <nav id="navigation"></nav>
+      <div class="side-note"><span class="icon" data-icon="monitor"></span><div>这台电脑<small>本地工作区</small></div></div>
+      <div class="sidebar-foot"><span class="avatar">我</span><div>我的工作台<small>示例数据 · 未连接后台</small></div></div>
+    </aside>
+    <div class="workspace">
+      <div class="breadcrumb"><span>我的开发工具</span><span aria-hidden="true">/</span><span id="crumb">总览</span><span class="demo-pill">示例</span></div>
+      <main id="main" tabindex="-1"></main>
+      <footer class="workspace-foot"><span id="theme-caption"></span><span>所有操作仅用于预览</span></footer>
+    </div>
+  </div>
+  <dialog id="detail" class="detail-dialog" aria-labelledby="detail-title">
+    <header><div><span class="eyebrow">查看详情</span><h2 id="detail-title"></h2></div><button class="icon-button" id="close-detail" aria-label="关闭详情">×</button></header>
+    <div id="detail-body"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

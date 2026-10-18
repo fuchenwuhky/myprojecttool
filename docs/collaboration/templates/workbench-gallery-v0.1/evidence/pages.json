@@ -1,0 +1,102 @@
+{
+  "pages": [
+    {
+      "theme": "clear",
+      "view": "overview",
+      "title": "总览 · A 清晰",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "clear",
+      "view": "plan",
+      "title": "工作计划 · A 清晰",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "clear",
+      "view": "records",
+      "title": "工作记录 · A 清晰",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "clear",
+      "view": "documents",
+      "title": "文档与证明 · A 清晰",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "paper",
+      "view": "overview",
+      "title": "总览 · B 书页",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "paper",
+      "view": "plan",
+      "title": "工作计划 · B 书页",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "paper",
+      "view": "records",
+      "title": "工作记录 · B 书页",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "paper",
+      "view": "documents",
+      "title": "文档与证明 · B 书页",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "precise",
+      "view": "overview",
+      "title": "总览 · C 精密",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "precise",
+      "view": "plan",
+      "title": "工作计划 · C 精密",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "precise",
+      "view": "records",
+      "title": "工作记录 · C 精密",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    },
+    {
+      "theme": "precise",
+      "view": "documents",
+      "title": "文档与证明 · C 精密",
+      "width": 1440,
+      "contentWidth": 1440,
+      "broken": []
+    }
+  ],
+  "errors": [],
+  "libraryScreenshots": 5
+}

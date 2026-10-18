@@ -1,0 +1,18 @@
+{
+  "tool": "image_gen built-in",
+  "transparent_background": true,
+  "prompts": [
+    {
+      "key": "planning",
+      "prompt": "Use case: stylized-concept. Asset type: a small tasteful product illustration for a Chinese desktop developer workbench, planning section. Create a standalone premium monochrome still life: three porcelain-white paper steps with a single slim graphite pencil resting diagonally beside them, one neat graphite check mark embossed on the first step, physically plausible folded paper edges and very soft shadows. Calm modern industrial design editorial photograph, restrained white and graphite only, diffuse studio lighting, isometric view, entire isolated object visible, transparent background, no frame, no text, no logos, no gradient-colored blobs, no UI screenshot. Square composition, object centered with generous transparent margins, designed to remain legible as a 160px illustration."
+    },
+    {
+      "key": "evidence",
+      "prompt": "Use case: stylized-concept. Asset type: document/evidence section illustration for a minimal desktop workbench. A small premium monochrome still life of two softly curved porcelain-white document sheets tucked into a pale-gray archive folder, a thin graphite binder clip, one small embossed circular seal without letters. Quiet tactile paper sculpture, diffuse studio lighting, physically plausible gentle shadow, isometric view, entire object visible. White and graphite only, no colorful accents, no readable text or fake writing, no logos, no UI. Transparent background and generous clear margins. Square composition, clean sophisticated silhouette readable at 160px."
+    },
+    {
+      "key": "connection",
+      "prompt": "Use case: stylized-concept. Asset type: tool-connection / empty state illustration for a minimal developer desktop tool. A single quiet still life of two small matte white rounded rectangular connector blocks joined by one slender graphite cable forming a gentle arc, tiny pale gray indicator inset with no colored glow. Premium tactile ceramic and paper-like finish, very soft ambient shadow, diffuse studio lighting, three-quarter isometric view, entire object visible and centered, generous transparent margins. Strict white/gray/graphite palette, no glossy plastic, no neon, no text, no logos, no fake UI. Transparent background. Square composition for use as a restrained 160px product illustration."
+    }
+  ]
+}
