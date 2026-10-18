@@ -1,6 +1,6 @@
 /**
  * @file plan.ts
- * @description 1. 工作计划视图渲染器：纯净大白话标题、当前步骤焦点卡片与本期步骤列表（支持 A 风格专用贴图）。
+ * @description 1. 工作计划视图渲染器：纯净大白话标题、当前步骤焦点卡片与本期步骤列表。
  */
 import type { StepViewModel, RecordViewModel } from '../types/models.ts';
 import { escapeHtml } from '../components/common.ts';
@@ -68,14 +68,12 @@ function renderStepItem(step: StepViewModel, expanded: boolean): string {
  * @param steps 步骤列表
  * @param recentRecords 最近记录列表
  * @param expandedStepId 当前展开的步骤 ID
- * @param imageBasePath 静态素材基础路径
  * @returns 完整页面 HTML 字符串
  */
 export function renderPlanView(
   steps: ReadonlyArray<StepViewModel>,
   recentRecords: ReadonlyArray<RecordViewModel>,
-  expandedStepId?: string | null,
-  imageBasePath: string = 'assets/images'
+  expandedStepId?: string | null
 ): string {
   const current = steps.find(isCurrentStep) || steps[0];
   let stepsHtml = '';
@@ -92,14 +90,11 @@ export function renderPlanView(
 
     ${current ? `
     <section class="current-step" aria-labelledby="current-title">
-      <div style="flex:1;">
+      <div>
         <div class="eyebrow"><span class="small-dot dark"></span>正在进行 <span>第 ${escapeHtml(current.id)} / ${steps.length} 步</span></div>
         <h2 id="current-title">${escapeHtml(current.title)}</h2>
         <p>${escapeHtml(current.task)}</p>
         <div class="current-meta">${escapeHtml(current.assignee)}<span>·</span>dsh<span>·</span>最近活动</div>
-      </div>
-      <div class="current-art-box" style="margin-left:24px; flex-shrink:0;">
-        <img src="${escapeHtml(`${imageBasePath}/planning.png`)}" alt="" style="width:140px; height:115px; object-fit:contain;" />
       </div>
       <button class="button primary" data-action="jump-records">查看相关记录${renderIcon('arrow')}</button>
     </section>` : ''}

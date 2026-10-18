@@ -1,6 +1,6 @@
 /**
  * @file setup.ts
- * @description 3. 项目文件夹视图渲染器：单层分组表单、目录授权与仓库登记（支持 A 风格专用贴图）。
+ * @description 3. 项目文件夹视图渲染器：单层分组表单、目录授权与仓库登记。
  */
 import type { ProjectViewModel } from '../types/models.ts';
 import { escapeHtml } from '../components/common.ts';
@@ -9,7 +9,6 @@ import { renderNotice } from '../components/notice.ts';
 export interface SetupViewOptions {
   readonly project: ProjectViewModel;
   readonly noticeType?: 'unconfigured' | 'conflict' | 'saving' | 'permission_denied' | null;
-  readonly imageBasePath?: string;
 }
 
 /**
@@ -52,28 +51,22 @@ function buildSetupNotice(noticeType?: SetupViewOptions['noticeType']): string {
 /**
  * 构造“项目文件夹”主要表单主体 HTML。
  * @param project 项目视图模型
- * @param artHtml 专用贴图 HTML
  * @returns 表单卡片 HTML 字符串
  */
-function buildSetupForm(project: ProjectViewModel, artHtml: string): string {
+function buildSetupForm(project: ProjectViewModel): string {
   return `<div class="form-card">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-        <div style="flex:1;">
-          <div class="form-section-title">项目基本信息</div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="proj-id">项目代号</label>
-              <input type="text" id="proj-id" value="${escapeHtml(project.id)}" readonly>
-              <span class="form-explain">系统分配的唯一标识，保持稳定不变。</span>
-            </div>
-            <div class="form-group">
-              <label for="proj-name">项目名称</label>
-              <input type="text" id="proj-name" value="${escapeHtml(project.name)}">
-              <span class="form-explain">在工作台中显示的项目直观名称。</span>
-            </div>
-          </div>
+      <div class="form-section-title">项目基本信息</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="proj-id">项目代号</label>
+          <input type="text" id="proj-id" value="${escapeHtml(project.id)}" readonly>
+          <span class="form-explain">系统分配的唯一标识，保持稳定不变。</span>
         </div>
-        ${artHtml}
+        <div class="form-group">
+          <label for="proj-name">项目名称</label>
+          <input type="text" id="proj-name" value="${escapeHtml(project.name)}">
+          <span class="form-explain">在工作台中显示的项目直观名称。</span>
+        </div>
       </div>
 
       <div class="form-section-title">允许查看的文件夹</div>
@@ -120,12 +113,8 @@ function buildSetupForm(project: ProjectViewModel, artHtml: string): string {
  * @returns 完整页面 HTML 字符串
  */
 export function renderSetupView(options: SetupViewOptions): string {
-  const { project, noticeType, imageBasePath = 'assets/images' } = options;
+  const { project, noticeType } = options;
   const noticeHtml = buildSetupNotice(noticeType);
-  const imageName = noticeType === 'unconfigured' ? 'setup.png' : 'project.png';
-  const artHtml = `<div class="card-art-box" style="margin-left:24px; flex-shrink:0;">
-    <img src="${escapeHtml(`${imageBasePath}/${imageName}`)}" alt="" style="width:140px; height:115px; object-fit:contain;" />
-  </div>`;
 
   return `<section id="setup-page" aria-labelledby="setup-heading">
     <div class="page-heading">
@@ -133,6 +122,6 @@ export function renderSetupView(options: SetupViewOptions): string {
     </div>
 
     ${noticeHtml}
-    ${buildSetupForm(project, artHtml)}
+    ${buildSetupForm(project)}
   </section>`;
 }

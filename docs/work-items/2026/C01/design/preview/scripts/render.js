@@ -300,24 +300,12 @@
   }
 
   /**
-   * 更新项目设置贴图（未配置时显示 setup.png，已配置时显示 project.png）。
-   * @param {boolean} unconfigured 是否未设置
-   */
-  function updateSetupLead(unconfigured) {
-    const art = byId('setup-lead-art');
-    if (art) {
-      art.src = unconfigured ? 'assets/images/setup.png' : 'assets/images/project.png';
-    }
-  }
-
-  /**
    * 渲染项目文件夹设置表单数据。
    */
   function setup() {
     const scenario = D.state.scenario;
     const unconfigured = scenario === 'unconfigured';
     populateSetupForm(unconfigured);
-    updateSetupLead(unconfigured);
 
     // 各种状态专属提示
     byId('setup-notice-unconfigured').hidden = !unconfigured;

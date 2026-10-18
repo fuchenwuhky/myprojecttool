@@ -1,6 +1,6 @@
 /**
  * @file sources.ts
- * @description 5. 工具关联视图渲染器：工具卡片与关联核对确认表单（支持 A 风格专用贴图）。
+ * @description 5. 工具关联视图渲染器：工具卡片与关联核对确认表单。
  */
 import type { SourceViewModel } from '../types/models.ts';
 import { escapeHtml, renderBadge, renderFacts } from '../components/common.ts';
@@ -32,12 +32,10 @@ function renderSourceCard(s: SourceViewModel): string {
 /**
  * 渲染“工具关联”完整页面 HTML。
  * @param sources 工具列表
- * @param imageBasePath 静态素材路径
  * @returns 完整页面 HTML 字符串
  */
 export function renderSourcesView(
-  sources: ReadonlyArray<SourceViewModel>,
-  imageBasePath: string = 'assets/images'
+  sources: ReadonlyArray<SourceViewModel>
 ): string {
   const cardsHtml = sources.map(renderSourceCard).join('');
 
@@ -49,38 +47,31 @@ export function renderSourcesView(
     <div class="source-grid" id="source-list">${cardsHtml}</div>
 
     <div class="form-card">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-        <div style="flex:1;">
-          <div class="form-section-title">将工具会话与步骤关联</div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="bind-source-session">工具与当前会话</label>
-              <select id="bind-source-session">
-                <option value="sess-20261013-004">dsh · 会话 sess-20261013-004 (活动中)</option>
-                <option value="sess-anti-001">反重力 · 界面改稿专用会话 (活动中)</option>
-              </select>
-              <span class="form-explain">选择当前正在产生操作记录的有效工具会话。</span>
-            </div>
-            <div class="form-group">
-              <label for="bind-target-stage">目标步骤</label>
-              <select id="bind-target-stage">
-                <option value="2">第 2 步 · 制作桌面安装包与本地存储 (进行中)</option>
-                <option value="1">第 1 步 · 搭建项目结构与基础检查 (已提交)</option>
-                <option value="3">第 3 步 · 保存任务与计划内容 (未开始)</option>
-              </select>
-              <span class="form-explain">指定该会话中记录归属的计划步骤。</span>
-            </div>
-            <div class="form-group full">
-              <label for="bind-target-role">对应承担人员与角色</label>
-              <select id="bind-target-role">
-                <option value="ROLE-001">ROLE-001 后端开发 (承担者: dsh + deepseek)</option>
-                <option value="ROLE-002">ROLE-002 前端开发 (承担者: 反重力 + Gemini)</option>
-              </select>
-            </div>
-          </div>
+      <div class="form-section-title">将工具会话与步骤关联</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="bind-source-session">工具与当前会话</label>
+          <select id="bind-source-session">
+            <option value="sess-20261013-004">dsh · 会话 sess-20261013-004 (活动中)</option>
+            <option value="sess-anti-001">反重力 · 界面改稿专用会话 (活动中)</option>
+          </select>
+          <span class="form-explain">选择当前正在产生操作记录的有效工具会话。</span>
         </div>
-        <div class="card-art-box" style="margin-left:24px; flex-shrink:0;">
-          <img src="${escapeHtml(`${imageBasePath}/connection.png`)}" alt="" style="width:140px; height:115px; object-fit:contain;" />
+        <div class="form-group">
+          <label for="bind-target-stage">目标步骤</label>
+          <select id="bind-target-stage">
+            <option value="2">第 2 步 · 制作桌面安装包与本地存储 (进行中)</option>
+            <option value="1">第 1 步 · 搭建项目结构与基础检查 (已提交)</option>
+            <option value="3">第 3 步 · 保存任务与计划内容 (未开始)</option>
+          </select>
+          <span class="form-explain">指定该会话中记录归属的计划步骤。</span>
+        </div>
+        <div class="form-group full">
+          <label for="bind-target-role">对应承担人员与角色</label>
+          <select id="bind-target-role">
+            <option value="ROLE-001">ROLE-001 后端开发 (承担者: dsh + deepseek)</option>
+            <option value="ROLE-002">ROLE-002 前端开发 (承担者: 反重力 + Gemini)</option>
+          </select>
         </div>
       </div>
 

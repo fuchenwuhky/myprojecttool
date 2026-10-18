@@ -92,9 +92,6 @@
               </div>
               <div class="current-step-meta">后端开发<span>·</span>dsh<span>·</span>最近记录 14:32</div>
             </div>
-            <div class="card-art-box">
-              <img src="assets/images/planning.png" width="140" height="115" alt="" />
-            </div>
           </section>
 
           <section class="steps-section" aria-labelledby="steps-heading">
@@ -130,7 +127,6 @@
             <div class="record-columns" aria-hidden="true"><span>做了什么</span><span>所属步骤</span><span>记录方式</span><span>时间</span></div>
             <div id="records-list"></div>
             <div id="empty-records" class="empty-state" hidden>
-              <img src="assets/images/records.png" width="140" height="115" alt="" style="object-fit:contain; margin: 0 auto 16px; display:block;" />
               <h2 id="empty-title">还没有工作记录</h2>
               <p id="empty-description">工具开始工作后，相关记录会出现在这里。</p>
               <button class="button outline" data-action="clear-filters" id="clear-filters">清除筛选</button>
@@ -151,17 +147,10 @@
           <div id="setup-notice-denied" class="notice danger" hidden><span data-icon="alert"></span><div><strong>目录访问受限</strong><p>无法访问所选文件夹（越界或权限不足），仅允许授权指定目录，请重新选择。</p></div></div>
 
           <div class="form-card">
-            <div class="card-with-art">
-              <div class="card-main-content">
-                <div class="form-section-title">项目基本信息</div>
-                <div class="form-grid">
-                  <div class="form-group"><label for="proj-id">项目代号</label><input type="text" id="proj-id" readonly><span class="form-explain">系统分配的唯一标识，保持稳定不变。</span></div>
-                  <div class="form-group"><label for="proj-name">项目名称</label><input type="text" id="proj-name"><span class="form-explain">在工作台中显示的项目直观名称。</span></div>
-                </div>
-              </div>
-              <div class="card-art-box">
-                <img id="setup-lead-art" src="assets/images/project.png" width="140" height="115" alt="" />
-              </div>
+            <div class="form-section-title">项目基本信息</div>
+            <div class="form-grid">
+              <div class="form-group"><label for="proj-id">项目代号</label><input type="text" id="proj-id" readonly><span class="form-explain">系统分配的唯一标识，保持稳定不变。</span></div>
+              <div class="form-group"><label for="proj-name">项目名称</label><input type="text" id="proj-name"><span class="form-explain">在工作台中显示的项目直观名称。</span></div>
             </div>
             <div class="form-section-title">允许查看的文件夹</div>
             <div class="form-group">
@@ -201,15 +190,8 @@
           <div class="role-list" id="role-list"></div>
 
           <div class="form-card">
-            <div class="card-with-art">
-              <div class="card-main-content">
-                <div class="form-section-title">选定分工详情 · <span id="selected-role-name"></span></div>
-                <dl id="role-facts" class="facts"></dl>
-              </div>
-              <div class="card-art-box">
-                <img src="assets/images/roles.png" width="140" height="115" alt="" />
-              </div>
-            </div>
+            <div class="form-section-title">选定分工详情 · <span id="selected-role-name"></span></div>
+            <dl id="role-facts" class="facts"></dl>
           </div>
         </section>
 
@@ -222,38 +204,31 @@
           <div class="source-grid" id="source-list"></div>
 
           <div class="form-card">
-            <div class="card-with-art">
-              <div class="card-main-content">
-                <div class="form-section-title">将工具会话与步骤关联</div>
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label for="bind-source-session">工具与当前会话</label>
-                    <select id="bind-source-session">
-                      <option value="sess-20261013-004">dsh · 会话 sess-20261013-004 (活动中)</option>
-                      <option value="sess-anti-001">反重力 · 界面改稿专用会话 (活动中)</option>
-                    </select>
-                    <span class="form-explain">选择当前正在产生操作记录的有效工具会话。</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="bind-target-stage">目标步骤</label>
-                    <select id="bind-target-stage">
-                      <option value="2">第 2 步 · 制作桌面安装包与本地存储 (进行中)</option>
-                      <option value="1">第 1 步 · 搭建项目结构与基础检查 (已提交)</option>
-                      <option value="3">第 3 步 · 保存任务与计划内容 (未开始)</option>
-                    </select>
-                    <span class="form-explain">指定该会话中记录归属的计划步骤。</span>
-                  </div>
-                  <div class="form-group full">
-                    <label for="bind-target-role">对应承担人员与角色</label>
-                    <select id="bind-target-role">
-                      <option value="后端开发 (dsh)">ROLE-001 后端开发 (承担者: dsh + deepseek)</option>
-                      <option value="前端开发 (反重力)">ROLE-002 前端开发 (承担者: 反重力 + Gemini)</option>
-                    </select>
-                  </div>
-                </div>
+            <div class="form-section-title">将工具会话与步骤关联</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="bind-source-session">工具与当前会话</label>
+                <select id="bind-source-session">
+                  <option value="sess-20261013-004">dsh · 会话 sess-20261013-004 (活动中)</option>
+                  <option value="sess-anti-001">反重力 · 界面改稿专用会话 (活动中)</option>
+                </select>
+                <span class="form-explain">选择当前正在产生操作记录的有效工具会话。</span>
               </div>
-              <div class="card-art-box">
-                <img src="assets/images/connection.png" width="140" height="115" alt="" />
+              <div class="form-group">
+                <label for="bind-target-stage">目标步骤</label>
+                <select id="bind-target-stage">
+                  <option value="2">第 2 步 · 制作桌面安装包与本地存储 (进行中)</option>
+                  <option value="1">第 1 步 · 搭建项目结构与基础检查 (已提交)</option>
+                  <option value="3">第 3 步 · 保存任务与计划内容 (未开始)</option>
+                </select>
+                <span class="form-explain">指定该会话中记录归属的计划步骤。</span>
+              </div>
+              <div class="form-group full">
+                <label for="bind-target-role">对应承担人员与角色</label>
+                <select id="bind-target-role">
+                  <option value="后端开发 (dsh)">ROLE-001 后端开发 (承担者: dsh + deepseek)</option>
+                  <option value="前端开发 (反重力)">ROLE-002 前端开发 (承担者: 反重力 + Gemini)</option>
+                </select>
               </div>
             </div>
 

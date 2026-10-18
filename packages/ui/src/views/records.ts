@@ -1,6 +1,6 @@
 /**
  * @file records.ts
- * @description 2. 工作记录视图渲染器：舒展记录表格、未归属步骤标记与抽屉详情（支持 A 风格专用贴图）。
+ * @description 2. 工作记录视图渲染器：舒展记录表格、未归属步骤标记与抽屉详情。
  */
 import type { RecordViewModel } from '../types/models.ts';
 import { escapeHtml } from '../components/common.ts';
@@ -16,13 +16,11 @@ function isPendingRecord(r: RecordViewModel): boolean {
 }
 
 /**
- * 构造“工作记录”空状态卡片 HTML（仅在无记录时展示专用纸卷贴图）。
- * @param imageBasePath 静态素材路径
+ * 构造“工作记录”空状态卡片 HTML。
  * @returns 空状态卡片 HTML 字符串
  */
-function buildEmptyRecordsState(imageBasePath: string): string {
+function buildEmptyRecordsState(): string {
   return `<div class="empty-state-card" style="padding: 40px 24px; text-align: center; background: var(--bg-soft); border-radius: var(--radius-card); border: 1px dashed var(--border-color); margin-top: 16px;">
-    <img src="${escapeHtml(`${imageBasePath}/records.png`)}" alt="" style="width: 140px; height: 115px; object-fit: contain; margin-bottom: 16px;" />
     <h3 style="margin: 0 0 8px 0; font-size: 17px; font-weight: 600;">还没有工作记录</h3>
     <p style="margin: 0; color: var(--text-secondary); font-size: 14px;">记录产生后将自动显示在这里，并标注所属步骤与记录方式。</p>
   </div>`;
@@ -52,18 +50,16 @@ function renderRecordRow(r: RecordViewModel): string {
  * 渲染“工作记录”完整页面 HTML。
  * @param records 记录列表
  * @param activeTab 选中的 Tab ('all' | 'pending')
- * @param imageBasePath 静态素材路径
  * @returns 完整页面 HTML 字符串
  */
 export function renderRecordsView(
   records: ReadonlyArray<RecordViewModel>,
-  activeTab: 'all' | 'pending' = 'all',
-  imageBasePath: string = 'assets/images'
+  activeTab: 'all' | 'pending' = 'all'
 ): string {
   const pendingCount = records.filter(isPendingRecord).length;
   const filtered = activeTab === 'pending' ? records.filter(isPendingRecord) : records;
   const contentHtml = filtered.length === 0
-    ? buildEmptyRecordsState(imageBasePath)
+    ? buildEmptyRecordsState()
     : `<div id="records-list">${filtered.map(renderRecordRow).join('')}</div>`;
 
   return `<section id="records-page" aria-labelledby="records-heading">
