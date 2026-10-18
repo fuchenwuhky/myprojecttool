@@ -1,6 +1,6 @@
 /**
  * @file views.test.ts
- * @description 五大业务视图渲染与无噪点标题、XSS 防御测试。
+ * @description 五大业务视图渲染、无噪点标题回归保护、S03 交互标识及 XSS 防御测试。
  */
 import assert from 'node:assert';
 import { escapeHtml } from '../src/components/common.js';
@@ -20,35 +20,60 @@ function testSecurityAndEscaping(): void {
   assert.ok(safe.includes('&amp;foo='));
 }
 
-/** 测试工作计划三阶段展示与原文位置 (A03/A04/A10)。 */
+/** 测试工作计划三阶段展示、任务登记与原文位置 (A03/A04/A10)。 */
 function testPlanView(): void {
   const stepsWithLocation = [
-    { ...MOCK_STEPS[0], sourceLocation: 'docs/route/RMP.md#L10' },
+    { ...MOCK_STEPS[0], sourceLocation: 'docs/route/RMP.md#L10', dependsOn: 'T01 前置任务', taskType: 'feature' },
     ...MOCK_STEPS.slice(1)
   ];
   const planHtml = renderPlanView(stepsWithLocation, MOCK_RECORDS, '1');
   assert.ok(planHtml.includes('<h1 id="plan-heading">工作计划</h1>'));
+  assert.ok(!planHtml.includes('<p>第一周期 · 建立项目与开始记录</p>'), '说明性副标题必须彻底移除');
+  assert.ok(planHtml.includes('制作桌面安装包与本地存储'));
   assert.ok(planHtml.includes('查看计划原文'));
+  assert.ok(planHtml.includes('登记任务'));
+  assert.ok(planHtml.includes('提交修订'));
   assert.ok(planHtml.includes('docs/route/RMP.md#L10'), '三阶段原文位置必须可读回并正确呈现 (A03)');
+  assert.ok(planHtml.includes('T01 前置任务'), '任务前置依赖必须正确呈现 (A03)');
 }
 
 /** 测试成员分工角色更名、状态与历史归属 (A05)。 */
 function testRolesView(): void {
   const rolesHtml = renderRolesView(MOCK_ROLES, 'ROLE-001');
   assert.ok(rolesHtml.includes('<h1 id="roles-heading">成员与分工</h1>'));
+  assert.ok(!rolesHtml.includes('<p>知道谁负责什么，调整当前人员与智能体安排。</p>'), '说明性副标题必须彻底移除');
+  assert.ok(rolesHtml.includes('后端开发'));
+  assert.ok(rolesHtml.includes('前端开发'));
+  assert.ok(rolesHtml.includes('data-action="open-add-role"'), '角色列表必须包含新增角色按钮 (A05)');
   assert.ok(rolesHtml.includes('data-action="edit-role"'), '角色卡片必须包含更名操作按钮 (A05)');
   assert.ok(rolesHtml.includes('data-action="toggle-role"'), '角色卡片必须包含启停操作按钮 (A05)');
+  assert.ok(rolesHtml.includes('data-action="assign-role"'), '角色卡片必须包含任职调整操作按钮 (A05)');
   assert.ok(rolesHtml.includes('data-rev="'), '角色操作必须附带当前修订版本号用于并发控制 (A09)');
 }
 
-/** 测试其他业务视图渲染正常。 */
-function testOtherViews(): void {
+/** 测试工作记录视图渲染及副标题移除回归。 */
+function testRecordsView(): void {
   const recordsHtml = renderRecordsView(MOCK_RECORDS, 'all');
   assert.ok(recordsHtml.includes('<h1 id="records-heading">工作记录</h1>'));
+  assert.ok(!recordsHtml.includes('<p>查看工具做了什么，以及记录属于哪一步。</p>'), '说明性副标题必须彻底移除');
+  assert.ok(recordsHtml.includes('执行了一次检查'));
+}
+
+/** 测试项目设置视图渲染、409 状态及副标题移除回归。 */
+function testSetupView(): void {
   const setupHtml = renderSetupView({ project: MOCK_PROJECT, noticeType: 'conflict' });
   assert.ok(setupHtml.includes('<h1 id="setup-heading">项目文件夹</h1>'));
+  assert.ok(!setupHtml.includes('<p>确认当前项目、允许读取位置和仓库登记。</p>'), '说明性副标题必须彻底移除');
+  assert.ok(setupHtml.includes('内容已被更新 (409)'));
+}
+
+/** 测试工具关联视图渲染及副标题移除回归。 */
+function testSourcesView(): void {
   const sourcesHtml = renderSourcesView(MOCK_SOURCES);
   assert.ok(sourcesHtml.includes('<h1 id="sources-heading">工具关联</h1>'));
+  assert.ok(!sourcesHtml.includes('<p>知道工具能提供什么，确认会话属于哪项工作。</p>'), '说明性副标题必须彻底移除');
+  assert.ok(sourcesHtml.includes('dsh'));
+  assert.ok(sourcesHtml.includes('反重力'));
 }
 
 /**
@@ -58,6 +83,8 @@ export function runViewTests(): void {
   testSecurityAndEscaping();
   testPlanView();
   testRolesView();
-  testOtherViews();
+  testRecordsView();
+  testSetupView();
+  testSourcesView();
   console.log('✔ [PASS] All 5 view renderers, S03 plan & role assertions, and XSS tests passed');
 }

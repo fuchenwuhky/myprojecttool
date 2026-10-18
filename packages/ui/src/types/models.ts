@@ -24,7 +24,9 @@ export interface StepViewModel {
   readonly target: string;
   readonly assignee: string;
   readonly isCurrent: boolean;
-  readonly sourceLocation?: string;
+  readonly sourceLocation?: string | undefined;
+  readonly dependsOn?: string | undefined;
+  readonly taskType?: string | undefined;
 }
 
 /** 观测工作记录展示模型 */

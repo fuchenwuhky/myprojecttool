@@ -1,0 +1,272 @@
+/**
+ * @file modals.ts
+ * @description 客户端桌面模态对话框构建器，遵循 A 版纯净无插图与严格安全转义标准。
+ */
+import type { AppState } from "./state.js";
+import { escapeHtml } from "../../../../packages/ui/src/components/common.js";
+import { renderIcon } from "../../../../packages/ui/src/components/icons.js";
+
+/** 构建计划原文查看只读快照模态框。 */
+export function buildPlanDocModalHtml(state: AppState): string {
+  const plan = state.planRevision;
+  const version = plan?.versionLabel ?? "v0.1";
+  const rev = plan?.revisionNumber ?? 1;
+  const hash = plan?.contentHash ?? "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  const bytes = plan?.contentBytes ?? 0;
+  const origin = plan?.originNote ?? "DEC-20261011-003 首版规划";
+  const content = plan?.content ?? "# 第一周期工作计划\n\n暂无计划文本。";
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title">计划文档权威快照</h2>
+          <div class="modal-meta">
+            <span class="badge success">${escapeHtml(version)}</span>
+            <span>修订序号：#${rev}</span>
+            <span>文本大小：${bytes} 字节（上限 2 MiB）</span>
+          </div>
+        </div>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body">
+        <div class="doc-meta-box">
+          <div><strong>SHA-256 指纹：</strong><code>${escapeHtml(hash)}</code></div>
+          <div><strong>立项依据：</strong>${escapeHtml(origin)}</div>
+          <div class="notice-muted">说明：计划核对文本 UTF-8 字节上限为 2 MiB（超限将被后端拒绝）。历史版本只读不可变，新旧计划版本分开保存。若阶段发生删除变更，提示范围变化且不按同名迁移旧数据。</div>
+        </div>
+        <pre class="doc-content-viewer"><code>${escapeHtml(content)}</code></pre>
+      </div>
+      <div class="modal-footer">
+        <button class="button outline" data-action="close-dialog">关闭</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/** 构建新计划修订提交模态框。 */
+export function buildNewPlanRevModalHtml(state: AppState): string {
+  const draft = state.newPlanRevDraft ?? { versionLabel: "v0.2", originNote: "", content: "" };
+  const errHtml = state.planRevisionError ? `<div class="error-banner">${escapeHtml(state.planRevisionError)}</div>` : "";
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="new-rev-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="new-rev-title">提交计划新修订</h2>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body form-body">
+        ${errHtml}
+        <div class="form-group">
+          <label for="new-plan-ver">版本标识</label>
+          <input id="new-plan-ver" type="text" value="${escapeHtml(draft.versionLabel)}" placeholder="如 v0.2" />
+        </div>
+        <div class="form-group">
+          <label for="new-plan-note">修订单号 / 依据说明</label>
+          <input id="new-plan-note" type="text" value="${escapeHtml(draft.originNote)}" placeholder="如 DEC-20261018-007 界面选定后计划调整" />
+        </div>
+        <div class="form-group">
+          <label for="new-plan-content">计划全文 Markdown（上限 2 MiB）</label>
+          <textarea id="new-plan-content" rows="10" placeholder="输入新的完整计划内容...">${escapeHtml(draft.content)}</textarea>
+        </div>
+        <div class="notice-muted">提示：新旧计划版本分开保存，历史版本只读查阅；删阶段后提示范围变化、不显示完成率、不按同名自动迁移。</div>
+      </div>
+      <div class="modal-footer">
+        <button class="button outline" data-action="close-dialog">取消</button>
+        <button class="button primary" data-action="submit-plan-revision">确认提交新版本</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/** 构建任务类型下拉选项 HTML。 */
+function buildTaskTypeOptions(selectedType: string): string {
+  const types = [
+    ["feature", "新功能 (feature)"],
+    ["fix", "缺陷修复 (fix)"],
+    ["research", "技术调研 (research)"],
+    ["review", "代码审查 (review)"],
+    ["document", "文档整理 (document)"]
+  ];
+  let html = "";
+  for (const [val, label] of types) {
+    const sel = val === selectedType ? "selected" : "";
+    html += `<option value="${val}" ${sel}>${label}</option>`;
+  }
+  return html;
+}
+
+/** 构建任务登记模态框。 */
+export function buildAddTaskModalHtml(state: AppState): string {
+  const draft = state.newTaskDraft ?? { name: "", taskType: "feature", scope: "", dependsOn: "" };
+  const errHtml = state.taskError ? `<div class="error-banner">${escapeHtml(state.taskError)}</div>` : "";
+  const existingTasks = state.project?.tasks ?? [];
+  let optHtml = `<option value="">-- 无前置依赖 --</option>`;
+  for (const t of existingTasks) {
+    const sel = draft.dependsOn === t.id ? "selected" : "";
+    optHtml += `<option value="${escapeHtml(t.id)}" ${sel}>${escapeHtml(t.name)} (${escapeHtml(t.taskType)})</option>`;
+  }
+  const typeOptions = buildTaskTypeOptions(draft.taskType);
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add-task-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="add-task-title">登记项目任务</h2>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body form-body">
+        ${errHtml}
+        <div class="form-group">
+          <label for="task-name-input">任务名称</label>
+          <input id="task-name-input" type="text" value="${escapeHtml(draft.name)}" placeholder="如 桌面客户端主窗口与生命周期" />
+        </div>
+        <div class="form-group">
+          <label for="task-type-select">任务类型</label>
+          <select id="task-type-select">${typeOptions}</select>
+        </div>
+        <div class="form-group">
+          <label for="task-scope-input">任务范围与目标</label>
+          <input id="task-scope-input" type="text" value="${escapeHtml(draft.scope)}" placeholder="简明任务目标与范围" />
+        </div>
+        <div class="form-group">
+          <label for="task-depends-select">前置依赖任务</label>
+          <select id="task-depends-select">${optHtml}</select>
+          <small class="form-hint">后端严格校验依赖合法性；若存在自依赖或循环依赖将直白拒绝并展示原因。</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="button outline" data-action="close-dialog">取消</button>
+        <button class="button primary" data-action="submit-add-task">确认登记</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/** 构建角色更名与职责调整模态框。 */
+export function buildRoleRenameModalHtml(state: AppState): string {
+  const role = state.editingRole;
+  if (!role) return "";
+  const errHtml = state.roleError ? `<div class="error-banner">${escapeHtml(state.roleError)}</div>` : "";
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rename-title">角色更名与职责调整</h2>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body form-body">
+        ${errHtml}
+        <div class="form-group">
+          <label>角色标识（只读唯一键）</label>
+          <input type="text" value="${escapeHtml(role.id)}" disabled class="input-disabled" />
+        </div>
+        <div class="form-group">
+          <label for="role-name-input">角色显示名称</label>
+          <input id="role-name-input" type="text" value="${escapeHtml(role.name)}" placeholder="输入新的角色名称" />
+        </div>
+        <div class="form-group">
+          <label for="role-duty-input">职责与分工描述</label>
+          <textarea id="role-duty-input" rows="3" placeholder="输入角色的具体职责范围">${escapeHtml(role.duty)}</textarea>
+        </div>
+        <div class="notice-muted">注意：角色更名仅更新展示与职责描述，其唯一标识与历史操作归属均保持永久不变。</div>
+      </div>
+      <div class="modal-footer">
+        <button class="button outline" data-action="close-dialog">取消</button>
+        <button class="button primary" data-action="submit-role-rename">保存修改</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/** 构建新增角色模态框。 */
+export function buildAddRoleModalHtml(state: AppState): string {
+  const errHtml = state.addRoleError ? `<div class="error-banner">${escapeHtml(state.addRoleError)}</div>` : "";
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add-role-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="add-role-title">新增成员角色</h2>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body form-body">
+        ${errHtml}
+        <div class="form-group">
+          <label for="add-role-name">角色名称</label>
+          <input id="add-role-name" type="text" placeholder="如 规划与集成工程师" />
+        </div>
+        <div class="form-group">
+          <label for="add-role-duty">职责描述</label>
+          <textarea id="add-role-duty" rows="3" placeholder="输入该角色主要承担的职责与工作内容"></textarea>
+        </div>
+        <div class="notice-muted">提示：新增角色分配稳定唯一标识，后续更名、停用与任职变更不会改写已有历史记录。</div>
+      </div>
+      <div class="modal-footer">
+        <button class="button outline" data-action="close-dialog">取消</button>
+        <button class="button primary" data-action="submit-add-role">确认新增</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/** 构建任职建立与结束模态框。 */
+export function buildAssignRoleModalHtml(state: AppState): string {
+  const role = state.assigningRole;
+  if (!role) return "";
+  const errHtml = state.assignError ? `<div class="error-banner">${escapeHtml(state.assignError)}</div>` : "";
+  const draft = state.assignDraft ?? { displayName: "当前施工者", tool: "dsh", model: "deepseekv4.1flash", environment: "本机开发机", scope: "全项目范围", grantedBasis: "DEC-20261011-001", startsAt: new Date().toISOString().slice(0, 10), endsAt: "" };
+
+  let activeAssignHtml = "";
+  for (const a of state.assignments) {
+    if (a.role.id === role.id && !a.assignment.endedAt) {
+      activeAssignHtml += `<div class="active-assign-card">
+        <div><strong>当前执行：</strong>${escapeHtml(a.actor.displayName)}（工具：${escapeHtml(a.actor.tool)} / 模型：${escapeHtml(a.actor.model)}）</div>
+        <div><strong>任期起止：</strong>${escapeHtml(a.assignment.startsAt)} ~ ${escapeHtml(a.assignment.endsAt ?? "至今")}</div>
+        <button class="button subtle" data-action="submit-end-assignment" data-assign-id="${escapeHtml(a.assignment.id)}" data-assign-rev="${a.assignment.revision}">结束当前任职</button>
+      </div>`;
+    }
+  }
+
+  return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="assign-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="assign-title">建立或调整任职 · ${escapeHtml(role.name)}</h2>
+        <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
+      </div>
+      <div class="modal-body form-body">
+        ${errHtml}
+        ${activeAssignHtml}
+        <div class="form-section-title">建立新任职</div>
+        <div class="form-group">
+          <label for="assign-actor-name">执行者名称</label>
+          <input id="assign-actor-name" type="text" value="${escapeHtml(draft.displayName)}" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="assign-tool">执行工具</label>
+            <input id="assign-tool" type="text" value="${escapeHtml(draft.tool)}" />
+          </div>
+          <div class="form-group">
+            <label for="assign-model">执行模型</label>
+            <input id="assign-model" type="text" value="${escapeHtml(draft.model)}" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="assign-env">执行环境</label>
+          <input id="assign-env" type="text" value="${escapeHtml(draft.environment)}" />
+        </div>
+        <div class="form-group">
+          <label for="assign-scope">任务范围与依据</label>
+          <input id="assign-scope" type="text" value="${escapeHtml(draft.scope)}" />
+        </div>
+        <div class="form-group">
+          <label for="assign-basis">授权依据文件</label>
+          <input id="assign-basis" type="text" value="${escapeHtml(draft.grantedBasis)}" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="button outline" data-action="close-dialog">取消</button>
+        <button class="button primary" data-action="submit-save-assignment">建立任职</button>
+      </div>
+    </div>
+  </div>`;
+}

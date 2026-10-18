@@ -40,6 +40,17 @@ export interface AppState {
   editingRole: { id: string; name: string; duty: string; revision: number } | null;
   roleError: string | null;
   expandedStepId: string | null;
+  inFlightAction: string | null;
+  lastRequestId: string | null;
+  taskError: string | null;
+  planRevisionError: string | null;
+  addRoleError: string | null;
+  assignError: string | null;
+  assigningRole: Role | null;
+  selectedPlanRevisionId: string | null;
+  newTaskDraft: { name: string; taskType: string; scope: string; dependsOn: string } | null;
+  newPlanRevDraft: { versionLabel: string; originNote: string; content: string } | null;
+  assignDraft: { displayName: string; tool: string; model: string; environment: string; scope: string; grantedBasis: string; startsAt: string; endsAt: string } | null;
 }
 
 /** 初始空状态 */
@@ -67,7 +78,18 @@ export const state: AppState = {
   toastMessage: null,
   editingRole: null,
   roleError: null,
-  expandedStepId: null
+  expandedStepId: null,
+  inFlightAction: null,
+  lastRequestId: null,
+  taskError: null,
+  planRevisionError: null,
+  addRoleError: null,
+  assignError: null,
+  assigningRole: null,
+  selectedPlanRevisionId: null,
+  newTaskDraft: null,
+  newPlanRevDraft: null,
+  assignDraft: null
 };
 
 type StateListener = () => void;

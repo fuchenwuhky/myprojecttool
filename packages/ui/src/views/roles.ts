@@ -82,6 +82,7 @@ export function renderRolesView(
   return `<section id="roles-page" aria-labelledby="roles-heading">
     <div class="page-heading">
       <h1 id="roles-heading">成员与分工</h1>
+      <button class="button subtle" data-action="open-add-role">${renderIcon('plus')}新增角色</button>
     </div>
 
     <div class="role-list" id="role-list">${cardsHtml}</div>

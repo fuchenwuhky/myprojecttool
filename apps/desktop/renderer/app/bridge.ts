@@ -5,7 +5,7 @@
 import type { OperationResult } from "../../../../packages/contracts/common/result.js";
 import type { SystemStatus, StatusResult } from "../../../../packages/contracts/common/status.js";
 import type { DirectoryChoiceResult } from "../../../../packages/contracts/bridge.js";
-import type { ProjectSnapshot, ProjectCore, TaskPage } from "../../../../packages/contracts/project/project.js";
+import type { ProjectSnapshot, ProjectCore, TaskPage, Task } from "../../../../packages/contracts/project/project.js";
 import type { PlanRevision } from "../../../../packages/contracts/project/plan.js";
 import type { RolePage, AssignmentPage, Role, AssignmentView } from "../../../../packages/contracts/identity/identity.js";
 import type { SourceReadResult, Source } from "../../../../packages/contracts/identity/source.js";
@@ -48,6 +48,19 @@ export async function saveProject(
   expectedRevision?: number
 ): Promise<OperationResult<ProjectCore>> {
   return window.myprojecttool.saveProject(params, expectedRevision);
+}
+
+/**
+ * 保存任务及其依赖。
+ * @param params 任务保存参数
+ * @param expectedRevision 预期并发版本
+ * @returns 任务结果
+ */
+export async function saveTask(
+  params: Record<string, unknown>,
+  expectedRevision?: number
+): Promise<OperationResult<Task>> {
+  return window.myprojecttool.saveTask(params, expectedRevision);
 }
 
 /**
@@ -116,6 +129,19 @@ export async function saveAssignment(params: Record<string, unknown>): Promise<O
 }
 
 /**
+ * 结束任职。
+ * @param params 结束任职参数
+ * @param expectedRevision 预期版本
+ * @returns 结束操作结果
+ */
+export async function endAssignment(
+  params: Record<string, unknown>,
+  expectedRevision?: number
+): Promise<OperationResult<unknown>> {
+  return window.myprojecttool.endAssignment(params, expectedRevision);
+}
+
+/**
  * 读取来源与会话发现状态。
  * @param projectId 项目唯一标识
  * @returns 来源读取结果
@@ -152,4 +178,13 @@ export async function listObservations(projectId: string, limit = 50): Promise<O
  */
 export async function listAudit(projectId: string, limit = 50): Promise<OperationResult<AuditPage>> {
   return window.myprojecttool.listAudit({ projectId, limit });
+}
+
+/**
+ * 用原请求编号查询已保存的操作结果。
+ * @param requestId 原请求编号
+ * @returns 操作结果包
+ */
+export async function getOperationResult(requestId: string): Promise<OperationResult<unknown>> {
+  return window.myprojecttool.getOperationResult({ requestId });
 }

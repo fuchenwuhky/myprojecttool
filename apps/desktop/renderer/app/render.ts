@@ -22,6 +22,14 @@ import { renderRolesView } from "../../../../packages/ui/src/views/roles.js";
 import { renderSourcesView } from "../../../../packages/ui/src/views/sources.js";
 import { renderIcon } from "../../../../packages/ui/src/components/icons.js";
 import { escapeHtml } from "../../../../packages/ui/src/components/common.js";
+import {
+  buildPlanDocModalHtml,
+  buildNewPlanRevModalHtml,
+  buildRoleRenameModalHtml,
+  buildAddRoleModalHtml,
+  buildAssignRoleModalHtml,
+  buildAddTaskModalHtml
+} from "./modals.js";
 
 /** 映射项目视图模型。 */
 function toProjectViewModel(s: AppState): ProjectViewModel {
@@ -36,7 +44,7 @@ function toProjectViewModel(s: AppState): ProjectViewModel {
 }
 
 /** 将单个计划阶段转换为步骤展示模型。 */
-function mapSingleStage(st: PlanStage, assignee: string): StepViewModel {
+function mapSingleStage(st: PlanStage, assignee: string, taskType?: string, dependsOn?: string): StepViewModel {
   return {
     id: String(st.ordinal),
     title: st.name,
@@ -46,24 +54,41 @@ function mapSingleStage(st: PlanStage, assignee: string): StepViewModel {
     target: st.completionCondition,
     assignee,
     isCurrent: st.ordinal === 2,
-    sourceLocation: st.sourceLocation
+    sourceLocation: st.sourceLocation,
+    taskType,
+    dependsOn
   };
+}
+
+/** 解析阶段对应的任务类型与依赖说明。 */
+function resolveStageTaskMeta(st: PlanStage, matchedTask?: any): { taskType: string; dependsOn?: string | undefined } {
+  const taskType = matchedTask ? matchedTask.taskType : (st.ordinal === 1 ? "document" : "feature");
+  let dependsOn: string | undefined;
+  if (matchedTask && matchedTask.dependsOnTaskIds.length > 0) {
+    dependsOn = `依赖任务编号：${matchedTask.dependsOnTaskIds.join(", ")}`;
+  } else if (st.ordinal > 1) {
+    dependsOn = `依赖阶段 #${st.ordinal - 1}`;
+  }
+  return { taskType, dependsOn };
 }
 
 /** 映射步骤列表视图模型。 */
 function toStepViewModels(s: AppState): StepViewModel[] {
+  const tasks = s.project?.tasks ?? [];
   if (s.planRevision && s.planRevision.stages.length > 0) {
     const assignee = s.assignments[0]?.actor.displayName ?? "后端开发 (dsh)";
     const list: StepViewModel[] = [];
+    let i = 0;
     for (const st of s.planRevision.stages) {
-      list.push(mapSingleStage(st, assignee));
+      const meta = resolveStageTaskMeta(st, tasks[i++]);
+      list.push(mapSingleStage(st, assignee, meta.taskType, meta.dependsOn));
     }
     return list;
   }
   return [
-    { id: "1", title: "搭建项目结构与基础检查", subtitle: "完成项目初始配置与代码规范校验", status: "已提交", task: "基础框架搭建", target: "通过结构自检", assignee: "Codex 计划方", isCurrent: false, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L40" },
-    { id: "2", title: "制作桌面安装包与本地存储", subtitle: "让软件能在这台电脑安装，并保存项目资料", status: "进行中", task: "桌面端与存储施工", target: "独立验证通过", assignee: "后端开发 (dsh)", isCurrent: true, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L41" },
-    { id: "3", title: "保存任务与计划内容", subtitle: "实现任务分解、计划多版本保存与历史查阅", status: "未开始", task: "计划版本管理", target: "多版本不覆盖", assignee: "前端开发 (反重力)", isCurrent: false, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L42" }
+    { id: "1", title: "搭建项目结构与基础检查", subtitle: "完成项目初始配置与代码规范校验", status: "已提交", task: "基础框架搭建", target: "通过结构自检", assignee: "Codex 计划方", isCurrent: false, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L40", taskType: "document", dependsOn: "无前置依赖" },
+    { id: "2", title: "制作桌面安装包与本地存储", subtitle: "让软件能在这台电脑安装，并保存项目资料", status: "进行中", task: "桌面端与存储施工", target: "独立验证通过", assignee: "后端开发 (dsh)", isCurrent: true, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L41", taskType: "feature", dependsOn: "依赖任务 #1 基础框架搭建" },
+    { id: "3", title: "保存任务与计划内容", subtitle: "实现任务分解、计划多版本保存与历史查阅", status: "未开始", task: "计划版本管理", target: "多版本不覆盖", assignee: "前端开发 (反重力)", isCurrent: false, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L42", taskType: "feature", dependsOn: "依赖任务 #2 桌面端与存储施工" }
   ];
 }
 
@@ -256,79 +281,24 @@ function buildActivePageHtml(s: AppState): string {
   return renderSourcesView(toSourceViewModels(s));
 }
 
-/** 构建计划文档只读查看弹窗 HTML。 */
-function buildPlanDocModalHtml(s: AppState): string {
-  if (s.activeDialog !== "plan") return "";
-  const rev = s.planRevision;
-  const ver = rev?.versionLabel ?? "v0.1";
-  const num = rev?.revisionNumber ?? 1;
-  const hash = rev?.contentHash ? rev.contentHash.substring(0, 16) + "…" : "未计算";
-  const bytes = rev?.contentBytes ?? 0;
-  const origin = rev?.originNote ?? "初始基线";
-  const time = rev?.createdAt ? rev.createdAt.replace("T", " ").substring(0, 19) : "2026-10-18";
-
-  return `<dialog id="plan-dialog" class="document-dialog" open>
-    <div class="dialog-heading">
-      <h2>工作计划原文文档</h2>
-      <button class="text-button" data-action="close-dialog">${renderIcon("close")}</button>
-    </div>
-    <div class="dialog-tools" style="display: flex; gap: 16px; flex-wrap: wrap; padding: 10px 16px; background: #f7f7f8; border-bottom: 1px solid #e6e7e9; font-size: 12px; color: #686a70;">
-      <span>版本：<strong style="color: #25262a;">${escapeHtml(ver)}</strong> (修订 #${num})</span>
-      <span>哈希：<code>${escapeHtml(hash)}</code></span>
-      <span>大小：${bytes} 字节</span>
-      <span>来源：${escapeHtml(origin)}</span>
-      <span>时间：${escapeHtml(time)}</span>
-    </div>
-    <div style="padding: 8px 16px; background: #fafafa; border-bottom: 1px solid #e6e7e9; font-size: 12px; color: #8c8e94;">
-      ℹ 只读快照：依据 A04/A10 标准，历史版本不可篡改覆盖；任何新计划将作为新修订版本追加保存。
-    </div>
-    <div class="dialog-body">
-      <pre style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; font-family: monospace;">${escapeHtml(rev?.content ?? "暂无计划内容")}</pre>
-    </div>
-  </dialog>`;
-}
-
-/** 构建角色更名与职责编辑弹窗 HTML。 */
-function buildRoleRenameModalHtml(s: AppState): string {
-  if (s.activeDialog !== "role-rename" || !s.editingRole) return "";
-  const role = s.editingRole;
-  const errHtml = s.roleError ? `<div class="notice danger" style="margin-bottom: 12px;">${escapeHtml(s.roleError)}</div>` : "";
-
-  return `<dialog id="role-rename-dialog" class="document-dialog" open style="max-width: 520px;">
-    <div class="dialog-heading">
-      <h2>分工角色更名与职责调整</h2>
-      <button class="text-button" data-action="close-dialog">${renderIcon("close")}</button>
-    </div>
-    <div style="padding: 16px 20px;">
-      ${errHtml}
-      <div style="margin-bottom: 12px; font-size: 12px; color: #686a70;">
-        角色稳定标识：<code>${escapeHtml(role.id)}</code> · 当前修订版本：#${role.revision}
-      </div>
-      <div class="field" style="margin-bottom: 12px;">
-        <label for="role-rename-name" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">角色名称</label>
-        <input id="role-rename-name" type="text" value="${escapeHtml(role.name)}" maxlength="100" style="width: 100%; padding: 8px 10px; border: 1px solid #d7d9dc; border-radius: 6px; font-size: 13px;">
-      </div>
-      <div class="field" style="margin-bottom: 14px;">
-        <label for="role-rename-duty" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">职责与范围说明</label>
-        <textarea id="role-rename-duty" rows="3" maxlength="300" style="width: 100%; padding: 8px 10px; border: 1px solid #d7d9dc; border-radius: 6px; font-size: 13px; resize: vertical;">${escapeHtml(role.duty)}</textarea>
-      </div>
-      <div style="padding: 8px 12px; background: #f5f6f7; border-radius: 6px; font-size: 12px; color: #686a70; margin-bottom: 16px;">
-        合规保障：依据 A05 标准，更名仅更新角色当前名称与修订版，已绑定的历史任职、工作记录与审计日志均锁定保留原有归属，不被改写。
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 8px;">
-        <button class="button outline" data-action="close-dialog">取消</button>
-        <button class="button primary" data-action="submit-role-rename">保存更名</button>
-      </div>
-    </div>
-  </dialog>`;
-}
-
 /** 构建弹窗与 Toast HTML。 */
 function buildOverlaysHtml(s: AppState): string {
-  const planModal = buildPlanDocModalHtml(s);
-  const roleModal = buildRoleRenameModalHtml(s);
+  let modalHtml = "";
+  if (s.activeDialog === "plan") {
+    modalHtml = buildPlanDocModalHtml(s);
+  } else if (s.activeDialog === "newPlanRev") {
+    modalHtml = buildNewPlanRevModalHtml(s);
+  } else if (s.activeDialog === "role-rename") {
+    modalHtml = buildRoleRenameModalHtml(s);
+  } else if (s.activeDialog === "addRole") {
+    modalHtml = buildAddRoleModalHtml(s);
+  } else if (s.activeDialog === "assignRole") {
+    modalHtml = buildAssignRoleModalHtml(s);
+  } else if (s.activeDialog === "addTask") {
+    modalHtml = buildAddTaskModalHtml(s);
+  }
   const toastHtml = s.toastMessage ? `<div class="toast" role="status">${escapeHtml(s.toastMessage)}</div>` : "";
-  return planModal + roleModal + toastHtml;
+  return modalHtml + toastHtml;
 }
 
 /** 渲染完整应用程序结构并挂载到 DOM。 */

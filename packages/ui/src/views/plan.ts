@@ -55,6 +55,8 @@ function renderStepItem(step: StepViewModel, expanded: boolean): string {
       <p>${escapeHtml(step.task)}</p>
       <h3>怎样算做好</h3>
       <p>${escapeHtml(step.target)}</p>
+      ${step.taskType ? `<h3>任务类型</h3><p><code>${escapeHtml(step.taskType)}</code></p>` : ''}
+      ${step.dependsOn ? `<h3>前置依赖</h3><p><code>${escapeHtml(step.dependsOn)}</code></p>` : ''}
       ${step.sourceLocation ? `<h3>原文位置</h3><p><code>${escapeHtml(step.sourceLocation)}</code></p>` : ''}
       <div class="step-links">
         <button class="text-button" data-action="open-plan-doc">${renderIcon('document')}查看计划原文</button>
@@ -92,7 +94,11 @@ export function renderPlanView(
   return `<section id="plan-page" aria-labelledby="plan-heading">
     <div class="page-heading">
       <h1 id="plan-heading">工作计划</h1>
-      <button class="button outline" data-action="open-plan-doc">${renderIcon('document')}查看计划原文</button>
+      <div class="heading-actions">
+        <button class="button subtle" data-action="open-add-task">${renderIcon('plus')}登记任务</button>
+        <button class="button subtle" data-action="open-new-plan-rev">${renderIcon('edit')}提交修订</button>
+        <button class="button outline" data-action="open-plan-doc">${renderIcon('document')}查看计划原文</button>
+      </div>
     </div>
 
     ${current ? `
