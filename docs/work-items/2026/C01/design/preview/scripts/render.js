@@ -278,22 +278,64 @@
   }
 
   /**
+   * 填充项目文件夹表单字段。
+   * @param {boolean} unconfigured 是否未设置
+   */
+  function populateSetupForm(unconfigured) {
+    if (unconfigured) {
+      byId('proj-id').value = '';
+      byId('proj-name').value = '';
+      byId('proj-dir').value = '';
+      byId('proj-remote').value = '';
+      byId('proj-internal').value = '';
+      byId('proj-revision').textContent = '未生成';
+      return;
+    }
+    byId('proj-id').value = D.project.id;
+    byId('proj-name').value = D.project.name;
+    byId('proj-dir').value = D.project.dirHandle;
+    byId('proj-remote').value = D.project.remoteBackup;
+    byId('proj-internal').value = D.project.remoteInternal;
+    byId('proj-revision').textContent = String(D.project.revision);
+  }
+
+  /**
+   * 更新项目设置顶部卡片与贴图。
+   * @param {boolean} unconfigured 是否未设置
+   */
+  function updateSetupLead(unconfigured) {
+    const art = byId('setup-lead-art');
+    const title = byId('setup-lead-title');
+    const desc = byId('setup-lead-desc');
+    if (unconfigured) {
+      byId('lead-revision').textContent = '未生成';
+      byId('lead-status-text').textContent = '尚未配置';
+      if (art) art.src = 'assets/images/setup.png';
+      if (title) title.textContent = '初次使用 · 请先配置项目文件夹';
+      if (desc) desc.textContent = '选择这台电脑上允许查看的本地项目文件夹，保存后即可开启日常审计与进度跟踪。';
+      return;
+    }
+    byId('lead-revision').textContent = `v${D.project.revision}`;
+    byId('lead-status-text').textContent = '正常运行';
+    if (art) art.src = 'assets/images/project.png';
+    if (title) title.textContent = '本地项目文件夹与代码仓库';
+    if (desc) desc.textContent = '指定允许读取的本地工作目录，并登记项目远端仓库。仅读取授权文件夹，不越界访问外部资料。';
+  }
+
+  /**
    * 渲染项目文件夹设置表单数据。
    */
   function setup() {
-    const unconfigured = D.state.scenario === 'unconfigured';
-    byId('proj-id').value = unconfigured ? '' : D.project.id;
-    byId('proj-name').value = unconfigured ? '' : D.project.name;
-    byId('proj-dir').value = unconfigured ? '' : D.project.dirHandle;
-    byId('proj-remote').value = unconfigured ? '' : D.project.remoteBackup;
-    byId('proj-internal').value = unconfigured ? '' : D.project.remoteInternal;
-    byId('proj-revision').textContent = unconfigured ? '未生成' : String(D.project.revision);
+    const scenario = D.state.scenario;
+    const unconfigured = scenario === 'unconfigured';
+    populateSetupForm(unconfigured);
+    updateSetupLead(unconfigured);
 
     // 各种状态专属提示
     byId('setup-notice-unconfigured').hidden = !unconfigured;
-    byId('setup-notice-conflict').hidden = D.state.scenario !== 'conflict';
-    byId('setup-notice-saving').hidden = D.state.scenario !== 'saving';
-    byId('setup-notice-denied').hidden = D.state.scenario !== 'permission_denied';
+    byId('setup-notice-conflict').hidden = scenario !== 'conflict';
+    byId('setup-notice-saving').hidden = scenario !== 'saving';
+    byId('setup-notice-denied').hidden = scenario !== 'permission_denied';
   }
 
   /**

@@ -76,22 +76,35 @@
         <!-- 1. 工作计划 -->
         <section id="plan-page" aria-labelledby="plan-heading">
           <div class="page-heading">
-            <h1 id="plan-heading">工作计划</h1>
-            <button class="button outline" data-action="plan"><span data-icon="document"></span>查看计划</button>
-          </div>
-          <section class="current-step" aria-labelledby="current-title">
             <div>
-              <div class="eyebrow"><span class="small-dot dark"></span>正在进行 <span>第 2 / 3 步</span></div>
-              <h2 id="current-title">制作桌面安装包与本地存储</h2>
-              <p>让软件能在这台电脑安装，并保存项目资料。</p>
-              <div class="current-meta">后端开发<span>·</span>dsh<span>·</span>最近记录 14:32</div>
+              <span class="eyebrow">第一周期</span>
+              <h1 id="plan-heading">工作计划</h1>
             </div>
-            <button class="button primary" data-action="related">查看相关记录<span data-icon="arrow"></span></button>
+            <div class="heading-actions">
+              <button class="button outline" data-action="plan"><span data-icon="document"></span>查看原计划</button>
+            </div>
+          </div>
+
+          <section class="lead-panel" aria-labelledby="current-title">
+            <div class="lead-info">
+              <div class="eyebrow"><span class="small-dot dark"></span>正在进行 · 第 2 / 3 步</div>
+              <h2 id="current-title">制作桌面安装包与本地存储</h2>
+              <p>让软件能在这台电脑安装，并保存项目资料。开发方提交实际结果，再由计划方独立检查。</p>
+              <div class="lead-actions">
+                <button class="button primary" data-action="related">查看相关记录<span data-icon="arrow"></span></button>
+              </div>
+              <div class="lead-meta">后端开发<span>·</span>dsh<span>·</span>最近记录 14:32</div>
+            </div>
+            <div class="lead-art">
+              <img class="section-art" src="assets/images/planning.png" width="175" height="145" alt="" />
+            </div>
           </section>
+
           <section class="steps-section" aria-labelledby="steps-heading">
             <div class="section-heading"><h2 id="steps-heading">本期步骤</h2><span>1 项已提交 · 1 项进行中 · 1 项未开始</span></div>
             <div id="steps-list" class="steps-list"></div>
           </section>
+
           <section class="recent-section" aria-labelledby="recent-heading">
             <div class="section-heading"><h2 id="recent-heading">最近记录</h2><button class="text-button" data-page="records">查看全部<span data-icon="arrow"></span></button></div>
             <div id="recent-list"></div>
@@ -101,22 +114,33 @@
         <!-- 2. 工作记录 -->
         <section id="records-page" aria-labelledby="records-heading" hidden>
           <div class="page-heading">
-            <h1 id="records-heading">工作记录</h1>
+            <div>
+              <span class="eyebrow">实时审计</span>
+              <h1 id="records-heading">工作记录</h1>
+            </div>
           </div>
+
           <div class="record-tabs" role="tablist" aria-label="记录范围">
             <button id="all-tab" role="tab" aria-selected="true" aria-controls="record-results" data-tab="all">全部记录 <span id="all-count">6</span></button>
             <button id="pending-tab" role="tab" aria-selected="false" aria-controls="record-results" data-tab="pending" tabindex="-1">等你确认 <span id="tab-pending-count">1</span></button>
           </div>
+
           <div class="filters">
             <label class="search"><span data-icon="search"></span><input id="record-search" type="search" placeholder="搜索工作记录" aria-label="搜索工作记录"></label>
             <select id="source-filter" aria-label="筛选记录来源"><option value="all">所有来源</option><option value="dsh">dsh</option><option value="person">人工补充</option></select>
             <select id="stage-filter" aria-label="筛选所属步骤"><option value="all">所有步骤</option><option value="1">第 1 步</option><option value="2">第 2 步</option><option value="3">第 3 步</option><option value="none">尚未确认</option></select>
           </div>
+
           <div id="record-results" role="tabpanel" aria-labelledby="all-tab">
             <div class="records-caption"><span>今天 · 10 月 15 日</span><span id="results-count" aria-live="polite"></span></div>
             <div class="record-columns" aria-hidden="true"><span>做了什么</span><span>所属步骤</span><span>记录方式</span><span>时间</span></div>
             <div id="records-list"></div>
-            <div id="empty-records" class="empty-state" hidden><span data-icon="history"></span><h2 id="empty-title">还没有工作记录</h2><p id="empty-description">工具开始工作后，相关记录会出现在这里。</p><button class="button outline" data-action="clear-filters" id="clear-filters">清除筛选</button></div>
+            <div id="empty-records" class="empty-state" hidden>
+              <img class="section-art" src="assets/images/records.png" width="160" height="130" alt="" />
+              <h2 id="empty-title">还没有工作记录</h2>
+              <p id="empty-description">工具开始工作后，相关记录会出现在这里。</p>
+              <button class="button outline" data-action="clear-filters" id="clear-filters">清除筛选</button>
+            </div>
             <p class="records-footnote">记录说明发生了什么，工作是否完成仍需查看验收结果。</p>
           </div>
         </section>
@@ -124,8 +148,24 @@
         <!-- 3. 项目文件夹 -->
         <section id="setup-page" aria-labelledby="setup-heading" hidden>
           <div class="page-heading">
-            <h1 id="setup-heading">项目文件夹</h1>
+            <div>
+              <span class="eyebrow">配置与授权</span>
+              <h1 id="setup-heading">项目文件夹</h1>
+            </div>
           </div>
+
+          <section class="lead-panel setup-lead-panel" aria-labelledby="setup-lead-title">
+            <div class="lead-info">
+              <div class="eyebrow"><span class="small-dot dark"></span>工作区授权</div>
+              <h2 id="setup-lead-title">本地项目文件夹与代码仓库</h2>
+              <p id="setup-lead-desc">指定允许读取的本地工作目录，并登记项目远端仓库。仅读取授权文件夹，不越界访问外部资料。</p>
+              <div class="lead-meta">当前设置版本：<strong id="lead-revision">v3</strong><span>·</span>状态：<span id="lead-status-text">正常运行</span></div>
+            </div>
+            <div class="lead-art">
+              <img id="setup-lead-art" class="section-art" src="assets/images/project.png" width="175" height="145" alt="" />
+            </div>
+          </section>
+
           <div id="setup-notice-unconfigured" class="notice" hidden><span data-icon="alert"></span><div><strong>项目尚未设置</strong><p>请先选择允许查看的本地项目文件夹，保存后即可开始记录。</p></div></div>
           <div id="setup-notice-conflict" class="notice danger" hidden><span data-icon="alert"></span><div><strong>内容已被更新 (409)</strong><p>其他成员已提交了新版本（版本 4），您的修改已被保护未覆盖服务端。请比对差异后重试。</p></div></div>
           <div id="setup-notice-saving" class="notice" hidden><span data-icon="history"></span><div><strong>正在确认保存结果</strong><p>已向本地数据库发出写入请求，正在查询保存状态，请勿重复操作。</p></div></div>
@@ -170,8 +210,24 @@
         <!-- 4. 成员与分工 -->
         <section id="roles-page" aria-labelledby="roles-heading" hidden>
           <div class="page-heading">
-            <h1 id="roles-heading">成员与分工</h1>
+            <div>
+              <span class="eyebrow">职责分配</span>
+              <h1 id="roles-heading">成员与分工</h1>
+            </div>
           </div>
+
+          <section class="lead-panel" aria-labelledby="roles-lead-title">
+            <div class="lead-info">
+              <div class="eyebrow"><span class="small-dot dark"></span>团队协作架构</div>
+              <h2 id="roles-lead-title">职责明确 · 分工动态调整</h2>
+              <p>明确每个角色职责、承担主体与独立工作目录。角色编号稳定保留历史，分工可动态调整或更名。</p>
+              <div class="lead-meta">3 个在岗角色<span>·</span>1 个已停用分工<span>·</span>严格行为约定</div>
+            </div>
+            <div class="lead-art">
+              <img class="section-art" src="assets/images/roles.png" width="175" height="145" alt="" />
+            </div>
+          </section>
+
           <div class="role-list" id="role-list"></div>
 
           <div class="form-card">
@@ -183,8 +239,24 @@
         <!-- 5. 工具关联 -->
         <section id="sources-page" aria-labelledby="sources-heading" hidden>
           <div class="page-heading">
-            <h1 id="sources-heading">工具关联</h1>
+            <div>
+              <span class="eyebrow">工具接入</span>
+              <h1 id="sources-heading">工具关联</h1>
+            </div>
           </div>
+
+          <section class="lead-panel" aria-labelledby="sources-lead-title">
+            <div class="lead-info">
+              <div class="eyebrow"><span class="small-dot dark"></span>连接与审计</div>
+              <h2 id="sources-lead-title">开发工具会话与数据来源</h2>
+              <p>管理代码助手与监控插件关联。工具会话按凭证核对，确认后绑定到计划步骤，保证历史可溯。</p>
+              <div class="lead-meta">1 个已启用工具 (dsh)<span>·</span>独立工作树验证<span>·</span>白名单防护</div>
+            </div>
+            <div class="lead-art">
+              <img class="section-art" src="assets/images/connection.png" width="175" height="145" alt="" />
+            </div>
+          </section>
+
           <div class="source-grid" id="source-list"></div>
 
           <div class="form-card">
