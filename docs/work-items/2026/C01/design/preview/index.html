@@ -76,27 +76,24 @@
         <!-- 1. 工作计划 -->
         <section id="plan-page" aria-labelledby="plan-heading">
           <div class="page-heading">
-            <div>
-              <span class="eyebrow">第一周期</span>
-              <h1 id="plan-heading">工作计划</h1>
-            </div>
+            <h1 id="plan-heading">工作计划</h1>
             <div class="heading-actions">
               <button class="button outline" data-action="plan"><span data-icon="document"></span>查看原计划</button>
             </div>
           </div>
 
-          <section class="lead-panel" aria-labelledby="current-title">
-            <div class="lead-info">
+          <section class="current-step" aria-labelledby="current-title">
+            <div class="current-step-info">
               <div class="eyebrow"><span class="small-dot dark"></span>正在进行 · 第 2 / 3 步</div>
               <h2 id="current-title">制作桌面安装包与本地存储</h2>
               <p>让软件能在这台电脑安装，并保存项目资料。开发方提交实际结果，再由计划方独立检查。</p>
-              <div class="lead-actions">
+              <div class="current-step-actions">
                 <button class="button primary" data-action="related">查看相关记录<span data-icon="arrow"></span></button>
               </div>
-              <div class="lead-meta">后端开发<span>·</span>dsh<span>·</span>最近记录 14:32</div>
+              <div class="current-step-meta">后端开发<span>·</span>dsh<span>·</span>最近记录 14:32</div>
             </div>
-            <div class="lead-art">
-              <img class="section-art" src="assets/images/planning.png" width="175" height="145" alt="" />
+            <div class="card-art-box">
+              <img src="assets/images/planning.png" width="140" height="115" alt="" />
             </div>
           </section>
 
@@ -114,10 +111,7 @@
         <!-- 2. 工作记录 -->
         <section id="records-page" aria-labelledby="records-heading" hidden>
           <div class="page-heading">
-            <div>
-              <span class="eyebrow">实时审计</span>
-              <h1 id="records-heading">工作记录</h1>
-            </div>
+            <h1 id="records-heading">工作记录</h1>
           </div>
 
           <div class="record-tabs" role="tablist" aria-label="记录范围">
@@ -136,7 +130,7 @@
             <div class="record-columns" aria-hidden="true"><span>做了什么</span><span>所属步骤</span><span>记录方式</span><span>时间</span></div>
             <div id="records-list"></div>
             <div id="empty-records" class="empty-state" hidden>
-              <img class="section-art" src="assets/images/records.png" width="160" height="130" alt="" />
+              <img src="assets/images/records.png" width="140" height="115" alt="" style="object-fit:contain; margin: 0 auto 16px; display:block;" />
               <h2 id="empty-title">还没有工作记录</h2>
               <p id="empty-description">工具开始工作后，相关记录会出现在这里。</p>
               <button class="button outline" data-action="clear-filters" id="clear-filters">清除筛选</button>
@@ -148,23 +142,8 @@
         <!-- 3. 项目文件夹 -->
         <section id="setup-page" aria-labelledby="setup-heading" hidden>
           <div class="page-heading">
-            <div>
-              <span class="eyebrow">配置与授权</span>
-              <h1 id="setup-heading">项目文件夹</h1>
-            </div>
+            <h1 id="setup-heading">项目文件夹</h1>
           </div>
-
-          <section class="lead-panel setup-lead-panel" aria-labelledby="setup-lead-title">
-            <div class="lead-info">
-              <div class="eyebrow"><span class="small-dot dark"></span>工作区授权</div>
-              <h2 id="setup-lead-title">本地项目文件夹与代码仓库</h2>
-              <p id="setup-lead-desc">指定允许读取的本地工作目录，并登记项目远端仓库。仅读取授权文件夹，不越界访问外部资料。</p>
-              <div class="lead-meta">当前设置版本：<strong id="lead-revision">v3</strong><span>·</span>状态：<span id="lead-status-text">正常运行</span></div>
-            </div>
-            <div class="lead-art">
-              <img id="setup-lead-art" class="section-art" src="assets/images/project.png" width="175" height="145" alt="" />
-            </div>
-          </section>
 
           <div id="setup-notice-unconfigured" class="notice" hidden><span data-icon="alert"></span><div><strong>项目尚未设置</strong><p>请先选择允许查看的本地项目文件夹，保存后即可开始记录。</p></div></div>
           <div id="setup-notice-conflict" class="notice danger" hidden><span data-icon="alert"></span><div><strong>内容已被更新 (409)</strong><p>其他成员已提交了新版本（版本 4），您的修改已被保护未覆盖服务端。请比对差异后重试。</p></div></div>
@@ -172,12 +151,18 @@
           <div id="setup-notice-denied" class="notice danger" hidden><span data-icon="alert"></span><div><strong>目录访问受限</strong><p>无法访问所选文件夹（越界或权限不足），仅允许授权指定目录，请重新选择。</p></div></div>
 
           <div class="form-card">
-            <div class="form-section-title">项目基本信息</div>
-            <div class="form-grid">
-              <div class="form-group"><label for="proj-id">项目代号</label><input type="text" id="proj-id" readonly><span class="form-explain">系统分配的唯一标识，保持稳定不变。</span></div>
-              <div class="form-group"><label for="proj-name">项目名称</label><input type="text" id="proj-name"><span class="form-explain">在工作台中显示的项目直观名称。</span></div>
+            <div class="card-with-art">
+              <div class="card-main-content">
+                <div class="form-section-title">项目基本信息</div>
+                <div class="form-grid">
+                  <div class="form-group"><label for="proj-id">项目代号</label><input type="text" id="proj-id" readonly><span class="form-explain">系统分配的唯一标识，保持稳定不变。</span></div>
+                  <div class="form-group"><label for="proj-name">项目名称</label><input type="text" id="proj-name"><span class="form-explain">在工作台中显示的项目直观名称。</span></div>
+                </div>
+              </div>
+              <div class="card-art-box">
+                <img id="setup-lead-art" src="assets/images/project.png" width="140" height="115" alt="" />
+              </div>
             </div>
-
             <div class="form-section-title">允许查看的文件夹</div>
             <div class="form-group">
               <label for="proj-dir">本地文件夹路径</label>
@@ -210,81 +195,65 @@
         <!-- 4. 成员与分工 -->
         <section id="roles-page" aria-labelledby="roles-heading" hidden>
           <div class="page-heading">
-            <div>
-              <span class="eyebrow">职责分配</span>
-              <h1 id="roles-heading">成员与分工</h1>
-            </div>
+            <h1 id="roles-heading">成员与分工</h1>
           </div>
-
-          <section class="lead-panel" aria-labelledby="roles-lead-title">
-            <div class="lead-info">
-              <div class="eyebrow"><span class="small-dot dark"></span>团队协作架构</div>
-              <h2 id="roles-lead-title">职责明确 · 分工动态调整</h2>
-              <p>明确每个角色职责、承担主体与独立工作目录。角色编号稳定保留历史，分工可动态调整或更名。</p>
-              <div class="lead-meta">3 个在岗角色<span>·</span>1 个已停用分工<span>·</span>严格行为约定</div>
-            </div>
-            <div class="lead-art">
-              <img class="section-art" src="assets/images/roles.png" width="175" height="145" alt="" />
-            </div>
-          </section>
 
           <div class="role-list" id="role-list"></div>
 
           <div class="form-card">
-            <div class="form-section-title">选定分工详情 · <span id="selected-role-name"></span></div>
-            <dl id="role-facts" class="facts"></dl>
+            <div class="card-with-art">
+              <div class="card-main-content">
+                <div class="form-section-title">选定分工详情 · <span id="selected-role-name"></span></div>
+                <dl id="role-facts" class="facts"></dl>
+              </div>
+              <div class="card-art-box">
+                <img src="assets/images/roles.png" width="140" height="115" alt="" />
+              </div>
+            </div>
           </div>
         </section>
 
         <!-- 5. 工具关联 -->
         <section id="sources-page" aria-labelledby="sources-heading" hidden>
           <div class="page-heading">
-            <div>
-              <span class="eyebrow">工具接入</span>
-              <h1 id="sources-heading">工具关联</h1>
-            </div>
+            <h1 id="sources-heading">工具关联</h1>
           </div>
-
-          <section class="lead-panel" aria-labelledby="sources-lead-title">
-            <div class="lead-info">
-              <div class="eyebrow"><span class="small-dot dark"></span>连接与审计</div>
-              <h2 id="sources-lead-title">开发工具会话与数据来源</h2>
-              <p>管理代码助手与监控插件关联。工具会话按凭证核对，确认后绑定到计划步骤，保证历史可溯。</p>
-              <div class="lead-meta">1 个已启用工具 (dsh)<span>·</span>独立工作树验证<span>·</span>白名单防护</div>
-            </div>
-            <div class="lead-art">
-              <img class="section-art" src="assets/images/connection.png" width="175" height="145" alt="" />
-            </div>
-          </section>
 
           <div class="source-grid" id="source-list"></div>
 
           <div class="form-card">
-            <div class="form-section-title">将工具会话与步骤关联</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="bind-source-session">工具与当前会话</label>
-                <select id="bind-source-session">
-                  <option value="sess-20261013-004">dsh · 会话 sess-20261013-004 (活动中)</option>
-                  <option value="sess-anti-001">反重力 · 界面改稿专用会话 (活动中)</option>
-                </select>
-                <span class="form-explain">选择当前正在产生操作记录的有效工具会话。</span>
+            <div class="card-with-art">
+              <div class="card-main-content">
+                <div class="form-section-title">将工具会话与步骤关联</div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="bind-source-session">工具与当前会话</label>
+                    <select id="bind-source-session">
+                      <option value="sess-20261013-004">dsh · 会话 sess-20261013-004 (活动中)</option>
+                      <option value="sess-anti-001">反重力 · 界面改稿专用会话 (活动中)</option>
+                    </select>
+                    <span class="form-explain">选择当前正在产生操作记录的有效工具会话。</span>
+                  </div>
+                  <div class="form-group">
+                    <label for="bind-target-stage">目标步骤</label>
+                    <select id="bind-target-stage">
+                      <option value="2">第 2 步 · 制作桌面安装包与本地存储 (进行中)</option>
+                      <option value="1">第 1 步 · 搭建项目结构与基础检查 (已提交)</option>
+                      <option value="3">第 3 步 · 保存任务与计划内容 (未开始)</option>
+                    </select>
+                    <span class="form-explain">指定该会话中记录归属的计划步骤。</span>
+                  </div>
+                  <div class="form-group full">
+                    <label for="bind-target-role">对应承担人员与角色</label>
+                    <select id="bind-target-role">
+                      <option value="后端开发 (dsh)">ROLE-001 后端开发 (承担者: dsh + deepseek)</option>
+                      <option value="前端开发 (反重力)">ROLE-002 前端开发 (承担者: 反重力 + Gemini)</option>
+                    </select>
+                  </div>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="bind-target-stage">目标步骤</label>
-                <select id="bind-target-stage">
-                  <option value="2">第 2 步 · 制作桌面安装包与本地存储 (进行中)</option>
-                  <option value="1">第 1 步 · 搭建项目结构与基础检查 (已提交)</option>
-                  <option value="3">第 3 步 · 保存任务与计划内容 (未开始)</option>
-                </select>
-                <span class="form-explain">指定该会话中记录归属的计划步骤。</span>
-              </div>
-              <div class="form-group full">
-                <label for="bind-target-role">对应承担人员与角色</label>
-                <select id="bind-target-role">
-                  <option value="后端开发 (dsh)">ROLE-001 后端开发 (承担者: dsh + deepseek)</option>
-                  <option value="前端开发 (反重力)">ROLE-002 前端开发 (承担者: 反重力 + Gemini)</option>
-                </select>
+              <div class="card-art-box">
+                <img src="assets/images/connection.png" width="140" height="115" alt="" />
               </div>
             </div>
 

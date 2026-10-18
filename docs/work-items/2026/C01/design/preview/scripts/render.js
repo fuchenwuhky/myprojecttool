@@ -300,26 +300,14 @@
   }
 
   /**
-   * 更新项目设置顶部卡片与贴图。
+   * 更新项目设置贴图（未配置时显示 setup.png，已配置时显示 project.png）。
    * @param {boolean} unconfigured 是否未设置
    */
   function updateSetupLead(unconfigured) {
     const art = byId('setup-lead-art');
-    const title = byId('setup-lead-title');
-    const desc = byId('setup-lead-desc');
-    if (unconfigured) {
-      byId('lead-revision').textContent = '未生成';
-      byId('lead-status-text').textContent = '尚未配置';
-      if (art) art.src = 'assets/images/setup.png';
-      if (title) title.textContent = '初次使用 · 请先配置项目文件夹';
-      if (desc) desc.textContent = '选择这台电脑上允许查看的本地项目文件夹，保存后即可开启日常审计与进度跟踪。';
-      return;
+    if (art) {
+      art.src = unconfigured ? 'assets/images/setup.png' : 'assets/images/project.png';
     }
-    byId('lead-revision').textContent = `v${D.project.revision}`;
-    byId('lead-status-text').textContent = '正常运行';
-    if (art) art.src = 'assets/images/project.png';
-    if (title) title.textContent = '本地项目文件夹与代码仓库';
-    if (desc) desc.textContent = '指定允许读取的本地工作目录，并登记项目远端仓库。仅读取授权文件夹，不越界访问外部资料。';
   }
 
   /**
