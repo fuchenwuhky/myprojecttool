@@ -57,6 +57,7 @@ function testRecordsView(): void {
   assert.ok(recordsHtml.includes('<h1 id="records-heading">工作记录</h1>'));
   assert.ok(!recordsHtml.includes('<p>查看工具做了什么，以及记录属于哪一步。</p>'), '说明性副标题必须彻底移除');
   assert.ok(recordsHtml.includes('执行了一次检查'));
+  assert.ok(recordsHtml.includes('data-action="query-operation-result"'), '记录页必须包含操作结果查询入口 (动作5)');
 }
 
 /** 测试项目设置视图渲染、409 状态及副标题移除回归。 */
@@ -65,6 +66,7 @@ function testSetupView(): void {
   assert.ok(setupHtml.includes('<h1 id="setup-heading">项目文件夹</h1>'));
   assert.ok(!setupHtml.includes('<p>确认当前项目、允许读取位置和仓库登记。</p>'), '说明性副标题必须彻底移除');
   assert.ok(setupHtml.includes('内容已被更新 (409)'));
+  assert.ok(setupHtml.includes('data-action="query-operation-result"'), '设置页必须包含操作结果查询入口 (动作5)');
 }
 
 /** 测试工具关联视图渲染及副标题移除回归。 */

@@ -3,18 +3,54 @@
  * @description 客户端桌面模态对话框构建器，遵循 A 版纯净无插图与严格安全转义标准。
  */
 import type { AppState } from "./state.js";
+import type { PlanRevision } from "../../../../packages/contracts/project/plan.js";
 import { escapeHtml } from "../../../../packages/ui/src/components/common.js";
 import { renderIcon } from "../../../../packages/ui/src/components/icons.js";
 
+/** 构建历史计划修订版本切换标签栏。 */
+function buildRevisionTabsHtml(revisions: readonly PlanRevision[], activeId: string): string {
+  if (!revisions || revisions.length <= 1) return "";
+  let html = '<div class="rev-tabs" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">';
+  for (const r of revisions) {
+    const isCur = r.id === activeId;
+    const cls = isCur ? "button small primary" : "button small outline";
+    const label = `${escapeHtml(r.versionLabel)} (#${r.revisionNumber})${r.parentRevisionId === null ? " (首版)" : ""}`;
+    html += `<button class="${cls}" data-action="select-plan-rev" data-rev-id="${escapeHtml(r.id)}">${label}</button>`;
+  }
+  html += "</div>";
+  return html;
+}
+
+/** 解析当前选中的计划修订版本。 */
+function resolveDisplayedPlan(state: AppState): PlanRevision | null {
+  const activeId = state.selectedPlanRevisionId || (state.planRevision ? state.planRevision.id : "");
+  const list = state.planRevisions;
+  if (list && list.length > 0) {
+    for (const r of list) { if (r.id === activeId) return r; }
+  }
+  return state.planRevision;
+}
+
+/** 解析计划快照的元数据展示字段。 */
+function resolvePlanDocMeta(plan: PlanRevision | null) {
+  if (!plan) {
+    return {
+      version: "v0.1", rev: 1, bytes: 0,
+      hash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      origin: "DEC-20261011-003 首版规划", content: "# 第一周期工作计划\n\n暂无计划文本。", id: ""
+    };
+  }
+  return {
+    version: plan.versionLabel, rev: plan.revisionNumber, bytes: plan.contentBytes,
+    hash: plan.contentHash, origin: plan.originNote, content: plan.content, id: plan.id
+  };
+}
+
 /** 构建计划原文查看只读快照模态框。 */
 export function buildPlanDocModalHtml(state: AppState): string {
-  const plan = state.planRevision;
-  const version = plan?.versionLabel ?? "v0.1";
-  const rev = plan?.revisionNumber ?? 1;
-  const hash = plan?.contentHash ?? "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-  const bytes = plan?.contentBytes ?? 0;
-  const origin = plan?.originNote ?? "DEC-20261011-003 首版规划";
-  const content = plan?.content ?? "# 第一周期工作计划\n\n暂无计划文本。";
+  const plan = resolveDisplayedPlan(state);
+  const meta = resolvePlanDocMeta(plan);
+  const revTabs = buildRevisionTabsHtml(state.planRevisions, meta.id);
 
   return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card modal-wide">
@@ -22,20 +58,21 @@ export function buildPlanDocModalHtml(state: AppState): string {
         <div>
           <h2 id="modal-title">计划文档权威快照</h2>
           <div class="modal-meta">
-            <span class="badge success">${escapeHtml(version)}</span>
-            <span>修订序号：#${rev}</span>
-            <span>文本大小：${bytes} 字节（上限 2 MiB）</span>
+            <span class="badge success">${escapeHtml(meta.version)}</span>
+            <span>修订序号：#${meta.rev}</span>
+            <span>文本大小：${meta.bytes} 字节（上限 2 MiB）</span>
           </div>
         </div>
         <button class="icon-button" data-action="close-dialog" aria-label="关闭">${renderIcon("close")}</button>
       </div>
       <div class="modal-body">
+        ${revTabs}
         <div class="doc-meta-box">
-          <div><strong>SHA-256 指纹：</strong><code>${escapeHtml(hash)}</code></div>
-          <div><strong>立项依据：</strong>${escapeHtml(origin)}</div>
-          <div class="notice-muted">说明：计划核对文本 UTF-8 字节上限为 2 MiB（超限将被后端拒绝）。历史版本只读不可变，新旧计划版本分开保存。若阶段发生删除变更，提示范围变化且不按同名迁移旧数据。</div>
+          <div><strong>SHA-256 指纹：</strong><code>${escapeHtml(meta.hash)}</code></div>
+          <div><strong>立项依据：</strong>${escapeHtml(meta.origin)}</div>
+          <div class="notice-muted">说明：计划核对文本 UTF-8 字节上限为 2 MiB（超限将被后端拒绝）。历史各版本只读独立保存，内容指纹不可篡改。支持在上方切换查阅不同历史版本的权威快照。</div>
         </div>
-        <pre class="doc-content-viewer"><code>${escapeHtml(content)}</code></pre>
+        <pre class="doc-content-viewer"><code>${escapeHtml(meta.content)}</code></pre>
       </div>
       <div class="modal-footer">
         <button class="button outline" data-action="close-dialog">关闭</button>
@@ -69,7 +106,7 @@ export function buildNewPlanRevModalHtml(state: AppState): string {
           <label for="new-plan-content">计划全文 Markdown（上限 2 MiB）</label>
           <textarea id="new-plan-content" rows="10" placeholder="输入新的完整计划内容...">${escapeHtml(draft.content)}</textarea>
         </div>
-        <div class="notice-muted">提示：新旧计划版本分开保存，历史版本只读查阅；删阶段后提示范围变化、不显示完成率、不按同名自动迁移。</div>
+        <div class="notice-muted">提示：新旧计划版本独立保存，历史版本只读查阅不可篡改；提交后将作为当前最新基准。</div>
       </div>
       <div class="modal-footer">
         <button class="button outline" data-action="close-dialog">取消</button>

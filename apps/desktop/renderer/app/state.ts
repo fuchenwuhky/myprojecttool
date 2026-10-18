@@ -47,6 +47,7 @@ export interface AppState {
   addRoleError: string | null;
   assignError: string | null;
   assigningRole: Role | null;
+  planRevisions: PlanRevision[];
   selectedPlanRevisionId: string | null;
   newTaskDraft: { name: string; taskType: string; scope: string; dependsOn: string } | null;
   newPlanRevDraft: { versionLabel: string; originNote: string; content: string } | null;
@@ -63,6 +64,7 @@ export const state: AppState = {
   directoryGrant: null,
   selectedDirectoryPath: "",
   planRevision: null,
+  planRevisions: [],
   roles: [],
   assignments: [],
   sources: [],

@@ -65,6 +65,7 @@ export function renderRecordsView(
   return `<section id="records-page" aria-labelledby="records-heading">
     <div class="page-heading">
       <h1 id="records-heading">工作记录</h1>
+      <button class="button small outline" data-action="query-operation-result">查询操作结果</button>
     </div>
 
     <div class="record-tabs" role="tablist" aria-label="记录范围">

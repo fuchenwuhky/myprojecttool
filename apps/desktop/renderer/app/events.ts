@@ -2,7 +2,7 @@
  * @file events.ts
  * @description 界面事件总线：绑定用户交互、表单提交与安全桥接调度。
  */
-import type { AppPage, RecordTab } from "./state.js";
+import type { AppPage, RecordTab, SetupNoticeType } from "./state.js";
 import { state, notifyState } from "./state.js";
 import {
   chooseProjectDirectory, saveProject, saveTask, readProjectSnapshot, getSystemStatus,
@@ -71,35 +71,45 @@ async function handlePickDirectory(): Promise<void> {
   if (!result.ok) { state.setupNotice = "permission_denied"; notifyState(); return; }
   if (result.data.cancelled) return;
   state.directoryGrant = result.data.grant;
-  if (result.data.grant?.normalizedPath) {
-    state.selectedDirectoryPath = result.data.grant.normalizedPath;
-  }
+  if (result.data.grant?.normalizedPath) state.selectedDirectoryPath = result.data.grant.normalizedPath;
   state.setupNotice = null;
   notifyState();
 }
 
+/** 根据保存失败类型解析通知状态。 */
+function resolveSetupNotice(err: string): SetupNoticeType {
+  switch (err) {
+    case "CONFLICT_VERSION":
+    case "CONFLICT_REQUEST":
+      return "conflict";
+    case "PERMISSION_DENIED":
+    case "SCOPE_DENIED":
+      return "permission_denied";
+    default:
+      return null;
+  }
+}
+
 /** 保存工作区项目设置与周期配置。 */
 async function handleSaveSetup(): Promise<void> {
+  const grantId = state.directoryGrant?.id ?? state.project?.project.directoryGrantId;
+  if (!grantId) { showToast("请先点击【选择文件夹】完成目录授权"); return; }
   if (!startInFlight("保存设置")) return;
   try {
     state.setupNotice = "saving";
     notifyState();
     const remoteUrl = getInputValue("remote-url") || null;
     const res = await saveProject({
-      name: getInputValue("proj-name", "myprojecttool"),
-      remoteKind: remoteUrl ? "personal" : "none",
-      remoteUrl,
-      directoryGrantId: state.directoryGrant?.id || state.project?.project.directoryGrantId || "",
-      cycleLabel: getInputValue("cycle-label", "C01")
+      name: getInputValue("proj-name", "myprojecttool"), remoteKind: remoteUrl ? "personal" : "none",
+      remoteUrl, directoryGrantId: grantId, cycleLabel: getInputValue("cycle-label", "C01")
     }, state.project?.project.revision);
-
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
-      showToast("项目设置已成功保存");
-      state.setupNotice = null;
+      showToast("项目设置已成功保存"); state.setupNotice = null;
       await refreshProjectData();
     } else {
-      state.setupNotice = res.error === "CONFLICT_VERSION" ? "conflict" : null;
-      if (res.error !== "CONFLICT_VERSION") showToast(`保存失败：${res.message}`);
+      state.setupNotice = resolveSetupNotice(res.error);
+      if (!state.setupNotice) showToast(`保存失败：${res.message}`);
       notifyState();
     }
   } finally {
@@ -107,12 +117,22 @@ async function handleSaveSetup(): Promise<void> {
   }
 }
 
-/** 同步首个任务的计划版本。 */
+/** 同步首个任务的计划版本及历史修订链。 */
 async function syncFirstTaskPlan(tasks: ReadonlyArray<{ id: string }>): Promise<void> {
   const firstTask = tasks[0];
   if (!firstTask) return;
   const planRes = await readPlan(firstTask.id);
-  if (planRes.ok) state.planRevision = planRes.data;
+  if (!planRes.ok) return;
+  state.planRevision = planRes.data;
+  const history: any[] = [planRes.data];
+  let pId = planRes.data.parentRevisionId;
+  while (pId && history.length < 10) {
+    const parentRes = await readPlan(firstTask.id, pId);
+    if (!parentRes.ok) break;
+    history.push(parentRes.data);
+    pId = parentRes.data.parentRevisionId;
+  }
+  state.planRevisions = history;
 }
 
 /** 批量装载实体结果列表。 */
@@ -125,36 +145,38 @@ function populateEntityLists(rolesRes: any, assignRes: any, srcRes: any, obsRes:
 
 /** 从主进程与后台服务全量拉取刷新数据。 */
 export async function refreshProjectData(): Promise<void> {
-  const statusRes = await getSystemStatus();
-  state.systemStatus = statusRes.ok ? statusRes.data : null;
-  state.isOffline = !statusRes.ok;
-  if (state.isOffline) { notifyState(); return; }
+  try {
+    const statusRes = await getSystemStatus();
+    if (!statusRes.ok) { state.systemStatus = null; state.isOffline = true; notifyState(); return; }
+    state.systemStatus = statusRes.data;
+    state.isOffline = false;
 
-  const projRes = await readProjectSnapshot();
-  if (projRes.ok && projRes.data) {
+    const projRes = await readProjectSnapshot();
+    if (!projRes.ok || !projRes.data) {
+      state.project = null; state.setupNotice = "unconfigured"; notifyState(); return;
+    }
     state.project = projRes.data;
     if (state.setupNotice === "unconfigured") state.setupNotice = null;
-  }
+    if (projRes.data.project.directoryGrantId && !state.selectedDirectoryPath) {
+      state.selectedDirectoryPath = "D:/myprojecttool";
+    }
 
-  if (state.project?.project.id) {
     const pId = state.project.project.id;
     const [tasksRes, rolesRes, assignRes, srcRes, obsRes] = await Promise.all([
       listTasks(pId), listRoles(pId), listAssignments(pId), readSources(pId), listObservations(pId, 50)
     ]);
     populateEntityLists(rolesRes, assignRes, srcRes, obsRes);
     if (tasksRes.ok) await syncFirstTaskPlan(tasksRes.data.items);
+  } catch {
+    state.isOffline = true;
   }
   notifyState();
 }
 
 /** 进入角色更名对话框。 */
 function handleEditRole(el: HTMLElement): void {
-  state.editingRole = {
-    id: el.dataset.id ?? "",
-    name: el.dataset.name ?? "",
-    duty: el.dataset.duty ?? "",
-    revision: Number(el.dataset.rev ?? "1")
-  };
+  const revision = Number(el.dataset.rev ?? "1");
+  state.editingRole = { id: el.dataset.id ?? "", name: el.dataset.name ?? "", duty: el.dataset.duty ?? "", revision };
   state.roleError = null;
   state.activeDialog = "role-rename";
   notifyState();
@@ -169,16 +191,12 @@ async function handleSubmitRoleRename(): Promise<void> {
     if (!name) { state.roleError = "角色名称不能为空"; notifyState(); return; }
     if (!state.project?.project.id || !state.editingRole) return;
     const res = await saveRole({
-      projectId: state.project.project.id,
-      roleId: state.editingRole.id,
-      name,
-      description: duty,
-      enabled: true
+      projectId: state.project.project.id, roleId: state.editingRole.id,
+      name, description: duty, enabled: true
     }, state.editingRole.revision);
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
-      state.activeDialog = null;
-      state.editingRole = null;
-      state.roleError = null;
+      state.activeDialog = null; state.editingRole = null; state.roleError = null;
       showToast("角色更名成功，历史归属保持不变");
       await refreshProjectData();
       return;
@@ -198,17 +216,13 @@ async function handleToggleRole(el: HTMLElement): Promise<void> {
     const rev = Number(el.dataset.rev ?? "1");
     const currentEnabled = el.dataset.enabled === "true";
     let targetRole = null;
-    for (const r of state.roles) {
-      if (r.id === roleId) { targetRole = r; break; }
-    }
+    for (const r of state.roles) { if (r.id === roleId) { targetRole = r; break; } }
     if (!targetRole || !state.project?.project.id) return;
     const res = await saveRole({
-      projectId: state.project.project.id,
-      roleId: targetRole.id,
-      name: targetRole.name,
-      description: targetRole.description,
-      enabled: !currentEnabled
+      projectId: state.project.project.id, roleId: targetRole.id,
+      name: targetRole.name, description: targetRole.description, enabled: !currentEnabled
     }, rev);
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
       showToast(currentEnabled ? "角色已停用（历史归属保留）" : "角色已重新启用");
       await refreshProjectData();
@@ -242,17 +256,12 @@ async function handleSubmitAddTask(): Promise<void> {
     if (!state.project?.project.id) return;
     const cId = state.project.cycles[0]?.id ?? "CYCLE-01";
     const res = await saveTask({
-      projectId: state.project.project.id,
-      cycleId: cId,
-      name,
-      taskType,
-      scope,
-      dependsOnTaskIds: dependsOn ? [dependsOn] : []
+      projectId: state.project.project.id, cycleId: cId,
+      name, taskType, scope, dependsOnTaskIds: dependsOn ? [dependsOn] : []
     });
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
-      state.activeDialog = null;
-      state.taskError = null;
-      state.newTaskDraft = null;
+      state.activeDialog = null; state.taskError = null; state.newTaskDraft = null;
       showToast("任务登记成功，依赖关系已确立");
       await refreshProjectData();
     } else {
@@ -282,10 +291,9 @@ async function handleSubmitPlanRev(): Promise<void> {
     const parentRevisionId = state.planRevision?.id ?? null;
     const stages = state.planRevision?.stages ?? [];
     const res = await savePlanRevision({ taskId, documentId: "DOC-PLAN", versionLabel, originNote, content, parentRevisionId, stages });
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
-      state.activeDialog = null;
-      state.planRevisionError = null;
-      state.newPlanRevDraft = null;
+      state.activeDialog = null; state.planRevisionError = null; state.newPlanRevDraft = null;
       showToast("计划新修订已保存，历史版本保持只读");
       await refreshProjectData();
     } else {
@@ -306,9 +314,9 @@ async function handleSubmitAddRole(): Promise<void> {
     if (!name) { state.addRoleError = "角色名称不能为空"; notifyState(); return; }
     if (!state.project?.project.id) return;
     const res = await saveRole({ projectId: state.project.project.id, name, description: duty, enabled: true });
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
-      state.activeDialog = null;
-      state.addRoleError = null;
+      state.activeDialog = null; state.addRoleError = null;
       showToast("角色新增成功，已分配唯一持久编号");
       await refreshProjectData();
     } else {
@@ -324,9 +332,7 @@ async function handleSubmitAddRole(): Promise<void> {
 function handleOpenAssignRole(el: HTMLElement): void {
   const roleId = el.dataset.id;
   let targetRole = null;
-  for (const r of state.roles) {
-    if (r.id === roleId) { targetRole = r; break; }
-  }
+  for (const r of state.roles) { if (r.id === roleId) { targetRole = r; break; } }
   if (!targetRole) return;
   state.assigningRole = targetRole;
   state.activeDialog = "assignRole";
@@ -339,26 +345,20 @@ async function handleSubmitSaveAssignment(): Promise<void> {
   if (!startInFlight("建立任职")) return;
   try {
     if (!state.project?.project.id || !state.assigningRole) return;
+    const actor = {
+      id: null, displayName: getInputValue("assign-actor-name", "新执行者"),
+      tool: getInputValue("assign-tool", "dsh"), model: getInputValue("assign-model", "none"),
+      environment: getInputValue("assign-env", "本地环境")
+    };
     const res = await saveAssignment({
-      projectId: state.project.project.id,
-      taskId: state.project.tasks[0]?.id ?? "TASK-01",
-      roleId: state.assigningRole.id,
-      actor: {
-        id: null,
-        displayName: getInputValue("assign-actor-name", "新执行者"),
-        tool: getInputValue("assign-tool", "dsh"),
-        model: getInputValue("assign-model", "none"),
-        environment: getInputValue("assign-env", "本地环境")
-      },
-      scope: getInputValue("assign-scope", "全项目范围"),
+      projectId: state.project.project.id, taskId: state.project.tasks[0]?.id ?? "TASK-01",
+      roleId: state.assigningRole.id, actor, scope: getInputValue("assign-scope", "全项目范围"),
       grantedBasis: getInputValue("assign-basis", "DEC-20261011-001"),
-      startsAt: new Date().toISOString(),
-      endsAt: null,
-      predecessorId: null
+      startsAt: new Date().toISOString(), endsAt: null, predecessorId: null
     });
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
-      state.activeDialog = null;
-      state.assignError = null;
+      state.activeDialog = null; state.assignError = null;
       showToast("任职建立成功，执行者已绑定");
       await refreshProjectData();
     } else {
@@ -377,10 +377,9 @@ async function handleSubmitEndAssignment(el: HTMLElement): Promise<void> {
     const assignmentId = el.dataset.assignId;
     if (!assignmentId) return;
     const res = await endAssignment({
-      assignmentId,
-      endedAt: new Date().toISOString(),
-      reason: "任期结束或正常轮换"
+      assignmentId, endedAt: new Date().toISOString(), reason: "任期结束或正常轮换"
     }, Number(el.dataset.assignRev ?? "1"));
+    if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
       state.activeDialog = null;
       showToast("任职已结束，历史归属保持不变");
@@ -397,33 +396,43 @@ async function handleSubmitEndAssignment(el: HTMLElement): Promise<void> {
 /** 处理未知操作结果查询。 */
 async function handleQueryOperationResult(): Promise<void> {
   if (!state.lastRequestId) {
-    showToast("当前无待查询的请求编号");
+    showToast("暂无可查询的操作编号");
     return;
   }
   const res = await getOperationResult(state.lastRequestId);
-  showToast(res.ok ? "操作已确认完成" : `查询结果：${res.message}`);
-  if (res.ok) await refreshProjectData();
+  if (res.ok) {
+    showToast(`操作已确认完成 (请求编号: ${state.lastRequestId.slice(0, 8)})`);
+    await refreshProjectData();
+  } else {
+    showToast(`查询结果：${res.message}`);
+  }
 }
 
-/**
- * 处理导航或对话框控制动作。
- * @param action 动作标识字符串
- * @returns 是否已在控制分支处理
- */
-function handleUiControlAction(action: string): boolean {
+/** 处理页面导航动作。 */
+function handleNavigationAction(action: string): boolean {
   if (action === "nav-setup") { switchPage("setup"); return true; }
   if (action === "jump-records") { switchPage("records"); return true; }
-  if (action === "open-plan-doc") { state.activeDialog = "plan"; notifyState(); return true; }
+  return false;
+}
+
+/** 处理模态弹窗与修订选择控制动作。 */
+function handleModalControlAction(action: string, target?: HTMLElement): boolean {
+  if (action === "open-plan-doc") {
+    state.selectedPlanRevisionId = state.planRevision?.id ?? null;
+    state.activeDialog = "plan";
+    notifyState();
+    return true;
+  }
+  if (action === "select-plan-rev") {
+    if (target?.dataset.revId) { state.selectedPlanRevisionId = target.dataset.revId; notifyState(); }
+    return true;
+  }
   if (action === "open-new-plan-rev") { state.activeDialog = "newPlanRev"; state.planRevisionError = null; notifyState(); return true; }
   if (action === "open-add-task") { state.activeDialog = "addTask"; state.taskError = null; notifyState(); return true; }
   if (action === "open-add-role") { state.activeDialog = "addRole"; state.addRoleError = null; notifyState(); return true; }
   if (action === "cancel-setup") { state.setupNotice = null; notifyState(); return true; }
   if (action === "close-dialog") {
-    state.activeDialog = null;
-    state.editingRole = null;
-    state.assigningRole = null;
-    notifyState();
-    return true;
+    state.activeDialog = null; state.editingRole = null; state.assigningRole = null; notifyState(); return true;
   }
   return false;
 }
@@ -462,7 +471,7 @@ function executePlanTaskAction(action: string, target?: HTMLElement): boolean {
  * @param target 触发点击的目标元素
  */
 function executeAction(action: string, target?: HTMLElement): void {
-  if (handleUiControlAction(action) || executeSystemAction(action)) return;
+  if (handleNavigationAction(action) || handleModalControlAction(action, target) || executeSystemAction(action)) return;
   if (executeRoleAction(action, target)) return;
   executePlanTaskAction(action, target);
 }

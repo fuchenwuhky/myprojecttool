@@ -102,6 +102,7 @@ function buildSetupForm(project: ProjectViewModel): string {
       <div class="form-actions">
         <button class="button primary" data-action="save-setup">保存设置</button>
         <button class="button outline" data-action="cancel-setup">取消修改</button>
+        <button class="button outline" data-action="query-operation-result">查询操作结果</button>
         <span class="form-explain" style="margin-left:auto;">当前设置版本：<strong>${project.revision}</strong></span>
       </div>
     </div>`;
