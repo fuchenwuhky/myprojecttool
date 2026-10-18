@@ -1,0 +1,14 @@
+body { margin: 24px; font: 16px/1.6 "Microsoft YaHei", sans-serif; color: #20252b; background: #f7f8fa; }
+main { max-width: 900px; margin: auto; }
+h1 { font-size: 24px; }
+h2 { font-size: 18px; margin-top: 28px; }
+section { border-top: 1px solid #d7dce3; padding-top: 8px; }
+button { padding: 8px 16px; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #2465ba; outline-offset: 2px; }
+select, input, textarea { font: inherit; padding: 4px 8px; }
+textarea { width: 100%; box-sizing: border-box; font-family: Consolas, monospace; }
+pre { background: #eef1f5; padding: 12px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+table { margin-top: 20px; width: 100%; border-collapse: collapse; background: white; }
+caption { text-align: left; font-weight: bold; }
+th, td { padding: 8px 12px; border: 1px solid #ced4dc; text-align: left; overflow-wrap: anywhere; }
+th { width: 35%; }

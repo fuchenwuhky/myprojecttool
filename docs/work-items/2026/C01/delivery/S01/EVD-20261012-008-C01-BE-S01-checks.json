@@ -1,0 +1,114 @@
+{
+  "format": "C01-BE-E01/1",
+  "executor": "Codex，用户在本次会话指定的后端工程师",
+  "timezone": "Asia/Shanghai",
+  "category": "自动检查及受控模拟边界测试",
+  "branch": "backend/C01",
+  "codeCommit": "9d3531698049eb1997e84dc81557c57755927b30",
+  "sourceUnchanged": true,
+  "developmentNode": "v24.14.0",
+  "npm": "11.9.0",
+  "protocol": "C01/1",
+  "lockSha256": "2a82f0238a93f92ccdd98b645e9dd503678bf6bdb18735f0c0c0d784ba5aec37",
+  "modelVerificationInstructionsUsed": 0,
+  "newlyPurchasedServices": 0,
+  "productInstallOrRealDshVerification": "未执行，不能用本记录代替",
+  "checks": [
+    {
+      "command": "npm run deps:install",
+      "startedAt": "2026-10-12T08:53:12.589Z",
+      "finishedAt": "2026-10-12T08:53:48.741Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "5ba230cc7ea2ec3cba816e753f764853c82f37b7d41fa165fec2a0dec1fd052b",
+      "stderrSha256": "2f2bf368fe179538aa7bfc8dd38f897bed2c35f98cf5cd0a33a29c0d40fb13fd",
+      "observations": {
+        "prepared": true,
+        "electron": "44.7.0",
+        "developmentNode": "v24.14.0",
+        "sqlite": "3.53.4",
+        "electronExeSha256": "2529b494f4123f152bce346051f7bd855ef95006424a561953cf17c49a3d1ba8",
+        "scope": "仅开发依赖准备；包内业务进程与安装仍待 S02"
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run typecheck",
+      "startedAt": "2026-10-12T08:53:48.744Z",
+      "finishedAt": "2026-10-12T08:53:49.374Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "b58e263c13e56110cd31600e68072094c4c86806b68c470f326e29391ffaae5d",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "scope": "退出码证明此检查结果；没有原始输出入库"
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:structure",
+      "startedAt": "2026-10-12T08:53:49.375Z",
+      "finishedAt": "2026-10-12T08:53:50.722Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "9f897e87a4956d5aa30de591444dd3c081753702b164f6808d1eeb7deaa61c02",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "directories": 30,
+        "files": 23,
+        "functions": 100,
+        "issues": [],
+        "warnings": []
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run test:unit",
+      "startedAt": "2026-10-12T08:53:50.723Z",
+      "finishedAt": "2026-10-12T08:53:57.897Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "b8a350e2cf9c353394b29ae406e0acf1b58be3efb34c55f0e7173379d8e6ce09",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "tests": 28,
+        "pass": 28,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:licenses",
+      "startedAt": "2026-10-12T08:53:57.899Z",
+      "finishedAt": "2026-10-12T08:53:58.546Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "384d0ad2d556376e3ee44f866c370c8b901bab19bba47393070a4b92e0dde3fa",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "packages": 230,
+        "missingTexts": 0,
+        "issues": []
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:secrets",
+      "startedAt": "2026-10-12T08:53:58.547Z",
+      "finishedAt": "2026-10-12T08:53:59.222Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "785f18b754d005d52f0a0ae85b7c63f64937f23dadb557ed7d89c397027b3c4f",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "versions": 116,
+        "commits": 0,
+        "findings": []
+      },
+      "passed": true
+    }
+  ]
+}

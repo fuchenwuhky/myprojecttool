@@ -1,0 +1,259 @@
+/** 一次结构版本变化；语句按顺序执行，版本号由迁移入口在同一事务内写入。 */
+export interface Migration {
+  readonly version: number;
+  readonly statements: readonly string[];
+}
+
+/**
+ * 全部结构版本，只追加不修改已发布版本。
+ * 版本 1 与 S02 已发布的启动探针结构一致，旧库不会重复建表。
+ */
+export const MIGRATIONS: readonly Migration[] = [
+  { version: 1, statements: [
+    "CREATE TABLE IF NOT EXISTS startup_probe (id INTEGER PRIMARY KEY, started_at TEXT NOT NULL)"
+  ] },
+  { version: 2, statements: [
+    `CREATE TABLE directory_grant (
+      id TEXT PRIMARY KEY,
+      purpose TEXT NOT NULL,
+      normalized_path TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      revoked_at TEXT,
+      UNIQUE (purpose, normalized_path)
+    )`,
+    `CREATE TABLE project (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      remote_kind TEXT NOT NULL CHECK (remote_kind IN ('personal', 'none')),
+      remote_url TEXT,
+      enterprise_state TEXT NOT NULL CHECK (enterprise_state = 'not_applicable'),
+      directory_grant_id TEXT NOT NULL REFERENCES directory_grant(id),
+      created_at TEXT NOT NULL,
+      revision INTEGER NOT NULL
+    )`,
+    `CREATE TABLE cycle (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      label TEXT NOT NULL,
+      ordinal INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE (project_id, ordinal)
+    )`,
+    `CREATE TABLE task (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      cycle_id TEXT NOT NULL REFERENCES cycle(id),
+      name TEXT NOT NULL,
+      task_type TEXT NOT NULL CHECK (task_type IN ('feature', 'fix', 'research', 'review', 'document')),
+      scope TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      revision INTEGER NOT NULL
+    )`,
+    `CREATE TABLE task_dependency (
+      task_id TEXT NOT NULL REFERENCES task(id),
+      depends_on_task_id TEXT NOT NULL REFERENCES task(id),
+      PRIMARY KEY (task_id, depends_on_task_id),
+      CHECK (task_id <> depends_on_task_id)
+    )`,
+    `CREATE TABLE plan_revision (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES task(id),
+      document_id TEXT NOT NULL,
+      version_label TEXT NOT NULL,
+      revision_number INTEGER NOT NULL,
+      parent_revision_id TEXT REFERENCES plan_revision(id),
+      content TEXT NOT NULL,
+      content_hash TEXT NOT NULL,
+      content_bytes INTEGER NOT NULL,
+      origin_note TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE (task_id, document_id, revision_number)
+    )`,
+    `CREATE TABLE plan_stage (
+      id TEXT PRIMARY KEY,
+      plan_revision_id TEXT NOT NULL REFERENCES plan_revision(id),
+      ordinal INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      source_location TEXT NOT NULL,
+      completion_condition TEXT NOT NULL,
+      UNIQUE (plan_revision_id, ordinal)
+    )`
+  ] },
+  { version: 3, statements: [
+    `CREATE TABLE role (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      name TEXT NOT NULL,
+      description TEXT NOT NULL,
+      enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+      created_at TEXT NOT NULL,
+      revision INTEGER NOT NULL
+    )`,
+    `CREATE TABLE actor (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      display_name TEXT NOT NULL,
+      tool TEXT NOT NULL,
+      model TEXT NOT NULL,
+      environment TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      revision INTEGER NOT NULL
+    )`,
+    `CREATE TABLE assignment (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      task_id TEXT NOT NULL REFERENCES task(id),
+      role_id TEXT NOT NULL REFERENCES role(id),
+      actor_id TEXT NOT NULL REFERENCES actor(id),
+      scope TEXT NOT NULL,
+      granted_basis TEXT NOT NULL,
+      starts_at TEXT NOT NULL,
+      ends_at TEXT,
+      end_reason TEXT,
+      predecessor_id TEXT REFERENCES assignment(id),
+      created_at TEXT NOT NULL,
+      revision INTEGER NOT NULL
+    )`,
+    `CREATE TABLE source (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      tool_name TEXT NOT NULL,
+      tool_version TEXT NOT NULL,
+      entry_kind TEXT NOT NULL,
+      connection_state TEXT NOT NULL,
+      capabilities TEXT NOT NULL,
+      allowed_root TEXT,
+      last_verified_at TEXT,
+      enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+      created_at TEXT NOT NULL,
+      revision INTEGER NOT NULL
+    )`
+  ] },
+  { version: 4, statements: [
+    `CREATE TABLE run (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      task_id TEXT NOT NULL REFERENCES task(id),
+      source_id TEXT NOT NULL REFERENCES source(id),
+      session_ref TEXT NOT NULL,
+      session_check TEXT NOT NULL CHECK (session_check IN ('declared', 'verified')),
+      created_at TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      UNIQUE (source_id, session_ref)
+    )`,
+    `CREATE TABLE run_binding (
+      id TEXT PRIMARY KEY,
+      run_id TEXT NOT NULL REFERENCES run(id),
+      plan_revision_id TEXT NOT NULL REFERENCES plan_revision(id),
+      stage_id TEXT NOT NULL REFERENCES plan_stage(id),
+      assignment_id TEXT NOT NULL REFERENCES assignment(id),
+      origin TEXT NOT NULL CHECK (origin IN ('manual', 'verified')),
+      effective_from TEXT NOT NULL,
+      effective_to TEXT,
+      bound_at TEXT NOT NULL,
+      revision INTEGER NOT NULL
+    )`,
+    `CREATE TABLE observation (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      task_id TEXT NOT NULL REFERENCES task(id),
+      run_id TEXT REFERENCES run(id),
+      binding_id TEXT REFERENCES run_binding(id),
+      source_id TEXT NOT NULL REFERENCES source(id),
+      kind TEXT NOT NULL,
+      event_sequence INTEGER,
+      occurred_at TEXT,
+      received_at TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      pending_review INTEGER NOT NULL CHECK (pending_review IN (0, 1)),
+      duplicate_count INTEGER NOT NULL
+    )`,
+    `CREATE TABLE audit_record (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id TEXT,
+      entry TEXT NOT NULL,
+      action TEXT NOT NULL,
+      object_type TEXT NOT NULL,
+      object_id TEXT NOT NULL,
+      from_revision INTEGER,
+      to_revision INTEGER,
+      result TEXT NOT NULL,
+      reason TEXT,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE operation_result (
+      request_id TEXT PRIMARY KEY,
+      method TEXT NOT NULL,
+      params_hash TEXT NOT NULL,
+      entry TEXT NOT NULL,
+      state TEXT NOT NULL CHECK (state IN ('succeeded', 'failed')),
+      result_json TEXT,
+      error_code TEXT,
+      object_id TEXT,
+      revision INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`
+  ] },
+  { version: 5, statements: [
+    `CREATE TABLE source_identity (
+      id TEXT PRIMARY KEY,
+      source_id TEXT NOT NULL REFERENCES source(id),
+      salt TEXT NOT NULL,
+      digest TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      revoked_at TEXT
+    )`,
+    "CREATE INDEX source_identity_source ON source_identity (source_id, revoked_at)",
+    `CREATE TABLE ingress_session_candidate (
+      id TEXT PRIMARY KEY,
+      source_id TEXT NOT NULL REFERENCES source(id),
+      session_ref TEXT NOT NULL,
+      normalized_cwd TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      window_expires_at TEXT NOT NULL,
+      confirmed_at TEXT
+    )`
+  ] },
+  { version: 6, statements: [
+    "ALTER TABLE observation RENAME TO observation_v4",
+    `CREATE TABLE observation (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      task_id TEXT REFERENCES task(id),
+      run_id TEXT REFERENCES run(id),
+      binding_id TEXT REFERENCES run_binding(id),
+      source_id TEXT NOT NULL REFERENCES source(id),
+      session_ref TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      event_sequence INTEGER,
+      occurred_at TEXT,
+      received_at TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      pending_review INTEGER NOT NULL CHECK (pending_review IN (0, 1)),
+      duplicate_count INTEGER NOT NULL
+    )`,
+    `INSERT INTO observation (id, project_id, task_id, run_id, binding_id, source_id, session_ref, kind, event_sequence,
+      occurred_at, received_at, summary, pending_review, duplicate_count)
+      SELECT id, project_id, task_id, run_id, binding_id, source_id, '', kind, event_sequence, occurred_at,
+      received_at, summary, pending_review, duplicate_count FROM observation_v4`,
+    "DROP TABLE observation_v4",
+    "CREATE UNIQUE INDEX observation_event ON observation (source_id, session_ref, event_sequence)"
+  ] },
+  { version: 7, statements: [
+    "ALTER TABLE source ADD COLUMN discovery_started_at TEXT",
+    "ALTER TABLE source ADD COLUMN discovery_expires_at TEXT"
+  ] },
+  { version: 8, statements: [
+    "CREATE INDEX observation_project_time ON observation (project_id, received_at DESC, id DESC)",
+    "CREATE INDEX audit_record_project_time ON audit_record (project_id, created_at DESC, id DESC)"
+  ] },
+  { version: 9, statements: [
+    "ALTER TABLE assignment ADD COLUMN ended_at TEXT"
+  ] },
+  { version: 10, statements: [
+    // 配置失效的持久状态：成功时间用于证明已收口，失败标记用于下一次入口补做（V05）。
+    "ALTER TABLE source ADD COLUMN config_invalidated_at TEXT",
+    "ALTER TABLE source ADD COLUMN config_invalidation_failed INTEGER NOT NULL DEFAULT 0"
+  ] }
+];

@@ -1,6 +1,6 @@
 # 开发过程监控软件
 
-本项目暂用仓库名 `myprojecttool`，用于帮助个人开发者看清 AI 开发进度、阶段文档、开发证明和 Git 状态。Windows 首版监控本机，安卓随后通过手机流量受控访问这台电脑。电脑保存主数据，交付完整可安装软件。第一周期现按用户安排前后端并行；后端持续开发，前端先接续已有设计，冲突和依赖项等待。
+本项目暂用仓库名 `myprojecttool`，用于帮助个人开发者看清 AI 开发进度、阶段文档、开发证明和 Git 状态。Windows 首版监控本机，安卓随后通过手机流量受控访问这台电脑。电脑保存主数据，交付完整可安装软件。第一周期按用户安排前后端并行；后端完成固定基线交接，前端接续已有设计并按用户选定 A 风格开展独立工程与真实接入。当前后端事实见 [S09 交付记录](docs/work-items/2026/C01/delivery/S09/DEL-20261014-001-C01-BE-后端交付记录-v0.1.md) 与 [STA-20261018-001](docs/work-items/2026/C01/handoff/STA-20261018-001-C01-UI后端固定版本交接-v1.0.md)。
 
 入口编号 `IDX-ROOT-0001`，版本 v1.6，日期 2026-10-13。由本项目当前的 Codex 计划智能体维护，依据[前后端并行与风格待确认](docs/decisions/DEC-20261013-001-前后端并行与风格待确认-v1.0.md)记录事实。状态变化通过 Git 留存，不能据此改写已批准范围。
 
@@ -17,8 +17,9 @@
 | 阶段计划 | 后端及共同约定 v0.1 已批准；UI 按补充形成 v0.2，用户授权本次直接编路线 |
 | 业务施工路线和开工许可 | 两端材料已批准；当前 UI 清单 v0.2 落实并行，独立工作提前，冲突和依赖项等待 |
 | 后端工作位置 | `backend/C01`；`D:/myprojecttool-worktrees/C01-BE`，接班后从 S01 开始 |
-| 前端工作位置 | `frontend/C01`；`D:/myprojecttool-worktrees/C01-UI`，先接续现有设计 |
-| UI 风格和页面草案 | 已有风格文档、HTML 原型和组件说明；用户明确未确认，不能记 S01 完成 |
+| 当前后端基线 | 已固定交接 e42c0a7，服务、数据与协议完备，待 TEST-SRV-001 及最终联动验收 |
+| 前端工作位置 | `frontend/C01`；`D:/myprojecttool-worktrees/C01-UI`，执行 packages/ui 独立工程与 A 版真实接入 |
+| UI 风格和页面草案 | 用户选定 A 清晰风格（DEC-20261018-006），按 STA-20261018-006 统一五页与素材 |
 | 仓库策略 | [个人 GitHub 私有仓库](https://github.com/fuchenwuhky/myprojecttool)为主记录；企业仓库按用户决定不启用 |
 | 初始化与同步事实 | 以项目初始化记录和实际 Git 状态为准 |
 
@@ -49,6 +50,12 @@ myprojecttool/
 ├── AGENTS.md                 所有智能体开工前的阅读入口
 ├── .gitignore                不进入 Git 的本地内容范围
 ├── .gitattributes            文本文档行尾约定
+├── package.json／package-lock.json 精确依赖与唯一锁定
+├── apps/desktop/             Windows 内部壳：main／preload／diagnostic／packaging
+├── packages/contracts/      请求信封、稳定错误与结果、项目与计划、身份与来源、运行与历史、页面入口清单
+├── packages/service/        utilityProcess 业务进程：结构迁移、可信入口、对象范围、请求结果、更改历史与各业务模块
+├── scripts/                 质量、依赖准备、测试与证明入口
+├── tests/                   信封与路由、真实 SQLite 集成、安装产物检查
 └── docs/
     ├── README.md             文档总索引
     ├── collaboration/        协作约定与空白表单
@@ -61,6 +68,14 @@ myprojecttool/
     └── work-items/           按年份和周期保存阶段计划及后续交付
 ```
 
-目录按功能划分。计划方主分支当前归档文档，业务施工在各自分支；完成情况须由实际证明和验收确认。业务目录遵守每目录最多 5 个直属代码文件、每个手写代码文件最多 500 行的要求。
+目录按功能划分。当前包含主进程与壳（`apps/desktop`）、接口协议（`packages/contracts`）、业务服务与存储（`packages/service`）、采集与插件（`packages/collectors`）、独立前端界面（`packages/ui`）及工程脚本与测试；计划方主分支当前归档文档，业务施工在各自分支。业务目录遵守每目录最多 5 个直属代码文件、每个手写代码文件最多 500 行的要求。
+
+## 工程基础的实际使用
+
+在工程目录执行 `npm run deps:install`，按锁文件准备包并核验官方预构建资源。项目 .npmrc 禁用隐式第三方安装脚本；裸 `npm ci` 不能代表 Electron 运行时已准备。此设置只属于本工程，不改全局工具；准备动作及首次失败见 S01 COD／EVD。
+
+`npm run typecheck`、`npm run check:structure`、`npm run test:unit`、`npm run test:integration`、`npm run check:secrets`、`npm run check:doc-links` 检查当前基础。`npm run check:licenses` 保留实际包／上游原文，并对正式 SPDX 声明关联固定标准正文及原始元信息；缺少有效声明、正文或完整性不符时仍失败。`npm run package:internal` 生成 Windows x64 内部安装包，`npm run package:directory` 只生成未打包目录；`npm run verify:installed` 检查当前用户真实安装后的软件，未安装时直接失败。performance 测试组尚未施工，缺少真实测试时返回非零。
+
+安装版本公开一个固定内部验证模式：以 `--c01-verify` 启动后，它在自己的数据目录核对实际 Electron／Node／SQLite、受限桥暴露面、导航与新窗口拒绝、单实例让位、关窗入托盘后后台仍可读，并用页面入口真实建立或读回最小合法对象（目录授权、项目、任务、计划、角色、任职、来源与运行绑定），把脱敏结果写回该数据目录，最后正常收尾。启动它的进程环境必须与普通用户一致；若环境里存在 `ELECTRON_RUN_AS_NODE`，Electron 会退化成 Node，图形主进程不会启动。仓库外受控证明位置见交接说明。
 
 用户已改为前后端并行；当前风格未确认，产品 UI 代码等待视觉确认，后端依赖和冲突部分等待计划方对应交接。最终真实联动标准不变。旧版文件保留供追查，当前状态以最新决定为准。独立目录共享账号和 Git 仓库资料，不能宣称角色已受权限强制隔离；主分支保护最后核查为 2026-10-12 未启用，本轮未改权限。

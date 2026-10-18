@@ -1,0 +1,13 @@
+{
+  "version": "C01-S01/1",
+  "maxFiles": 5,
+  "maxFileLines": 500,
+  "targetFunctionLines": 40,
+  "maxFunctionLines": 60,
+  "maxDepth": 3,
+  "maxComplexity": 10,
+  "maxParameters": 4,
+  "excludedDirectories": [".git", "node_modules", "build", "dist", "out", ".cache", ".vite"],
+  "generatedFiles": ["package-lock.json"],
+  "authoredExtensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".ps1", ".psm1", ".css", ".scss", ".html", ".sql", ".cmd", ".bat", ".sh", ".vue", ".svelte", ".yml", ".yaml"]
+}

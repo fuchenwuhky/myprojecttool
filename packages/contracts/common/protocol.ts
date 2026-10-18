@@ -1,0 +1,60 @@
+export const PROTOCOL_VERSION = "C01/1" as const;
+
+export const METHODS = [
+  "system.getStatus", "system.chooseProjectDirectory", "operation.getResult",
+  "project.save", "project.read", "task.save", "task.list",
+  "plan.saveRevision", "plan.read", "role.save", "role.list",
+  "assignment.save", "assignment.end", "assignment.list",
+  "source.register", "source.read", "source.setEnabled", "run.bind", "run.read",
+  "observation.list", "audit.list"
+] as const;
+
+export type Method = typeof METHODS[number];
+
+export interface RequestEnvelope {
+  readonly protocolVersion: typeof PROTOCOL_VERSION;
+  readonly requestId: string;
+  readonly method: Method;
+  readonly params: Readonly<Record<string, unknown>>;
+  readonly expectedRevision?: number;
+}
+
+export type EnvelopeResult =
+  | { readonly valid: true; readonly request: RequestEnvelope }
+  | { readonly valid: false; readonly error: "INVALID_INPUT" | "UNSUPPORTED_VERSION" };
+
+/** 判断输入是否为普通记录；只识别数据形状，不建立调用身份或访问权限。 */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/** 校验请求信封的必要字段和白名单；拒绝额外身份字段，不回显不合法输入。 */
+export function validateEnvelope(value: unknown): EnvelopeResult {
+  if (!isRecord(value)) return { valid: false, error: "INVALID_INPUT" };
+  if (value.protocolVersion !== PROTOCOL_VERSION) {
+    return { valid: false, error: "UNSUPPORTED_VERSION" };
+  }
+  if (!hasEnvelopeFields(value)) return { valid: false, error: "INVALID_INPUT" };
+  return { valid: true, request: value as unknown as RequestEnvelope };
+}
+
+/** 检查信封字段、UUID 请求编号和非负修订；此处不检查各操作的业务参数。 */
+function hasEnvelopeFields(value: Record<string, unknown>): boolean {
+  const allowed = new Set(["protocolVersion", "requestId", "method", "params", "expectedRevision"]);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) return false;
+  }
+  if (typeof value.requestId !== "string") return false;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.requestId)) return false;
+  if (!METHODS.includes(value.method as Method)) return false;
+  if (!isRecord(value.params)) return false;
+  return hasValidRevision(value);
+}
+
+/** 没有修订的读取信封合法；出现修订时只接受安全的非负整数，不默默转换类型。 */
+function hasValidRevision(value: Record<string, unknown>): boolean {
+  if (!("expectedRevision" in value)) return true;
+  return Number.isSafeInteger(value.expectedRevision) && (value.expectedRevision as number) >= 0;
+}

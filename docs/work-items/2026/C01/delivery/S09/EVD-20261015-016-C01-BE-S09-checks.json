@@ -1,0 +1,182 @@
+{
+  "format": "C01-BE-CHECKS/1",
+  "stage": "S09",
+  "executor": "Codex，用户在本次会话指定的后端工程师",
+  "timezone": "Asia/Shanghai",
+  "category": "自动检查及受控模拟边界测试",
+  "branch": "backend/C01",
+  "codeCommit": "b75a8e68c18acd223bfd5fea70e746bf9d9b4982",
+  "sourceUnchanged": true,
+  "developmentNode": "v24.14.0",
+  "npm": "11.9.0",
+  "protocol": "C01/1",
+  "lockSha256": "2a82f0238a93f92ccdd98b645e9dd503678bf6bdb18735f0c0c0d784ba5aec37",
+  "modelVerificationInstructionsUsed": 0,
+  "newlyPurchasedServices": 0,
+  "productInstallOrRealDshVerification": "未执行，不能用本记录代替",
+  "checks": [
+    {
+      "command": "npm run deps:install",
+      "startedAt": "2026-10-15T07:56:35.522Z",
+      "finishedAt": "2026-10-15T07:57:09.797Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "c0ae93612614d1fc33499890c4e93b76d4080a3e235be8d204577a3606e34729",
+      "stderrSha256": "2f2bf368fe179538aa7bfc8dd38f897bed2c35f98cf5cd0a33a29c0d40fb13fd",
+      "observations": {
+        "prepared": true,
+        "electron": "44.7.0",
+        "developmentNode": "v24.14.0",
+        "sqlite": "3.53.4",
+        "electronExeSha256": "2529b494f4123f152bce346051f7bd855ef95006424a561953cf17c49a3d1ba8",
+        "scope": "仅开发依赖准备；包内业务进程与安装仍待 S02"
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run typecheck",
+      "startedAt": "2026-10-15T07:57:09.799Z",
+      "finishedAt": "2026-10-15T07:57:11.017Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "b58e263c13e56110cd31600e68072094c4c86806b68c470f326e29391ffaae5d",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "scope": "退出码证明此检查结果；没有原始输出入库"
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:structure",
+      "startedAt": "2026-10-15T07:57:11.018Z",
+      "finishedAt": "2026-10-15T07:57:15.372Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "cb1f1ca27ee3ad5e5f293a09e6767d3d129d7a7c68c6e064503a40d07f161baf",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "directories": 87,
+        "files": 119,
+        "functions": 761,
+        "issues": [],
+        "warnings": [
+          {
+            "file": "packages/service/verification/scale.ts",
+            "line": 62,
+            "rule": "function-target",
+            "actual": 43
+          },
+          {
+            "file": "tests/service/collector/collector.test.ts",
+            "line": 84,
+            "rule": "function-target",
+            "actual": 58
+          },
+          {
+            "file": "tests/service/collector/discovery.test.ts",
+            "line": 44,
+            "rule": "function-target",
+            "actual": 46
+          },
+          {
+            "file": "tests/service/collector/plugin-path.test.ts",
+            "line": 32,
+            "rule": "function-target",
+            "actual": 54
+          },
+          {
+            "file": "tests/service/contract/operations.test.ts",
+            "line": 141,
+            "rule": "function-target",
+            "actual": 41
+          },
+          {
+            "file": "tests/service/contract/reopen.test.ts",
+            "line": 18,
+            "rule": "function-target",
+            "actual": 56
+          },
+          {
+            "file": "tests/service/recovery/recovery.test.ts",
+            "line": 59,
+            "rule": "function-target",
+            "actual": 56
+          },
+          {
+            "file": "tests/service/recovery/recovery.test.ts",
+            "line": 141,
+            "rule": "function-target",
+            "actual": 48
+          }
+        ]
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run test:unit",
+      "startedAt": "2026-10-15T07:57:15.372Z",
+      "finishedAt": "2026-10-15T07:57:24.388Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "614c1b0c97de23a678e87662afb9a37aba02bd4e64a5be5d9653046f5ae85159",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "tests": 34,
+        "pass": 34,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run test:integration",
+      "startedAt": "2026-10-15T07:57:24.389Z",
+      "finishedAt": "2026-10-15T07:57:43.712Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "f170685096d26713a0a8cb9e175a6e23832e5503f42193a144e793a312aa4e63",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "tests": 71,
+        "pass": 71,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "todo": 0
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:licenses",
+      "startedAt": "2026-10-15T07:57:43.713Z",
+      "finishedAt": "2026-10-15T07:57:44.628Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "384d0ad2d556376e3ee44f866c370c8b901bab19bba47393070a4b92e0dde3fa",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "packages": 230,
+        "missingTexts": 0,
+        "issues": []
+      },
+      "passed": true
+    },
+    {
+      "command": "npm run check:secrets",
+      "startedAt": "2026-10-15T07:57:44.629Z",
+      "finishedAt": "2026-10-15T07:57:45.554Z",
+      "exitCode": 0,
+      "processError": null,
+      "stdoutSha256": "619102ebed18a820621bc24ed4081b6691a432f17baf5e06bae3572d1bce9d1b",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observations": {
+        "versions": 315,
+        "commits": 0,
+        "findings": []
+      },
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "document": "EVD-20261012-012-C01-BE-S07",
+  "stage": "C01-BE-S07",
+  "generatedAt": "2026-10-13",
+  "repository": "https://github.com/fuchenwuhky/myprojecttool",
+  "branch": "backend/C01",
+  "artifacts": [
+    { "kind": "checks", "path": "docs/work-items/2026/C01/delivery/S07/EVD-20261012-012-C01-BE-S07-checks.json", "note": "七项检查在本步候选提交上的实际命令与结果" },
+    { "kind": "code", "path": "packages/service/storage/database.ts", "note": "数据库自身的一致快照备份能力" },
+    { "kind": "code", "path": "packages/service/storage/directory.ts", "note": "数据文件路径具名化，备份与恢复共用" },
+    { "kind": "code", "path": "packages/contracts/common/errors.ts", "note": "保存不可用的恢复指引" },
+    { "kind": "tests", "path": "tests/service/recovery/recovery.test.ts", "note": "写入失败、重复迟到、路径逃逸、一致快照恢复与返回不泄露" },
+    { "kind": "tests", "path": "tests/service/recovery/process.test.ts", "note": "真实进程被强制结束与业务进程入口故障" },
+    { "kind": "tests", "path": "tests/service/recovery/migration.test.ts", "note": "真实迁移失败与更高版本拒绝" }
+  ],
+  "externalStorage": {
+    "root": "D:/myprojecttool-local/C01/evidence/S07",
+    "run": "D:/myprojecttool-local/C01/evidence/S07/47611455fd8e4c134c096fecbc9b09c38bf9fa35/checks-2026-10-13T12-55-26-315Z.json",
+    "sha256": "e34d671f4496dd69dfc3c8c419841a8858736959f284e26bf4cf44b199db805a",
+    "codeCommit": "47611455fd8e4c134c096fecbc9b09c38bf9fa35",
+    "note": "大证明材料按运行保存；Git 只保留本索引、版本与完整性信息"
+  },
+  "waiting": [
+    "符号链接（非目录连接）逃逸：当前环境无创建权限",
+    "真实 dsh 会话下的端到端故障核对：依赖 S04／S05",
+    "生产库故障在真实安装包内的界面显示：界面尚未开工"
+  ]
+}

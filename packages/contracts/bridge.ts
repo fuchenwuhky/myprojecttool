@@ -1,0 +1,63 @@
+import type { OperationResult } from "./common/result.js";
+import type { StatusResult } from "./common/status.js";
+import type { AssignmentPage, AssignmentView, Role, RolePage } from "./identity/identity.js";
+import type { Source, SourceReadResult } from "./identity/source.js";
+import type { TaskPage } from "./project/project.js";
+import type { AuditPage } from "./observation/audit.js";
+import type { ObservationPage } from "./observation/observation.js";
+import type { RunView } from "./observation/run.js";
+import type { DirectoryGrant } from "./project/project.js";
+import type { PlanRevision } from "./project/plan.js";
+import type { ProjectCore, ProjectSnapshot, Task } from "./project/project.js";
+
+/** 目录选择结果：取消是正常结果，既不显示为保存成功，也不显示为系统故障。 */
+export interface DirectoryChoiceResult {
+  readonly cancelled: boolean;
+  readonly grant: DirectoryGrant | null;
+}
+
+/** 页面可见的受限入口；只包含已批准操作，参数、范围与身份都由主进程和业务进程重新校验。 */
+export interface DiagnosticBridge {
+  /** 读取本应用实际运行与保存状态。 */
+  readonly getStatus: () => Promise<StatusResult>;
+  /** 通过可信原生目录选择器登记项目目录；取消返回 cancelled。 */
+  readonly chooseProjectDirectory: (params: { readonly purpose: string }) => Promise<OperationResult<DirectoryChoiceResult>>;
+  /** 用原请求编号查询已保存的操作结果。 */
+  readonly getOperationResult: (params: { readonly requestId: string }) => Promise<OperationResult<unknown>>;
+  /** 保存本工作空间唯一的项目与周期。 */
+  readonly saveProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<ProjectCore>>;
+  /** 读取项目、周期与任务的关系快照。 */
+  readonly readProject: () => Promise<OperationResult<ProjectSnapshot>>;
+  /** 保存任务及其依赖。 */
+  readonly saveTask: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Task>>;
+  /** 读取项目下的任务列表。 */
+  readonly listTasks: (params: { readonly projectId: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<TaskPage>>;
+  /** 追加不可覆盖的计划版本。 */
+  readonly savePlanRevision: (params: Record<string, unknown>) => Promise<OperationResult<PlanRevision>>;
+  /** 读取计划版本或最新版本。 */
+  readonly readPlan: (params: { readonly taskId: string; readonly documentId?: string; readonly revisionId?: string }) => Promise<OperationResult<PlanRevision>>;
+  /** 保存角色。 */
+  readonly saveRole: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Role>>;
+  /** 读取项目下的角色列表。 */
+  readonly listRoles: (params: { readonly projectId: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<RolePage>>;
+  /** 建立任职。 */
+  readonly saveAssignment: (params: Record<string, unknown>) => Promise<OperationResult<AssignmentView>>;
+  /** 结束任职。 */
+  readonly endAssignment: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
+  /** 读取项目下的任职列表。 */
+  readonly listAssignments: (params: { readonly projectId: string; readonly taskId?: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<AssignmentPage>>;
+  /** 登记来源。 */
+  readonly registerSource: (params: Record<string, unknown>) => Promise<OperationResult<Source>>;
+  /** 读取来源与本次发现状态；指定编号时读取单个来源及其候选会话。 */
+  readonly readSources: (params: { readonly projectId: string; readonly sourceId?: string }) => Promise<OperationResult<SourceReadResult>>;
+  /** 启用或停用来源。 */
+  readonly setSourceEnabled: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Source>>;
+  /** 建立运行与阶段绑定。 */
+  readonly bindRun: (params: Record<string, unknown>) => Promise<OperationResult<RunView>>;
+  /** 读取运行及其绑定区间。 */
+  readonly readRun: (params: { readonly projectId: string; readonly runId: string }) => Promise<OperationResult<RunView>>;
+  /** 读取观察摘要；本期为空列表。 */
+  readonly listObservations: (params: { readonly projectId: string; readonly limit?: number }) => Promise<OperationResult<ObservationPage>>;
+  /** 读取更改历史。 */
+  readonly listAudit: (params: { readonly projectId: string; readonly objectId?: string; readonly limit?: number }) => Promise<OperationResult<AuditPage>>;
+}

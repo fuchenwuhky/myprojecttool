@@ -1,0 +1,26 @@
+{
+  "document": "EVD-20261014-014-C01-BE-S05",
+  "stage": "C01-BE-S05",
+  "generatedAt": "2026-10-15",
+  "repository": "https://github.com/fuchenwuhky/myprojecttool",
+  "branch": "backend/C01",
+  "realSource": {
+    "sessionRef": "session-a60e6b9e-77ac-4330-873b-86508c7eb47d",
+    "runId": "a4713d66-2363-47e3-ae60-ed17a1776653",
+    "bindingId": "18e3cc16-557c-440b-b80e-2267b5d81167",
+    "taskId": "4852ae92-789c-47c1-b31f-1ef5341a151b",
+    "sourceId": "79689aa7-3ad6-4314-8e95-4219b5d9b8b6",
+    "allowedRoot": "D:/myprojecttool-local/C01/real-session",
+    "observationEventSequences": [181, 183, 188, 193, 198, 203],
+    "observedAt": ["2026-10-15T07:13:24Z", "2026-10-15T07:13:59Z"]
+  },
+  "artifacts": [
+    { "kind": "plugin", "path": "packages/collectors/dsh/plugin/entry.ts", "note": "受限插件入口：会话观察、白名单投影、有界队列与健康标记" },
+    { "kind": "plugin", "path": "packages/collectors/dsh/config/read.ts", "note": "受保护配置读取：按新到旧尝试各次运行目录" },
+    { "kind": "service", "path": "packages/service/observations/config.ts", "note": "按会话记录绑定版本" },
+    { "kind": "service", "path": "packages/service/observations/ingress.ts", "note": "本机回环接收入口（观察与候选两条路径）" },
+    { "kind": "install", "path": "docs/work-items/2026/C01/delivery/S04/STA-20261012-009-C01-BE-S04-插件安装与回滚记录-v0.1.md", "note": "插件包、指纹、装载与回滚、健康标记与实测记录" }
+  ],
+  "notCollected": ["阶段切换的真实事件与归属", "人工等待或真实异常事件", "30 分钟真实观察与关闭重开（归 S08）", "真实会话中的停用后重送拒绝"],
+  "quota": { "stageLimit": 2, "used": 12, "userApprovedExtra": 10, "cash": 0 }
+}
