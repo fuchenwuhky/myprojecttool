@@ -37,6 +37,9 @@ export interface AppState {
   activeDialog: string | null;
   activeRecordId: string | null;
   toastMessage: string | null;
+  editingRole: { id: string; name: string; duty: string; revision: number } | null;
+  roleError: string | null;
+  expandedStepId: string | null;
 }
 
 /** 初始空状态 */
@@ -61,7 +64,10 @@ export const state: AppState = {
   stageFilter: "all",
   activeDialog: null,
   activeRecordId: null,
-  toastMessage: null
+  toastMessage: null,
+  editingRole: null,
+  roleError: null,
+  expandedStepId: null
 };
 
 type StateListener = () => void;

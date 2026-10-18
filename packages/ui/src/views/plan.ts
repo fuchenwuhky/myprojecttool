@@ -55,8 +55,9 @@ function renderStepItem(step: StepViewModel, expanded: boolean): string {
       <p>${escapeHtml(step.task)}</p>
       <h3>怎样算做好</h3>
       <p>${escapeHtml(step.target)}</p>
+      ${step.sourceLocation ? `<h3>原文位置</h3><p><code>${escapeHtml(step.sourceLocation)}</code></p>` : ''}
       <div class="step-links">
-        <button class="text-button" data-action="open-plan-doc">${renderIcon('document')}查看计划</button>
+        <button class="text-button" data-action="open-plan-doc">${renderIcon('document')}查看计划原文</button>
         <button class="text-button" data-proof="${escapeHtml(step.id)}">${renderIcon('folder')}查看证明说明</button>
       </div>
     </div>
@@ -77,7 +78,13 @@ export function renderPlanView(
 ): string {
   const current = steps.find(isCurrentStep) || steps[0];
   let stepsHtml = '';
+  let done = 0;
+  let doing = 0;
+  let pending = 0;
   for (const s of steps) {
+    if (s.status === '已提交') done++;
+    else if (s.status === '进行中') doing++;
+    else pending++;
     stepsHtml += renderStepItem(s, s.id === expandedStepId);
   }
   const recentRows = recentRecords.slice(0, 3).map(renderRecentRow).join('');
@@ -85,7 +92,7 @@ export function renderPlanView(
   return `<section id="plan-page" aria-labelledby="plan-heading">
     <div class="page-heading">
       <h1 id="plan-heading">工作计划</h1>
-      <button class="button outline" data-action="open-plan-doc">${renderIcon('document')}查看计划</button>
+      <button class="button outline" data-action="open-plan-doc">${renderIcon('document')}查看计划原文</button>
     </div>
 
     ${current ? `
@@ -102,7 +109,7 @@ export function renderPlanView(
     <section class="steps-section" aria-labelledby="steps-heading">
       <div class="section-heading">
         <h2 id="steps-heading">本期步骤</h2>
-        <span>1 项已提交 · 1 项进行中 · 1 项未开始</span>
+        <span>${done} 项已提交 · ${doing} 项进行中 · ${pending} 项未开始</span>
       </div>
       <div id="steps-list" class="steps-list">${stepsHtml}</div>
     </section>

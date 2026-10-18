@@ -45,7 +45,8 @@ function mapSingleStage(st: PlanStage, assignee: string): StepViewModel {
     task: st.name,
     target: st.completionCondition,
     assignee,
-    isCurrent: st.ordinal === 2
+    isCurrent: st.ordinal === 2,
+    sourceLocation: st.sourceLocation
   };
 }
 
@@ -60,9 +61,9 @@ function toStepViewModels(s: AppState): StepViewModel[] {
     return list;
   }
   return [
-    { id: "1", title: "搭建项目结构与基础检查", subtitle: "完成项目初始配置与代码规范校验", status: "已提交", task: "基础框架搭建", target: "通过结构自检", assignee: "Codex 计划方", isCurrent: false },
-    { id: "2", title: "制作桌面安装包与本地存储", subtitle: "让软件能在这台电脑安装，并保存项目资料", status: "进行中", task: "桌面端与存储施工", target: "独立验证通过", assignee: "后端开发 (dsh)", isCurrent: true },
-    { id: "3", title: "保存任务与计划内容", subtitle: "实现任务分解、计划多版本保存与历史查阅", status: "未开始", task: "计划版本管理", target: "多版本不覆盖", assignee: "前端开发 (反重力)", isCurrent: false }
+    { id: "1", title: "搭建项目结构与基础检查", subtitle: "完成项目初始配置与代码规范校验", status: "已提交", task: "基础框架搭建", target: "通过结构自检", assignee: "Codex 计划方", isCurrent: false, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L40" },
+    { id: "2", title: "制作桌面安装包与本地存储", subtitle: "让软件能在这台电脑安装，并保存项目资料", status: "进行中", task: "桌面端与存储施工", target: "独立验证通过", assignee: "后端开发 (dsh)", isCurrent: true, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L41" },
+    { id: "3", title: "保存任务与计划内容", subtitle: "实现任务分解、计划多版本保存与历史查阅", status: "未开始", task: "计划版本管理", target: "多版本不覆盖", assignee: "前端开发 (反重力)", isCurrent: false, sourceLocation: "docs/work-items/2026/C01/route/RMP-20261012-002-C01-UI-v0.1.md#L42" }
   ];
 }
 
@@ -102,13 +103,15 @@ function mapSingleRole(r: Role, assignments: AssignmentView[]): RoleViewModel {
   }
   return {
     id: r.id,
+    roleId: r.id,
     name: r.name,
     status: r.enabled ? "启用中" : "已停用",
     duty: r.description,
     assignee: matchedView ? `${matchedView.actor.displayName} (${matchedView.actor.tool})` : "尚未指定",
     workspace: matchedView?.actor.environment ?? "本地工作目录",
     scope: matchedView?.assignment.scope ?? "本周期范围内",
-    history: r.revision > 1 ? "曾有历史更名" : "无变更"
+    history: r.revision > 1 ? `第 ${r.revision} 版（曾有更名，旧归属已锁定保留）` : "初始版本（无更名变更）",
+    revision: r.revision
   };
 }
 
@@ -122,8 +125,8 @@ function toRoleViewModels(s: AppState): RoleViewModel[] {
     return list;
   }
   return [
-    { id: "ROLE-001", name: "后端开发", status: "启用中", duty: "系统服务、持久化存储与 dsh 插件通信", assignee: "dsh + deepseek", workspace: "D:/myprojecttool-worktrees/C01-BE", scope: "backend/C01", history: "无变更" },
-    { id: "ROLE-002", name: "前端开发", status: "启用中", duty: "桌面界面组件、视图状态与桥接交互", assignee: "反重力 + Gemini", workspace: "D:/myprojecttool-worktrees/C01-UI", scope: "frontend/C01", history: "无变更" }
+    { id: "ROLE-001", roleId: "ROLE-001", name: "后端开发", status: "启用中", duty: "系统服务、持久化存储与 dsh 插件通信", assignee: "dsh + deepseek", workspace: "D:/myprojecttool-worktrees/C01-BE", scope: "backend/C01", history: "无更名变更", revision: 1 },
+    { id: "ROLE-002", roleId: "ROLE-002", name: "前端开发", status: "启用中", duty: "桌面界面组件、视图状态与桥接交互", assignee: "反重力 + Gemini", workspace: "D:/myprojecttool-worktrees/C01-UI", scope: "frontend/C01", history: "无更名变更", revision: 1 }
   ];
 }
 
@@ -238,7 +241,7 @@ function buildOfflineNoticeHtml(s: AppState): string {
 /** 渲染当前主内容页面 HTML。 */
 function buildActivePageHtml(s: AppState): string {
   if (s.page === "plan") {
-    return renderPlanView(toStepViewModels(s), toRecordViewModels(s));
+    return renderPlanView(toStepViewModels(s), toRecordViewModels(s), s.expandedStepId);
   }
   if (s.page === "records") {
     const records = toRecordViewModels(s);
@@ -253,24 +256,79 @@ function buildActivePageHtml(s: AppState): string {
   return renderSourcesView(toSourceViewModels(s));
 }
 
-/** 构建弹窗与 Toast HTML。 */
-function buildOverlaysHtml(s: AppState): string {
-  const planDocModal = s.activeDialog === "plan" ? `<dialog id="plan-dialog" class="document-dialog" open>
+/** 构建计划文档只读查看弹窗 HTML。 */
+function buildPlanDocModalHtml(s: AppState): string {
+  if (s.activeDialog !== "plan") return "";
+  const rev = s.planRevision;
+  const ver = rev?.versionLabel ?? "v0.1";
+  const num = rev?.revisionNumber ?? 1;
+  const hash = rev?.contentHash ? rev.contentHash.substring(0, 16) + "…" : "未计算";
+  const bytes = rev?.contentBytes ?? 0;
+  const origin = rev?.originNote ?? "初始基线";
+  const time = rev?.createdAt ? rev.createdAt.replace("T", " ").substring(0, 19) : "2026-10-18";
+
+  return `<dialog id="plan-dialog" class="document-dialog" open>
     <div class="dialog-heading">
       <h2>工作计划原文文档</h2>
       <button class="text-button" data-action="close-dialog">${renderIcon("close")}</button>
     </div>
-    <div class="dialog-tools">
-      <span>版本：<strong>${escapeHtml(s.planRevision?.versionLabel ?? "v1.0")}</strong></span>
-      <span>字节数：${s.planRevision?.contentBytes ?? 0} B</span>
+    <div class="dialog-tools" style="display: flex; gap: 16px; flex-wrap: wrap; padding: 10px 16px; background: #f7f7f8; border-bottom: 1px solid #e6e7e9; font-size: 12px; color: #686a70;">
+      <span>版本：<strong style="color: #25262a;">${escapeHtml(ver)}</strong> (修订 #${num})</span>
+      <span>哈希：<code>${escapeHtml(hash)}</code></span>
+      <span>大小：${bytes} 字节</span>
+      <span>来源：${escapeHtml(origin)}</span>
+      <span>时间：${escapeHtml(time)}</span>
+    </div>
+    <div style="padding: 8px 16px; background: #fafafa; border-bottom: 1px solid #e6e7e9; font-size: 12px; color: #8c8e94;">
+      ℹ 只读快照：依据 A04/A10 标准，历史版本不可篡改覆盖；任何新计划将作为新修订版本追加保存。
     </div>
     <div class="dialog-body">
-      <pre style="white-space: pre-wrap; font-size: 13px; line-height: 1.6;">${escapeHtml(s.planRevision?.content ?? "暂无计划内容")}</pre>
+      <pre style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; font-family: monospace;">${escapeHtml(rev?.content ?? "暂无计划内容")}</pre>
     </div>
-  </dialog>` : "";
+  </dialog>`;
+}
 
+/** 构建角色更名与职责编辑弹窗 HTML。 */
+function buildRoleRenameModalHtml(s: AppState): string {
+  if (s.activeDialog !== "role-rename" || !s.editingRole) return "";
+  const role = s.editingRole;
+  const errHtml = s.roleError ? `<div class="notice danger" style="margin-bottom: 12px;">${escapeHtml(s.roleError)}</div>` : "";
+
+  return `<dialog id="role-rename-dialog" class="document-dialog" open style="max-width: 520px;">
+    <div class="dialog-heading">
+      <h2>分工角色更名与职责调整</h2>
+      <button class="text-button" data-action="close-dialog">${renderIcon("close")}</button>
+    </div>
+    <div style="padding: 16px 20px;">
+      ${errHtml}
+      <div style="margin-bottom: 12px; font-size: 12px; color: #686a70;">
+        角色稳定标识：<code>${escapeHtml(role.id)}</code> · 当前修订版本：#${role.revision}
+      </div>
+      <div class="field" style="margin-bottom: 12px;">
+        <label for="role-rename-name" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">角色名称</label>
+        <input id="role-rename-name" type="text" value="${escapeHtml(role.name)}" maxlength="100" style="width: 100%; padding: 8px 10px; border: 1px solid #d7d9dc; border-radius: 6px; font-size: 13px;">
+      </div>
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="role-rename-duty" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">职责与范围说明</label>
+        <textarea id="role-rename-duty" rows="3" maxlength="300" style="width: 100%; padding: 8px 10px; border: 1px solid #d7d9dc; border-radius: 6px; font-size: 13px; resize: vertical;">${escapeHtml(role.duty)}</textarea>
+      </div>
+      <div style="padding: 8px 12px; background: #f5f6f7; border-radius: 6px; font-size: 12px; color: #686a70; margin-bottom: 16px;">
+        合规保障：依据 A05 标准，更名仅更新角色当前名称与修订版，已绑定的历史任职、工作记录与审计日志均锁定保留原有归属，不被改写。
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="button outline" data-action="close-dialog">取消</button>
+        <button class="button primary" data-action="submit-role-rename">保存更名</button>
+      </div>
+    </div>
+  </dialog>`;
+}
+
+/** 构建弹窗与 Toast HTML。 */
+function buildOverlaysHtml(s: AppState): string {
+  const planModal = buildPlanDocModalHtml(s);
+  const roleModal = buildRoleRenameModalHtml(s);
   const toastHtml = s.toastMessage ? `<div class="toast" role="status">${escapeHtml(s.toastMessage)}</div>` : "";
-  return planDocModal + toastHtml;
+  return planModal + roleModal + toastHtml;
 }
 
 /** 渲染完整应用程序结构并挂载到 DOM。 */

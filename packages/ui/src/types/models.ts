@@ -24,6 +24,7 @@ export interface StepViewModel {
   readonly target: string;
   readonly assignee: string;
   readonly isCurrent: boolean;
+  readonly sourceLocation?: string;
 }
 
 /** 观测工作记录展示模型 */
@@ -43,6 +44,7 @@ export interface RecordViewModel {
 /** 成员分工角色展示模型 */
 export interface RoleViewModel {
   readonly id: string;
+  readonly roleId?: string;
   readonly name: string;
   readonly status: '启用中' | '待开工' | '已停用';
   readonly duty: string;
@@ -50,6 +52,7 @@ export interface RoleViewModel {
   readonly workspace: string;
   readonly scope: string;
   readonly history: string;
+  readonly revision?: number;
 }
 
 /** 工具来源展示模型 */

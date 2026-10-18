@@ -16,6 +16,7 @@ function renderRoleCard(role: RoleViewModel, isSelected: boolean): string {
   const selectedCls = isSelected ? 'selected' : '';
   const statusType = role.status === '启用中' ? 'success' : (role.status === '待开工' ? 'warning' : 'neutral');
   const toggleLabel = role.status === '已停用' ? '启用' : '停用';
+  const roleRev = role.revision ?? 1;
 
   return `<div class="role-card ${selectedCls}" data-role="${escapeHtml(role.id)}">
     <div class="role-info">
@@ -33,10 +34,10 @@ function renderRoleCard(role: RoleViewModel, isSelected: boolean): string {
       <span>工作目录：<code>${escapeHtml(role.workspace)}</code></span>
     </div>
     <div class="role-actions">
-      <button class="button outline" data-action="edit-role" data-id="${escapeHtml(role.id)}">
+      <button class="button outline" data-action="edit-role" data-id="${escapeHtml(role.id)}" data-name="${escapeHtml(role.name)}" data-duty="${escapeHtml(role.duty)}" data-rev="${roleRev}">
         ${renderIcon('edit')}更名
       </button>
-      <button class="button subtle" data-action="toggle-role" data-id="${escapeHtml(role.id)}">
+      <button class="button subtle" data-action="toggle-role" data-id="${escapeHtml(role.id)}" data-rev="${roleRev}" data-enabled="${role.status === '启用中' ? 'true' : 'false'}">
         ${toggleLabel}
       </button>
       <button class="button primary" data-action="assign-role" data-id="${escapeHtml(role.id)}">

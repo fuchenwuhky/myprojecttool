@@ -12,6 +12,7 @@ import {
   listTasks,
   readPlan,
   listRoles,
+  saveRole,
   listAssignments,
   readSources,
   listObservations
@@ -174,20 +175,100 @@ export async function refreshProjectData(): Promise<void> {
   notifyState();
 }
 
+/** 打开角色更名与职责编辑弹窗。 */
+function handleEditRole(el: HTMLElement): void {
+  const id = el.dataset.id ?? "";
+  const name = el.dataset.name ?? "";
+  const duty = el.dataset.duty ?? "";
+  const revision = Number(el.dataset.rev ?? "1");
+  state.editingRole = { id, name, duty, revision };
+  state.roleError = null;
+  state.activeDialog = "role-rename";
+  notifyState();
+}
+
+/** 提交角色更名并向后台提交新修订版本。 */
+async function handleSubmitRoleRename(): Promise<void> {
+  const nameInput = document.getElementById("role-rename-name") as HTMLInputElement | null;
+  const dutyInput = document.getElementById("role-rename-duty") as HTMLTextAreaElement | null;
+  const name = nameInput?.value.trim() ?? "";
+  const duty = dutyInput?.value.trim() ?? "";
+  if (!name) {
+    state.roleError = "角色名称不能为空";
+    notifyState();
+    return;
+  }
+  if (!state.project?.project.id || !state.editingRole) return;
+  const pId = state.project.project.id;
+  const role = state.editingRole;
+  const res = await saveRole({ projectId: pId, roleId: role.id, name, description: duty, enabled: true }, role.revision);
+  if (res.ok) {
+    state.activeDialog = null;
+    state.editingRole = null;
+    state.roleError = null;
+    showToast("角色更名成功，历史归属保持不变");
+    await refreshProjectData();
+    return;
+  }
+  if (res.error === "CONFLICT_VERSION") {
+    state.roleError = "该角色已有更新版本，请刷新后重试";
+  } else {
+    state.roleError = `更名失败：${res.message}`;
+  }
+  notifyState();
+}
+
+/** 切换角色的启用或停用状态。 */
+async function handleToggleRole(el: HTMLElement): Promise<void> {
+  const roleId = el.dataset.id;
+  const rev = Number(el.dataset.rev ?? "1");
+  const currentEnabled = el.dataset.enabled === "true";
+  let targetRole = null;
+  for (const r of state.roles) {
+    if (r.id === roleId) {
+      targetRole = r;
+      break;
+    }
+  }
+  if (!targetRole || !state.project?.project.id) return;
+  const pId = state.project.project.id;
+  const res = await saveRole({ projectId: pId, roleId: targetRole.id, name: targetRole.name, description: targetRole.description, enabled: !currentEnabled }, rev);
+  if (res.ok) {
+    showToast(currentEnabled ? "角色已停用（历史归属保留）" : "角色已重新启用");
+    await refreshProjectData();
+  } else {
+    showToast(`切换状态失败：${res.message}`);
+  }
+}
+
+/**
+ * 处理导航或对话框控制动作。
+ * @param action 动作标识字符串
+ * @returns 是否已在控制分支处理
+ */
+function handleUiControlAction(action: string): boolean {
+  if (action === "nav-setup") { switchPage("setup"); return true; }
+  if (action === "jump-records") { switchPage("records"); return true; }
+  if (action === "open-plan-doc") { state.activeDialog = "plan"; notifyState(); return true; }
+  if (action === "close-dialog") { state.activeDialog = null; state.editingRole = null; notifyState(); return true; }
+  if (action === "cancel-setup") { state.setupNotice = null; notifyState(); return true; }
+  return false;
+}
+
 /**
  * 分发页面各动作按钮的点击操作。
  * @param action 动作标识字符串
+ * @param target 触发点击的目标元素
  */
-function executeAction(action: string): void {
+function executeAction(action: string, target?: HTMLElement): void {
+  if (handleUiControlAction(action)) return;
   switch (action) {
-    case "nav-setup": switchPage("setup"); break;
-    case "jump-records": switchPage("records"); break;
     case "pick-dir": void handlePickDirectory(); break;
     case "save-setup": void handleSaveSetup(); break;
     case "retry-connection": void refreshProjectData(); break;
-    case "open-plan-doc": state.activeDialog = "plan"; notifyState(); break;
-    case "close-dialog": state.activeDialog = null; notifyState(); break;
-    case "cancel-setup": state.setupNotice = null; notifyState(); break;
+    case "edit-role": if (target) handleEditRole(target); break;
+    case "toggle-role": if (target) void handleToggleRole(target); break;
+    case "submit-role-rename": void handleSubmitRoleRename(); break;
     default: break;
   }
 }
@@ -197,7 +278,7 @@ function executeAction(action: string): void {
  * @param e 点击事件
  */
 function handleGlobalClick(e: MouseEvent): void {
-  const target = (e.target as HTMLElement).closest<HTMLElement>("[data-page], [data-action], [data-tab]");
+  const target = (e.target as HTMLElement).closest<HTMLElement>("[data-page], [data-action], [data-tab], [data-step]");
   if (!target) return;
 
   if (target.dataset.page) {
@@ -209,8 +290,14 @@ function handleGlobalClick(e: MouseEvent): void {
     notifyState();
     return;
   }
+  if (target.dataset.step) {
+    const sId = target.dataset.step;
+    state.expandedStepId = state.expandedStepId === sId ? null : sId;
+    notifyState();
+    return;
+  }
   if (target.dataset.action) {
-    executeAction(target.dataset.action);
+    executeAction(target.dataset.action, target);
   }
 }
 
