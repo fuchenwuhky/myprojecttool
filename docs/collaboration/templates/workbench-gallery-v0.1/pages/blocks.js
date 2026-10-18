@@ -1,0 +1,27 @@
+/* 24 个可组合区块。各自注明用途，不代表 C01 已实现的功能清单。 */
+W.blocks = [
+  { id:'nav', name:'侧栏导航', group:'导航', use:'工作入口稳定，当前页有清楚选中态。', html:`<div class="mini-nav"><div class="chosen">${W.icon('layout-dashboard')} 总览</div><div>${W.icon('list-checks')} 工作计划</div><div>${W.icon('logs')} 工作记录</div></div>` },
+  { id:'crumb', name:'位置导航', group:'导航', use:'只告诉用户当前项目和位置，不堆内部路径。', html:'<div class="mini-crumb">我的开发工具 <span>/</span> 第一周期 <span>/</span> 工作计划</div>' },
+  { id:'tabs', name:'内容标签', group:'导航', use:'用于同一页面的内容筛选，不另建导航层级。', html:'<div class="segmented"><button class="active" data-demo="标签切换示意">全部记录 <span class="count">5</span></button><button data-demo="待确认标签示意">等你确认 <span class="count">1</span></button></div>' },
+  { id:'search', name:'搜索与筛选', group:'导航', use:'关键词保持可见；没有结果时给清空入口。', html:`<label class="search">${W.icon('search')}<input aria-label="区块搜索示例" placeholder="搜索记录或工具"></label>` },
+  { id:'focus', name:'当前工作', group:'工作', use:'一个页面只保留一个最重要的工作焦点。', html:'<span class="eyebrow">正在进行 · 第 2 步</span><h3>桌面安装与本地保存</h3><p>让工具能打开，资料能留下。</p><button class="button small" data-detail="t1">查看这一步 →</button>' },
+  { id:'step', name:'步骤进度', group:'工作', use:'序号对应工作顺序，不能把提交当通过。', html:'<div class="mini-steps"><span>1<br>已提交</span><span class="chosen">2<br>进行中</span><span>3<br>未开始</span></div>' },
+  { id:'todo', name:'待处理事项', group:'工作', use:'说明需要用户决定什么，以及为什么。', html:`<div class="attention-row"><span class="row-mark warn">!</span><div><strong>一条记录等你确认</strong><small>请核对它对应的工作步骤</small></div></div>` },
+  { id:'task', name:'完成清单', group:'工作', use:'勾选表示条目状态，验收仍用独立字段。', html:'<label class="sample-check"><input type="checkbox" checked> 已保存安装结果</label><label class="sample-check"><input type="checkbox"> 完成重启后的检查</label>' },
+  { id:'event', name:'时间记录', group:'记录', use:'时间与发生的事固定对齐，来源放第二行。', html:'<div class="timeline-item"><time>14:32</time><div>检查结果已提交<p>工具 A · 第 2 步</p></div></div><div class="timeline-item"><time>13:56</time><div>计划补充了失败处理<p>计划方 · v0.3</p></div></div>' },
+  { id:'source', name:'事实来源', group:'记录', use:'区分采集事实、人工记录和执行者陈述。', html:'<div class="chip-row"><span class="tag">自动记录</span><span class="tag">手动记录</span><span class="tag">施工者陈述</span></div><p>施工者说完成，仍需看证明。</p>' },
+  { id:'git', name:'仓库状态', group:'记录', use:'本地提交与远端同步分开呈现。', html:`<div class="mini-pair"><span>${W.icon('git-branch')} 工作分支</span><span class="mono">feature/example</span></div><div class="mini-pair"><span>本地已保存</span><span>远端待同步</span></div>` },
+  { id:'detail', name:'按需详情', group:'记录', use:'编号、完整路径等放详情，不挤主列表。', html:'<div class="mini-pair"><span>对应步骤</span><strong>第 2 步</strong></div><div class="mini-pair"><span>记录来源</span><span>工具 A</span></div><button class="text-button" data-detail="r1">打开右侧详情 →</button>' },
+  { id:'file', name:'文档入口', group:'文档', use:'标题优先；类别、版本和更新时间附后。', html:`<div class="mini-file">${W.icon('notebook-pen')}<div><h3>第一周期工作计划</h3><small>计划 · v0.3 · 今天更新</small></div></div>` },
+  { id:'proof', name:'证明清单', group:'文档', use:'材料齐全和验收通过是两个不同状态。', html:'<div class="mini-pair"><span>安装截图</span><span>3 张</span></div><div class="mini-pair"><span>重启检查</span><span class="tag warn">尚未提供</span></div>' },
+  { id:'version', name:'版本历史', group:'文档', use:'可以追查旧版本，当前版本标识清楚。', html:'<div class="mini-pair"><strong>v0.3</strong><span class="tag">当前</span></div><p>补充安装失败后的处理方法</p><div class="mini-pair"><span>v0.2</span><small>保留历史</small></div>' },
+  { id:'review', name:'审阅结果', group:'文档', use:'结果与检查人、缺口一起呈现。', html:`${W.tag('等待独立验收')}<h3>已收到施工方的证明</h3><p>尚未由计划方核对实际结果。</p>` },
+  { id:'field', name:'单层表单', group:'输入', use:'说明紧邻字段，保留清楚标签。', html:'<label class="sample-field">项目名称<input value="我的开发工具"></label><small>使用你容易认出的名字。</small>' },
+  { id:'folder', name:'允许的目录', group:'输入', use:'展示许可范围，不将有路径等同于有权限。', html:`<label class="sample-field">允许查看的文件夹<input value="D:/example-project" readonly></label><small>示例路径 · 实际许可尚未配置</small>` },
+  { id:'role', name:'成员与分工', group:'输入', use:'角色、执行者与工具分开，可变化。', html:'<div class="mini-pair"><strong>后端开发</strong><span class="tag">当前安排</span></div><p>执行者 A · 工具 A</p><button class="button small" data-demo="分工调整属于业务功能，本模板不修改实际任职。">调整安排</button>' },
+  { id:'confirm', name:'确认操作', group:'输入', use:'确认前先写明对象、影响和后果。', html:'<h3>将记录关联到第 2 步？</h3><p>原始记录保持不变，只补充归属。</p><div class="chip-row"><button class="button small" data-demo="已取消演示操作。">取消</button><button class="button primary small" data-demo="这只是确认样式，未写入任何数据。">确认关联</button></div>' },
+  { id:'empty', name:'首次空状态', group:'状态', use:'告诉用户下一步。贴图不代替说明。', html:`<div class="mini-empty">${W.art('connection')}<h3>还没有工作记录</h3><p>先关联一个工具。</p></div>` },
+  { id:'offline', name:'连接失败', group:'状态', use:'说明展示的是旧数据，给出下一步。', html:'<div class="notice"><div><strong>暂时连接不上</strong><p>正在显示上次记录，请稍后重试。</p></div></div>' },
+  { id:'saving', name:'保存待确认', group:'状态', use:'请求已发出不代表保存成功，避免重复提交。', html:'<div class="pending-save"><span class="dot"></span> 正在确认保存结果</div><p>暂时不要重复点击，输入内容仍保留。</p><button class="button small" disabled>正在确认</button>' },
+  { id:'conflict', name:'内容冲突', group:'状态', use:'保留用户输入，先比较版本再决定。', html:'<div class="notice"><div><strong>内容刚被别人更新了</strong><p>你的输入还在。先查看新版本，再决定怎样保存。</p></div></div>' }
+];

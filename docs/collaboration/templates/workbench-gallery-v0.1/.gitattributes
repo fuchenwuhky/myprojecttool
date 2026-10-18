@@ -1,0 +1,7 @@
+# Keep template text stable across Windows and other checkouts.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff2 binary
+# Preserve upstream license whitespace without weakening authored-source checks.
+assets/fonts/*-OFL.txt whitespace=-blank-at-eol

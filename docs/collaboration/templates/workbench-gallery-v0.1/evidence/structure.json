@@ -1,0 +1,51 @@
+[
+  {
+    "folder": "scripts",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 3,
+    "functions": 41,
+    "issues": [],
+    "warnings": []
+  },
+  {
+    "folder": "pages",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 5,
+    "functions": 25,
+    "issues": [],
+    "warnings": []
+  },
+  {
+    "folder": "styles",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 4,
+    "functions": 0,
+    "issues": [],
+    "warnings": []
+  },
+  {
+    "folder": "tools/verification",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 5,
+    "functions": 27,
+    "issues": [],
+    "warnings": [
+      {
+        "file": "interaction.js",
+        "line": 2,
+        "rule": "function-target",
+        "actual": 44
+      },
+      {
+        "file": "keyboard.js",
+        "line": 2,
+        "rule": "function-target",
+        "actual": 44
+      }
+    ]
+  }
+]

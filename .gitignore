@@ -22,6 +22,10 @@ secrets.json
 /backups/
 /artifacts/raw/
 
+# Browser review scratch output; selected evidence is archived with the template.
+/.playwright-cli/
+/output/playwright/
+
 # Dependencies and generated output are not authored project source.
 node_modules/
 .venv/
