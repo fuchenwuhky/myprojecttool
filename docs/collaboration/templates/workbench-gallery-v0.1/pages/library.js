@@ -15,7 +15,7 @@ function pageLibrary() {
   return Object.entries(W.themes).map(/** 按主题生成四个页面入口与使用说明。 */ function themeSection(entry) {
     const [id, theme] = entry;
     const pages = W.pages.map(/** 按页面和当前主题生成真实截图入口。 */ function pageTile(page) {
-      return `<button class="page-tile" data-template-theme="${id}" data-template-page="${page.id}"><img class="page-thumbnail" src="evidence/screenshots/${id}-${page.id}.png" alt="${theme.name}的${page.title}实际页面" loading="lazy">
+      return `<button class="page-tile" data-template-theme="${id}" data-template-page="${page.id}"><img class="page-thumbnail" src="evidence/a-update/screenshots/${id}-${page.id}.png" alt="${theme.name}的${page.title}实际页面" loading="lazy">
         <h3>${page.title}</h3><p>${page.job}</p><span class="text-button">打开完整页面 ${W.icon('arrow-up-right')}</span></button>`;
     }).join('');
     return `<section class="theme-family"><div class="section-heading"><h2>${theme.name}</h2><small>${theme.use}</small></div><p>${theme.detail}</p><div class="page-grid">${pages}</div></section>`;
@@ -44,15 +44,15 @@ function iconLibrary() {
   return `<div class="library-intro"><h2>同一套线条，同一种表达</h2><p>Lucide · 24 × 24 原始画布。常用 18 或 20 像素，图标旁始终保留动作文字。点击查看本地 SVG。</p></div><div class="icon-grid">${icons}</div>`;
 };
 
-W.assetLibrary = /** 显示三张生成贴图和中文字体样张；非图标页面才使用小幅插图。 */
+W.assetLibrary = /** 显示按页面分配的生成贴图和中文字体样张；非图标页面才使用小幅插图。 */
 function assetLibrary() {
-  const images = [['planning','工作计划','当前步骤、初次引导'],['evidence','文档与证明','文档入口、证明封面'],['connection','工具关联','空状态、连接引导']];
+  const images = W.artAssets;
   const cards = images.map(/** 渲染透明插图预览和原文件下载入口。 */ function imageCard(item) {
-    return `<article class="asset-card"><a href="assets/images/${item[0]}.png" target="_blank" rel="noopener">${W.art(item[0])}</a><h3>${item[1]}</h3><p>${item[2]}</p><a class="text-button" download href="assets/images/${item[0]}.png">保存透明 PNG ${W.icon('download')}</a></article>`;
+    return `<article class="asset-card"><a href="assets/images/${item.key}.png" target="_blank" rel="noopener">${W.art(item.key)}</a><h3>${item.title}</h3><p>${item.style} · ${item.use}</p><p>${item.status}</p><a class="text-button" download href="assets/images/${item.key}.png">保存透明 PNG ${W.icon('download')}</a></article>`;
   }).join('');
-  return `<div class="library-intro"><h2>少量贴图，帮助认出内容</h2><p>3 张独立生成的透明底素材。建议使用 120–200 像素；高密度列表不放贴图，顶部可随时关闭。</p></div>
+  return `<div class="library-intro"><h2>少量贴图，帮助认出内容</h2><p>11 张专用透明底素材，新增 8 张。不同子页面不共用贴图；纸艺、浅浮雕和器物作区分。整体仍为白灰色，新搭配待确认。</p></div>
     <div class="asset-grid">${cards}</div><section class="type-board section"><h2>字体与阅读层级</h2><div class="type-sample sans"><span>正文与日常标题 · 黑体</span><h3>现在做到哪一步了？</h3><p>完成这一小步，再开始下一步。保持文字清楚，不让装饰挡住内容。</p></div>
-    <div class="type-sample serif"><span>书页方案标题 · 宋体</span><h3>把工作的来龙去脉，慢慢看清。</h3><p>只用于少量标题，正文、状态和控件仍用黑体。</p></div><div class="type-sample"><span>时间与编号 · 等宽字体</span><h3 class="mono">14:32:08 &nbsp; C01 / 02 &nbsp; v0.3</h3><p>本地 Noto 衍生子集仅覆盖本包文案，新增文字自动回退系统字体。正式产品需要全字库或分包方案。</p></div></section>`;
+    <div class="type-sample serif"><span>B 历史参考 · A 不使用宋体</span><h3>把工作的来龙去脉，慢慢看清。</h3><p>只用于少量标题，正文、状态和控件仍用黑体。</p></div><div class="type-sample"><span>时间与编号 · 等宽字体</span><h3 class="mono">14:32:08 &nbsp; C01 / 02 &nbsp; v0.3</h3><p>本地 Noto 衍生子集仅覆盖本包文案，新增文字自动回退系统字体。正式产品需要全字库或分包方案。</p></div></section>`;
 };
 
 W.referenceLibrary = /** 列出研究来源和采用边界；外部链接由用户主动打开。 */

@@ -83,6 +83,7 @@ body.no-art .section-art { display: none; }
 .search input { border: 0; width: 100%; background: transparent; min-width: 0; font-size: 12px; }
 .search .icon { width: 15px; }
 .table-wrap { overflow-x: auto; position: relative; }
+.table-wrap table { min-width: 620px; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
 th { font-weight: 400; color: var(--muted); font-size: 11px; padding: 12px 13px; background: var(--soft); }
 td { padding: 19px 13px; border-bottom: 1px solid var(--line); }

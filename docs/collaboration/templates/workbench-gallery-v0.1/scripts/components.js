@@ -38,11 +38,11 @@ function art(name) {
   return `<img class="section-art" src="assets/images/${name}.png" width="188" height="175" alt="">`;
 };
 
-W.lead = /** 返回当前工作焦点；示例任务的真实状态仍使用文字呈现。 */
-function lead() {
+W.lead = /** 返回当前工作焦点；artName 指定本页专用贴图，状态仍以文字呈现。 */
+function lead(artName = 'planning') {
   return `<section class="lead-panel"><div><span class="eyebrow"><span class="dot"></span>正在进行 · 第 2 / 3 步</span>
     <h2>桌面安装与本地保存</h2><p>让工具能在这台电脑打开，重新启动后，项目资料还在。</p>
-    ${W.detailButton('t1', '查看这一步', true)}</div>${W.art('planning')}</section>`;
+    ${W.detailButton('t1', '查看这一步', true)}</div>${W.art(artName)}</section>`;
 };
 
 W.taskList = /** 根据任务数组渲染可打开详情的列表，不将“已提交”误写成“已验收”。 */
@@ -57,7 +57,7 @@ function taskList() {
 
 W.empty = /** 渲染无数据状态；用户动作只切换预览，不暗示已连接工具。 */
 function empty() {
-  return `<div class="empty">${W.art('connection')}<h3>还没有工作记录</h3><p>关联一个工具后，这里会显示它的工作过程。</p>
+  return `<div class="empty">${W.art('records')}<h3>还没有工作记录</h3><p>关联一个工具后，这里会显示它的工作过程。</p>
     <button class="button" data-demo="工具关联需要接入真实后台；本页只展示空状态。">查看关联说明 ${W.icon('arrow-right')}</button></div>`;
 };
 

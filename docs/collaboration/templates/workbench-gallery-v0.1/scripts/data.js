@@ -25,9 +25,9 @@ window.Workbench = {
     { id: 'r5', title: '保存了项目目录设置', desc: '仅记录已批准目录', source: '我', kind: '手动记录', time: '10:25', state: '已关联', step: '项目结构与基础检查' }
   ],
   documents: [
-    { id: 'd1', name: '第一周期工作计划', kind: '计划', version: 'v0.3', time: '今天 13:56', icon: 'notebook-pen', image: 'planning', detail: '本期先完成桌面安装和本地保存，再接入真实工作记录。每一步完成后，先提交证明，再独立验收。' },
+    { id: 'd1', name: '第一周期工作计划', kind: '计划', version: 'v0.3', time: '今天 13:56', icon: 'notebook-pen', image: 'document-plan', detail: '本期先完成桌面安装和本地保存，再接入真实工作记录。每一步完成后，先提交证明，再独立验收。' },
     { id: 'd2', name: '安装检查结果', kind: '开发证明', version: 'v0.2', time: '今天 14:32', icon: 'file-check-corner', image: 'evidence', detail: '本文件展示检查对象、执行步骤、结果与未完成项。提交了证明不代表已经验收通过。' },
-    { id: 'd3', name: '协作约定', kind: '规则', version: 'v1.0', time: '昨天 16:20', icon: 'book-open', image: null, detail: '按步骤开发，保留文档与版本历史。需要审批的事项明确说明影响，所有真实凭证保存在仓库外。' }
+    { id: 'd3', name: '协作约定', kind: '规则', version: 'v1.0', time: '昨天 16:20', icon: 'book-open', image: 'guidelines', detail: '按步骤开发，保留文档与版本历史。需要审批的事项明确说明影响，所有真实凭证保存在仓库外。' }
   ],
   icons: [
     ['layout-dashboard','总览'], ['list-checks','计划'], ['logs','记录'], ['files','文档'],

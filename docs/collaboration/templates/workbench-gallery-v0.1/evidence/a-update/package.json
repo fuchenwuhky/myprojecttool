@@ -1,0 +1,172 @@
+{
+  "images": [
+    {
+      "file": "assets/images/overview.png",
+      "sha256Matches": true,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "assets/images/planning.png",
+      "sha256Matches": true,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "assets/images/project.png",
+      "sha256Matches": true,
+      "size": [
+        1312,
+        1199
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "assets/images/roles.png",
+      "sha256Matches": true,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "assets/images/connection.png",
+      "sha256Matches": true,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "assets/images/records.png",
+      "sha256Matches": true,
+      "size": [
+        1351,
+        1164
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "assets/images/setup.png",
+      "sha256Matches": true,
+      "size": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        254
+      ]
+    },
+    {
+      "file": "assets/images/preferences.png",
+      "sha256Matches": true,
+      "size": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        254
+      ]
+    },
+    {
+      "file": "assets/images/document-plan.png",
+      "sha256Matches": true,
+      "size": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        254
+      ]
+    },
+    {
+      "file": "assets/images/evidence.png",
+      "sha256Matches": true,
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "file": "assets/images/guidelines.png",
+      "sha256Matches": true,
+      "size": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "alphaRange": [
+        0,
+        254
+      ]
+    }
+  ],
+  "imageCount": 11,
+  "uniqueImageHashes": 11,
+  "registryDisplayMatches": true,
+  "aPageArtUnique": true,
+  "newOrChangedMarkdownBrokenLinks": [],
+  "authoredCodeCount": 23,
+  "largestAuthoredFile": [
+    176,
+    "scripts/app.js"
+  ],
+  "directoryCodeCounts": {
+    ".": 1,
+    "pages": 5,
+    "scripts": 4,
+    "styles": 4,
+    "tools": 1,
+    "tools/a-review": 3,
+    "tools/verification": 5
+  },
+  "screenshots": 18,
+  "notes": [
+    "不重跑未改的业务与完整系统缩放检查",
+    "新图仅完成素材与呈现检查，用户审美确认仍待完成",
+    "素材网格局部截图隐藏外部浮动评审条，完整页面截图不隐藏元素"
+  ]
+}

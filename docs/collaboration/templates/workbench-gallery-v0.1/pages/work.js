@@ -1,7 +1,7 @@
 W.overview = /** 渲染总览：当前步骤优先，其次待处理事项和最近变化。 */
 function overview() {
   return `${W.heading('今天的工作', '先看进度，再处理需要你决定的事。', '<button class="button" data-go="plan">查看工作计划</button>')}
-    ${W.lead()}
+    ${W.lead('overview')}
     <section class="summary-line" aria-label="工作概况">
       <div><small>本期步骤</small><strong>1<span> / 3</span></strong><span>已提交</span></div>
       <div><small>需要我处理</small><strong>2</strong><span>待办事项</span></div>

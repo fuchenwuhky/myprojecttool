@@ -1,0 +1,126 @@
+{
+  "pages": [
+    {
+      "theme": "clear",
+      "view": "overview",
+      "title": "总览 · A 清晰",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/overview.png"
+      ]
+    },
+    {
+      "theme": "clear",
+      "view": "plan",
+      "title": "工作计划 · A 清晰",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/planning.png"
+      ]
+    },
+    {
+      "theme": "clear",
+      "view": "records",
+      "title": "工作记录 · A 清晰",
+      "overflow": false,
+      "broken": [],
+      "art": []
+    },
+    {
+      "theme": "clear",
+      "view": "documents",
+      "title": "文档与证明 · A 清晰",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/document-plan.png",
+        "assets/images/evidence.png",
+        "assets/images/guidelines.png"
+      ]
+    },
+    {
+      "theme": "paper",
+      "view": "overview",
+      "title": "总览 · B 书页",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/overview.png"
+      ]
+    },
+    {
+      "theme": "paper",
+      "view": "plan",
+      "title": "工作计划 · B 书页",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/planning.png"
+      ]
+    },
+    {
+      "theme": "paper",
+      "view": "records",
+      "title": "工作记录 · B 书页",
+      "overflow": false,
+      "broken": [],
+      "art": []
+    },
+    {
+      "theme": "paper",
+      "view": "documents",
+      "title": "文档与证明 · B 书页",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/document-plan.png",
+        "assets/images/evidence.png",
+        "assets/images/guidelines.png"
+      ]
+    },
+    {
+      "theme": "precise",
+      "view": "overview",
+      "title": "总览 · C 精密",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/overview.png"
+      ]
+    },
+    {
+      "theme": "precise",
+      "view": "plan",
+      "title": "工作计划 · C 精密",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/planning.png"
+      ]
+    },
+    {
+      "theme": "precise",
+      "view": "records",
+      "title": "工作记录 · C 精密",
+      "overflow": false,
+      "broken": [],
+      "art": []
+    },
+    {
+      "theme": "precise",
+      "view": "documents",
+      "title": "文档与证明 · C 精密",
+      "overflow": false,
+      "broken": [],
+      "art": [
+        "assets/images/document-plan.png",
+        "assets/images/evidence.png",
+        "assets/images/guidelines.png"
+      ]
+    }
+  ],
+  "errors": [],
+  "assets": 11
+}

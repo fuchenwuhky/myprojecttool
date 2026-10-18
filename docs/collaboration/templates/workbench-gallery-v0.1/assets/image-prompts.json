@@ -13,6 +13,54 @@
     {
       "key": "connection",
       "prompt": "Use case: stylized-concept. Asset type: tool-connection / empty state illustration for a minimal developer desktop tool. A single quiet still life of two small matte white rounded rectangular connector blocks joined by one slender graphite cable forming a gentle arc, tiny pale gray indicator inset with no colored glow. Premium tactile ceramic and paper-like finish, very soft ambient shadow, diffuse studio lighting, three-quarter isometric view, entire object visible and centered, generous transparent margins. Strict white/gray/graphite palette, no glossy plastic, no neon, no text, no logos, no fake UI. Transparent background. Square composition for use as a restrained 160px product illustration."
+    },
+    {
+      "key": "overview",
+      "title": "总览",
+      "style": "磨砂浅浮雕",
+      "prompt": "Use case: stylized-concept. A small refined illustration for a minimalist developer workbench overview page. Subject: three low porcelain-white architectural platforms making a gently rising arc, a slim matte graphite bridge linking only two platforms; a quiet visual metaphor for seeing current work. Style: sculptural bas-relief architectural maquette, no buildings or chart axes. Soft diffuse light upper left, subtle gray ambient shadows, white and pale gray only with a tiny graphite detail, no heavy outlines. Isolated centered three-quarter view, entire object visible with generous clear margins, transparent background. Square composition readable at 160 pixels. No text, numbers, logos, badges, checkmarks, neon or decorative colors."
+    },
+    {
+      "key": "project",
+      "title": "项目文件夹",
+      "style": "纸艺收纳",
+      "prompt": "Use case: stylized-concept. A restrained tactile paper-craft illustration for a project-folder page in a clean desktop workbench. One pale-gray open archival drawer containing two upright white tabbed folders with visibly different heights, tiny graphite label slot with no writing. Crisp folded card edges, soft paper texture, refined realistic paper sculpture, not a cartoon icon. White and light-gray neutral palette only, diffuse studio light upper left, soft ambient shadow, three-quarter view, isolated centered composition with generous transparent margins, fully transparent background. Entire object visible, legible at 160px. No letters, symbols, logos, colored decoration, thick black outlines or UI."
+    },
+    {
+      "key": "roles",
+      "title": "成员与分工",
+      "style": "折纸角色",
+      "prompt": "Use case: stylized-concept. Minimal editorial paper sculpture for a desktop tool page called roles and responsibilities. Three distinct folded white card standing nameplates arranged in a shallow open semicircle, one slightly taller pale-gray nameplate in the rear, each bearing only a tiny embossed circular indentation without letters. Clear separation among the three objects, a sense of organized collaboration. Sophisticated tactile paper folds, soft diffused light from upper left, white and cool light gray only with subtle graphite undersides. Three-quarter view, entire small still life centered with generous transparent margins. True transparent background, square canvas, readable as a 160px spot illustration. No people, faces, text, logos, colored shapes, dark outlines or connected network diagram."
+    },
+    {
+      "key": "records",
+      "title": "工作记录",
+      "style": "纸卷叙事",
+      "prompt": "Use case: stylized-concept. Quiet premium spot illustration for a work-record log page in a minimalist developer workbench. A single gently curling off-white paper strip emerging from a small matte pale-gray spool, three short separated shallow embossed horizontal grooves along the strip suggest recorded entries, one tiny graphite rectangular marker at the near edge. Physically plausible refined paper sculpture, low contrast tactile material, diffuse studio light from upper left, very soft gray shadows. Three-quarter angle, centered isolated whole object, generous transparent margins, true transparent background. White and pale gray only. Legible at 160px. No readable text, timestamp digits, logos, checkmarks, neon, black contour strokes or UI."
+    },
+    {
+      "key": "guidelines",
+      "title": "协作约定",
+      "style": "柔和书册",
+      "prompt": "Use case: stylized-concept. Small premium product illustration for the collaboration agreement document card in a minimal desktop workbench. An open white rulebook with softly curved layered paper pages, light-gray cover visible underneath, one slender graphite ribbon bookmark lying gently between pages. Refined tactile paper-and-ceramic still life in the same visual family as white document folders, diffuse studio light upper left and delicate natural contact shadows. Isometric three-quarter view, centered, entire object visible with generous clear margins. True transparent background. Strict white and light gray palette, graphite limited to the narrow ribbon. Readable at 160px. No writing, letters, logos, stamps, heavy black contours, flat line-icon style, bright colors, checkerboard or rectangular background."
+    },
+    {
+      "key": "document-plan",
+      "title": "计划文档封面",
+      "style": "折叠纸图",
+      "prompt": "Use case: stylized-concept. Minimal premium paper still life for a work-plan document cover card. One neat white accordion-folded planning sheet partly open, with a small pale-gray ruler resting beside it, ruler has shallow embossed ticks but absolutely no numbers or text. Distinct silhouette from a book and archive folder, yet matched white-gray paper materials, gentle isometric view and soft upper-left diffuse studio light. Small thin graphite accent only at the ruler edge. Entire object visible, centered with generous transparent margins, true transparent background. Readable at 160px. No ink writing, colorful charts, checkmarks, logos, decorative glow, thick outlines or UI."
+    },
+    {
+      "key": "setup",
+      "title": "首次设置",
+      "style": "柔和器物",
+      "prompt": "Use case: stylized-concept. A refined monochrome miniature still life for the first-time setup page of a desktop developer workbench. An open matte-white shallow organizer tray with exactly one pale-gray key-like adjustment tool and one small white square tile with rounded corners nested inside, a calm sense of preparing a workspace. Sculpted ceramic forms with subtle paper-like grain, diffuse upper-left light, very soft realistic shadow, white and gray only, no metallic shine. Three-quarter view, complete object centered, generous transparent margin, true transparent background. Small 160px product illustration, not an icon. No letters, logos, symbols, bold outlines or colored decorations."
+    },
+    {
+      "key": "preferences",
+      "title": "显示设置",
+      "style": "精密浅浮雕",
+      "prompt": "Use case: stylized-concept. A quiet sculptural spot illustration for display preferences in a minimal desktop developer workbench. One small off-white circular tactile adjustment dial on a thin pale-gray rounded square base, a subtle graphite indicator notch, three shallow tick marks without numerals. Premium matte industrial design maquette with restrained paper-ceramic texture and very soft upper-left diffuse light. Distinct from paper documents, yet same white-gray low-contrast visual family. Isometric three-quarter view, whole object visible and centered with generous transparent margins, true transparent background, readable at 160px. No glossy plastic, dark frame, heavy contour lines, colored light, text, logos or UI."
     }
   ]
 }
