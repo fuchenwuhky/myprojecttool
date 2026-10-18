@@ -1,0 +1,29 @@
+{
+  "checks": [
+    {
+      "name": "规则卡片仍打开正确详情",
+      "pass": true
+    },
+    {
+      "name": "关闭贴图三卡片统一回退",
+      "pass": true
+    },
+    {
+      "name": "记录空态使用专属 records",
+      "pass": true
+    },
+    {
+      "name": "窄窗文档页无整页溢出",
+      "pass": true
+    },
+    {
+      "name": "窄窗表格局部滚动且保留列宽",
+      "pass": true
+    },
+    {
+      "name": "图片失败仍显示三卡片名称",
+      "pass": true
+    }
+  ],
+  "failed": []
+}

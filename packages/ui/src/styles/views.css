@@ -128,3 +128,11 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .document-content { padding: 24px; overflow-y: auto; font-size: 14px; line-height: 1.7; }
 .document-content h3 { margin: 16px 0 8px; }
 .document-content pre { background: var(--soft); padding: 16px; border-radius: 6px; font-family: var(--font-mono); font-size: 13px; overflow-x: auto; }
+
+/* A 风格专用装饰贴图规范 (DES-20261018-002) */
+.card-art-box, .current-art-box { display: flex; align-items: center; justify-content: center; }
+.card-art-box img, .current-art-box img { max-width: 140px; max-height: 115px; object-fit: contain; pointer-events: none; user-select: none; }
+@media (max-width: 768px) {
+  .card-art-box, .current-art-box { display: none; }
+}
+

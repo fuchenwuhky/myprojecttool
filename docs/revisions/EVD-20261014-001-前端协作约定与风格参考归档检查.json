@@ -1,0 +1,202 @@
+{
+  "document_id": "EVD-20261014-001",
+  "version": "v1.0",
+  "checked_on": "2026-10-14",
+  "timezone": "Asia/Shanghai",
+  "scope": "Approved frontend collaboration adoption and user-requested Zheliban reference archival.",
+  "baseline_commit": "6ee9f345332edbc7987b375f0815d0efc88603cd",
+  "branch": "codex/frontend-governance-adoption-20261013",
+  "changed_paths": [
+    "AGENTS.md",
+    "docs/collaboration/GOV-0001-协作约定-v1.2.md",
+    "docs/collaboration/README.md",
+    "docs/collaboration/templates/README.md",
+    "docs/collaboration/templates/TPL-0001-任务流程表单-v1.2.md",
+    "docs/decisions/DEC-20261013-002-前端设计协作条款批准-v1.0.md",
+    "docs/decisions/DEC-20261013-003-浙里办风格参考偏好-v1.0.md",
+    "docs/decisions/README.md",
+    "docs/plans/README.md",
+    "docs/README.md",
+    "docs/research/README.md",
+    "docs/research/references/README.md",
+    "docs/research/references/zheliban/20261013-appstore-home.webp",
+    "docs/research/references/zheliban/20261013-appstore-interaction.webp",
+    "docs/research/references/zheliban/20261013-appstore-services.webp",
+    "docs/research/references/zheliban/20261013-user-home.jpg",
+    "docs/research/references/zheliban/20261013-user-interaction.jpg",
+    "docs/research/references/zheliban/20261013-user-services.jpg",
+    "docs/research/references/zheliban/README.md",
+    "docs/research/RES-20261013-003-浙里办风格参考与桌面建议-v0.1.md",
+    "docs/revisions/EVD-20261014-001-前端协作约定与风格参考归档检查.json",
+    "docs/revisions/README.md",
+    "README.md"
+  ],
+  "document_checks": {
+    "local_links_checked": 497,
+    "broken_links": 0,
+    "directories_with_readme": 18,
+    "preserved_tracked_files": 63,
+    "old_formal_versions_preserved": true,
+    "template_A_to_Q_unchanged": true,
+    "GOV_sections_7_to_14_unchanged": true,
+    "C01_product_and_plan_baselines_unchanged": true
+  },
+  "approval_review": {
+    "research_snapshot_sha256": "b5bf736a258cdd3da6e96197bc6d74fbe0e275cb69aa2bc070933c122c0693b4",
+    "principles_approved": true,
+    "zheliban_reference_preference_confirmed": true,
+    "concrete_UI_draft_approved": false,
+    "new_C01_acceptance_thresholds_added": false
+  },
+  "independent_review": "Read-only research reviewer checked GOV, TPL, DEC, AGENTS, RES and all three user screenshots; no required corrections identified.",
+  "image_review": {
+    "user_images": 3,
+    "store_images": 3,
+    "copies": [
+      {
+        "path": "docs/research/references/zheliban/20261013-user-home.jpg",
+        "sha256": "e226260ca5fe2b67f2cec0fb0e83933cf3a4c0f556f91888116be923933899fe",
+        "source_copy_exact": true
+      },
+      {
+        "path": "docs/research/references/zheliban/20261013-user-services.jpg",
+        "sha256": "c73f1ba40f2bf9d3bc66be53ffd8fc762b2fc5153da97e08de448dcd9110e3f9",
+        "source_copy_exact": true
+      },
+      {
+        "path": "docs/research/references/zheliban/20261013-user-interaction.jpg",
+        "sha256": "e883fcff7dc3acaa213d72ac43dfe0a55cfae1faf83927e1501ae21a1947c27b",
+        "source_copy_exact": true
+      },
+      {
+        "path": "docs/research/references/zheliban/20261013-appstore-home.webp",
+        "sha256": "9c55ea4ea8a23aa1190af7bb6452544b7e913899838a0e8b1c3d98cfed79adc7",
+        "source_copy_exact": true
+      },
+      {
+        "path": "docs/research/references/zheliban/20261013-appstore-services.webp",
+        "sha256": "775f7ce87c2ee26b1b1ed78a7eb638cec5431142ba8e406076303538a36fa79f",
+        "source_copy_exact": true
+      },
+      {
+        "path": "docs/research/references/zheliban/20261013-appstore-interaction.webp",
+        "sha256": "e2f51af83248acf07b7d858463ce9e0090664298cdc610b556ae5d52fd497cce",
+        "source_copy_exact": true
+      }
+    ],
+    "visual_review": "All six reviewed; no credentials, personal account content or authentication QR code observed. System status bar and district labels excluded from design requirements.",
+    "JPEG_metadata": "Three user JPEGs inspected; no GPS property IDs observed. Original bytes preserved.",
+    "usage": "Internal design reference only; not product assets or completed UI."
+  },
+  "credential_scan": {
+    "text_files": 80,
+    "rules": [
+      "private_key",
+      "known_token",
+      "credential_url",
+      "assigned_secret"
+    ],
+    "findings": 0,
+    "limitation": "Patterns plus human-readable content and image review; not an absolute guarantee. New commit history checked separately before push."
+  },
+  "non_interference": {
+    "frontend_backend_worktree_commands": 0,
+    "frontend_backend_branch_mutations": 0,
+    "developer_messages_sent": 0,
+    "product_tests_run": false,
+    "prototype_executed": false,
+    "dependencies_installed": false,
+    "permissions_changed": false
+  },
+  "content_snapshots": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "8a04c6d7ab88a025a9156e63829ecd83f596dead4e63ac22d0d9f8380a66d06e"
+    },
+    {
+      "path": "docs/collaboration/GOV-0001-协作约定-v1.2.md",
+      "sha256": "4f1b5d98e09c22ac819b1043808b5099e264aae5d6c95193cf9b86e5010efffc"
+    },
+    {
+      "path": "docs/collaboration/README.md",
+      "sha256": "1fb4b3564871428976dc7e6dae339fb6a6564e3b57a0ae54cea8287101e45cf8"
+    },
+    {
+      "path": "docs/collaboration/templates/README.md",
+      "sha256": "1dce99b8b6867f48d295a31734a637a19bb34b3464dc66c54c388926ec433b83"
+    },
+    {
+      "path": "docs/collaboration/templates/TPL-0001-任务流程表单-v1.2.md",
+      "sha256": "374b1c62d82c302e4ce27b4f7eddfecae0352693fa9d51fd737faad375ba103d"
+    },
+    {
+      "path": "docs/decisions/DEC-20261013-002-前端设计协作条款批准-v1.0.md",
+      "sha256": "41d577bcde7614c8c616fe14e908292e2be63034cc07eff17166d111adb45078"
+    },
+    {
+      "path": "docs/decisions/DEC-20261013-003-浙里办风格参考偏好-v1.0.md",
+      "sha256": "c5622f918a7208aca0bf54538da7a33813270a245e34472db1fe2cccef0d4da0"
+    },
+    {
+      "path": "docs/decisions/README.md",
+      "sha256": "535bc35020cb8c089f7c0689f81e9e486068a8f3363b050af6557531e7dce7ad"
+    },
+    {
+      "path": "docs/plans/README.md",
+      "sha256": "0056eb490bb897d4925d421f927f61a6fcef03605fa8e52ddae2a4277d83f979"
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "56d9990c6007881ef3762ffbad548789758bc9e9a2e3d15d4bb2a5cfcb146223"
+    },
+    {
+      "path": "docs/research/README.md",
+      "sha256": "6f7cbf568571f4f4c1655e6ddd9003ee4637b6feec583d6cdb394769dd26514c"
+    },
+    {
+      "path": "docs/research/references/README.md",
+      "sha256": "8d086e5d0935e94f0ae7e8f18eac9de7178c041621c2ebe3acc78353f1a3398e"
+    },
+    {
+      "path": "docs/research/references/zheliban/20261013-appstore-home.webp",
+      "sha256": "9c55ea4ea8a23aa1190af7bb6452544b7e913899838a0e8b1c3d98cfed79adc7"
+    },
+    {
+      "path": "docs/research/references/zheliban/20261013-appstore-interaction.webp",
+      "sha256": "e2f51af83248acf07b7d858463ce9e0090664298cdc610b556ae5d52fd497cce"
+    },
+    {
+      "path": "docs/research/references/zheliban/20261013-appstore-services.webp",
+      "sha256": "775f7ce87c2ee26b1b1ed78a7eb638cec5431142ba8e406076303538a36fa79f"
+    },
+    {
+      "path": "docs/research/references/zheliban/20261013-user-home.jpg",
+      "sha256": "e226260ca5fe2b67f2cec0fb0e83933cf3a4c0f556f91888116be923933899fe"
+    },
+    {
+      "path": "docs/research/references/zheliban/20261013-user-interaction.jpg",
+      "sha256": "e883fcff7dc3acaa213d72ac43dfe0a55cfae1faf83927e1501ae21a1947c27b"
+    },
+    {
+      "path": "docs/research/references/zheliban/20261013-user-services.jpg",
+      "sha256": "c73f1ba40f2bf9d3bc66be53ffd8fc762b2fc5153da97e08de448dcd9110e3f9"
+    },
+    {
+      "path": "docs/research/references/zheliban/README.md",
+      "sha256": "1daf8c629774ec422180415f7d0499e49e1ed16db7668e877a532387aba357dc"
+    },
+    {
+      "path": "docs/research/RES-20261013-003-浙里办风格参考与桌面建议-v0.1.md",
+      "sha256": "f943a796622a1b1ab7903130395089a24896c45a1eab90146c8366786e6bc62a"
+    },
+    {
+      "path": "docs/revisions/README.md",
+      "sha256": "02a63007b4874250149230188ba24eb303e56abb94b0b9abe2ce4ee875f1c2b8"
+    },
+    {
+      "path": "README.md",
+      "sha256": "9c798b3713fd823fd862c04b5eacf82a1249bfb9ce69fe7ea26cf75d609c7f93"
+    }
+  ],
+  "git_sync": "This is a pre-commit check snapshot. Verify committed main and this documentation branch against origin after history scan and push; do not infer sync from this file."
+}

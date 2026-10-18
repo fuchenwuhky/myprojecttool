@@ -1,0 +1,38 @@
+[
+  {
+    "folder": "scripts",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 4,
+    "functions": 41,
+    "issues": [],
+    "warnings": []
+  },
+  {
+    "folder": "pages",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 5,
+    "functions": 25,
+    "issues": [],
+    "warnings": []
+  },
+  {
+    "folder": "styles",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 4,
+    "functions": 0,
+    "issues": [],
+    "warnings": []
+  },
+  {
+    "folder": "tools/a-review",
+    "exitCode": 0,
+    "directories": 1,
+    "files": 3,
+    "functions": 25,
+    "issues": [],
+    "warnings": []
+  }
+]

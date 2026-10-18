@@ -1,0 +1,126 @@
+{
+  "problems": [],
+  "pythonFunctions": [
+    {
+      "name": "read_url",
+      "physicalLines": 5,
+      "parameters": 1,
+      "documented": true
+    },
+    {
+      "name": "sha",
+      "physicalLines": 3,
+      "parameters": 1,
+      "documented": true
+    },
+    {
+      "name": "github_commit",
+      "physicalLines": 4,
+      "parameters": 1,
+      "documented": true
+    },
+    {
+      "name": "fetch_icon",
+      "physicalLines": 11,
+      "parameters": 1,
+      "documented": true
+    },
+    {
+      "name": "collect_characters",
+      "physicalLines": 8,
+      "parameters": 0,
+      "documented": true
+    },
+    {
+      "name": "make_font",
+      "physicalLines": 28,
+      "parameters": 3,
+      "documented": true
+    },
+    {
+      "name": "main",
+      "physicalLines": 24,
+      "parameters": 0,
+      "documented": true
+    }
+  ],
+  "authoredFiles": [
+    {
+      "path": "index.html",
+      "physicalLines": 57
+    },
+    {
+      "path": "pages/blocks.js",
+      "physicalLines": 27
+    },
+    {
+      "path": "pages/documents.js",
+      "physicalLines": 19
+    },
+    {
+      "path": "pages/library.js",
+      "physicalLines": 77
+    },
+    {
+      "path": "pages/records.js",
+      "physicalLines": 39
+    },
+    {
+      "path": "pages/work.js",
+      "physicalLines": 31
+    },
+    {
+      "path": "scripts/app.js",
+      "physicalLines": 176
+    },
+    {
+      "path": "scripts/components.js",
+      "physicalLines": 68
+    },
+    {
+      "path": "scripts/data.js",
+      "physicalLines": 42
+    },
+    {
+      "path": "styles/foundation.css",
+      "physicalLines": 88
+    },
+    {
+      "path": "styles/library.css",
+      "physicalLines": 95
+    },
+    {
+      "path": "styles/themes.css",
+      "physicalLines": 70
+    },
+    {
+      "path": "styles/workspace.css",
+      "physicalLines": 163
+    },
+    {
+      "path": "tools/prepare-assets.py",
+      "physicalLines": 116
+    },
+    {
+      "path": "tools/verification/capture-library.js",
+      "physicalLines": 25
+    },
+    {
+      "path": "tools/verification/capture-pages.js",
+      "physicalLines": 31
+    },
+    {
+      "path": "tools/verification/interaction.js",
+      "physicalLines": 46
+    },
+    {
+      "path": "tools/verification/keyboard.js",
+      "physicalLines": 47
+    },
+    {
+      "path": "tools/verification/responsive.js",
+      "physicalLines": 34
+    }
+  ],
+  "maxPhysicalLines": 176
+}

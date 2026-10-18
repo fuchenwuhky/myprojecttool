@@ -1,6 +1,6 @@
-﻿/**
+/**
  * @file roles.ts
- * @description 4. 成员与分工视图渲染器：四列精密对称栅格卡片与分工详情。
+ * @description 4. 成员与分工视图渲染器：四列精密对称栅格卡片与分工详情（支持 A 风格专用贴图）。
  */
 import type { RoleViewModel } from '../types/models.ts';
 import { escapeHtml, renderBadge, renderFacts } from '../components/common.ts';
@@ -10,6 +10,7 @@ import { renderIcon } from '../components/icons.ts';
  * 渲染单个分工角色卡片 HTML。
  * @param role 角色模型
  * @param isSelected 是否为当前选中的查看卡片
+ * @returns 角色卡片 HTML 字符串
  */
 function renderRoleCard(role: RoleViewModel, isSelected: boolean): string {
   const selectedCls = isSelected ? 'selected' : '';
@@ -49,13 +50,27 @@ function renderRoleCard(role: RoleViewModel, isSelected: boolean): string {
  * 渲染“成员与分工”完整页面 HTML。
  * @param roles 角色列表
  * @param selectedRoleId 当前选中的角色 ID
+ * @param imageBasePath 静态素材路径
+ * @returns 完整页面 HTML 字符串
  */
 export function renderRolesView(
   roles: ReadonlyArray<RoleViewModel>,
-  selectedRoleId?: string | null
+  selectedRoleId?: string | null,
+  imageBasePath: string = 'assets/images'
 ): string {
-  const current = roles.find(r => r.id === selectedRoleId) || roles[0];
-  const cardsHtml = roles.map(r => renderRoleCard(r, r.id === current?.id)).join('');
+  let current: RoleViewModel | undefined;
+  for (const r of roles) {
+    if (r.id === selectedRoleId) {
+      current = r;
+      break;
+    }
+  }
+  if (!current) current = roles[0];
+
+  let cardsHtml = '';
+  for (const r of roles) {
+    cardsHtml += renderRoleCard(r, r.id === current?.id);
+  }
 
   const factsHtml = current ? renderFacts([
     ['职责范围', current.duty],
@@ -74,8 +89,15 @@ export function renderRolesView(
 
     ${current ? `
     <div class="form-card">
-      <div class="form-section-title">选定分工详情 · ${escapeHtml(current.name)} (${escapeHtml(current.id)})</div>
-      <dl class="facts">${factsHtml}</dl>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div style="flex:1;">
+          <div class="form-section-title">选定分工详情 · ${escapeHtml(current.name)} (${escapeHtml(current.id)})</div>
+          <dl class="facts">${factsHtml}</dl>
+        </div>
+        <div class="card-art-box" style="margin-left:24px; flex-shrink:0;">
+          <img src="${escapeHtml(`${imageBasePath}/roles.png`)}" alt="" style="width:140px; height:115px; object-fit:contain;" />
+        </div>
+      </div>
     </div>` : ''}
   </section>`;
 }

@@ -1,0 +1,207 @@
+{
+  "document_id": "EVD-20261014-002",
+  "checked_on": "2026-10-14",
+  "timezone": "Asia/Shanghai",
+  "reviewed_commit": "d374bf9a585524cc80562b8702815b15df9045a9",
+  "reviewed_branch": "frontend/C01",
+  "draft": "v0.4",
+  "source_files": [
+    {
+      "file": "index.html",
+      "sha256": "04bcd8842e4b2795da3eb86e05aae16995d29bc52dd69b93177d72932b42ec84",
+      "current_source_unchanged": true
+    },
+    {
+      "file": "styles.css",
+      "sha256": "681b24bc5b27b973f00fb12729e0d2fe7e3bca4999006c3b18d344ee15bd6f5f",
+      "current_source_unchanged": true
+    },
+    {
+      "file": "app.js",
+      "sha256": "dc04766227b052a2c306eecc00f74e00bf67d8b85f5268d8a638c3f50cf81d31",
+      "current_source_unchanged": true
+    }
+  ],
+  "images": [
+    {
+      "file": "01-tasks-1280.jpg",
+      "bytes": 145291,
+      "sha256": "71382461a55bba0a784fcb74a4e98f20a5ef4266ac87fd78b642332f43fe0521",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "02-setup-1280.jpg",
+      "bytes": 85617,
+      "sha256": "29a248732db382e93c64ae5602814a0ca45f7fe2d872fcdca5ffb88b60eebc26",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "03-roles-1280.jpg",
+      "bytes": 99009,
+      "sha256": "d557e91869209f27bd0a99db425fca0fea660caaf43feb2f9508d34a030f7896",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "04-sources-1280.jpg",
+      "bytes": 97744,
+      "sha256": "004a81667a04e0e26f4a6359fe92ddd94f872ce33f6d8457bf58971eaf2cfa96",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "05-observations-1280.jpg",
+      "bytes": 82747,
+      "sha256": "be1fa4f1903cbde04e328f53942e6e1c8a75e0a550969aa2a15a7ecbe84bcb20",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "06-empty-queue-1280.jpg",
+      "bytes": 73504,
+      "sha256": "bc4828cba452d881da7329bb8e6c1aa97ae6c6370ebd554677e317470db2ac56",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "07-design-rules-1280.jpg",
+      "bytes": 85004,
+      "sha256": "4af078071f3134314c2202c5f7197c6c87b8e6c48026edd636c405c13d4b1b05",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "08-tasks-1920.jpg",
+      "bytes": 165506,
+      "sha256": "9eea1a1c0fb6ab275e3b3a681b2d4df22148df3cf2c7921f2bd5a99a9c18afc8",
+      "image_size": [
+        1920,
+        1080
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "09-observations-1920.jpg",
+      "bytes": 95180,
+      "sha256": "26a521aa63403be63364643e8ed9184e17493dd6aea01ce50c81f116a394c722",
+      "image_size": [
+        1920,
+        1080
+      ],
+      "copy_exact": true
+    },
+    {
+      "file": "10-pending-save-1280.jpg",
+      "bytes": 40516,
+      "sha256": "caf996f39cedee6d5dd2f9ddbde61cb2ab69b8f1783868082ea3969ba78f2524",
+      "image_size": [
+        1280,
+        720
+      ],
+      "copy_exact": true
+    }
+  ],
+  "render_metrics_1280": {
+    "colors": {
+      "muted": "rgb(134, 144, 156)",
+      "primary": "rgb(22, 119, 255)",
+      "primaryText": "rgb(255, 255, 255)"
+    },
+    "layout": {
+      "drawer": 300,
+      "main": 740,
+      "sidebar": 240,
+      "tableContent": 760,
+      "tableViewport": 740
+    },
+    "text": {
+      "heading": "15px",
+      "navigation": "12px",
+      "table": "11px"
+    },
+    "viewport": {
+      "dpr": 1.0000000298023224,
+      "height": 720,
+      "width": 1280
+    }
+  },
+  "render_metrics_1920": {
+    "viewport": [
+      1920,
+      1080
+    ],
+    "observation_container_width": 1380,
+    "observation_content_width": 1380,
+    "table_font_px": 11
+  },
+  "contrast_calculations": [
+    {
+      "foreground": "#86909C",
+      "background": "#FFFFFF",
+      "ratio": 3.2392260790730822
+    },
+    {
+      "foreground": "#1677FF",
+      "background": "#EEF6FF",
+      "ratio": 3.764377399681203
+    },
+    {
+      "foreground": "#FFFFFF",
+      "background": "#1677FF",
+      "ratio": 4.104091535864498
+    },
+    {
+      "foreground": "#D46B08",
+      "background": "#FFF7E6",
+      "ratio": 3.3354147760116044
+    }
+  ],
+  "contrast_method": "WCAG relative luminance from opaque sRGB style colors, not JPEG pixels",
+  "independent_visual_review": "A second planning reviewer viewed six 1280px screenshots and three user reference images; main recommendations agree.",
+  "manual_image_review": "Ten screenshots viewed. No credentials, private conversation content or authentication codes observed.",
+  "scope": "Visual review of isolated static mock. No product acceptance, real backend calls or UI approval.",
+  "frontend_backend_modified": false,
+  "messages_sent_to_developers": false,
+  "git_status": "Pre-commit archive check; this file does not claim remote synchronization.",
+  "document_sha256": [
+    {
+      "file": "docs/research/README.md",
+      "sha256": "6346a55469d657f11b8c12fea6509699724e473f5a79c6ee429ebc377c150992"
+    },
+    {
+      "file": "docs/research/references/README.md",
+      "sha256": "e5658e9d0511c7fbd22ab49f27f47f94ae28d52ccab697bc18785ba16913c76d"
+    },
+    {
+      "file": "docs/research/RES-20261014-001-C01-UI草案实际页面风格评审-v0.1.md",
+      "sha256": "15e053c2cbdf1f6ea475373eba79e1e0e428d108d9e508db596ad97196fa5a81"
+    },
+    {
+      "file": "docs/research/references/c01-ui-v04-review/README.md",
+      "sha256": "911eef029cd0c11960cfbc7ab3099aec7c23263cb2a5269cd4e6115a7c093aa7"
+    }
+  ]
+}

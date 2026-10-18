@@ -1,0 +1,95 @@
+{
+  "templateVersion": "1.0",
+  "originCommit": "145eb65ab4d1cdbd2e6bf8970b6f07703311739d",
+  "kind": "portable-html-source",
+  "referenceApproval": "DEC-20261015-002",
+  "newProjectPagesRequireReview": true,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 31,
+      "sha256": "66d67467c6bfafa6f7d38dcaa4c31a7570503f0d41229a495468cc17146fd3ae"
+    },
+    {
+      "path": "preview.jpg",
+      "bytes": 50488,
+      "sha256": "d69d4e3f213a12d302d8000daeaf46369a28e3194f2324f5ef0999d356d00cc2"
+    },
+    {
+      "path": "PROMPT.md",
+      "bytes": 2478,
+      "sha256": "2e3b5de53cf8aad4b4689eaa4a4ea8207db9d7473b8118929bbc92a42d74ddd6"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3165,
+      "sha256": "0b480f3aad4b87b834cee4b4333f9e2ba849e8510d6c2080a5ba30d477f3d462"
+    },
+    {
+      "path": "reference/plan.jpg",
+      "bytes": 55452,
+      "sha256": "8eda3f524055a5f950fe0ee9a0a133daa4b8fc61595a8d82e3fa8c81af9e275b"
+    },
+    {
+      "path": "reference/README.md",
+      "bytes": 728,
+      "sha256": "6959054a3700307c1d2b50c4b7d678788bb5351ef9102488c3b8ec1edb4bfefa"
+    },
+    {
+      "path": "reference/record-detail.jpg",
+      "bytes": 68784,
+      "sha256": "12d805f50c23fcb466cf6fe6beb57f93edbfef28e1161a216f29573ceb506f19"
+    },
+    {
+      "path": "reference/records.jpg",
+      "bytes": 60721,
+      "sha256": "5d6999ef45afad07dc9536962c5a41c374340b8b7f8eb96d72264aeb31ad466f"
+    },
+    {
+      "path": "source/base.css",
+      "bytes": 8539,
+      "sha256": "a88362727821bdddfbeb68e3598b78fa582910a2942ef398997d7821d4bd4eac"
+    },
+    {
+      "path": "source/index.html",
+      "bytes": 9648,
+      "sha256": "96a0332e7b4f676b256683cbed6e4b00b93fe75bf6cd0dfecb3d29a61d72c9cc"
+    },
+    {
+      "path": "source/pages.css",
+      "bytes": 9273,
+      "sha256": "911c541a79f75e945e3aa3d0166b02b7831761551886d29521a0eead91cfb13e"
+    },
+    {
+      "path": "source/README.md",
+      "bytes": 697,
+      "sha256": "16f6a056163b00c280b617a9e2acf8ab2e189f6783291d629a04d457b8e364f8"
+    },
+    {
+      "path": "source/scripts/app.js",
+      "bytes": 10347,
+      "sha256": "96f0e30337e36460fe30fc59dbf6b4c25b8b3c33c0c22e58ce0401d8afdf1aa3"
+    },
+    {
+      "path": "source/scripts/data.js",
+      "bytes": 4687,
+      "sha256": "7fd4e4e42798b09805a3fb2ed9bf3781e995cc23a03fbcc4a2979616b99592f2"
+    },
+    {
+      "path": "source/scripts/README.md",
+      "bytes": 515,
+      "sha256": "193c68534f19d5092951979f8d9dfeebd9de983432f42ec96977baa078c91efc"
+    },
+    {
+      "path": "source/scripts/render.js",
+      "bytes": 8695,
+      "sha256": "2c18f58dff9652b0f62a1a6d3365c7d491221bf9c4a005992ee96a680451fa7a"
+    },
+    {
+      "path": "STYLE.md",
+      "bytes": 3268,
+      "sha256": "0343a2c0190071ea2916f60de89abff7927c1103cb930faa92e8fd656c74879c"
+    }
+  ],
+  "textLineEndings": "LF; preserved by included .gitattributes"
+}

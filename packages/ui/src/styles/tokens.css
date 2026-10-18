@@ -1,28 +1,33 @@
 /**
  * @file tokens.css
- * @description 设计系统基础变量规范 (WCAG 2.2 对比度 AAA/AA 达标)
+ * @description 设计系统基础变量规范 (遵循 DES-20261018-002 A 清晰风格规范，WCAG 2.2 对比度达标)
  */
 
 :root {
-  /* 基础主色与中性色 */
-  --ink: #242424;        /* 主文本：对比度 15.3:1 (AAA) */
-  --secondary: #666666;  /* 辅助文本：对比度 5.7:1 (AA) */
-  --line: #e8e8e8;       /* 浅色细边框 */
-  --paper: #ffffff;      /* 纯净主底色 */
-  --sidebar: #f7f7f7;    /* 侧边导航微灰底色 */
-  --soft: #f4f4f4;       /* 轻量背景与悬停色 */
-  --selected: #ececec;   /* 选中高亮底色 */
-  --focus: #0f62fe;      /* 键盘高可见度轮廓色 */
+  /* 基础主色与中性色 (A 参考值) */
+  --ink: #25262a;        /* 主文字：对比度 14.8:1 (AAA) */
+  --secondary: #686a70;  /* 次文字：对比度 5.4:1 (AA) */
+  --line: #e6e7e9;       /* 分隔线与细边框 */
+  --paper: #ffffff;      /* 主背景底色 */
+  --sidebar: #f7f7f8;    /* 侧栏浅灰底色 */
+  --soft: #f5f6f7;       /* 柔和分组与轻量卡片底色 */
+  --selected: #e9eaec;   /* 选中高亮区域 */
+  --focus: #245ba6;      /* 键盘高可见度焦点轮廓色 */
 
   /* 状态指示语义色 */
-  --success: #0e6251;    /* 正常/已登记 (AA) */
-  --success-bg: #e8f5e9;
-  --warning: #8c570d;    /* 待确认/警告 (AA) */
-  --warning-bg: #fff8eb;
-  --danger: #a2191f;     /* 冲突/拒绝 (AA) */
-  --danger-bg: #fde8e8;
+  --success: #326b50;    /* 正常/已登记 (AA) */
+  --success-bg: #eaf4ee;
+  --warning: #805511;    /* 待处理/待确认 (AA) */
+  --warning-bg: #fff6e6;
+  --danger: #9b3434;     /* 错误/冲突/拒绝 (AA) */
+  --danger-bg: #fbeeed;
 
-  /* 基础字体族 (零外网网络字体依赖) */
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  /* 基础字体族 (本地回退优先，零外网网络字体依赖) */
+  --font: "Workbench Sans", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* 尺寸与圆角变量 */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --max-content-width: 1220px;
 }

@@ -1,0 +1,282 @@
+{
+  "measurements": [
+    {
+      "theme": "clear",
+      "view": "overview",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "clear",
+      "view": "plan",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "clear",
+      "view": "records",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "clear",
+      "view": "documents",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "paper",
+      "view": "overview",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "paper",
+      "view": "plan",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "paper",
+      "view": "records",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "paper",
+      "view": "documents",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "precise",
+      "view": "overview",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "plan",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "records",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "documents",
+      "width": 1280,
+      "contentWidth": 1280,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "clear",
+      "view": "overview",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "clear",
+      "view": "plan",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "clear",
+      "view": "records",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "clear",
+      "view": "documents",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "30px"
+    },
+    {
+      "theme": "paper",
+      "view": "overview",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "paper",
+      "view": "plan",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "paper",
+      "view": "records",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "paper",
+      "view": "documents",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "32px"
+    },
+    {
+      "theme": "precise",
+      "view": "overview",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "plan",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "records",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "documents",
+      "width": 900,
+      "contentWidth": 900,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "clear",
+      "view": "overview",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "26px"
+    },
+    {
+      "theme": "clear",
+      "view": "plan",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "26px"
+    },
+    {
+      "theme": "clear",
+      "view": "records",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "26px"
+    },
+    {
+      "theme": "clear",
+      "view": "documents",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "26px"
+    },
+    {
+      "theme": "paper",
+      "view": "overview",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "28px"
+    },
+    {
+      "theme": "paper",
+      "view": "plan",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "28px"
+    },
+    {
+      "theme": "paper",
+      "view": "records",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "28px"
+    },
+    {
+      "theme": "paper",
+      "view": "documents",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "28px"
+    },
+    {
+      "theme": "precise",
+      "view": "overview",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "plan",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "records",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "27px"
+    },
+    {
+      "theme": "precise",
+      "view": "documents",
+      "width": 390,
+      "contentWidth": 390,
+      "titleSize": "27px"
+    },
+    {
+      "library": "pages",
+      "width": 390,
+      "contentWidth": 390
+    },
+    {
+      "library": "blocks",
+      "width": 390,
+      "contentWidth": 390
+    },
+    {
+      "library": "icons",
+      "width": 390,
+      "contentWidth": 390
+    },
+    {
+      "library": "assets",
+      "width": 390,
+      "contentWidth": 390
+    },
+    {
+      "library": "references",
+      "width": 390,
+      "contentWidth": 390
+    }
+  ],
+  "issues": []
+}

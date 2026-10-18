@@ -8,33 +8,74 @@
   const D = window.Draft;
   const byId = document.getElementById.bind(document);
 
-  /** 转义显示文本，避免特殊字符被解释为 HTML。 */
-  function escapeText(value) {
-    if (value === null || value === undefined) return '';
+  /**
+   * 将特殊字符转义为 HTML 字符实体。
+   * @param {string} ch 匹配到的特殊字符
+   * @returns {string} 实体字符串
+   */
+  function escapeChar(ch) {
     const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-    return String(value).replace(/[&<>"']/g, ch => entities[ch]);
+    return entities[ch] || ch;
   }
 
-  /** 返回统一矢量 SVG 图标。 */
+  /**
+   * 转义显示文本，避免特殊字符被解释为 HTML。
+   * @param {unknown} value 待转义原始值
+   * @returns {string} 安全转义文本
+   */
+  function escapeText(value) {
+    if (value === null || value === undefined) return '';
+    return String(value).replace(/[&<>"']/g, escapeChar);
+  }
+
+  /**
+   * 返回统一矢量 SVG 图标。
+   * @param {string} name 图标名称
+   * @returns {string} SVG 片段
+   */
   function icon(name) {
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D.icons[name] || D.icons.document}</svg>`;
   }
 
-  /** 为整个 DOM 树填充图标。 */
+  /**
+   * 为单个 DOM 元素填充矢量图标。
+   * @param {Element} el 包含 data-icon 的 DOM 元素
+   */
+  function fillSingleIcon(el) {
+    el.innerHTML = icon(el.dataset.icon);
+  }
+
+  /**
+   * 为整个 DOM 树批量填充矢量图标。
+   * @param {Element} [root=document] 根容器
+   */
   function fillIcons(root = document) {
-    root.querySelectorAll('[data-icon]').forEach(el => {
-      el.innerHTML = icon(el.dataset.icon);
-    });
+    root.querySelectorAll('[data-icon]').forEach(fillSingleIcon);
   }
 
-  /** 将键值对转为安全的详情列表。 */
+  /**
+   * 格式化单条事实元组。
+   * @param {[string, string]} param0 键值元组
+   * @returns {string} HTML 片段
+   */
+  function formatFactItem([k, v]) {
+    return `<div><dt>${escapeText(k)}</dt><dd>${escapeText(v)}</dd></div>`;
+  }
+
+  /**
+   * 将键值对转为安全的详情列表。
+   * @param {Array<[string, string]>} entries 键值对数组
+   * @returns {string} HTML dl 片段
+   */
   function facts(entries) {
-    return entries.map(([k, v]) => `<div><dt>${escapeText(k)}</dt><dd>${escapeText(v)}</dd></div>`).join('');
+    return entries.map(formatFactItem).join('');
   }
 
-  /* --------------------------------------------------------------------------
-     1. 工作计划渲染
-     -------------------------------------------------------------------------- */
+  /**
+   * 渲染单个计划步骤项。
+   * @param {object} step 步骤对象
+   * @returns {string} 步骤卡片 HTML 片段
+   */
   function stepMarkup(step) {
     const current = step.id === '2' ? 'current' : '';
     const expanded = D.state.expanded === step.id;
@@ -54,10 +95,18 @@
       </div></div>`;
   }
 
+  /**
+   * 渲染步骤列表容器。
+   */
   function steps() {
     byId('steps-list').innerHTML = D.steps.map(stepMarkup).join('');
   }
 
+  /**
+   * 渲染最近活动单行 HTML。
+   * @param {object} record 记录对象
+   * @returns {string} 行 HTML 字符串
+   */
   function recentMarkup(record) {
     return `<button class="recent-row" data-record="${record.id}">
       <span class="event-icon">${icon('history')}</span>
@@ -65,29 +114,56 @@
       <time>${record.time}</time></button>`;
   }
 
+  /**
+   * 渲染工作计划下方的最近记录列表。
+   */
   function recent() {
     byId('recent-list').innerHTML = D.state.scenario === 'empty'
       ? '<p class="records-footnote">还没有工作记录。工具开始工作后，相关记录会出现在这里。</p>'
       : D.records.slice(0, 3).map(recentMarkup).join('');
   }
 
-  /* --------------------------------------------------------------------------
-     2. 工作记录渲染
-     -------------------------------------------------------------------------- */
-  function filteredRecords() {
-    if (D.state.scenario === 'empty') return [];
-    const query = (byId('record-search')?.value || '').trim().toLowerCase();
-    const source = byId('source-filter')?.value || 'all';
-    const stage = byId('stage-filter')?.value || 'all';
-    return D.records.filter(r => {
-      const inTab = D.state.tab === 'all' || !r.stage;
-      const inSource = source === 'all' || r.source === source;
-      const inStage = stage === 'all' || (r.stage || 'none') === stage;
-      const inQuery = `${r.title} ${r.summary} ${r.sourceLabel}`.toLowerCase().includes(query);
-      return inTab && inSource && inStage && inQuery;
-    });
+  /**
+   * 检查单条记录是否匹配筛选条件。
+   * @param {object} r 记录对象
+   * @param {object} opts 筛选选项集
+   * @returns {boolean} 是否匹配
+   */
+  function matchesRecordFilter(r, opts) {
+    if (opts.tab === 'pending' && r.stage) return false;
+    if (opts.source !== 'all' && r.source !== opts.source) return false;
+    if (opts.stage !== 'all' && (r.stage || 'none') !== opts.stage) return false;
+    if (!opts.query) return true;
+    const text = `${r.title} ${r.summary} ${r.sourceLabel}`.toLowerCase();
+    return text.includes(opts.query);
   }
 
+  /**
+   * 筛选并返回匹配当前搜索条件的工作记录。
+   * @returns {Array<object>} 筛选后的记录数组
+   */
+  function filteredRecords() {
+    if (D.state.scenario === 'empty') return [];
+    const opts = {
+      query: (byId('record-search')?.value || '').trim().toLowerCase(),
+      source: byId('source-filter')?.value || 'all',
+      stage: byId('stage-filter')?.value || 'all',
+      tab: D.state.tab
+    };
+    const result = [];
+    for (const r of D.records) {
+      if (matchesRecordFilter(r, opts)) {
+        result.push(r);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * 渲染工作记录行 HTML。
+   * @param {object} r 记录对象
+   * @returns {string} 记录行 HTML
+   */
   function recordMarkup(r) {
     const stage = r.stage ? `第 ${r.stage} 步` : '等你确认';
     return `<button class="record-row" data-record="${r.id}">
@@ -96,10 +172,43 @@
       <span class="record-kind">${r.kind}</span><time class="record-time">${r.time}</time></button>`;
   }
 
+  /**
+   * 计算空状态文案与说明。
+   * @param {boolean} empty 是否全局为空
+   * @param {boolean} clearedPending 是否为已清空待办
+   * @returns {{ title: string, desc: string }} 文案包
+   */
+  function getEmptyRecordTexts(empty, clearedPending) {
+    if (empty) {
+      return {
+        title: '还没有工作记录',
+        desc: '工具开始工作后，相关记录会出现在这里。'
+      };
+    }
+    if (clearedPending) {
+      return {
+        title: '暂时没有需要确认的记录',
+        desc: '记录都已确认所属步骤，可以回到全部记录查看。'
+      };
+    }
+    return {
+      title: '没有符合条件的记录',
+      desc: '可以换个关键词，或清除筛选后查看全部记录。'
+    };
+  }
+
+  /**
+   * 渲染工作记录列表及相关统计状态。
+   */
   function records() {
     const matches = filteredRecords();
     const empty = D.state.scenario === 'empty';
-    const pending = empty ? 0 : D.records.filter(r => !r.stage).length;
+    let pending = 0;
+    if (!empty) {
+      for (const r of D.records) {
+        if (!r.stage) pending += 1;
+      }
+    }
     const clearedPending = D.state.tab === 'pending' && pending === 0 && !empty;
     byId('records-list').innerHTML = matches.map(recordMarkup).join('');
     byId('results-count').textContent = `${matches.length} 条记录`;
@@ -110,10 +219,15 @@
     byId('empty-records').hidden = matches.length > 0;
     byId('clear-filters').hidden = empty;
     byId('clear-filters').textContent = clearedPending ? '查看全部记录' : '清除筛选';
-    byId('empty-title').textContent = empty ? '还没有工作记录' : (clearedPending ? '暂时没有需要确认的记录' : '没有符合条件的记录');
-    byId('empty-description').textContent = empty ? '工具开始工作后，相关记录会出现在这里。' : (clearedPending ? '记录都已确认所属步骤，可以回到全部记录查看。' : '可以换个关键词，或清除筛选后查看全部记录。');
+    const emptyTexts = getEmptyRecordTexts(empty, clearedPending);
+    byId('empty-title').textContent = emptyTexts.title;
+    byId('empty-description').textContent = emptyTexts.desc;
   }
 
+  /**
+   * 渲染单条工作记录详情抽屉。
+   * @param {object} record 记录对象
+   */
   function detail(record) {
     byId('detail-title').textContent = record.title;
     byId('detail-summary').textContent = record.summary;
@@ -137,6 +251,20 @@
     document.querySelector('.technical-details').open = false;
   }
 
+  /**
+   * 格式化计划 Markdown 单行内容。
+   * @param {string} l 文本行
+   * @returns {string} 渲染片段
+   */
+  function formatPlanLine(l) {
+    if (l.startsWith('# ')) return '';
+    if (l.startsWith('## ')) return `<h3>${escapeText(l.slice(3))}</h3>`;
+    return l ? `<p>${escapeText(l)}</p>` : '';
+  }
+
+  /**
+   * 渲染计划文档弹窗内容。
+   */
   function plan() {
     const version = byId('plan-version').value;
     const content = D.plans[version];
@@ -146,16 +274,12 @@
     byId('document-mode').setAttribute('aria-pressed', String(D.state.raw));
     byId('document-content').innerHTML = D.state.raw
       ? `<pre>${escapeText(content)}</pre>`
-      : content.split('\n').map(l => {
-          if (l.startsWith('# ')) return '';
-          if (l.startsWith('## ')) return `<h3>${escapeText(l.slice(3))}</h3>`;
-          return l ? `<p>${escapeText(l)}</p>` : '';
-        }).join('');
+      : content.split('\n').map(formatPlanLine).join('');
   }
 
-  /* --------------------------------------------------------------------------
-     3. 项目文件夹渲染 (setup-page)
-     -------------------------------------------------------------------------- */
+  /**
+   * 渲染项目文件夹设置表单数据。
+   */
   function setup() {
     const unconfigured = D.state.scenario === 'unconfigured';
     byId('proj-id').value = unconfigured ? '' : D.project.id;
@@ -172,9 +296,11 @@
     byId('setup-notice-denied').hidden = D.state.scenario !== 'permission_denied';
   }
 
-  /* --------------------------------------------------------------------------
-     4. 成员与分工渲染 (roles-page)
-     -------------------------------------------------------------------------- */
+  /**
+   * 渲染成员与分工单张卡片 HTML。
+   * @param {object} role 角色对象
+   * @returns {string} 卡片 HTML
+   */
   function roleCardMarkup(role) {
     const selected = D.state.selectedRole === role.id ? 'selected' : '';
     const badgeClass = role.status === '启用中' ? 'success' : (role.status === '待开工' ? 'warning' : '');
@@ -201,10 +327,18 @@
     </div>`;
   }
 
+  /**
+   * 渲染分工角色列表与选中的分工详情。
+   */
   function roles() {
     byId('role-list').innerHTML = D.roles.map(roleCardMarkup).join('');
-    // 渲染选中的详细卡片
-    const current = D.roles.find(r => r.id === D.state.selectedRole) || D.roles[0];
+    let current = D.roles[0];
+    for (const r of D.roles) {
+      if (r.id === D.state.selectedRole) {
+        current = r;
+        break;
+      }
+    }
     byId('selected-role-name').textContent = `${current.name} (${current.id})`;
     byId('role-facts').innerHTML = facts([
       ['职责范围', current.duty],
@@ -215,9 +349,11 @@
     ]);
   }
 
-  /* --------------------------------------------------------------------------
-     5. 工具关联渲染 (sources-page)
-     -------------------------------------------------------------------------- */
+  /**
+   * 渲染单个工具来源卡片。
+   * @param {object} t 工具对象
+   * @returns {string} 卡片 HTML
+   */
   function toolCardMarkup(t) {
     const badgeClass = t.statusClass === 'success' ? 'success' : (t.statusClass === 'warning' ? 'warning' : 'danger');
     return `<div class="source-card">
@@ -232,11 +368,17 @@
     </div>`;
   }
 
+  /**
+   * 渲染工具来源列表。
+   */
   function tools() {
     byId('source-list').innerHTML = D.tools.map(toolCardMarkup).join('');
     updateBindPreview();
   }
 
+  /**
+   * 刷新工具关联确认预览文字。
+   */
   function updateBindPreview() {
     const session = byId('bind-source-session')?.value || 'sess-20261013-004';
     const stage = byId('bind-target-stage')?.value || '2';

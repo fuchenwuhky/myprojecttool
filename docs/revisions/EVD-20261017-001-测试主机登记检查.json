@@ -1,0 +1,55 @@
+{
+  "documentId": "EVD-20261017-001",
+  "date": "2026-10-17",
+  "timezone": "Asia/Shanghai",
+  "status": "local-documentation-checks-passed-before-commit",
+  "baselineCommit": "dfe87bdd97febb7d80f37ac45f9f4defc4a759ce",
+  "approval": "DEC-20261017-001",
+  "environment": "TEST-SRV-001",
+  "credentialReference": "CRED-TEST-SRV-001",
+  "credentialFile": {
+    "exists": true,
+    "nonEmpty": true,
+    "readable": true,
+    "outsideProjectRepository": true,
+    "bodyRead": false,
+    "bodyPrinted": false,
+    "copied": false,
+    "modified": false
+  },
+  "remote": {
+    "connected": false,
+    "loginVerified": false,
+    "platformVerified": false,
+    "testsExecuted": false
+  },
+  "scope": "Register the user-designated default test host and external credential-file reference. No credentials are included; product scope and candidate gates remain unchanged.",
+  "synchronization": "Verify main and documentation branch after commit and push; no completion claimed in this pre-commit record.",
+  "checks": {
+    "changedFiles": 12,
+    "credentialPatternFindings": 0,
+    "rawCredentialFileTracked": false,
+    "ignoreRuleVerifiedAtRootAndNested": true,
+    "allDocumentLinks": {
+      "files": 132,
+      "broken": 0
+    },
+    "changedFileLinks": {
+      "count": 156,
+      "broken": 0
+    }
+  },
+  "contentSha256GitLF": {
+    ".gitignore": "599aab062142dcb7e8bb0260342405f6cfe50f30ed8a1d276a3b90d444e4f237",
+    "AGENTS.md": "bc9ee1ac3ec05255327fe6002518b9df5825cd8c5db99dc7333a188ccc7bb0a9",
+    "README.md": "1aed7bb6ae19614c4d34b2f660873ce2641b1521cfc521be0d264a9714d3a5c5",
+    "docs/README.md": "8956d2688b1beea5b8807cbb91331118a88a3f3fb063fdc98fcc1f3a9f376817",
+    "docs/decisions/README.md": "a02de62efb37883511e13c2849d989525fe2eb579f8a554f30cd98bac71ff2fc",
+    "docs/initialization/README.md": "5a97f2797aaaff91a652d65e2324c162c5914d5a8d453e68e54df32cfbd459cd",
+    "docs/revisions/README.md": "56e81b775dcf380be8cea59674993000c869ed7be36127583f0048421a7a321b",
+    "docs/work-items/2026/C01/handoff/README.md": "f871f4fc173c95500a17a514a8048fb9976416b65867a00a84f9a9428fafdbd4",
+    "docs/work-items/2026/C01/route/README.md": "c614d4a7bf6211ade8351ba311c8a2910e5e5cd3f570e72a1478fcff9f4d5c11",
+    "docs/decisions/DEC-20261017-001-测试主机指定与凭证引用-v1.0.md": "ba928eb4ac304279338930df763ead3fbb4bdc5970bd5f2243c15c2d97442edc",
+    "docs/initialization/INI-0002-测试主机与凭证引用-v1.0.md": "27eee03f357797ffd6157a4f127bcc8c9f29c40ba7fe1b359b4b3c737517baf5"
+  }
+}

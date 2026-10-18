@@ -1,15 +1,40 @@
-﻿/**
+/**
  * @file plan.ts
- * @description 1. 工作计划视图渲染器：纯净大白话标题、当前步骤焦点卡片与本期步骤列表。
+ * @description 1. 工作计划视图渲染器：纯净大白话标题、当前步骤焦点卡片与本期步骤列表（支持 A 风格专用贴图）。
  */
 import type { StepViewModel, RecordViewModel } from '../types/models.ts';
 import { escapeHtml } from '../components/common.ts';
 import { renderIcon } from '../components/icons.ts';
 
 /**
+ * 检查步骤是否被标记为当前正在执行的步骤。
+ * @param s 待检查的步骤模型
+ * @returns 是否为当前步骤
+ */
+function isCurrentStep(s: StepViewModel): boolean {
+  return s.isCurrent;
+}
+
+/**
+ * 格式化单条最近记录按钮行 HTML。
+ * @param r 记录模型
+ * @returns 单条记录行 HTML 字符串
+ */
+function renderRecentRow(r: RecordViewModel): string {
+  return `
+    <button class="recent-row" data-record="${escapeHtml(r.id)}">
+      <span class="event-icon">${renderIcon('history')}</span>
+      <span>${escapeHtml(r.title)}<span class="recent-source">${escapeHtml(r.sourceLabel)}</span></span>
+      <time>${escapeHtml(r.time)}</time>
+    </button>
+  `;
+}
+
+/**
  * 渲染步骤列表行 HTML。
  * @param step 步骤模型
  * @param expanded 是否处于展开状态
+ * @returns 步骤项 HTML 字符串
  */
 function renderStepItem(step: StepViewModel, expanded: boolean): string {
   const currentCls = step.isCurrent ? 'current' : '';
@@ -43,22 +68,21 @@ function renderStepItem(step: StepViewModel, expanded: boolean): string {
  * @param steps 步骤列表
  * @param recentRecords 最近记录列表
  * @param expandedStepId 当前展开的步骤 ID
+ * @param imageBasePath 静态素材基础路径
+ * @returns 完整页面 HTML 字符串
  */
 export function renderPlanView(
   steps: ReadonlyArray<StepViewModel>,
   recentRecords: ReadonlyArray<RecordViewModel>,
-  expandedStepId?: string | null
+  expandedStepId?: string | null,
+  imageBasePath: string = 'assets/images'
 ): string {
-  const current = steps.find(s => s.isCurrent) || steps[0];
-  const stepsHtml = steps.map(s => renderStepItem(s, s.id === expandedStepId)).join('');
-
-  const recentRows = recentRecords.slice(0, 3).map(r => `
-    <button class="recent-row" data-record="${escapeHtml(r.id)}">
-      <span class="event-icon">${renderIcon('history')}</span>
-      <span>${escapeHtml(r.title)}<span class="recent-source">${escapeHtml(r.sourceLabel)}</span></span>
-      <time>${escapeHtml(r.time)}</time>
-    </button>
-  `).join('');
+  const current = steps.find(isCurrentStep) || steps[0];
+  let stepsHtml = '';
+  for (const s of steps) {
+    stepsHtml += renderStepItem(s, s.id === expandedStepId);
+  }
+  const recentRows = recentRecords.slice(0, 3).map(renderRecentRow).join('');
 
   return `<section id="plan-page" aria-labelledby="plan-heading">
     <div class="page-heading">
@@ -68,11 +92,14 @@ export function renderPlanView(
 
     ${current ? `
     <section class="current-step" aria-labelledby="current-title">
-      <div>
+      <div style="flex:1;">
         <div class="eyebrow"><span class="small-dot dark"></span>正在进行 <span>第 ${escapeHtml(current.id)} / ${steps.length} 步</span></div>
         <h2 id="current-title">${escapeHtml(current.title)}</h2>
         <p>${escapeHtml(current.task)}</p>
         <div class="current-meta">${escapeHtml(current.assignee)}<span>·</span>dsh<span>·</span>最近活动</div>
+      </div>
+      <div class="current-art-box" style="margin-left:24px; flex-shrink:0;">
+        <img src="${escapeHtml(`${imageBasePath}/planning.png`)}" alt="" style="width:140px; height:115px; object-fit:contain;" />
       </div>
       <button class="button primary" data-action="jump-records">查看相关记录${renderIcon('arrow')}</button>
     </section>` : ''}

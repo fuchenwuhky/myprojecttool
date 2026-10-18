@@ -1,10 +1,14 @@
-﻿/**
+/**
  * @file types.test.ts
  * @description 桥接接口与模拟器契约测试。
  */
 import assert from 'node:assert';
 import { MockDiagnosticBridgeClient } from '../src/mock/bridge-mock.ts';
 
+/**
+ * 运行桥接接口与模拟器契约验证测试。
+ * @returns 异步执行承诺
+ */
 export async function runBridgeTests(): Promise<void> {
   const client = new MockDiagnosticBridgeClient();
 

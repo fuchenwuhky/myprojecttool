@@ -1,0 +1,47 @@
+{
+  "documentId": "EVD-20261015-002",
+  "date": "2026-10-15",
+  "status": "local-checks-passed-before-commit",
+  "source": "User confirmation and template reuse request",
+  "maintainer": "Codex planner",
+  "approval": "DEC-20261015-002",
+  "scope": "UI handoff, governance updates and portable HTML template; not product acceptance",
+  "baselineCommit": "145eb65ab4d1cdbd2e6bf8970b6f07703311739d",
+  "approvalScope": "Style and two representative pages; remaining pages require review",
+  "original13UiCriteriaUnchanged": true,
+  "updatedMarkdownLinksValid": true,
+  "scriptSyntaxPassed": true,
+  "codePhysicalLines": {
+    "source/base.css": 112,
+    "source/index.html": 129,
+    "source/pages.css": 138,
+    "source/scripts/app.js": 245,
+    "source/scripts/data.js": 51,
+    "source/scripts/render.js": 159
+  },
+  "browser": {
+    "type": "Codex in-app browser",
+    "viewport": [
+      1280,
+      720
+    ],
+    "renderInspected": true,
+    "pageSwitchPassed": true,
+    "sourceFilter": "Demo tool A returns four records",
+    "capturedErrorsAndWarnings": 0
+  },
+  "frontendSnapshot": {
+    "local": "7cc4e26b1b914607374cfb08476fb02d4cbc371f",
+    "github": "2bd579ca9a8aadc99a47fd0ebb126c0ab000db3f",
+    "aheadCommits": 10,
+    "worktreeChangedByPlanner": false
+  },
+  "credentialScan": {
+    "changedTextFilesChecked": 32,
+    "findings": 0,
+    "screenshotsManuallyReviewed": true,
+    "fullCommitHistoryCheck": "Required separately before push; inspect command result"
+  },
+  "synchronization": "Record final verified heads in task result; not yet claimed by this pre-commit record",
+  "templateManifest": "../collaboration/templates/quiet-workbench-v1.0/manifest.json"
+}

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file views.test.ts
  * @description 五大业务视图渲染与无噪点标题、XSS 防御测试。
  */
@@ -11,6 +11,9 @@ import { renderRolesView } from '../src/views/roles.ts';
 import { renderSourcesView } from '../src/views/sources.ts';
 import { MOCK_PROJECT, MOCK_STEPS, MOCK_RECORDS, MOCK_ROLES, MOCK_SOURCES } from '../src/mock/dataset.ts';
 
+/**
+ * 运行五大视图渲染与 XSS 安全防御验证测试。
+ */
 export function runViewTests(): void {
   // 1. XSS 转义防御测试
   const dangerous = '<script>alert("xss")</script>&foo=\'bar\'';
