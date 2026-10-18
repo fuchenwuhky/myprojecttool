@@ -2,9 +2,9 @@
  * @file roles.ts
  * @description 4. 成员与分工视图渲染器：四列精密对称栅格卡片与分工详情。
  */
-import type { RoleViewModel } from '../types/models.ts';
-import { escapeHtml, renderBadge, renderFacts } from '../components/common.ts';
-import { renderIcon } from '../components/icons.ts';
+import type { RoleViewModel } from '../types/models.js';
+import { escapeHtml, renderBadge, renderFacts } from '../components/common.js';
+import { renderIcon } from '../components/icons.js';
 
 /**
  * 渲染单个分工角色卡片 HTML。

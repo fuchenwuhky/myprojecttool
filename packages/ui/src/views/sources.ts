@@ -2,8 +2,8 @@
  * @file sources.ts
  * @description 5. 工具关联视图渲染器：工具卡片与关联核对确认表单。
  */
-import type { SourceViewModel } from '../types/models.ts';
-import { escapeHtml, renderBadge, renderFacts } from '../components/common.ts';
+import type { SourceViewModel } from '../types/models.js';
+import { escapeHtml, renderBadge, renderFacts } from '../components/common.js';
 
 /**
  * 渲染单个工具来源卡片 HTML。

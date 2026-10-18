@@ -2,8 +2,8 @@
  * @file bridge-mock.ts
  * @description 纯内存模拟受限安全桥客户端实现，供离线交互与自动化测试运行。
  */
-import type { DiagnosticBridgeClient, BridgeOperationResult, SystemStatusData, DirectoryChoiceData } from '../types/bridge.ts';
-import { MOCK_PROJECT } from './dataset.ts';
+import type { DiagnosticBridgeClient, BridgeOperationResult, SystemStatusData, DirectoryChoiceData } from '../types/bridge.js';
+import { MOCK_PROJECT } from './dataset.js';
 
 export class MockDiagnosticBridgeClient implements DiagnosticBridgeClient {
   private projectData = { ...MOCK_PROJECT };

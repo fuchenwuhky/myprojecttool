@@ -2,9 +2,9 @@
  * @file setup.ts
  * @description 3. 项目文件夹视图渲染器：单层分组表单、目录授权与仓库登记。
  */
-import type { ProjectViewModel } from '../types/models.ts';
-import { escapeHtml } from '../components/common.ts';
-import { renderNotice } from '../components/notice.ts';
+import type { ProjectViewModel } from '../types/models.js';
+import { escapeHtml } from '../components/common.js';
+import { renderNotice } from '../components/notice.js';
 
 export interface SetupViewOptions {
   readonly project: ProjectViewModel;

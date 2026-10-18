@@ -1,9 +1,9 @@
-﻿/**
+/**
  * @file dialog.ts
  * @description 原生 HTML5 <dialog> 弹窗与侧滑抽屉无障碍控制器与标头渲染器。
  */
-import { escapeHtml } from './common.ts';
-import { renderIcon } from './icons.ts';
+import { escapeHtml } from './common.js';
+import { renderIcon } from './icons.js';
 
 /**
  * 安全打开模态对话框或抽屉，并维持无障碍焦点陷阱。

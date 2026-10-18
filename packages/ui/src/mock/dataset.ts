@@ -1,8 +1,8 @@
-﻿/**
+/**
  * @file dataset.ts
  * @description 纯净静态展示数据集，结构与真实数据结构保持严格对齐。
  */
-import type { ProjectViewModel, StepViewModel, RecordViewModel, RoleViewModel, SourceViewModel } from '../types/models.ts';
+import type { ProjectViewModel, StepViewModel, RecordViewModel, RoleViewModel, SourceViewModel } from '../types/models.js';
 
 export const MOCK_PROJECT: ProjectViewModel = {
   id: 'PROJ-2026-001',

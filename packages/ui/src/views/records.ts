@@ -2,9 +2,9 @@
  * @file records.ts
  * @description 2. 工作记录视图渲染器：舒展记录表格、未归属步骤标记与抽屉详情。
  */
-import type { RecordViewModel } from '../types/models.ts';
-import { escapeHtml } from '../components/common.ts';
-import { renderIcon } from '../components/icons.ts';
+import type { RecordViewModel } from '../types/models.js';
+import { escapeHtml } from '../components/common.js';
+import { renderIcon } from '../components/icons.js';
 
 /**
  * 检查记录是否属于待人工核对确认的记录（无明确 stageId 归属）。

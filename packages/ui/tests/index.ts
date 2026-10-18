@@ -2,9 +2,9 @@
  * @file index.ts
  * @description `@myprojecttool/ui` 自动化测试统一执行入口。
  */
-import { runBridgeTests } from './types.test.ts';
-import { runViewTests } from './views.test.ts';
-import { runStructureTests } from './structure.test.ts';
+import { runBridgeTests } from './types.test.js';
+import { runViewTests } from './views.test.js';
+import { runStructureTests } from './structure.test.js';
 
 /**
  * 运行 UI 模块自动化测试套件主函数。

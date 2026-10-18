@@ -75,7 +75,10 @@ export default {
         { entry: 'apps/desktop/preload/bridge.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'preload' },
         { entry: 'packages/service/runtime/entry.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'main' }
       ],
-      renderer: [{ name: 'diagnostic', config: 'apps/desktop/packaging/vite.diagnostic.config.mjs' }]
+      renderer: [
+        { name: 'diagnostic', config: 'apps/desktop/packaging/vite.diagnostic.config.mjs' },
+        { name: 'product', config: 'apps/desktop/packaging/vite.renderer.config.mjs' }
+      ]
     } },
     { name: '@electron-forge/plugin-auto-unpack-natives', config: {} }
   ]

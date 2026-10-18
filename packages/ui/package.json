@@ -6,6 +6,6 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --experimental-strip-types tests/index.ts"
+    "test": "node --experimental-strip-types --loader ./tests/loader.mjs tests/index.ts"
   }
 }

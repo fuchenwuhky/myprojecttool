@@ -1,0 +1,91 @@
+/**
+ * @file state.ts
+ * @description 客户端运行时状态模型与状态容器。
+ */
+import type { SystemStatus } from "../../../../packages/contracts/common/status.js";
+import type { ProjectSnapshot, DirectoryGrant } from "../../../../packages/contracts/project/project.js";
+import type { PlanRevision } from "../../../../packages/contracts/project/plan.js";
+import type { Role, AssignmentView } from "../../../../packages/contracts/identity/identity.js";
+import type { Source, DiscoveryState } from "../../../../packages/contracts/identity/source.js";
+import type { ObservationSummary } from "../../../../packages/contracts/observation/observation.js";
+import type { AuditRecord } from "../../../../packages/contracts/observation/audit.js";
+
+export type AppPage = "plan" | "records" | "setup" | "roles" | "sources";
+export type RecordTab = "all" | "pending";
+export type SetupNoticeType = "unconfigured" | "conflict" | "saving" | "permission_denied" | null;
+
+/** 客户端运行时的完整状态结构 */
+export interface AppState {
+  page: AppPage;
+  tab: RecordTab;
+  systemStatus: SystemStatus | null;
+  isOffline: boolean;
+  project: ProjectSnapshot | null;
+  directoryGrant: DirectoryGrant | null;
+  selectedDirectoryPath: string;
+  planRevision: PlanRevision | null;
+  roles: Role[];
+  assignments: AssignmentView[];
+  sources: Source[];
+  discovery: DiscoveryState | null;
+  observations: ObservationSummary[];
+  audits: AuditRecord[];
+  setupNotice: SetupNoticeType;
+  recordSearch: string;
+  sourceFilter: string;
+  stageFilter: string;
+  activeDialog: string | null;
+  activeRecordId: string | null;
+  toastMessage: string | null;
+}
+
+/** 初始空状态 */
+export const state: AppState = {
+  page: "plan",
+  tab: "all",
+  systemStatus: null,
+  isOffline: false,
+  project: null,
+  directoryGrant: null,
+  selectedDirectoryPath: "",
+  planRevision: null,
+  roles: [],
+  assignments: [],
+  sources: [],
+  discovery: null,
+  observations: [],
+  audits: [],
+  setupNotice: "unconfigured",
+  recordSearch: "",
+  sourceFilter: "all",
+  stageFilter: "all",
+  activeDialog: null,
+  activeRecordId: null,
+  toastMessage: null
+};
+
+type StateListener = () => void;
+const listeners = new Set<StateListener>();
+
+/**
+ * 订阅状态变更事件。
+ * @param listener 变更回调函数
+ * @returns 取消订阅函数
+ */
+export function subscribeState(listener: StateListener): () => void {
+  listeners.add(listener);
+  /** 取消当前状态订阅监听。 */
+  function unsubscribe(): void {
+    listeners.delete(listener);
+  }
+  return unsubscribe;
+}
+
+/**
+ * 触发状态变更通知，重新渲染视图。
+ */
+export function notifyState(): void {
+  for (const listener of listeners) {
+    listener();
+  }
+}

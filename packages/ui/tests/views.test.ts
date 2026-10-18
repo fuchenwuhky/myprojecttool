@@ -3,13 +3,13 @@
  * @description 五大业务视图渲染与无噪点标题、XSS 防御测试。
  */
 import assert from 'node:assert';
-import { escapeHtml } from '../src/components/common.ts';
-import { renderPlanView } from '../src/views/plan.ts';
-import { renderRecordsView } from '../src/views/records.ts';
-import { renderSetupView } from '../src/views/setup.ts';
-import { renderRolesView } from '../src/views/roles.ts';
-import { renderSourcesView } from '../src/views/sources.ts';
-import { MOCK_PROJECT, MOCK_STEPS, MOCK_RECORDS, MOCK_ROLES, MOCK_SOURCES } from '../src/mock/dataset.ts';
+import { escapeHtml } from '../src/components/common.js';
+import { renderPlanView } from '../src/views/plan.js';
+import { renderRecordsView } from '../src/views/records.js';
+import { renderSetupView } from '../src/views/setup.js';
+import { renderRolesView } from '../src/views/roles.js';
+import { renderSourcesView } from '../src/views/sources.js';
+import { MOCK_PROJECT, MOCK_STEPS, MOCK_RECORDS, MOCK_ROLES, MOCK_SOURCES } from '../src/mock/dataset.js';
 
 /**
  * 运行五大视图渲染与 XSS 安全防御验证测试。

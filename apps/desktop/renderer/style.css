@@ -1,0 +1,36 @@
+/**
+ * @file style.css
+ * @description 桌面应用渲染进程主样式表，汇集统一视觉规范与组件样式。
+ */
+@import "../../../packages/ui/src/styles/tokens.css";
+@import "../../../packages/ui/src/styles/base.css";
+@import "../../../packages/ui/src/styles/layout.css";
+@import "../../../packages/ui/src/styles/views.css";
+
+/* 针对桌面窗口环境的补充微调 */
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+  background-color: var(--paper);
+}
+
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+}
+
+.workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  height: 100vh;
+}
+
+main {
+  user-select: text;
+}

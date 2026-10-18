@@ -2,9 +2,9 @@
  * @file plan.ts
  * @description 1. 工作计划视图渲染器：纯净大白话标题、当前步骤焦点卡片与本期步骤列表。
  */
-import type { StepViewModel, RecordViewModel } from '../types/models.ts';
-import { escapeHtml } from '../components/common.ts';
-import { renderIcon } from '../components/icons.ts';
+import type { StepViewModel, RecordViewModel } from '../types/models.js';
+import { escapeHtml } from '../components/common.js';
+import { renderIcon } from '../components/icons.js';
 
 /**
  * 检查步骤是否被标记为当前正在执行的步骤。

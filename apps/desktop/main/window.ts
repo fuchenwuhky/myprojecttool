@@ -8,8 +8,8 @@ import { isVerificationRun, verificationDirectory } from "./verification/evidenc
 
 let window: BrowserWindow | undefined;
 let exiting = false;
-// Forge Vite 插件以项目根为渲染根，诊断页产物保留其相对路径，故位于 renderer/diagnostic 之下。
-const page = join(__dirname, "../renderer/diagnostic/apps/desktop/diagnostic/index.html");
+// Forge Vite 插件以项目根为渲染根，产品页产物保留其相对路径，故位于 renderer/product 之下。
+const page = join(__dirname, "../renderer/product/apps/desktop/renderer/index.html");
 
 /** 按真实窗口、主框架与包内 URL 生成来源证据；页面自报的身份字段不参与判定。 */
 function callerEvidence(event: IpcMainInvokeEvent): CallerEvidence {
@@ -29,7 +29,7 @@ async function resolveChoice(parent: BrowserWindow | undefined, request: unknown
 
 /** 创建只加载包内诊断资源的沙箱窗口，拒绝外部导航、新窗口和网页权限。 */
 export function createWindow(): BrowserWindow {
-  window = new BrowserWindow({ width: 980, height: 620, title: "MyProjectTool C01 内部诊断",
+  window = new BrowserWindow({ width: 980, height: 620, title: "MyProjectTool C01",
     webPreferences: { preload: join(__dirname, "bridge.cjs"), nodeIntegration: false,
       contextIsolation: true, sandbox: true } });
   window.webContents.on("will-navigate", /** 诊断窗口不跟随任何内容发起的导航。 */ (event) => event.preventDefault());

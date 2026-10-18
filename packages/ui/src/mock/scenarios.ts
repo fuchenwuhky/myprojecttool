@@ -2,9 +2,9 @@
  * @file scenarios.ts
  * @description 7 种异常与自测场景配置驱动器，供界面快速比对与自测。
  */
-import type { ScenarioId } from '../types/navigation.ts';
-import type { ProjectViewModel, RecordViewModel } from '../types/models.ts';
-import { MOCK_PROJECT, MOCK_RECORDS } from './dataset.ts';
+import type { ScenarioId } from '../types/navigation.js';
+import type { ProjectViewModel, RecordViewModel } from '../types/models.js';
+import { MOCK_PROJECT, MOCK_RECORDS } from './dataset.js';
 
 export interface ScenarioData {
   readonly id: ScenarioId;

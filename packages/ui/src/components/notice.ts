@@ -1,9 +1,9 @@
-﻿/**
+/**
  * @file notice.ts
  * @description 全局状态通知、告警横幅组件渲染器。
  */
-import { escapeHtml } from './common.ts';
-import { renderIcon } from './icons.ts';
+import { escapeHtml } from './common.js';
+import { renderIcon } from './icons.js';
 
 export interface NoticeOptions {
   readonly id?: string;
