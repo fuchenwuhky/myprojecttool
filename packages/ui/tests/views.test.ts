@@ -10,6 +10,7 @@ import { renderSetupView } from '../src/views/setup.js';
 import { renderRolesView } from '../src/views/roles.js';
 import { renderSourcesView } from '../src/views/sources.js';
 import { MOCK_PROJECT, MOCK_STEPS, MOCK_RECORDS, MOCK_ROLES, MOCK_SOURCES } from '../src/mock/dataset.js';
+import { buildBindRunModalHtml } from '../../../apps/desktop/renderer/app/modals.js';
 
 /** 测试 XSS 安全转义与纯文本防护 (A10)。 */
 function testSecurityAndEscaping(): void {
@@ -91,6 +92,31 @@ function testSourcesView(): void {
   assert.ok(sourcesHtml.includes('工具记录，阶段由人工关联'), '表单中必须明确标注工具记录由人工关联 (动作2)');
 }
 
+/** 测试运行绑定弹窗空来源安全阻断与提交错误反馈 (S05/RWK-20261019-009)。 */
+function testBindRunModalSafety(): void {
+  const emptyState: any = {
+    sources: [],
+    project: MOCK_PROJECT,
+    planRevision: null,
+    assignments: [],
+    bindError: null
+  };
+  const emptyModalHtml = buildBindRunModalHtml(emptyState);
+  assert.ok(emptyModalHtml.includes('暂无可用来源（请先在来源页配置或启用）'), '空来源状态下必须渲染选项空值文案');
+  assert.ok(emptyModalHtml.includes('class="notice danger"'), '空来源状态下必须包含 notice danger 警告块');
+  assert.ok(emptyModalHtml.includes('无法绑定'), '警告块必须包含无法绑定说明');
+  assert.ok(emptyModalHtml.includes('请先前往【工具来源】页面配置并启用来源后再执行绑定'), '警告块必须指引前往【工具来源】页面');
+  assert.ok(emptyModalHtml.includes('disabled'), '无有效来源时确认绑定按钮必须包含 disabled 属性');
+
+  const blockedState: any = {
+    ...emptyState,
+    bindError: '请先选择有效的已启用工具来源（无可用来源时禁止绑定）'
+  };
+  const blockedModalHtml = buildBindRunModalHtml(blockedState);
+  assert.ok(blockedModalHtml.includes('class="error-banner"'), '提交阻断时必须渲染 error-banner 错误横幅');
+  assert.ok(blockedModalHtml.includes('请先选择有效的已启用工具来源（无可用来源时禁止绑定）'), '错误横幅必须包含空来源阻断错误提示');
+}
+
 /**
  * 运行五大视图渲染与 XSS 安全防御验证测试。
  */
@@ -101,5 +127,6 @@ export function runViewTests(): void {
   testRecordsView();
   testSetupView();
   testSourcesView();
-  console.log('✔ [PASS] All 5 view renderers, S03 & S04 plan, role, source & record assertions, and XSS tests passed');
+  testBindRunModalSafety();
+  console.log('✔ [PASS] All 5 view renderers, S03 & S04 plan, role, source & record assertions, and S05 safety tests passed');
 }
