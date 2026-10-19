@@ -1,10 +1,14 @@
+import type { Spool, SpoolItem } from "./spool.js";
+
 /** 队列上限：条数、单条字节与总字节；先达到任一上限即停止入队并记缺口。 */
 export const QUEUE_MAX_ITEMS = 100;
 export const QUEUE_MAX_ITEM_BYTES = 64 * 1024;
 export const QUEUE_MAX_TOTAL_BYTES = 4 * 1024 * 1024;
-/** 单次请求超时与同一事件身份的最大重试次数。 */
+/** 单次请求超时；可重试失败按指数退避在时间窗内继续，超出窗口才记缺口。 */
 export const SEND_TIMEOUT_MS = 2000;
-export const MAX_RETRIES_PER_EVENT = 1;
+export const RETRY_BACKOFF_MS = 2000;
+export const RETRY_BACKOFF_MAX_MS = 30_000;
+export const RETRY_WINDOW_MS = 5 * 60_000;
 
 /** 一条待发送观察：事件身份用于重试与去重，内容只含白名单字段。 */
 export interface QueuedObservation {
@@ -24,16 +28,36 @@ export interface QueueState {
   readonly gaps: number;
 }
 
-/** 一条在内存中排队的观察及其累计尝试次数。 */
+/** 队列可注入的行为：落盘、退避与时间来源；测试用短预算，生产用默认值。 */
+export interface QueueOptions {
+  readonly spool?: Spool;
+  readonly backoffMs?: number;
+  readonly windowMs?: number;
+  readonly sleep?: (ms: number) => Promise<void>;
+}
+
+/** 默认退避等待；只在本插件进程内计时，不阻塞宿主事件线程。 */
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise(/** 到点后结束等待。 */ (resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/** 一条在内存中排队的观察及其累计尝试次数与首次尝试时间。 */
 interface PendingItem {
   readonly item: QueuedObservation;
   readonly bytes: number;
   attempts: number;
+  readonly startedAt: number;
 }
 
-/** 有界内存队列：异步发送、单条超时、同一事件身份最多重试一次，达到上限即记缺口。 */
+/** 有界内存队列：异步发送、单条超时、接收端离线时按退避持续重试，恢复后补送。 */
 export class ObservationQueue {
   private readonly pending: PendingItem[] = [];
+  private readonly spool: Spool | undefined;
+  private readonly backoffMs: number;
+  private readonly windowMs: number;
+  private readonly sleep: (ms: number) => Promise<void>;
   private bytes = 0;
   private sent = 0;
   private retried = 0;
@@ -41,8 +65,13 @@ export class ObservationQueue {
   private draining: Promise<void> | undefined;
   private closed = false;
 
-  /** 绑定实际发送函数；发送失败不抛回观察回调，只记入队列状态。 */
-  constructor(private readonly send: (payload: string, timeoutMs: number) => Promise<SendOutcome>) {}
+  /** 绑定实际发送函数与可选落盘；不落盘时退化为纯内存队列。 */
+  constructor(private readonly send: (payload: string, timeoutMs: number) => Promise<SendOutcome>, options: QueueOptions = {}) {
+    this.spool = options.spool;
+    this.backoffMs = options.backoffMs ?? RETRY_BACKOFF_MS;
+    this.windowMs = options.windowMs ?? RETRY_WINDOW_MS;
+    this.sleep = options.sleep ?? defaultSleep;
+  }
 
   /** 入队一条观察；单条超限或达到条数／总字节上限时拒绝入队并累加缺口计数。 */
   enqueue(item: QueuedObservation): boolean {
@@ -56,25 +85,36 @@ export class ObservationQueue {
       this.gaps += 1;
       return false;
     }
-    this.pending.push({ item, bytes, attempts: 0 });
+    this.pending.push({ item, bytes, attempts: 0, startedAt: Date.now() });
     this.bytes += bytes;
+    this.spool?.append(item);
     return true;
   }
 
-  /** 关闭队列：清空待发并停止后续入队与发送；卸载时调用，不等待发送完成。 */
+  /** 恢复已落盘条目：只进入内存队列，不重复落盘；调用方随后排空。 */
+  restore(items: readonly SpoolItem[]): void {
+    for (const item of items) {
+      const bytes = Buffer.byteLength(item.payload, "utf8");
+      if (this.closed || this.pending.length + 1 > QUEUE_MAX_ITEMS || bytes > QUEUE_MAX_ITEM_BYTES) continue;
+      this.pending.push({ item, bytes, attempts: 0, startedAt: Date.now() });
+      this.bytes += bytes;
+    }
+  }
+
+  /** 关闭队列：清空内存待发并停止后续入队与发送；落盘内容保留，供下次启动补送。 */
   close(): void {
     this.closed = true;
     this.pending.length = 0;
     this.bytes = 0;
   }
 
-  /** 排空当前队列；同一事件身份最多重试一次，失败不无限排队。 */
+  /** 排空当前队列；可重试失败在退避窗内持续重试，超出窗口才丢弃并记缺口。 */
   drain(): Promise<void> {
     this.draining ??= this.run();
     return this.draining;
   }
 
-  /** 逐条发送直到队列为空；可重试失败最多重试一次，其余失败记缺口后丢弃。 */
+  /** 逐条发送直到队列为空；不可重试失败立即记缺口，可重试失败按退避继续。 */
   private async run(): Promise<void> {
     try {
       while (this.pending.length > 0 && !this.closed) {
@@ -86,25 +126,36 @@ export class ObservationQueue {
           this.complete(head, "sent");
           continue;
         }
-        if (outcome === "retry" && head.attempts < MAX_RETRIES_PER_EVENT) {
-          head.attempts += 1;
-          this.retried += 1;
+        if (outcome === "failed") {
+          this.complete(head, "gaps");
           continue;
         }
-        this.complete(head, "gaps");
+        if (Date.now() - head.startedAt >= this.windowMs) {
+          this.complete(head, "gaps");
+          continue;
+        }
+        head.attempts += 1;
+        this.retried += 1;
+        await this.sleep(this.backoffFor(head.attempts));
       }
     } finally {
       this.draining = undefined;
     }
   }
 
-  /** 移除队首并按结果累计计数；缺口表示这条观察没有送达。 */
+  /** 指数退避并封顶；attempts 从 1 开始。 */
+  private backoffFor(attempts: number): number {
+    return Math.min(RETRY_BACKOFF_MAX_MS, this.backoffMs * 2 ** (attempts - 1));
+  }
+
+  /** 移除队首并按结果累计计数；送达或缺口都从落盘队列删除，避免重复补送。 */
   private complete(head: PendingItem, outcome: "sent" | "gaps"): void {
     if (this.closed) return;
     this.pending.shift();
     this.bytes -= head.bytes;
     if (outcome === "sent") this.sent += 1;
     else this.gaps += 1;
+    this.spool?.remove(head.item.eventIdentity);
   }
 
   /** 读取当前队列状态；用于诊断与证明登记实际计数。 */

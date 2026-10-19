@@ -127,7 +127,7 @@ test("来源停用后旧身份与旧会话都被入口拒绝", /** 验证停用�
   }
 });
 
-test("接收端离线时观察记为可见缺口而不是成功", /** 验证失败与缺口在诊断事实中可见，且不计入已发送。 */ async () => {
+test("接收端离线时事件保留在队列，不立即计缺口也不计已发送", /** 验证停应用后事件留在队列等待补送，而不是几秒内被丢弃。 */ async () => {
   const harness = openHarness();
   const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
   copyFileSync(helperScriptPath(), packagedHelper);
@@ -141,15 +141,17 @@ test("接收端离线时观察记为可见缺口而不是成功", /** 验证失�
     opened.events.get("session/event")?.({ header: { id: opened.confirmedSession, cwd: harness.workspace,
       createdAt: new Date().toISOString() } },
       { type: "tool/call", seq: 21, time: new Date().toISOString(), data: { name: "read" } });
-    const deadline = Date.now() + 15000;
-    let gaps = 0;
+    const deadline = Date.now() + 12000;
+    let items = 0;
     while (Date.now() < deadline) {
-      gaps = (opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0;
-      if (gaps >= 1) break;
-      await new Promise(/** 等待重试结束并记录缺口。 */ (resolve) => setTimeout(resolve, 200));
+      items = (opened.runtime.health.queue as { items?: number } | undefined)?.items ?? 0;
+      if (items >= 1) break;
+      await new Promise(/** 等待事件进入待发队列。 */ (resolve) => setTimeout(resolve, 200));
     }
-    assert.ok(gaps >= 1, `接收端离线应记为可见缺口：${JSON.stringify(opened.runtime.health)}`);
-    assert.equal(opened.runtime.counters.sent, sentBefore);
+    assert.ok(items >= 1, `离线事件应保留在队列：${JSON.stringify(opened.runtime.health)}`);
+    assert.equal((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0, 0,
+      "离线时间短于重试窗口时不应计缺口");
+    assert.equal(opened.runtime.counters.sent, sentBefore, "离线期间不应计入已发送");
   } finally {
     ingress?.close();
     closeHarness(harness);
@@ -205,7 +207,7 @@ test("同一任务内切换阶段后新观察归属新绑定，旧观察不被�
   }
 });
 
-test("接收端恢复后观察重新送达", /** 验证离线记缺口之后，接收端恢复并能重新送达。 */ async () => {
+test("接收端恢复后补送离线事件且不重复", /** 验证恢复后按原事件身份补送，接收端去重不新增观察。 */ async () => {
   const harness = openHarness();
   const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
   copyFileSync(helperScriptPath(), packagedHelper);
@@ -220,11 +222,13 @@ test("接收端恢复后观察重新送达", /** 验证离线记缺口之后，�
     opened.ingress.close();
     opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 52, time: new Date().toISOString(),
       data: { name: "read" } });
-    const gapDeadline = Date.now() + 15000;
-    while (Date.now() < gapDeadline && ((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0) < 1) {
-      await new Promise(/** 等待缺口被记录。 */ (resolve) => setTimeout(resolve, 200));
+    const queuedDeadline = Date.now() + 12000;
+    while (Date.now() < queuedDeadline
+      && ((opened.runtime.health.queue as { items?: number } | undefined)?.items ?? 0) < 1) {
+      await new Promise(/** 等待离线事件进入队列。 */ (resolve) => setTimeout(resolve, 200));
     }
-    assert.ok(((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0) >= 1, "离线期间应记缺口");
+    assert.ok(((opened.runtime.health.queue as { items?: number } | undefined)?.items ?? 0) >= 1, "离线事件应保留");
+    assert.equal((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0, 0, "短时离线不计缺口");
     // 恢复：在新端口重启接收端，重新启用来源以改写配置（含新端口），再强制刷新插件快照。
     ingress = await startIngress(harness.deps.database);
     const deps: ServiceDeps = { ...opened.deps,
@@ -235,10 +239,11 @@ test("接收端恢复后观察重新送达", /** 验证离线记缺口之后，�
       enabled: true }, { expectedRevision: 3 }));
     requestRefresh(opened.runtime, { force: true });
     await awaitRefresh(opened.runtime);
-    opened.events.get("session/event")?.({ header }, { type: "tool/call", seq: 53, time: new Date().toISOString(),
-      data: { name: "read" } });
     const recovered = await waitForCount(deps, opened.projectId, 2);
-    assert.equal(recovered.items.length >= 2, true, "恢复后应重新送达");
+    assert.equal(recovered.items.length >= 2, true, "恢复后应补送离线事件");
+    assert.equal((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0, 0, "补送成功不计缺口");
+    const duplicate = recovered.items.filter(/** 找重复计数的观察。 */ (item) => item.duplicateCount > 0);
+    assert.equal(duplicate.length, 0, "补送不应产生重复计数");
   } finally {
     ingress?.close();
     closeHarness(harness);
@@ -269,7 +274,7 @@ test("观察摘要不含事件参数或正文内容", /** 验证内容边界：�
   }
 });
 
-test("离线期间的失败全部计为缺口，不出现静默丢失", /** 验证投递与丢失计数：每次失败都留下可见缺口。 */ async () => {
+test("离线期间的多次失败不丢事件，恢复后全部送达且不重复", /** 验证离线多事件全部补送，数量准确且无重复计数。 */ async () => {
   const harness = openHarness();
   const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
   copyFileSync(helperScriptPath(), packagedHelper);
@@ -286,14 +291,28 @@ test("离线期间的失败全部计为缺口，不出现静默丢失", /** 验�
         data: { name: "read" } });
     }
     const deadline = Date.now() + 20000;
-    while (Date.now() < deadline && ((opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0) < 3) {
-      await new Promise(/** 等待三次失败都被记为缺口。 */ (resolve) => setTimeout(resolve, 200));
+    while (Date.now() < deadline
+      && ((opened.runtime.health.queue as { items?: number } | undefined)?.items ?? 0) < 3) {
+      await new Promise(/** 等待三条离线事件进入队列。 */ (resolve) => setTimeout(resolve, 200));
     }
-    const gaps = (opened.runtime.health.queue as { gaps?: number } | undefined)?.gaps ?? 0;
-    assert.ok(gaps >= 3, `离线期间三次失败都应计为缺口，实际 ${gaps}`);
-    const after = expectSuccess<ObservationPage>(call(opened.deps, "observation.list", { projectId: opened.projectId }));
-    assert.equal(after.items.length, before.items.length, "离线期间不应有观察入库");
-    assert.equal(opened.runtime.counters.sent, 1, "只有离线前那一次计入已发送");
+    const health = opened.runtime.health.queue as { items?: number; gaps?: number } | undefined;
+    assert.ok((health?.items ?? 0) >= 3, `三条离线事件都应保留，实际 ${health?.items ?? 0}`);
+    assert.equal(health?.gaps ?? 0, 0, "离线期间不应计缺口");
+    const offline = expectSuccess<ObservationPage>(call(opened.deps, "observation.list", { projectId: opened.projectId }));
+    assert.equal(offline.items.length, before.items.length, "离线期间不应有观察入库");
+    ingress = await startIngress(harness.deps.database);
+    const deps: ServiceDeps = { ...opened.deps,
+      collector: { helperScript: helperScriptPath(), roots: opened.roots, ingressPort: ingress.port } };
+    expectSuccess(call(deps, "source.setEnabled", { projectId: opened.projectId, sourceId: opened.sourceId,
+      enabled: false }, { expectedRevision: 2 }));
+    expectSuccess(call(deps, "source.setEnabled", { projectId: opened.projectId, sourceId: opened.sourceId,
+      enabled: true }, { expectedRevision: 3 }));
+    requestRefresh(opened.runtime, { force: true });
+    await awaitRefresh(opened.runtime);
+    const after = await waitForCount(deps, opened.projectId, 4);
+    assert.equal(after.items.length, 4, "恢复后应恰好四条观察");
+    const duplicate = after.items.filter(/** 找重复计数的观察。 */ (item) => item.duplicateCount > 0);
+    assert.equal(duplicate.length, 0, "补送不应产生重复计数");
   } finally {
     ingress?.close();
     closeHarness(harness);

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { ProtectedConfig } from "../../windows/config-store.js";
 import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
 import { ObservationQueue, SEND_TIMEOUT_MS, type QueuedObservation, type SendOutcome } from "../transport/queue.js";
+import { createSpool } from "../transport/spool.js";
 import { createRuntime, currentConfig, disposeRuntime, isSnapshotStale, noteEvent, noteHealth, noteIo, requestRefresh,
   registerCleanup, scheduleHealthFlush, awaitRefresh, type PluginRuntime, type RuntimeLimits } from "./runtime.js";
 
@@ -236,13 +237,21 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig): Plugin
     noteHealth(runtime, { helperExists: false });
   });
   scheduleHealthFlush(runtime);
+  /** 落盘队列放在受保护配置根的同级目录；没有配置根时退化为纯内存队列。 */
+  const spool = configRef.length > 0 ? createSpool(join(dirname(configRef), "plugin-spool")) : undefined;
   const queue = new ObservationQueue(/** 发送前确认快照未过期：过期则在有界时限内刷新一次再发送。 */ async (payload) => {
     const current = await freshConfig(runtime);
-    if (current === null) return "failed";
+    // 配置暂时不可读按可重试处理：接收端重启或来源重启用后配置会重写，事件应留在队列里等待补送。
+    if (current === null) return "retry";
     if (runtime.disposed) return "failed";
     return postPayload(runtime, { port: current.port, path: observationPath, identity: current.sourceIdentity,
       timeoutMs: SEND_TIMEOUT_MS }, payload);
-  });
+  }, spool === undefined ? {} : { spool });
+  const restored = spool?.load() ?? [];
+  if (restored.length > 0) {
+    queue.restore(restored);
+    void queue.drain();
+  }
   ctx.on("session/created", /** 只上报新会话的最少元信息作为候选；子会话标记为 subsession。 */ (session: unknown) => {
     void handleSessionCreated(runtime, session).catch(/** 候选上报失败只记缺口，不向宿主抛出异常。 */ () => {
       noteEvent(runtime, "failed", "candidate-failed");

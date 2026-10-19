@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,14 +40,14 @@ test("总量超限被拒绝并保留已入队内容", /** 验证 4 MiB 总量上
   assert.equal(queue.state.gaps, 1);
 });
 
-test("发送成功计入已发送，可重试失败重试一次后成功", /** 验证重试沿用同一事件身份且只重试一次。 */ async () => {
+test("发送成功计入已发送，可重试失败在窗口内重试后成功", /** 验证同一事件身份在退避窗内重试直到成功。 */ async () => {
   const seen: string[] = [];
   let attempt = 0;
   const queue = new ObservationQueue(/** 首次返回可重试，第二次成功。 */ async (payload: string): Promise<SendOutcome> => {
     seen.push(payload);
     attempt += 1;
     return attempt === 1 ? "retry" : "sent";
-  });
+  }, { backoffMs: 1, windowMs: 100, sleep: /** 测试用零等待退避。 */ async () => undefined });
   assert.equal(queue.enqueue(item(1, "占位一")), true);
   await queue.drain();
   assert.equal(queue.state.sent, 1);
@@ -56,15 +56,15 @@ test("发送成功计入已发送，可重试失败重试一次后成功", /** �
   assert.deepEqual(seen, ["占位一", "占位一"]);
 });
 
-test("重试仍失败与不可重试失败都记缺口且不无限重试", /** 验证失败不会无限排队，缺口计数可见。 */ async () => {
+test("持续可重试失败在窗口内重试、超窗记缺口，不可重试失败立即记缺口", /** 验证退避重试不会无限排队，也不在窗口内提前丢弃。 */ async () => {
   let calls = 0;
   const alwaysRetry = new ObservationQueue(/** 始终返回可重试失败。 */ async (): Promise<SendOutcome> => {
     calls += 1;
     return "retry";
-  });
+  }, { backoffMs: 1, windowMs: 120, sleep: /** 测试用零等待退避。 */ async () => undefined });
   alwaysRetry.enqueue(item(1, "占位二"));
   await alwaysRetry.drain();
-  assert.equal(calls, 2);
+  assert.equal(calls > 2, true);
   assert.equal(alwaysRetry.state.gaps, 1);
   assert.equal(alwaysRetry.state.items, 0);
   const hardFail = new ObservationQueue(/** 直接返回不可重试失败。 */ async (): Promise<SendOutcome> => "failed");
