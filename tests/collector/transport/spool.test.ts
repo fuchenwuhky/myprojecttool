@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createSpool, SPOOL_MAX_ITEMS } from "../../packages/collectors/dsh/transport/spool.js";
+import { createSpool, SPOOL_MAX_ITEMS } from "../../../packages/collectors/dsh/transport/spool.js";
 /** 测试用零等待退避，避免真实计时拖慢用例。 */
 async function noWait(): Promise<void> {}
-import { ObservationQueue, type SendOutcome } from "../../packages/collectors/dsh/transport/queue.js";
+import { ObservationQueue, type SendOutcome } from "../../../packages/collectors/dsh/transport/queue.js";
 
 /** 构造一条只含占位内容的落盘条目。 */
 function entry(index: number): { eventIdentity: string; payload: string } {

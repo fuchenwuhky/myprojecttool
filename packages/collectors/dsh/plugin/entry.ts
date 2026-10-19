@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ProtectedConfig } from "../../windows/config-store.js";
 import { projectEvent, toolNameToCategory, type RawSessionEvent } from "../projection/project.js";
+import { toIsoTime } from "../projection/time.js";
 import { ObservationQueue, SEND_TIMEOUT_MS, type QueuedObservation, type SendOutcome } from "../transport/queue.js";
 import { createSpool } from "../transport/spool.js";
 import { createRuntime, currentConfig, disposeRuntime, isSnapshotStale, noteEvent, noteHealth, noteIo, requestRefresh,
@@ -99,10 +100,9 @@ function readEventSequence(event: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
-/** 读取事件时间；只接受字符串，具体格式由投影再校验，其他记为时间未知。 */
+/** 读取事件时间；宿主给 epoch 毫秒数字，统一规范成 ISO 8601 UTC，缺失或非法记为 null。 */
 function readEventTime(event: unknown): string | null {
-  const value = (event as { time?: unknown } | null)?.time;
-  return typeof value === "string" ? value : null;
+  return toIsoTime((event as { time?: unknown } | null)?.time);
 }
 
 /** 读取工具名：按宿主源码里的字段名取 data.name；只取名称，不读取参数、输出或任何正文。 */
@@ -164,6 +164,12 @@ function dropEvent(runtime: PluginRuntime, reason: string, needRefresh: boolean)
   if (needRefresh) requestRefresh(runtime);
 }
 
+/** 记录一次“事件时间不可用”；只累加健康快照里的诊断计数，不影响观察是否发送。 */
+function noteTimeUnavailable(runtime: PluginRuntime): void {
+  const current = runtime.health.timeUnavailable;
+  noteHealth(runtime, { timeUnavailable: (typeof current === "number" ? current : 0) + 1 });
+}
+
 /** 投影一条观察并组装提交载荷；种类或字段不合格时记录原因并返回 null。 */
 function prepareObservation(runtime: PluginRuntime, config: ProtectedConfig, facts: SessionFacts,
   event: unknown): QueuedObservation | null {
@@ -177,6 +183,7 @@ function prepareObservation(runtime: PluginRuntime, config: ProtectedConfig, fac
     noteEvent(runtime, "dropped", projected.reason);
     return null;
   }
+  if (projected.observation.occurredAt === null) noteTimeUnavailable(runtime);
   return { eventIdentity: `${facts.id}:${projected.observation.eventSequence ?? "unknown"}`,
     payload: serialize({ protocolVersion: "C01/1", sourceId: config.sourceId, ...projected.observation,
       sessionRef: facts.id, bindingVersion: config.bindingVersions[facts.id] ?? null }) };

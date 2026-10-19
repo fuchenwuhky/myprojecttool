@@ -400,3 +400,26 @@ test("从未被发现的会话不得进入已确认采集集合", /** 验证 F04
     rmSync(packagedHelper, { force: true });
   }
 });
+test("数字事件时间被转成 ISO 并写入 occurred_at", /** 验证宿主 epoch 毫秒经插件转换后入库为 ISO，且与取得时间同量级。 */ async () => {
+  const harness = openHarness();
+  const packagedHelper = fileURLToPath(new URL("../../../../tests/packages/collectors/dsh/plugin/protect.ps1", import.meta.url));
+  copyFileSync(helperScriptPath(), packagedHelper);
+  let ingress: Ingress | undefined;
+  try {
+    const opened = await openBoundSource(harness);
+    ingress = opened.ingress;
+    const fixed = Date.UTC(2026, 9, 19, 9, 0, 0);
+    opened.events.get("session/event")?.({ header: { id: opened.confirmedSession, cwd: harness.workspace,
+      createdAt: new Date().toISOString() } },
+      { type: "tool/call", seq: 901, time: fixed, data: { name: "read" } });
+    const page = await waitForCount(opened.deps, opened.projectId, 1);
+    const row = page.items.find(/** 取这条按数字时间上报的观察。 */ (item) => item.eventSequence === 901);
+    assert.equal(row?.occurredAt, new Date(fixed).toISOString(), "occurred_at 应为同一时刻的 ISO");
+    const receivedAt = row?.receivedAt ? new Date(row.receivedAt).getTime() : 0;
+    assert.equal(Math.abs(receivedAt - fixed) < 24 * 60 * 60 * 1000, true, "事件时间应与取得时间同量级");
+  } finally {
+    ingress?.close();
+    closeHarness(harness);
+    rmSync(packagedHelper, { force: true });
+  }
+});
