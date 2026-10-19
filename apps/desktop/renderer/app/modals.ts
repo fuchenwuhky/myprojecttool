@@ -370,14 +370,13 @@ export function buildRecordDetailDrawerHtml(state: AppState): string {
   </div>`;
 }
 
-/** 构建运行阶段人工绑定对话框。 */
-export function buildBindRunModalHtml(state: AppState): string {
-  const errHtml = state.bindError ? `<div class="error-banner">${escapeHtml(state.bindError)}</div>` : "";
+/** 构造运行绑定的下拉选项集合。 */
+function buildBindOptions(state: AppState): { sourceOpts: string; taskOpts: string; stageOpts: string; assignOpts: string; hasSources: boolean } {
   const sources = state.sources.filter(/** 过滤有效启用的来源。 */ (s) => s.enabled !== false);
-  const sourceOpts = sources.length > 0
+  const hasSources = sources.length > 0;
+  const sourceOpts = hasSources
     ? sources.map(/** 构造来源选择项。 */ (s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.toolName)} ${escapeHtml(s.toolVersion)} (${escapeHtml(s.entryKind)})</option>`).join("")
-    : '<option value="SRC-001">dsh 0.2.5 (本地插件)</option>';
-  const defaultSession = state.discovery?.candidates[0]?.sessionRef ?? "sess-20261013-004";
+    : '<option value="">暂无可用来源（请先在来源页配置或启用）</option>';
   const tasks = state.project?.tasks ?? [];
   const taskOpts = tasks.length > 0
     ? tasks.map(/** 构造任务选择项。 */ (t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.taskType)})</option>`).join("")
@@ -390,6 +389,15 @@ export function buildBindRunModalHtml(state: AppState): string {
   const assignOpts = activeAssigns.length > 0
     ? activeAssigns.map(/** 构造任职选择项。 */ (a) => `<option value="${escapeHtml(a.assignment.id)}">${escapeHtml(a.role.name)} (${escapeHtml(a.actor.displayName)} · ${escapeHtml(a.actor.tool)})</option>`).join("")
     : '<option value="ASSIGN-001">后端开发 (dsh + deepseek)</option>';
+  return { sourceOpts, taskOpts, stageOpts, assignOpts, hasSources };
+}
+
+/** 构建运行阶段人工绑定对话框。 */
+export function buildBindRunModalHtml(state: AppState): string {
+  const errHtml = state.bindError ? `<div class="error-banner">${escapeHtml(state.bindError)}</div>` : "";
+  const { sourceOpts, taskOpts, stageOpts, assignOpts, hasSources } = buildBindOptions(state);
+  const noSourceWarning = hasSources ? "" : `<div class="notice danger" style="margin-bottom:12px;"><strong>无法绑定</strong><p>当前暂无可用的已启用工具来源。请先前往【工具来源】页面配置并启用来源后再执行绑定。</p></div>`;
+  const defaultSession = state.discovery?.candidates[0]?.sessionRef ?? "sess-20261013-004";
 
   return `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bind-modal-title">
     <div class="modal-card">
@@ -399,6 +407,7 @@ export function buildBindRunModalHtml(state: AppState): string {
       </div>
       <div class="modal-body form-body">
         ${errHtml}
+        ${noSourceWarning}
         <div class="form-group">
           <label for="bind-source-id">选择有效工具来源</label>
           <select id="bind-source-id">${sourceOpts}</select>
@@ -426,7 +435,7 @@ export function buildBindRunModalHtml(state: AppState): string {
       </div>
       <div class="modal-footer">
         <button class="button outline" data-action="close-dialog">取消</button>
-        <button class="button primary" data-action="submit-bind-run">确认绑定</button>
+        <button class="button primary" data-action="submit-bind-run"${hasSources ? "" : " disabled"}>确认绑定</button>
       </div>
     </div>
   </div>`;

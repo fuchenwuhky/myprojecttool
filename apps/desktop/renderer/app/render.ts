@@ -38,7 +38,7 @@ function toProjectViewModel(s: AppState): ProjectViewModel {
   return {
     id: s.project?.project.id ?? "PROJ-C01",
     name: s.project?.project.name ?? "myprojecttool",
-    localPath: s.selectedDirectoryPath || (s.directoryGrant?.normalizedPath ?? "D:/myprojecttool"),
+    localPath: s.selectedDirectoryPath || (s.directoryGrant?.normalizedPath ?? ""),
     remoteBackup: s.project?.project.remoteUrl ?? "https://github.com/fuchenwuhky/myprojecttool",
     remoteInternal: "未启用（合法为空）",
     revision: s.project?.project.revision ?? 1

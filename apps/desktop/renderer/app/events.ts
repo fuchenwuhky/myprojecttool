@@ -5,10 +5,9 @@
 import type { AppPage, RecordTab, SetupNoticeType } from "./state.js";
 import { state, notifyState } from "./state.js";
 import {
-  chooseProjectDirectory, saveProject, saveTask, readProjectSnapshot, getSystemStatus,
-  listTasks, readPlan, savePlanRevision, listRoles, saveRole,
-  listAssignments, saveAssignment, endAssignment, readSources, setSourceEnabled,
-  listObservations, getOperationResult, bindRun
+  chooseProjectDirectory, saveProject, saveTask, readProjectSnapshot, getSystemStatus, listTasks,
+  readPlan, savePlanRevision, listRoles, saveRole, listAssignments, saveAssignment,
+  endAssignment, readSources, setSourceEnabled, listObservations, getOperationResult, bindRun
 } from "./bridge.js";
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -383,11 +382,14 @@ async function handleSubmitBindRun(): Promise<void> {
   if (!startInFlight("绑定运行")) return;
   try {
     const projectId = state.project?.project.id;
+    const sourceId = getInputValue("bind-source-id");
     if (!projectId) return;
+    if (!sourceId) {
+      state.bindError = "请先选择有效的已启用工具来源（无可用来源时禁止绑定）"; notifyState(); return;
+    }
     const res = await bindRun({
       projectId, taskId: getInputValue("bind-task-id", state.project?.tasks[0]?.id ?? "TASK-001"),
-      sourceId: getInputValue("bind-source-id", getInputValue("bind-source-session", "SRC-001")),
-      sessionRef: getInputValue("bind-session-ref", "sess-20261013-004"),
+      sourceId, sessionRef: getInputValue("bind-session-ref", "sess-20261013-004"),
       planRevisionId: state.planRevision?.id ?? "PLAN-REV-01",
       stageId: getInputValue("bind-stage-id", getInputValue("bind-target-stage", "1")),
       assignmentId: getInputValue("bind-assign-id", getInputValue("bind-target-role", "ASSIGN-001"))
@@ -482,7 +484,15 @@ function handleGlobalClick(e: MouseEvent): void {
   if (target.dataset.action) executeAction(target.dataset.action, target);
 }
 
+/** 处理全局键盘快捷操作（Esc 键退出弹窗或抽屉）。 */
+function handleGlobalKeydown(e: KeyboardEvent): void {
+  if (e.key === "Escape" && (state.activeDialog || state.activeRecordId)) {
+    state.activeDialog = null; state.activeRecordId = null; notifyState();
+  }
+}
+
 /** 初始化并安装事件监听器。 */
 export function initEventListeners(): void {
   document.addEventListener("click", handleGlobalClick);
+  document.addEventListener("keydown", handleGlobalKeydown);
 }
