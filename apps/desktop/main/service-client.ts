@@ -6,8 +6,10 @@ import { failure, type OperationResult } from "../../../packages/contracts/commo
 import type { ServiceCall, ServiceContext } from "./bridge/service-call.js";
 
 interface PendingRequest {
+  readonly input: ServiceCall;
   readonly resolve: (result: OperationResult<unknown>) => void;
   readonly timer: ReturnType<typeof setTimeout>;
+  sent: boolean;
 }
 
 /** 主进程管理自己的真实业务子进程，只公开受限调用与自身收尾，不是通用消息桥。 */
@@ -46,16 +48,29 @@ export class ServiceClient {
     return this.child.pid ?? 0;
   }
 
-  /** 通过固定操作调用业务进程；未就绪或五秒内无结果返回可行动失败，不回显底层异常。 */
+  /** 子进程就绪后补投排队中的请求；单次调用不重复投递。 */
+  private flushPending(): void {
+    for (const item of this.pending.values()) {
+      if (!item.sent) {
+        item.sent = true;
+        this.child.postMessage({ kind: "call", request: envelopeOf(item.input), context: item.input.context });
+      }
+    }
+  }
+
+  /** 通过固定操作调用业务进程；启动中排队等待就绪，五秒超时返回不可用，不回显底层异常。 */
   call(input: ServiceCall): Promise<OperationResult<unknown>> {
-    if (!this.available) return Promise.resolve(failure(input.requestId, "SERVICE_UNAVAILABLE"));
+    if (this.stopping) return Promise.resolve(failure(input.requestId, "SERVICE_UNAVAILABLE"));
     return new Promise(/** 保存本笔等待结果并投递受限请求，超时删除等待项。 */ (resolve) => {
       const timer = setTimeout(/** 有界等待，超时不宣称后台已成功返回。 */ () => {
         this.pending.delete(input.requestId);
         resolve(failure(input.requestId, "SERVICE_UNAVAILABLE"));
       }, 5000);
-      this.pending.set(input.requestId, { resolve, timer });
-      this.child.postMessage({ kind: "call", request: envelopeOf(input), context: input.context });
+      const entry: PendingRequest = { input, resolve, timer, sent: this.available };
+      this.pending.set(input.requestId, entry);
+      if (this.available) {
+        this.child.postMessage({ kind: "call", request: envelopeOf(input), context: input.context });
+      }
     });
   }
 
@@ -69,6 +84,7 @@ export class ServiceClient {
     if (!isRecord(message)) return;
     if (message.kind === "ready") {
       this.available = true;
+      this.flushPending();
       return;
     }
     if (message.kind === "unavailable") {

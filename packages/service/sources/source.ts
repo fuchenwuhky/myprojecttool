@@ -51,6 +51,27 @@ function openWindowOnEnable(database: ServiceDatabase, sourceId: string, params:
   if (seconds !== null) openDiscoveryWindow(database, sourceId, seconds, new Date());
 }
 
+/** 安全恢复单个启用来源：轮换身份并写配置；若写配置失败，撤销该身份、停用来源、留痕审计并不抛出。 */
+function restoreSingleSource(database: ServiceDatabase, collector: CollectorContext, source: SourceRow, now: Date): boolean {
+  revokeIdentities(database, source.id, now.toISOString());
+  const secret = issueIdentity(database, source.id, now.toISOString());
+  rememberSecret(source.id, secret);
+  try {
+    writeSourceConfig(collector, database, source, secret);
+    return true;
+  } catch {
+    revokeIdentities(database, source.id, now.toISOString());
+    rememberSecret(source.id, null);
+    const toRevision = source.revision + 1;
+    database.run("UPDATE source SET enabled = 0, connection_state = 'unavailable', config_invalidation_failed = 1, revision = ? WHERE id = ?",
+      [toRevision, source.id]);
+    recordChange(database, { projectId: source.project_id, entry: "service.restore", action: "source.configWrite",
+      objectType: "source", objectId: source.id, fromRevision: source.revision, toRevision, result: "failed",
+      reason: "CONFIG_WRITE_FAILED" });
+    return false;
+  }
+}
+
 /** 服务启动时先复核并撤销失去授权的来源，再恢复启用中的来源：为每个启用来源轮换身份并把配置写进本次运行目录。
  *  参数 collector 为 null（没有采集上下文）时只做数据库侧复核并返回 0；恢复路径强制检查陈旧配置，
  *  因此上一次运行遗留的“已停用但配置仍有效”也能在这里收口（V03）。 */
@@ -64,13 +85,11 @@ export function restoreEnabledSources(database: ServiceDatabase, collector: Coll
   if (collector === null) return 0;
   const rows = database.all<SourceRow>("SELECT * FROM source WHERE enabled = 1 ORDER BY created_at");
   const now = new Date();
+  let count = 0;
   for (const source of rows) {
-    revokeIdentities(database, source.id, now.toISOString());
-    const secret = issueIdentity(database, source.id, now.toISOString());
-    rememberSecret(source.id, secret);
-    writeSourceConfig(collector, database, source, secret);
+    if (restoreSingleSource(database, collector, source, now)) count += 1;
   }
-  return rows.length;
+  return count;
 }
 
 /** 登记来源：一律以未配置、能力待验证开始，注册不等于接通；可同时登记一次发现窗口。

@@ -7,15 +7,11 @@ import { state, notifyState } from "./state.js";
 import {
   chooseProjectDirectory, saveProject, saveTask, readProjectSnapshot, getSystemStatus, listTasks,
   readPlan, savePlanRevision, listRoles, saveRole, listAssignments, saveAssignment,
-  endAssignment, readSources, setSourceEnabled, listObservations, getOperationResult, bindRun
-} from "./bridge.js";
+  endAssignment, readSources, setSourceEnabled, listObservations, getOperationResult, bindRun } from "./bridge.js";
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-/**
- * 弹出短暂操作反馈提示。
- * @param msg 提示文本
- */
+/** 弹出短暂操作反馈提示。 */
 export function showToast(msg: string): void {
   state.toastMessage = msg; notifyState();
   if (toastTimer) clearTimeout(toastTimer);
@@ -24,11 +20,7 @@ export function showToast(msg: string): void {
   }, 3000);
 }
 
-/**
- * 检查并标记在途操作，防止用户高频连击导致重复请求。
- * @param actionName 操作名称
- * @returns 是否允许继续执行
- */
+/** 检查并标记在途操作，防止用户高频连击导致重复请求。 */
 function startInFlight(actionName: string): boolean {
   if (state.inFlightAction) { showToast("当前操作处理中，请勿重复点击"); return false; }
   state.inFlightAction = actionName; notifyState(); return true;
@@ -46,13 +38,9 @@ function getInputValue(id: string, fallback = ""): string {
   return v ? v : fallback;
 }
 
-/**
- * 切换主导航页面。
- * @param page 目标页面
- */
+/** 切换主导航页面。 */
 export function switchPage(page: AppPage): void {
-  state.page = page;
-  notifyState();
+  state.page = page; notifyState();
 }
 
 /** 处理选择文件夹原生授权。 */
@@ -123,11 +111,25 @@ function populateEntityLists(rolesRes: any, assignRes: any, srcRes: any, obsRes:
   if (obsRes.ok) state.observations = [...obsRes.data.items];
 }
 
+let offlineRetryTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** 当服务离线时调度有界自动重试，服务恢复后自动刷新界面。 */
+function scheduleOfflineRetry(): void {
+  if (offlineRetryTimer) return;
+  offlineRetryTimer = setTimeout(/** 离线状态下定时自动重试一次刷新。 */ () => {
+    offlineRetryTimer = undefined;
+    if (state.isOffline) void refreshProjectData();
+  }, 1000);
+}
+
 /** 从主进程与后台服务全量拉取刷新数据。 */
 export async function refreshProjectData(): Promise<void> {
   try {
     const statusRes = await getSystemStatus();
-    if (!statusRes.ok) { state.systemStatus = null; state.isOffline = true; notifyState(); return; }
+    if (!statusRes.ok) {
+      state.systemStatus = null; state.isOffline = true; scheduleOfflineRetry(); notifyState(); return;
+    }
+    if (offlineRetryTimer) { clearTimeout(offlineRetryTimer); offlineRetryTimer = undefined; }
     state.systemStatus = statusRes.data; state.isOffline = false;
 
     const projRes = await readProjectSnapshot();
@@ -145,7 +147,7 @@ export async function refreshProjectData(): Promise<void> {
     populateEntityLists(rolesRes, assignRes, srcRes, obsRes);
     if (tasksRes.ok) await syncFirstTaskPlan(tasksRes.data.items);
   } catch {
-    state.isOffline = true;
+    state.isOffline = true; scheduleOfflineRetry();
   }
   notifyState();
 }
@@ -460,11 +462,7 @@ function executeSourceAndRecord(action: string, target?: HTMLElement): boolean {
   return false;
 }
 
-/**
- * 分发页面各动作按钮的点击操作。
- * @param action 动作标识字符串
- * @param target 触发点击的目标元素
- */
+/** 分发页面各动作按钮的点击操作。 */
 function executeAction(action: string, target?: HTMLElement): void {
   if (executeSystemAndNav(action) || handleModalControlAction(action, target)) return;
   if (executeRoleActions(action, target) || executeTaskAndAssign(action, target)) return;

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { readProtectedConfig, prepareConfigRoot } from "../../../packages/collectors/windows/config-store.js";
 import { restoreEnabledSources } from "../../../packages/service/sources/source.js";
 import { startIngress, type Ingress } from "../../../packages/service/observations/ingress.js";
@@ -44,6 +45,37 @@ test("服务重启后启用来源在新运行目录重写配置并轮换身份",
     assert.equal((await newIdentity.json() as { pendingReview: boolean }).pendingReview, true);
   } finally {
     await ingress?.close();
+    closeHarness(harness);
+  }
+});
+test("启动恢复时写配置失败安全降级并审计留痕且服务不崩溃", /** 验证单个来源写配置失败时撤销身份、记录失败审计，不阻塞启动。 */ async () => {
+  const harness = openHarness();
+  try {
+    const { projectId } = prepareProject(harness.deps, harness.workspace);
+    const sourceId = prepareSource(harness.deps, projectId);
+    const base = harness.deps.collector?.roots.base;
+    assert.ok(base);
+    const invalidRoots = { base, run: join(base, "non-existent-run-dir") };
+    const restored = restoreEnabledSources(harness.deps.database,
+      { helperScript: "C:/invalid/path/protect.ps1", roots: invalidRoots, ingressPort: 0 });
+    assert.equal(restored, 0);
+
+    const row = harness.deps.database.get<{ enabled: number; connection_state: string; config_invalidation_failed: number }>(
+      "SELECT enabled, connection_state, config_invalidation_failed FROM source WHERE id = ?", [sourceId]);
+    assert.ok(row);
+    assert.equal(row.enabled, 0);
+    assert.equal(row.connection_state, "unavailable");
+    assert.equal(row.config_invalidation_failed, 1);
+
+    const identities = harness.deps.database.all<{ revoked_at: string | null }>(
+      "SELECT revoked_at FROM source_identity WHERE source_id = ?", [sourceId]);
+    assert.ok(identities.length > 0);
+    assert.ok(identities.every(/** 核对每条身份均已失效。 */ (i) => i.revoked_at !== null));
+
+    const audit = harness.deps.database.all<{ action: string; result: string; reason: string }>(
+      "SELECT action, result, reason FROM audit_record WHERE object_id = ? AND entry = 'service.restore'", [sourceId]);
+    assert.ok(audit.some(/** 核对存在写配置失败的审计留痕。 */ (a) => a.action === "source.configWrite" && a.result === "failed" && a.reason === "CONFIG_WRITE_FAILED"));
+  } finally {
     closeHarness(harness);
   }
 });
