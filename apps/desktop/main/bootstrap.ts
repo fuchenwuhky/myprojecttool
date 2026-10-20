@@ -1,4 +1,4 @@
-﻿import { existsSync } from 'node:fs';
+﻿import { existsSync, writeFileSync } from 'node:fs';
 import { app, Menu, nativeImage, Tray } from 'electron';
 import { join } from 'node:path';
 import { ServiceClient } from './service-client.js';
@@ -32,13 +32,23 @@ function helperScriptPath(): string {
 /** 托盘图标：优先取可执行文件图标；Linux 无文件图标时退回内嵌小图，避免空图标导致托盘创建失败。 */
 const embeddedTrayIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR4nGPQz3/wnxLMMGrAqAGjBgwXAwDHRH0fujp4ZwAAAABJRU5ErkJggg==';
 
+/** 取托盘图标：Windows 用可执行文件图标；Linux 不支持该接口会抛错，统一回退到内嵌图标。 */
+async function trayImage(): Promise<ReturnType<typeof nativeImage.createFromDataURL>> {
+  if (process.platform === 'win32') {
+    try {
+      const fileIcon = await app.getFileIcon(process.execPath, { size: 'small' });
+      if (!fileIcon.isEmpty()) return fileIcon;
+    } catch { /* 取图标失败时回退内嵌图标 */ }
+  }
+  return nativeImage.createFromDataURL(embeddedTrayIcon);
+}
+
 /** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
 async function ready(): Promise<void> {
   if (process.platform === 'win32') app.setAppUserModelId('com.myprojecttool.c01.internal');
   service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
   installBridge(service);
-  const fileIcon = await app.getFileIcon(process.execPath, { size: 'small' });
-  const icon = fileIcon.isEmpty() ? nativeImage.createFromDataURL(embeddedTrayIcon) : fileIcon;
+  const icon = await trayImage();
   tray = new Tray(icon);
   tray.setToolTip('MyProjectTool C01 内部验证：关窗后后台仍运行');
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -95,6 +105,7 @@ function start(): void {
   prepareDataDirectory(profile);
   app.setPath('userData', profile);
   if (!app.requestSingleInstanceLock()) {
+    try { writeFileSync(join(app.getPath('temp'), 'c01-lock-miss.txt'), process.argv.join(' '), 'utf8'); } catch { /* 诊断写入失败不阻断退出 */ }
     app.quit();
     return;
   }
@@ -104,7 +115,10 @@ function start(): void {
     event.preventDefault();
     void quit();
   });
-  app.whenReady().then(ready).catch(/** 初始化失败正常退出，不展示原始异常或清空数据。 */ () => { void quit(); });
+  app.whenReady().then(ready).catch(/** 初始化失败正常退出；把错误写入临时文件便于 Linux 侧定位，不展示给用户。 */ (error) => {
+    try { writeFileSync(join(app.getPath('temp'), 'c01-ready-error.txt'), String((error as Error)?.stack ?? error), 'utf8'); } catch { /* 诊断写入失败不阻断退出 */ }
+    void quit();
+  });
 }
 
 start();
