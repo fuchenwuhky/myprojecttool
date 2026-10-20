@@ -55,6 +55,9 @@ async function ready(): Promise<void> {
     { label: '打开内部诊断', click: showWindow },
     { label: '彻底退出本软件', click: /** 只退出本应用，并完成业务进程收尾。 */ () => { void quit(); } }
   ]));
+  try {
+    writeFileSync(join(app.getPath('temp'), 'c01-tray-created.txt'), 'tray-created', 'utf8');
+  } catch { /* 诊断写入失败不影响托盘 */ }
   tray.on('double-click', showWindow);
   const window = createWindow();
   const verified = await verifyInstalled(window, service);
