@@ -14,7 +14,9 @@ export function prepareDataDirectory(directory: string): string {
   if (!isAbsolute(directory)) throw new Error('DATA_DIRECTORY_NOT_ABSOLUTE');
   const target = resolve(directory);
   const parent = dirname(target);
-  if (!existsSync(parent) || lstatSync(parent).isSymbolicLink()) throw new Error('DATA_PARENT_UNSAFE');
+  // Linux 首次运行可能还没有 ~/.config；父目录缺失时只创建缺失部分，随后仍校验链接与真实路径。
+  if (!existsSync(parent)) mkdirSync(parent, { recursive: true });
+  if (lstatSync(parent).isSymbolicLink()) throw new Error('DATA_PARENT_UNSAFE');
   if (realpathSync(parent).toLowerCase() !== resolve(parent).toLowerCase()) throw new Error('DATA_PARENT_REDIRECTED');
   const identity = join(target, 'OWNER.txt');
   if (existsSync(target)) {
