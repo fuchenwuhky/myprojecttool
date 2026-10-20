@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { app, Menu, Tray } from 'electron';
+import { app, Menu, nativeImage, Tray } from 'electron';
 import { join } from 'node:path';
 import { ServiceClient } from './service-client.js';
 import { createWindow, showWindow, installBridge, allowWindowExit } from './window.js';
@@ -29,12 +29,16 @@ function helperScriptPath(): string {
     : join(app.getAppPath(), 'packages', 'collectors', 'windows', 'protect.ps1');
 }
 
+/** 托盘图标：优先取可执行文件图标；Linux 无文件图标时退回内嵌小图，避免空图标导致托盘创建失败。 */
+const embeddedTrayIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR4nGPQz3/wnxLMMGrAqAGjBgwXAwDHRH0fujp4ZwAAAABJRU5ErkJggg==';
+
 /** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
 async function ready(): Promise<void> {
-  app.setAppUserModelId('com.myprojecttool.c01.internal');
+  if (process.platform === 'win32') app.setAppUserModelId('com.myprojecttool.c01.internal');
   service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
   installBridge(service);
-  const icon = await app.getFileIcon(process.execPath, { size: 'small' });
+  const fileIcon = await app.getFileIcon(process.execPath, { size: 'small' });
+  const icon = fileIcon.isEmpty() ? nativeImage.createFromDataURL(embeddedTrayIcon) : fileIcon;
   tray = new Tray(icon);
   tray.setToolTip('MyProjectTool C01 内部验证：关窗后后台仍运行');
   tray.setContextMenu(Menu.buildFromTemplate([

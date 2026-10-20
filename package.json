@@ -7,8 +7,13 @@
   "main": ".vite/build/bootstrap.cjs",
   "productName": "MyProjectTool C01 内部验证",
   "author": "myprojecttool contributors",
-  "config": { "forge": "apps/desktop/packaging/forge.config.mjs" },
-  "engines": { "node": "24.14.0", "npm": "11.9.0" },
+  "config": {
+    "forge": "apps/desktop/packaging/forge.config.mjs"
+  },
+  "engines": {
+    "node": "24.14.0",
+    "npm": "11.9.0"
+  },
   "packageManager": "npm@11.9.0",
   "scripts": {
     "deps:install": "npm ci --registry=https://registry.npmjs.org --no-fund --no-audit && node scripts/verification/install-runtime.mjs",
@@ -39,6 +44,8 @@
     "@vitejs/plugin-react": "6.1.2",
     "electron": "44.7.0",
     "typescript": "7.0.2",
-    "vite": "8.3.4"
+    "vite": "8.3.4",
+    "@electron-forge/maker-deb": "8.0.1",
+    "@electron-forge/maker-zip": "8.0.1"
   }
 }

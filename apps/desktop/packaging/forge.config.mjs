@@ -58,15 +58,29 @@ export default {
       'docs/work-items/2026/C01/delivery/S01/THIRD_PARTY_NOTICES.json',
       'docs/work-items/2026/C01/delivery/S01/license-declarations.json',
       'docs/work-items/2026/C01/delivery/S01/license-standard-texts.json',
-      'packages/collectors/windows/protect.ps1'
+      // Windows 侧配置保护助手；Linux 走 AES 密钥文件，不需要该脚本。
+      ...(process.platform === 'win32' ? ['packages/collectors/windows/protect.ps1'] : [])
     ]
   },
   // 使用已锁定的 Node-API 预构建物；S02 必须在实际 utilityProcess 验证，不能以跳过重编译代替兼容结论。
   rebuildConfig: { onlyModules: [] },
-  makers: [{ name: '@electron-forge/maker-squirrel', config: {
-    name: 'MyProjectToolC01Internal', authors: 'myprojecttool contributors',
-    description: 'C01 内部验证：安装壳与本机数据库，不是完整软件'
-  } }],
+  /** Windows 用 Squirrel；Linux 产出 deb 与 zip 两种形态（LNX-P1）。 */
+  makers: process.platform === 'win32'
+    ? [{ name: '@electron-forge/maker-squirrel', config: {
+      name: 'MyProjectToolC01Internal', authors: 'myprojecttool contributors',
+      description: 'C01 内部验证：安装壳与本机数据库，不是完整软件'
+    } }]
+    : [
+      { name: '@electron-forge/maker-deb', config: { options: {
+        name: 'myprojecttool-c01-internal',
+        productName: 'MyProjectTool C01 内部验证',
+        genericName: 'MyProjectTool C01 Internal Verification',
+        description: 'C01 内部验证：安装壳与本机数据库，不是完整软件',
+        categories: ['Utility'],
+        maintainer: 'myprojecttool contributors'
+      } } },
+      { name: '@electron-forge/maker-zip', platforms: ['linux'] }
+    ],
   plugins: [
     { name: '@electron-forge/plugin-vite', config: {
       concurrent: false,
