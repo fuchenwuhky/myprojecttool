@@ -77,6 +77,7 @@ export default {
         genericName: 'MyProjectTool C01 Internal Verification',
         description: 'C01 内部验证：安装壳与本机数据库，不是完整软件',
         categories: ['Utility'],
+        bin: 'MyProjectToolC01Internal',
         maintainer: 'myprojecttool contributors'
       } } },
       { name: '@electron-forge/maker-zip', platforms: ['linux'] }
