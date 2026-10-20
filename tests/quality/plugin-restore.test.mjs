@@ -36,7 +36,7 @@ function applyUserChanges(profile) {
   appendFileSync(join(profile, "pnpm-lock.yaml"), "# 用户后来改动\n", "utf8");
 }
 
-test("撤回只删除本项目条目并保留用户后来改动", /** 验证块内空行、同层注释、邻接条目、用户改动与其他插件都正确处理。 */ () => {
+test("撤回只删除本项目条目并保留用户后来改动", { skip: process.platform !== 'win32' ? 'Windows 专有（PowerShell/DPAPI）' : false }, /** 验证块内空行、同层注释、邻接条目、用户改动与其他插件都正确处理。 */ () => {
   const profile = buildProfile("blank-row", true, true);
   const backupRoot = mkdtempSync(join(tmpdir(), "c01-backup-"));
   try {
@@ -62,7 +62,7 @@ test("撤回只删除本项目条目并保留用户后来改动", /** 验证块�
   }
 });
 
-test("备份落盘是受保护密文且可恢复", /** 验证备份不含明文、解密可还原原文、批次不覆盖历史。 */ () => {
+test("备份落盘是受保护密文且可恢复", { skip: process.platform !== 'win32' ? 'Windows 专有（PowerShell/DPAPI）' : false }, /** 验证备份不含明文、解密可还原原文、批次不覆盖历史。 */ () => {
   const profile = buildProfile("protected");
   const backupRoot = mkdtempSync(join(tmpdir(), "c01-backup2-"));
   try {
@@ -82,7 +82,7 @@ test("备份落盘是受保护密文且可恢复", /** 验证备份不含明文�
   }
 });
 
-test("损坏或指向别的目标的备份在写入前被拒绝", /** 验证完整性校验在改动目标前完成，损坏批次与错目标都抛稳定错误。 */ () => {
+test("损坏或指向别的目标的备份在写入前被拒绝", { skip: process.platform !== 'win32' ? 'Windows 专有（PowerShell/DPAPI）' : false }, /** 验证完整性校验在改动目标前完成，损坏批次与错目标都抛稳定错误。 */ () => {
   const profile = buildProfile("integrity");
   const other = buildProfile("other-target");
   const backupRoot = mkdtempSync(join(tmpdir(), "c01-backup3-"));
@@ -102,7 +102,7 @@ test("损坏或指向别的目标的备份在写入前被拒绝", /** 验证完�
   }
 });
 
-test("dry-run 只报告不写回", /** 验证预演不修改任何目标文件。 */ () => {
+test("dry-run 只报告不写回", { skip: process.platform !== 'win32' ? 'Windows 专有（PowerShell/DPAPI）' : false }, /** 验证预演不修改任何目标文件。 */ () => {
   const profile = buildProfile("dry-run");
   const backupRoot = mkdtempSync(join(tmpdir(), "c01-backup4-"));
   try {

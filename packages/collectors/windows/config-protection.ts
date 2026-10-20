@@ -1,4 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
+import { chmodSync, lstatSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { lstat as lstatAsync, readFile as readFileAsync } from "node:fs/promises";
+import { dirname, resolve, sep } from "node:path";
+import { decryptBytes, encryptBytes } from "../crypto/aes-gcm.js";
+import { loadOrCreateSecretKey } from "../crypto/keyfile.js";
 
 /** 固定助手的一次调用结果；失败只给稳定编号，不回传秘密或异常正文。 */
 export type ProtectionResult =
@@ -96,24 +101,96 @@ export function invokeHelperAsync(scriptPath: string, configRoot: string, reques
   });
 }
 
-/** 用当前用户范围保护明文并原子写入配置根内的目标；明文只经管道进入助手内存。 */
+/** 目标是否位于配置根内（精确前缀 + 分隔符）；只做路径判断，不解析链接。 */
+function isInside(configRoot: string, targetPath: string): boolean {
+  const root = resolve(configRoot);
+  const target = resolve(targetPath);
+  return target === root || target.startsWith(root.endsWith(sep) ? root : `${root}${sep}`);
+}
+
+/** Linux 侧加密：AES-256-GCM，密钥文件 0600；写入先落临时文件再改名，保持 0600。 */
+function protectToFileLinux(configRoot: string, targetPath: string, plaintext: string): ProtectionResult {
+  if (!isInside(configRoot, targetPath)) return { ok: false, error: "CONFIG_PATH_UNSAFE" };
+  const key = loadOrCreateSecretKey();
+  if (!key.ok) return { ok: false, error: key.error };
+  const encrypted = encryptBytes(key.key, Buffer.from(plaintext, "utf8"));
+  if (!encrypted.ok) return { ok: false, error: encrypted.error };
+  const temporary = `${targetPath}.tmp`;
+  try {
+    writeFileSync(temporary, Buffer.from(encrypted.data, "base64"), { mode: 0o600, flag: "w" });
+    chmodSync(temporary, 0o600);
+    renameSync(temporary, targetPath);
+    return { ok: true, data: "" };
+  } catch {
+    return { ok: false, error: "CONFIG_WRITE_FAILED" };
+  }
+}
+
+/** Linux 侧解密：拒绝链接与配置根外路径，失败只给稳定分类。 */
+function unprotectFromFileLinux(configRoot: string, targetPath: string): ProtectionResult {
+  if (!isInside(configRoot, targetPath)) return { ok: false, error: "CONFIG_PATH_UNSAFE" };
+  try {
+    const attributes = lstatSync(targetPath);
+    if (!attributes.isFile() || attributes.isSymbolicLink()) return { ok: false, error: "CONFIG_FILE_UNSAFE" };
+    const key = loadOrCreateSecretKey();
+    if (!key.ok) return { ok: false, error: key.error };
+    return decryptBytes(key.key, readFileSync(targetPath));
+  } catch {
+    return { ok: false, error: "CONFIG_UNAVAILABLE" };
+  }
+}
+
+/** Linux 侧异步解密：读取与校验在事件线程外完成，规则与同步版本一致。 */
+async function unprotectFromFileLinuxAsync(configRoot: string, targetPath: string): Promise<ProtectionResult> {
+  if (!isInside(configRoot, targetPath)) return { ok: false, error: "CONFIG_PATH_UNSAFE" };
+  try {
+    const attributes = await lstatAsync(targetPath);
+    if (!attributes.isFile() || attributes.isSymbolicLink()) return { ok: false, error: "CONFIG_FILE_UNSAFE" };
+    const key = loadOrCreateSecretKey();
+    if (!key.ok) return { ok: false, error: key.error };
+    return decryptBytes(key.key, await readFileAsync(targetPath));
+  } catch {
+    return { ok: false, error: "CONFIG_UNAVAILABLE" };
+  }
+}
+
+/** Linux 侧权限收紧：只允许配置根的直接子目录，设为 0700。 */
+function hardenDirectoryLinux(configRoot: string, targetDirectory: string): ProtectionResult {
+  const root = resolve(configRoot);
+  const target = resolve(targetDirectory);
+  if (dirname(target) !== root) return { ok: false, error: "CONFIG_DIRECTORY_UNSAFE" };
+  try {
+    const attributes = lstatSync(target);
+    if (!attributes.isDirectory() || attributes.isSymbolicLink()) return { ok: false, error: "CONFIG_DIRECTORY_UNSAFE" };
+    chmodSync(target, 0o700);
+    return { ok: true, data: "" };
+  } catch {
+    return { ok: false, error: "CONFIG_HARDEN_FAILED" };
+  }
+}
+
+/** 用当前用户范围保护明文并原子写入配置根内的目标；Windows 走 DPAPI 助手，其他平台走 AES-256-GCM。 */
 export function protectToFile(scriptPath: string, configRoot: string, targetPath: string, plaintext: string): ProtectionResult {
+  if (process.platform !== "win32") return protectToFileLinux(configRoot, targetPath, plaintext);
   return invokeHelper(scriptPath, configRoot,
     { mode: "protect", path: targetPath, data: Buffer.from(plaintext, "utf8").toString("base64") });
 }
 
 /** 读取并解密配置根内的目标；失败只给稳定编号，不返回任何文件内容。 */
 export function unprotectFromFile(scriptPath: string, configRoot: string, targetPath: string): ProtectionResult {
+  if (process.platform !== "win32") return unprotectFromFileLinux(configRoot, targetPath);
   return invokeHelper(scriptPath, configRoot, { mode: "unprotect", path: targetPath });
 }
 
 /** 异步读取并解密配置根内的目标；供宿主内只读路径使用，可被取消，不阻塞事件处理。 */
 export function unprotectFromFileAsync(scriptPath: string, configRoot: string, targetPath: string,
   options: HelperCallOptions): Promise<ProtectionResult> {
+  if (process.platform !== "win32") return unprotectFromFileLinuxAsync(configRoot, targetPath);
   return invokeHelperAsync(scriptPath, configRoot, { mode: "unprotect", path: targetPath }, options);
 }
 
-/** 只对本次新建的配置子目录设置当前用户与 SYSTEM 权限；目标不是配置根直接子目录时拒绝。 */
+/** 只对本次新建的配置子目录设置当前用户权限；目标不是配置根直接子目录时拒绝。 */
 export function hardenDirectory(scriptPath: string, configRoot: string, targetDirectory: string): ProtectionResult {
+  if (process.platform !== "win32") return hardenDirectoryLinux(configRoot, targetDirectory);
   return invokeHelper(scriptPath, configRoot, { mode: "harden", path: targetDirectory });
 }

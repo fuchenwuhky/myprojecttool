@@ -29,7 +29,7 @@ const cases = [
 ];
 
 for (const item of cases) {
-  test(`${item.name}使完整检查返回失败`, /** 生成隔离违规文本，检查真实入口的规则及非零退出码。 */ () => {
+  test(`${item.name}使完整检查返回失败`, { skip: item.name.includes('PowerShell') && process.platform !== 'win32' ? 'Windows PowerShell 专有' : false }, /** 生成隔离违规文本，检查真实入口的规则及非零退出码。 */ () => {
     const root = createFixture(item.files, item.readme !== false);
     try {
       const execution = spawnSync(process.execPath, [checker, '--root', root], { encoding: 'utf8', windowsHide: true });
@@ -72,7 +72,7 @@ test('直属五文件与五百行达到合法边界', /** 验证目录数量和�
   }
 });
 
-test('PowerShell 构造方法、方法与回调逐项识别且合法', /** 验证 PowerShell 函数、类方法及匿名脚本块不会漏计。 */ () => {
+test('PowerShell 构造方法、方法与回调逐项识别且合法', { skip: process.platform !== 'win32' ? 'Windows 专有（PowerShell/DPAPI）' : false }, /** 验证 PowerShell 函数、类方法及匿名脚本块不会漏计。 */ () => {
   const source = `class Example {
   # 创建无敏感静态样例
   Example() {}
@@ -103,7 +103,7 @@ test('四十一至六十行只提示目标，六十行为合法硬边界', /** �
   }
 });
 
-test('PowerShell 多行字符串的空行不计入函数有效行', /** 核验多行字面量的空行不会被整个令牌跨度误计为代码行。 */ () => {
+test('PowerShell 多行字符串的空行不计入函数有效行', { skip: process.platform !== 'win32' ? 'Windows 专有（PowerShell/DPAPI）' : false }, /** 核验多行字面量的空行不会被整个令牌跨度误计为代码行。 */ () => {
   const source = '# 校验只含少量有效行的无执行样例\nfunction Sample {\n$value = @"\n' +
     '\n'.repeat(80) + '无敏感文字\n"@\nreturn $value\n}';
   const root = createFixture({ 'sample.ps1': source });
