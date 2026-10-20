@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+﻿import { existsSync } from 'node:fs';
 import { app, Menu, nativeImage, Tray } from 'electron';
 import { join } from 'node:path';
 import { ServiceClient } from './service-client.js';
@@ -50,6 +50,7 @@ async function ready(): Promise<void> {
   const verified = await verifyInstalled(window, service);
   const reportPath = scaleReportPath();
   if (reportPath !== null) await waitForReport(reportPath, 30 * 60 * 1000);
+  const keepAlive = process.argv.includes('--c01-keep-alive');
   const session = sessionRequest(process.argv);
   if (session !== null) {
     try {
@@ -61,7 +62,7 @@ async function ready(): Promise<void> {
     if (session.kind === "source") await quit();
     return;
   }
-  if (verified || reportPath !== null) await quit();
+  if (!keepAlive && (verified || reportPath !== null)) await quit();
 }
 
 /** 规模验证报告路径；只有带 --c01-scale=绝对路径 时才返回，便于在已安装产物上实测。 */
