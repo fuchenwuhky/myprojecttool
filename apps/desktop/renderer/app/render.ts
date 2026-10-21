@@ -1,8 +1,9 @@
-/**
+﻿/**
  * @file render.ts
  * @description 界面渲染调度器：组装骨架布局、挂载子页面视图与弹窗组件。
  */
 import type { AppPage, AppState } from "./state.js";
+import { renderDashboardView, type DashboardViewModel } from "../../../../packages/ui/src/views/dashboard/view.js";
 import { state } from "./state.js";
 import type {
   ProjectViewModel,
@@ -223,7 +224,7 @@ function countPending(observations: ObservationSummary[]): number {
 function buildNavItem(
   target: AppPage,
   label: string,
-  icon: "list" | "history" | "folder" | "users" | "tool",
+  icon: "home" | "list" | "history" | "folder" | "users" | "tool",
   s: AppState
 ): string {
   const isSelected = target === s.page;
@@ -253,7 +254,8 @@ function buildSidebarHtml(s: AppState): string {
     </button>
     <div class="nav-label">第一周期</div>
     <nav aria-label="周期任务">
-      ${buildNavItem("plan", "工作计划", "list", s)}
+      ${buildNavItem("dashboard", "工作台", "home", s)}
+        ${buildNavItem("plan", "工作计划", "list", s)}
       ${buildNavItem("records", "工作记录", "history", s)}
     </nav>
     <div class="sidebar-secondary">
@@ -290,8 +292,57 @@ function buildOfflineNoticeHtml(s: AppState): string {
   </div>`;
 }
 
+
+/** 把 ISO 时间格式化成 HH:mm，供看板与最近记录展示。 */
+function shortTime(iso: string | null): string {
+  if (iso === null || iso.length < 16) return "未提供";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "未提供";
+  const pad = /** 两位补零。 */ (value: number): string => String(value).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** 汇总工作台视图模型：全部指标取自当前状态，不新增请求。 */
+function toDashboardViewModel(s: AppState): DashboardViewModel {
+  const records = s.observations;
+  const today = new Date().toDateString();
+  const todayCount = records.filter(/** 发生时间在今天的记录。 */ (item) => item.occurredAt !== null
+    && new Date(item.occurredAt).toDateString() === today).length;
+  const pendingCount = records.filter(/** 等人工确认的记录。 */ (item) => item.pendingReview).length;
+  const anomalyCount = records.filter(/** 发生时间缺失或重复的记录。 */ (item) => item.occurredAt === null
+    || item.duplicateCount > 0).length;
+  const enabledSources = s.sources.filter(/** 当前启用中的来源。 */ (item) => item.enabled).length;
+  const steps = s.planRevision?.stages ?? [];
+  const recent = [...records]
+    .sort(/** 最近的排前面。 */ (a, b) => (b.receivedAt ?? "").localeCompare(a.receivedAt ?? ""))
+    .slice(0, 5)
+    .map(/** 转成看板行。 */ (item) => ({ id: item.id, summary: item.summary,
+      occurredText: shortTime(item.occurredAt), pending: item.pendingReview }));
+  const first = recent[0];
+  const lastAt = first === undefined ? "暂无" : first.occurredText;
+  return {
+    projectName: s.project?.project.name ?? "",
+    cycleName: "第一周期",
+    serviceText: s.systemStatus === null ? "服务状态未知" : "服务正常",
+    cards: [
+      { title: "本周期步骤", value: `${steps.length} 步`, hint: "点击查看工作计划", action: "jump-plan", tone: "normal" },
+      { title: "待核对记录", value: `${pendingCount} 条`, hint: pendingCount > 0 ? "需要你确认归属" : "暂无待处理",
+        action: "jump-records-pending", tone: pendingCount > 0 ? "warn" : "ok" },
+      { title: "今天活动", value: `${todayCount} 条`, hint: `最近 50 条中统计 · 最近发生 ${lastAt}`, action: "jump-records-today", tone: "normal" },
+      { title: "采集状态", value: `${enabledSources} / ${s.sources.length}`, hint: "启用中的来源数", action: "jump-sources",
+        tone: enabledSources > 0 ? "ok" : "warn" },
+      { title: "数据健康", value: `${anomalyCount} 条异常`, hint: "发生时间缺失或重复", action: "jump-records",
+        tone: anomalyCount > 0 ? "warn" : "ok" }
+    ],
+    recent
+  };
+}
+
 /** 渲染当前主内容页面 HTML。 */
 function buildActivePageHtml(s: AppState): string {
+  if (s.page === "dashboard") {
+    return renderDashboardView(toDashboardViewModel(s));
+  }
   if (s.page === "plan") {
     return renderPlanView(toStepViewModels(s), toRecordViewModels(s), s.expandedStepId);
   }

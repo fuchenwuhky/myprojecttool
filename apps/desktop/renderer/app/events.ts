@@ -1,9 +1,10 @@
-/**
+﻿/**
  * @file events.ts
  * @description 界面事件总线：绑定用户交互、表单提交与安全桥接调度。
  */
 import type { AppPage, RecordTab, SetupNoticeType } from "./state.js";
 import { state, notifyState } from "./state.js";
+import { handleDashboardAction } from "./actions/dashboard.js";
 import {
   chooseProjectDirectory, saveProject, saveTask, readProjectSnapshot, getSystemStatus, listTasks,
   readPlan, savePlanRevision, listRoles, saveRole, listAssignments, saveAssignment,
@@ -359,7 +360,8 @@ async function handleToggleSource(el: HTMLElement): Promise<void> {
     const currentEnabled = el.dataset.enabled === "true";
     if (!sourceId || !state.project?.project.id) return;
     const res = await setSourceEnabled({
-      projectId: state.project.project.id, sourceId, enabled: !currentEnabled
+      projectId: state.project.project.id, sourceId, enabled: !currentEnabled,
+      ...(currentEnabled ? {} : { discoverySeconds: 120 })
     }, rev);
     if (res.requestId) state.lastRequestId = res.requestId;
     if (res.ok) {
@@ -424,7 +426,8 @@ function handleModalControlAction(action: string, target?: HTMLElement): boolean
 /** 执行系统设置与页面导航相关动作。 */
 function executeSystemAndNav(action: string): boolean {
   if (action === "nav-setup") { switchPage("setup"); return true; }
-  if (action === "jump-records") { switchPage("records"); return true; }
+  if (action === "jump-records") { switchPage("records"); void refreshProjectData(); return true; }
+  if (handleDashboardAction(action, { switchPage, setTab: /** 记录页签由调用方设置。 */ (tab: RecordTab) => { state.tab = tab; }, refresh: /** 重新拉取项目数据。 */ () => { void refreshProjectData(); } })) return true;
   if (action === "pick-dir") { void handlePickDirectory(); return true; }
   if (action === "save-setup") { void handleSaveSetup(); return true; }
   if (action === "retry-connection") { void refreshProjectData(); return true; }

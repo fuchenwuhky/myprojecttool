@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file state.ts
  * @description 客户端运行时状态模型与状态容器。
  */
@@ -10,7 +10,7 @@ import type { Source, DiscoveryState } from "../../../../packages/contracts/iden
 import type { ObservationSummary } from "../../../../packages/contracts/observation/observation.js";
 import type { AuditRecord } from "../../../../packages/contracts/observation/audit.js";
 
-export type AppPage = "plan" | "records" | "setup" | "roles" | "sources";
+export type AppPage = "dashboard" | "plan" | "records" | "setup" | "roles" | "sources";
 export type RecordTab = "all" | "pending";
 export type SetupNoticeType = "unconfigured" | "conflict" | "saving" | "permission_denied" | null;
 
@@ -57,7 +57,7 @@ export interface AppState {
 
 /** 初始空状态 */
 export const state: AppState = {
-  page: "plan",
+  page: "dashboard",
   tab: "all",
   systemStatus: null,
   isOffline: false,

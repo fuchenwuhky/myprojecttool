@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+﻿import { randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
 import { fail } from "../../contracts/common/result.js";
 import { optionalText, readLimit, requireBoolean, requireCount, requireText } from "../../contracts/common/validate.js";
@@ -13,6 +13,9 @@ import type { SourceRow } from "../permissions/rows.js";
 import { isProjectGrantValid, requireProject, requireProjectPath, requireSource } from "../permissions/scope.js";
 import { revokeSourcesWithoutGrant, invalidateStaleConfig } from "./revocation.js";
 import type { ServiceDatabase } from "../storage/database.js";
+
+/** 启用来源时的默认发现窗口秒数；有界，仅启用动作触发。 */
+const DEFAULT_DISCOVERY_SECONDS = 120;
 import type { OperationOutcome } from "../operations/result.js";
 
 /** 单项能力只接受已登记状态；未知值按 unknown 返回，不升级为可用。 */
@@ -44,11 +47,11 @@ function readDiscoverySeconds(value: unknown): number | null {
   return requireCount(value);
 }
 
-/** 启用来源时按需登记一次发现窗口；停用或未给秒数时不登记。 */
+/** 启用来源时打开一次发现窗口：显式秒数优先，未给出时使用默认 120 秒有界窗口。 */
 function openWindowOnEnable(database: ServiceDatabase, sourceId: string, params: Record<string, unknown>, enabled: boolean): void {
   if (!enabled) return;
-  const seconds = readDiscoverySeconds(params.discoverySeconds);
-  if (seconds !== null) openDiscoveryWindow(database, sourceId, seconds, new Date());
+  const seconds = readDiscoverySeconds(params.discoverySeconds) ?? DEFAULT_DISCOVERY_SECONDS;
+  openDiscoveryWindow(database, sourceId, seconds, new Date());
 }
 
 /** 安全恢复单个启用来源：轮换身份并写配置；若写配置失败，撤销该身份、停用来源、留痕审计并不抛出。 */
