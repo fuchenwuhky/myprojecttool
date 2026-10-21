@@ -11,8 +11,9 @@ const MOCK_PROJECTS = {
     shortName: 'myprojecttool',
     rootPath: 'D:/myprojecttool',
     repository: 'https://github.com/example/myprojecttool.git',
-    currentBranch: 'c02-design-draft',
+    defaultBranch: 'c02-design-draft',
     currentCycle: '2026年 / 第二周期 (C02)',
+    cycleStructure: '年度规划 > 2026 > C02 周期',
     currentStage: 'S01 页面架构与视觉草案',
     lastOpened: '刚刚 (2026-10-21 20:25)',
     status: 'active',
@@ -30,19 +31,54 @@ const MOCK_PROJECTS = {
       pendingPaths: 1,
       noticeMessage: '发现 1 个脱离节点的未登记交付文件，已自动标为待核对。'
     },
+    // 阶段层级结构
+    stages: [
+      {
+        id: 'stage-s01',
+        name: '阶段 S01: 需求主体与页面架构草案',
+        cycle: 'C02',
+        period: '2026-10-21 ~ 2026-10-22',
+        status: 'in_progress',
+        statusLabel: '进行中',
+        nodeIds: ['C02-PLN-001', 'C02-UI-001', 'C01-BE-LINK-002']
+      },
+      {
+        id: 'stage-s02',
+        name: '阶段 S02: 只读复核与用户逐页确认',
+        cycle: 'C02',
+        period: '2026-10-22 ~ 2026-10-23',
+        status: 'pending',
+        statusLabel: '未开始',
+        nodeIds: ['C02-PLN-002', 'C02-BE-001']
+      }
+    ],
+    // 折线图主干与分支连线定义 (适配 580px 画布无滚动条呈现)
+    graphLines: [
+      { type: 'solid', points: '65,55 285,295', label: '主干工序流' },
+      { type: 'branch', points: '65,55 175,175 395,55', label: '后端并行联动复跑分支' },
+      { type: 'future', points: '285,295 395,55 505,175', label: '未来计划执行流' }
+    ],
     // 看板与节点数据
     nodes: [
-      // 计划方节点 (Planner)
       {
         id: 'C02-PLN-001',
         title: '编制 C02 需求与逐页信息架构',
+        graphPos: { x: 65, y: 55, cardX: 10, cardY: 75 },
+        stageId: 'stage-s01',
+        stageName: '阶段 S01: 需求主体与页面架构草案',
         role: 'planner',
         roleName: '计划方',
         roleColor: 'planner',
         assignee: 'Codex 计划智能体',
         model: 'Codex-2026 (GPT-4 / Claude / 自研)',
         appointmentId: 'ROL-PLN-001',
-        timeline: { planStart: '2026-10-21 14:00', planEnd: '2026-10-21 18:00', actualEnd: '2026-10-21 17:30' },
+        timeline: {
+          planStart: '2026-10-21 14:00',
+          planEnd: '2026-10-21 18:00',
+          actualStart: '2026-10-21 14:15',
+          actualEnd: '2026-10-21 17:30',
+          progressPercent: 100
+        },
         status: 'completed',
         timeBucket: 'past',
         isCurrent: false,
@@ -52,27 +88,35 @@ const MOCK_PROJECTS = {
           evidenceHash: '3da3694f826d9c4...'
         },
         inputs: [
-          { type: '用户指示', title: 'DEC-20261021-003 决策与范围确认', path: 'docs/decisions/DEC-20261021-003-v1.0.md' },
-          { type: '业务需求', title: 'BRD v0.4 业务需求规格', path: 'docs/product/BRD-0001-业务需求-v0.4.md' }
+          { type: '用户指示', title: 'DEC-20261021-003 决策与范围确认', path: 'docs/decisions/DEC-20261021-003-v1.0.md', canPreview: true, previewContent: '# DEC-20261021-003 决定\n页面信息架构与新需求已由用户确认；C01 照原路径收口；保留独立原始记录页。' },
+          { type: '业务需求', title: 'BRD v0.4 业务需求规格', path: 'docs/product/BRD-0001-业务需求-v0.4.md', canPreview: true, previewContent: '# BRD v0.4 业务需求规格\n新增 REQ-026~034，覆盖项目选择、工作台看板、节点树、成员与分工等。' }
         ],
         outputs: [
-          { type: '架构设计', title: 'DES-20261021-001 C02 逐页设计要求', path: 'docs/work-items/2026/C02/design/DES-20261021-001-v1.0.md', size: '12.4 KB', sha: 'a872f9103bc21...' },
-          { type: '交接通知', title: 'STA-20261021-001 前端草案交接', path: 'docs/work-items/2026/C02/handoff/STA-20261021-001-v1.0.md', size: '3.8 KB', sha: 'b561c8901ad98...' }
+          { type: '架构设计', title: 'DES-20261021-001 C02 逐页设计要求', path: 'docs/work-items/2026/C02/design/DES-20261021-001-v1.0.md', size: '12.4 KB', sha: 'a872f9103bc218de498f3c7e01b392a8741e98d2e8b2410a563f8104e101ab29' },
+          { type: '交接通知', title: 'STA-20261021-001 前端草案交接', path: 'docs/work-items/2026/C02/handoff/STA-20261021-001-v1.0.md', size: '3.8 KB', sha: 'b561c8901ad9821ef603a1103cc78921df010293021938a102948210381029aa' }
         ],
         relatedRecords: ['REC-20261021-01', 'REC-20261021-02'],
         relatedPlanId: 'PLN-20261021-001'
       },
-      // 前端节点 (Frontend - 当前聚焦)
       {
         id: 'C02-UI-001',
         title: '制作 9+1 页面完整可点击草案与视觉验收',
+        graphPos: { x: 285, y: 295, cardX: 220, cardY: 315 },
+        stageId: 'stage-s01',
+        stageName: '阶段 S01: 需求主体与页面架构草案',
         role: 'frontend',
         roleName: '前端施工',
         roleColor: 'frontend',
         assignee: '反重力',
         model: 'Gemini 3.8 Flash',
         appointmentId: 'ROL-UI-002',
-        timeline: { planStart: '2026-10-21 20:00', planEnd: '2026-10-21 23:59', actualEnd: '执行中' },
+        timeline: {
+          planStart: '2026-10-21 20:00',
+          planEnd: '2026-10-21 23:59',
+          actualStart: '2026-10-21 20:23',
+          actualEnd: '执行中',
+          progressPercent: 90
+        },
         status: 'in_progress',
         timeBucket: 'present',
         isCurrent: true,
@@ -82,29 +126,37 @@ const MOCK_PROJECTS = {
           evidenceHash: '在途生成中...'
         },
         inputs: [
-          { type: '交接文档', title: 'STA-20261021-001 前端页面草案交接', path: 'docs/work-items/2026/C02/handoff/STA-20261021-001-v1.0.md' },
-          { type: '逐页要求', title: 'DES-20261021-001 C02 页面信息架构与逐页要求', path: 'docs/work-items/2026/C02/design/DES-20261021-001-v1.0.md' },
-          { type: '草案清单', title: 'CHK-20261021-001 C02 UI 页面草案清单', path: 'docs/work-items/2026/C02/route/CHK-20261021-001-v0.1.md' }
+          { type: '交接工单', title: 'STA-20261021-001 前端页面草案交接', path: 'docs/work-items/2026/C02/handoff/STA-20261021-001-v1.0.md', canPreview: true, previewContent: '# STA-20261021-001 交接\n从 frontend/C01 @152f36b 新建分支 c02-design-draft；草案放入独立目录 design-draft/c02/。' },
+          { type: '逐页要求', title: 'DES-20261021-001 C02 页面信息架构与逐页要求', path: 'docs/work-items/2026/C02/design/DES-20261021-001-v1.0.md', canPreview: true, previewContent: '# DES-20261021-001 设计要求\n覆盖 9 个一级页面 + 1 个二级页面，集中回答现在谁在哪一步、依据是什么、谁在做、换项目是否干净。' },
+          { type: '草案清单', title: 'CHK-20261021-001 C02 UI 页面草案清单', path: 'docs/work-items/2026/C02/route/CHK-20261021-001-v0.1.md', canPreview: true, previewContent: '# CHK-20261021-001 草案清单\n检查项包含通用项 G01~G11、逐页项 P01~P11、目录规范 D01~D04、红线 X01~X05。' }
         ],
         outputs: [
-          { type: '草案入口', title: 'design-draft/c02/index.html 本地无需服务直接运行', path: 'design-draft/c02/index.html', size: '28 KB', sha: '实时生成' },
+          { type: '草案入口', title: 'design-draft/c02/index.html 本地无需服务直接运行', path: 'design-draft/c02/index.html', size: '28 KB', sha: '81f83b0e82bdaf0b1f3ed856148564c53633fbd7221c12d3ae08886af5e89dfe' },
           { type: '交付报告', title: 'COD-20261021-001 前端草案交付报告', path: 'docs/work-items/2026/C02/delivery/COD-20261021-001.md', size: '6.2 KB', sha: '在途' },
           { type: '视觉截图', title: 'EVD-20261021-001 逐页渲染自检图集', path: 'docs/work-items/2026/C02/delivery/EVD-20261021-001.md', size: '1.8 MB', sha: '在途' }
         ],
         relatedRecords: ['REC-20261021-03', 'REC-20261021-04'],
         relatedPlanId: 'PLN-20261021-001'
       },
-      // 后端节点 (Backend)
       {
         id: 'C01-BE-LINK-002',
         title: 'C01 真实联动复跑与文本取证 (STA-006 v1.1)',
+        graphPos: { x: 175, y: 175, cardX: 115, cardY: 195 },
+        stageId: 'stage-s01',
+        stageName: '阶段 S01: 需求主体与页面架构草案',
         role: 'backend',
         roleName: '后端施工',
         roleColor: 'backend',
         assignee: 'dsh',
         model: 'deepseekv4.1flash',
         appointmentId: 'ROL-BE-001',
-        timeline: { planStart: '2026-10-21 16:00', planEnd: '2026-10-21 21:00', actualEnd: '执行中' },
+        timeline: {
+          planStart: '2026-10-21 16:00',
+          planEnd: '2026-10-21 21:00',
+          actualStart: '2026-10-21 16:30',
+          actualEnd: '执行中',
+          progressPercent: 75
+        },
         status: 'in_progress',
         timeBucket: 'present',
         isCurrent: false,
@@ -114,26 +166,34 @@ const MOCK_PROJECTS = {
           evidenceHash: '8b57638... 运行中'
         },
         inputs: [
-          { type: '复跑交接', title: 'STA-20261020-006 v1.1 BE 联动复跑交接', path: 'docs/work-items/2026/C01/handoff/STA-20261020-006-v1.1.md' },
-          { type: '决定文件', title: 'DEC-20261021-002 后端证据不留截图决定', path: 'docs/decisions/DEC-20261021-002-v1.0.md' }
+          { type: '复跑交接', title: 'STA-20261020-006 v1.1 BE 联动复跑交接', path: 'docs/work-items/2026/C01/handoff/STA-20261020-006-v1.1.md', canPreview: true, previewContent: '# STA-20261020-006 v1.1\n后端联动复跑：新产物离线自动重试约 1s，界面状态按 DEC-20261021-002 纯文本化取证。' },
+          { type: '决定文件', title: 'DEC-20261021-002 后端证据不留截图决定', path: 'docs/decisions/DEC-20261021-002-v1.0.md', canPreview: true, previewContent: '# DEC-20261021-002\n后端施工方的 COD/EVD 一律文本化取证，不留位图截图；前端视觉不受影响。' }
         ],
         outputs: [
-          { type: '文本日志', title: 'backend-link-run-20261021.log 进程自检转录', path: 'docs/work-items/2026/C01/evidence/link-run.log', size: '84.2 KB', sha: 'c483a9921b...' }
+          { type: '文本日志', title: 'backend-link-report.log 进程自检转录', path: 'docs/work-items/2026/C01/evidence/link-run.log', size: '86.2 KB', sha: 'c483a9921b10aef021876412abef010293847291038471928371029384710293' }
         ],
         relatedRecords: ['REC-20261021-05'],
         relatedPlanId: 'PLN-20261012-001'
       },
-      // 未来节点 1 (计划方复核)
       {
         id: 'C02-PLN-002',
         title: '前端草案只读复核与用户逐页确认',
+        graphPos: { x: 395, y: 55, cardX: 330, cardY: 75 },
+        stageId: 'stage-s02',
+        stageName: '阶段 S02: 只读复核与用户逐页确认',
         role: 'planner',
         roleName: '计划方',
         roleColor: 'planner',
         assignee: 'Codex 计划智能体',
         model: 'Codex-2026 (GPT-4 / Claude / 自研)',
         appointmentId: 'ROL-PLN-001',
-        timeline: { planStart: '2026-10-22 09:00', planEnd: '2026-10-22 12:00', actualEnd: '待开始' },
+        timeline: {
+          planStart: '2026-10-22 09:00',
+          planEnd: '2026-10-22 12:00',
+          actualStart: '未开始',
+          actualEnd: '待开始',
+          progressPercent: 0
+        },
         status: 'pending',
         timeBucket: 'future',
         isCurrent: false,
@@ -147,17 +207,25 @@ const MOCK_PROJECTS = {
         relatedRecords: [],
         relatedPlanId: 'PLN-20261021-001'
       },
-      // 未来节点 2 (后端 C02 启动)
       {
         id: 'C02-BE-001',
         title: 'C02 数据层服务化与自动目录扫描实现',
+        graphPos: { x: 505, y: 175, cardX: 440, cardY: 195 },
+        stageId: 'stage-s02',
+        stageName: '阶段 S02: 只读复核与用户逐页确认',
         role: 'backend',
         roleName: '后端施工',
         roleColor: 'backend',
         assignee: 'dsh',
         model: 'deepseekv4.1flash',
         appointmentId: 'ROL-BE-001',
-        timeline: { planStart: '2026-10-22 14:00', planEnd: '2026-10-23 18:00', actualEnd: '待开始' },
+        timeline: {
+          planStart: '2026-10-22 14:00',
+          planEnd: '2026-10-23 18:00',
+          actualStart: '未开始',
+          actualEnd: '待开始',
+          progressPercent: 0
+        },
         status: 'pending',
         timeBucket: 'future',
         isCurrent: false,
@@ -191,17 +259,21 @@ const MOCK_PROJECTS = {
 - 前端草案先行验证，确认视觉与交互；
 - 后端实现目录自动识别与状态更新；用户只做确认与修正归属。
 
-## 2. 阶段划分
-| 阶段 | 任务说明 | 负责角色 | 交付要求 |
-|---|---|---|---|
-| S01 | 制作 9+1 页面完整可点击草案 | 前端施工 | 本地独立可运行草案与截图 |
-| S02 | 计划方只读复核与用户逐页审阅 | 计划方 | 用户逐页确认并签署 |
-| S03 | C02 后端数据层与目录扫描接入 | 后端施工 | 真实目录规范扫描接入 |
+## 2. 阶段划分与里程碑
+| 阶段 | 任务说明 | 负责角色 | 交付要求 | 状态 |
+|---|---|---|---|---|
+| S01 | 制作 9+1 页面完整可点击草案 | 前端施工 (反重力) | 本地独立可运行草案与截图 | 进行中 |
+| S02 | 计划方只读复核与用户逐页审阅 | 计划方 (Codex) | 用户逐页确认并签署 | 排队中 |
+| S03 | C02 后端数据层与目录扫描接入 | 后端施工 (dsh) | 真实目录规范扫描接入 | 待开工 |
 
 ## 3. 关联工序节点
 - [C02-UI-001] 制作 9+1 页面完整可点击草案（当前执行）
 - [C02-PLN-002] 前端草案只读复核与用户逐页确认（排队中）
-- [C02-BE-001] C02 数据层服务化与自动目录扫描（待开工）`
+- [C02-BE-001] C02 数据层服务化与自动目录扫描（待开工）
+
+## 4. 关键原则
+- 严守协作红线：前端不碰后端与真实库，实现归后端；
+- 保持视觉风格：遵循中性色主体、克制强调与大白话中文。`
       },
       {
         id: 'PLN-20261012-001',
@@ -215,7 +287,12 @@ const MOCK_PROJECTS = {
         nodeCount: 12,
         author: 'Codex 计划智能体',
         contentMarkdown: `## 第一周期收口要求
-当前前端已完成 E04 本机真实数据复验，后端正执行 STA-20261020-006 v1.1 真实联动复跑。通过后进入 E05 安装级窗口收口。`
+当前前端已完成 E04 本机真实数据复验，后端正执行 STA-20261020-006 v1.1 真实联动复跑。
+
+| 工序节点 | 负责人 | 交付目标 |
+|---|---|---|
+| C01-BE-LINK-002 | dsh | 联动复跑与纯文本化取证 |
+| C01-E05-INSTALL | Codex | 提请真实安装窗口 P1 并验收 |`
       }
     ],
     // 成品与证据
@@ -233,7 +310,7 @@ const MOCK_PROJECTS = {
         size: '12,684 字节',
         sha256: 'a872f9103bc218de498f3c7e01b392a8741e98d2e8b2410a563f8104e101ab29',
         previewable: true,
-        previewContent: `# C02 页面信息架构与逐页要求\n\n本版页面集中回答四件事：\n1. 现在谁在哪一步——工作台看板与节点树；\n2. 依据是什么——工作计划、成品与证据、Git 提交、原始记录；\n3. 谁在做——成员与分工（智能体与模型、任职历史、开工上报）；\n4. 换项目是否干净——项目选择与项目级隔离。`
+        previewContent: `# C02 页面信息架构与逐页要求\n\n本版页面集中回答四件事：\n1. 现在谁在哪一步——工作台看板与节点树；\n2. 依据是什么——工作计划、成品与证据、Git 提交、原始记录；\n3. 谁在做——成员与分工（智能体与模型、任职历史、开工上报）；\n4. 换项目是否干净——项目选择与项目级隔离。\n\n本设计覆盖 9 个一级页面 + 1 个二级页面。`
       },
       {
         id: 'ART-002',
@@ -248,7 +325,7 @@ const MOCK_PROJECTS = {
         size: '3,892 字节',
         sha256: 'b561c8901ad9821ef603a1103cc78921df010293021938a102948210381029aa',
         previewable: true,
-        previewContent: `# C02 前端页面草案交接\n\n从 frontend/C01 @152f36b 新建分支 c02-design-draft；草案放入独立目录 design-draft/c02/，不修改 frontend/C01 已交付源码。`
+        previewContent: `# C02 前端页面草案交接\n\n- 从 frontend/C01 @152f36b 新建分支 c02-design-draft；\n- 草案放入独立目录 design-draft/c02/，不修改 frontend/C01 已交付源码；\n- 交付物包括可点击草案、逐页截图、结构说明与哈希清单。`
       },
       {
         id: 'ART-003',
@@ -263,7 +340,7 @@ const MOCK_PROJECTS = {
         size: '86,220 字节',
         sha256: 'c483a9921b10aef021876412abef010293847291038471928371029384710293',
         previewable: true,
-        previewContent: `[2026-10-21 19:15:01] INFO [collector]: Starting dsh plugin monitor v0.2.7...\n[2026-10-21 19:15:02] INFO [service]: Handshake acknowledged on port 41062, ping=1ms\n[2026-10-21 19:15:05] INFO [probe-99]: Bounded restart verified, health check: 100% OK`
+        previewContent: `[2026-10-21 19:15:01] INFO [collector]: Starting dsh plugin monitor v0.2.7...\n[2026-10-21 19:15:02] INFO [service]: Handshake acknowledged on port 41062, ping=1ms\n[2026-10-21 19:15:05] INFO [probe-99]: Bounded restart verified, health check: 100% OK\n[2026-10-21 19:15:08] INFO [audit]: Textual evidence recorded cleanly, zero screenshots.`
       },
       {
         id: 'ART-004',
@@ -281,8 +358,24 @@ const MOCK_PROJECTS = {
         previewContent: '二进制可执行产物，不支持在浏览器草案中直接内嵌查看。您可以验证其 SHA-256 哈希值或在资源管理器中打开。'
       }
     ],
-    // Git 提交历史 (只读)
+    // Git 提交历史 (严格按分支归属)
     gitCommits: [
+      {
+        hash: '6ba722d',
+        fullHash: '6ba722dd479a93e9eb1ae2c47bed46589c3079d9',
+        author: '反重力 (Gemini 3.8 Flash)',
+        date: '2026-10-21 20:40:00 (Asia/Shanghai)',
+        message: 'feat(ui): 交付 C02 9+1 页面完整可点击草案与逐页视觉自检 (COD-20261021-001/EVD-20261021-001)',
+        branch: 'c02-design-draft'
+      },
+      {
+        hash: '152f36b',
+        fullHash: '152f36b8c91a0293e81039da0192847192837481',
+        author: '反重力 (Gemini 3.8 Flash)',
+        date: '2026-10-21 12:45:00 (Asia/Shanghai)',
+        message: 'fix(ui): 落实 STA-20261020-005 联动排查与自愈修复并重建交付',
+        branch: 'c02-design-draft'
+      },
       {
         hash: '3da3694',
         fullHash: '3da3694f826d9c490a071d09e5781a942bc7190e',
@@ -292,11 +385,19 @@ const MOCK_PROJECTS = {
         branch: 'main'
       },
       {
-        hash: '152f36b',
-        fullHash: '152f36b8c91a0293e81039da0192847192837481',
+        hash: '145eb65',
+        fullHash: '145eb65ab4d1cdbd2e6bf8970b6f07703311739d',
+        author: 'Codex 计划智能体',
+        date: '2026-10-15 16:20:00 (Asia/Shanghai)',
+        message: 'docs(ui): 保存用户确认的简洁工作台页面模板与基线草案 01',
+        branch: 'main'
+      },
+      {
+        hash: '9ec55dd',
+        fullHash: '9ec55dd019283748192837481928374819283748',
         author: '反重力 (Gemini 3.8 Flash)',
-        date: '2026-10-21 12:45:00 (Asia/Shanghai)',
-        message: 'fix(ui): 落实 STA-20261020-005 联动排查与自愈修复并重建交付',
+        date: '2026-10-20 23:10:00 (Asia/Shanghai)',
+        message: 'feat(ui): 完成 E04 真实数据复验与全链路留证（Windows 本机先行）',
         branch: 'frontend/C01'
       },
       {
@@ -308,14 +409,6 @@ const MOCK_PROJECTS = {
         branch: 'backend/C01'
       },
       {
-        hash: '9ec55dd',
-        fullHash: '9ec55dd019283748192837481928374819283748',
-        author: '反重力 (Gemini 3.8 Flash)',
-        date: '2026-10-20 23:10:00 (Asia/Shanghai)',
-        message: 'feat(ui): 完成 E04 真实数据复验与全链路留证（Windows 本机先行）',
-        branch: 'frontend/C01'
-      },
-      {
         hash: '3c86f77',
         fullHash: '3c86f77019283748192837481928374819283748',
         author: 'dsh (deepseekv4.1flash)',
@@ -324,7 +417,7 @@ const MOCK_PROJECTS = {
         branch: 'backend/C01'
       }
     ],
-    // 原始记录 (独立一级页 - 全部 / 待核对)
+    // 原始记录 (独立一级页)
     rawRecords: [
       {
         id: 'REC-20261021-01',
@@ -386,7 +479,6 @@ const MOCK_PROJECTS = {
         status: 'confirmed',
         statusText: '已确认归属'
       },
-      // 历史记录（符合 DEC-20261019-004 口径，发生时间如实呈现为“未提供”）
       {
         id: 'REC-20261019-OLD32',
         tool: '历史旧插件 v0.2.5',
@@ -399,14 +491,13 @@ const MOCK_PROJECTS = {
         status: 'confirmed',
         statusText: '历史已归档'
       },
-      // 待核对记录 1: 孤立操作需要人工确认
       {
         id: 'REC-20261021-PENDING-01',
         tool: '文件系统监听器',
         session: 'fs_watch_local',
         occurredAt: '2026-10-21 19:40:12 (Asia/Shanghai)',
         receivedAt: '2026-10-21 19:40:13.150',
-        type: '未登记文件',
+        type: '未登记文件事实',
         content: '在 evidence/misc_test_probe.txt 检测到新文件，未匹配到当前执行中的节点',
         associatedNode: '待核对',
         status: 'pending',
@@ -414,7 +505,7 @@ const MOCK_PROJECTS = {
         suggestedNode: 'C02-UI-001'
       }
     ],
-    // 成员与分工 (独立一级页)
+    // 成员与分工
     members: {
       activeRoles: [
         {
@@ -424,12 +515,14 @@ const MOCK_PROJECTS = {
           assignee: 'Codex 计划智能体',
           model: 'Codex-2026 (GPT-4 / Claude / 自研)',
           scope: '总体规划、分支合并、验收裁决、两阶段审批流程管理',
-          lastHeartbeat: '刚刚 (2026-10-21 20:25:00)',
-          currentNode: 'C02-PLN-001 (编制 C02 需求与逐页架构)',
+          lastHeartbeat: '刚刚 (2026-10-21 21:30:00)',
+          currentNode: 'C02-PLN-001',
+          currentNodeTitle: '编制 C02 需求与逐页架构',
           status: 'online',
           statusText: '在岗执行中',
           reportStatus: 'reported',
-          reportStatusText: '开工上报合规'
+          reportStatusText: '开工上报合规',
+          startDate: '2026-10-21 14:00'
         },
         {
           id: 'ROL-BE-001',
@@ -438,12 +531,14 @@ const MOCK_PROJECTS = {
           assignee: 'dsh',
           model: 'deepseekv4.1flash',
           scope: '服务进程、监控插件、数据持久化、真实联动执行',
-          lastHeartbeat: '10 分钟前 (2026-10-21 20:15:20)',
-          currentNode: 'C01-BE-LINK-002 (C01 真实联动复跑)',
+          lastHeartbeat: '10 分钟前 (2026-10-21 21:20:00)',
+          currentNode: 'C01-BE-LINK-002',
+          currentNodeTitle: 'C01 真实联动复跑',
           status: 'online',
           statusText: '在岗执行中',
           reportStatus: 'reported',
-          reportStatusText: '开工上报合规'
+          reportStatusText: '开工上报合规',
+          startDate: '2026-10-21 16:00'
         },
         {
           id: 'ROL-UI-002',
@@ -452,14 +547,15 @@ const MOCK_PROJECTS = {
           assignee: '反重力',
           model: 'Gemini 3.8 Flash',
           scope: '页面架构草案、视觉与交互规范、无服务器双击原型、自检验收',
-          lastHeartbeat: '刚刚 (2026-10-21 20:26:00)',
-          currentNode: 'C02-UI-001 (9+1 页面草案与视觉验收)',
+          lastHeartbeat: '刚刚 (2026-10-21 21:32:00)',
+          currentNode: 'C02-UI-001',
+          currentNodeTitle: '9+1 页面草案制作与修正',
           status: 'online',
           statusText: '在岗执行中',
           reportStatus: 'reported',
-          reportStatusText: '开工上报合规'
+          reportStatusText: '开工上报合规',
+          startDate: '2026-10-21 20:00'
         },
-        // 演示异常在岗成员：未开工上报
         {
           id: 'ROL-EXT-003',
           roleName: '辅助分析',
@@ -469,10 +565,12 @@ const MOCK_PROJECTS = {
           scope: '代码静态安全辅助抽查',
           lastHeartbeat: '30 分钟前',
           currentNode: '未上报节点',
+          currentNodeTitle: '未指定',
           status: 'warning',
           statusText: '身份不一致 / 未开工上报',
           reportStatus: 'unreported',
-          reportStatusText: '未开工上报，需人工核验'
+          reportStatusText: '未开工上报，需人工核验',
+          startDate: '2026-10-21 19:00'
         }
       ],
       history: [
@@ -505,6 +603,7 @@ const MOCK_PROJECTS = {
         directory: 'D:/myprojecttool',
         gitRepo: 'https://github.com/example/myprojecttool.git',
         currentCycle: '2026/C02',
+        cycleStructure: '年度规划 > 2026 > C02 周期',
         storageType: '本地 SQLite + 文件目录规范'
       },
       collector: {
@@ -537,8 +636,9 @@ const MOCK_PROJECTS = {
     shortName: 'ecommerce-web',
     rootPath: 'D:/projects/sample-ecommerce-web',
     repository: 'https://github.com/example/sample-ecommerce-web.git',
-    currentBranch: 'main',
+    defaultBranch: 'main',
     currentCycle: '2026年 / 第四季度 (Q4)',
+    cycleStructure: '敏捷冲刺 > 2026 > Q4',
     currentStage: '里程碑 01: 基础购物车构建',
     lastOpened: '3 天前 (2026-10-18)',
     status: 'idle',
@@ -556,17 +656,40 @@ const MOCK_PROJECTS = {
       pendingPaths: 0,
       noticeMessage: '目录结构符合轻量规范，无待核对项。'
     },
+    stages: [
+      {
+        id: 'stage-q4-s1',
+        name: 'Sprint 01: 基础购物车架构',
+        cycle: 'Q4',
+        period: '2026-10-15 ~ 2026-10-23',
+        status: 'in_progress',
+        statusLabel: '进行中',
+        nodeIds: ['ECOMM-001', 'ECOMM-002']
+      }
+    ],
+    graphLines: [
+      { type: 'solid', points: '180,210 440,350', label: '工序执行流' }
+    ],
     nodes: [
       {
         id: 'ECOMM-001',
         title: '设计购物车数据模型与接口规范',
+        graphPos: { x: 180, y: 210, cardX: 90, cardY: 235 },
+        stageId: 'stage-q4-s1',
+        stageName: 'Sprint 01: 基础购物车架构',
         role: 'backend',
         roleName: '后端开发',
         roleColor: 'backend',
         assignee: 'Alice (全栈工程师)',
         model: '人工编码',
         appointmentId: 'ROL-ECOMM-01',
-        timeline: { planStart: '2026-10-15', planEnd: '2026-10-18', actualEnd: '2026-10-18' },
+        timeline: {
+          planStart: '2026-10-15',
+          planEnd: '2026-10-18',
+          actualStart: '2026-10-15',
+          actualEnd: '2026-10-18',
+          progressPercent: 100
+        },
         status: 'completed',
         timeBucket: 'past',
         isCurrent: false,
@@ -583,13 +706,22 @@ const MOCK_PROJECTS = {
       {
         id: 'ECOMM-002',
         title: '前端购物车卡片与结算页面组件',
+        graphPos: { x: 440, y: 350, cardX: 350, cardY: 235 },
+        stageId: 'stage-q4-s1',
+        stageName: 'Sprint 01: 基础购物车架构',
         role: 'frontend',
         roleName: '前端开发',
         roleColor: 'frontend',
         assignee: 'Bob (前端工程师)',
         model: '人工编码',
         appointmentId: 'ROL-ECOMM-02',
-        timeline: { planStart: '2026-10-19', planEnd: '2026-10-23', actualEnd: '进行中' },
+        timeline: {
+          planStart: '2026-10-19',
+          planEnd: '2026-10-23',
+          actualStart: '2026-10-19',
+          actualEnd: '进行中',
+          progressPercent: 60
+        },
         status: 'in_progress',
         timeBucket: 'present',
         isCurrent: true,
@@ -616,7 +748,14 @@ const MOCK_PROJECTS = {
         coveredStages: 'Sprint 01 ~ Sprint 03',
         nodeCount: 2,
         author: 'Alice',
-        contentMarkdown: `## 电商购物车冲刺计划\n重点实现离线购物车与金额校验。`
+        contentMarkdown: `## 1. 冲刺目标
+重点实现本地离线购物车与金额校验。
+
+## 2. 任务清单
+| 任务 | 负责人 | 状态 |
+|---|---|---|
+| 数据规范定义 | Alice | 已完成 |
+| 组件开发 | Bob | 进行中 |`
       }
     ],
     artifacts: [
@@ -633,7 +772,7 @@ const MOCK_PROJECTS = {
         size: '2,400 字节',
         sha256: '99281a0293847102938471029384710293847102938471029384710293847102',
         previewable: true,
-        previewContent: '{\n  "$schema": "http://json-schema.org/draft-07/schema#",\n  "title": "CartItem"\n}'
+        previewContent: '{\n  "$schema": "http://json-schema.org/draft-07/schema#",\n  "title": "CartItem",\n  "type": "object"\n}'
       }
     ],
     gitCommits: [
@@ -671,10 +810,12 @@ const MOCK_PROJECTS = {
           scope: '购物车服务与订单处理',
           lastHeartbeat: '3 天前',
           currentNode: '无',
+          currentNodeTitle: '空闲',
           status: 'offline',
           statusText: '离线',
           reportStatus: 'reported',
-          reportStatusText: '开工上报合规'
+          reportStatusText: '开工上报合规',
+          startDate: '2026-10-15'
         },
         {
           id: 'ROL-ECOMM-02',
@@ -685,10 +826,12 @@ const MOCK_PROJECTS = {
           scope: 'UI 组件与端到端测试',
           lastHeartbeat: '昨天',
           currentNode: 'ECOMM-002',
+          currentNodeTitle: '前端购物车组件开发',
           status: 'online',
           statusText: '在岗执行中',
           reportStatus: 'reported',
-          reportStatusText: '开工上报合规'
+          reportStatusText: '开工上报合规',
+          startDate: '2026-10-19'
         }
       ],
       history: []
@@ -699,6 +842,7 @@ const MOCK_PROJECTS = {
         directory: 'D:/projects/sample-ecommerce-web',
         gitRepo: 'https://github.com/example/sample-ecommerce-web.git',
         currentCycle: '2026/Q4',
+        cycleStructure: '敏捷冲刺 > 2026 > Q4',
         storageType: '本地文件目录'
       },
       collector: {
