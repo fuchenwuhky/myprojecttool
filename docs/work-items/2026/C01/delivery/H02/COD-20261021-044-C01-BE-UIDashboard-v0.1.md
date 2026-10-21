@@ -58,3 +58,19 @@
 - 看板数字与库内只读查询一致（文本留证，不截图）；
 - 每个看板点击后落在正确页面并带预期过滤；
 - 所有页面有空态/错误态/加载态，无 mock 数据残留。
+
+## 6. 第一阶段实现结果（2026-10-21）
+
+- 代码位置：C01-UI 工作树，提交 3883a4d（frontend/C01 分支）。
+- 新增：packages/ui/src/views/dashboard/view.ts（看板 + 最近记录 + 快捷入口）、pps/desktop/renderer/app/actions/dashboard.ts（跳转处理）；导航新增“工作台”并设为默认页；样式见 iews.css。
+- 看板数据全部来自现有状态（observations、sources、planRevision、systemStatus），未新增请求。
+- 文本取证（DevTools 转录，非截图）：
+  - 页面标题序列：工作台 / 工作计划 / 工作记录 / 项目文件夹 / 成员与分工 / 工具关联；
+  - 看板读数：本周期步骤:3 步 | jump-plan、待核对记录:0 条 | jump-records-pending、今天活动:50 条 | jump-records-today、采集状态:1 / 4 | jump-sources、数据健康:0 条异常 | jump-records；
+  - 点击“待核对记录”后落在“工作记录”页且页签为“等你确认”（0 条），空态文案正常显示。
+- 口径修正：今天活动卡片注明“最近 50 条中统计”，避免把分页数据当全量。
+- 检查：typecheck 通过；结构检查 issues 0（dashboard 视图拆到子目录、动作处理器拆到 pp/actions）。
+
+## 7. 后续
+
+按 §4 顺序继续：工作记录筛选与详情 → 工具关联真实会话/确认关联 → 工作计划/项目文件夹/成员与分工 → 全量回归。
