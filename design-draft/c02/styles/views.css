@@ -1,0 +1,785 @@
+/**
+ * C02 前端页面草案 - 视图专属样式 (Views CSS)
+ * 涵盖 P01~P10 页面与节点详情
+ */
+
+/* ========================================================
+   P01: 项目选择 (Project Selection)
+   ======================================================== */
+.view-project-select {
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.project-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.project-select-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 140px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s ease;
+  cursor: pointer;
+  position: relative;
+}
+.project-select-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.project-select-card.active-project {
+  border: 2px solid #1E2024;
+}
+
+.project-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.project-card-title {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-main);
+}
+.project-card-path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+.project-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border-light);
+  padding-top: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.project-quick-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+.action-box {
+  flex: 1;
+  background-color: #FFFFFF;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.action-box:hover {
+  background-color: var(--bg-card-subtle);
+  border-color: #94A3B8;
+}
+
+/* 目录不可读错误态卡片 */
+.project-card-error {
+  border-color: var(--status-error-border);
+  background-color: #FFFBFB;
+}
+.project-card-error:hover {
+  border-color: #FDA29B;
+}
+
+
+/* ========================================================
+   P02: 工作台 (Workbench Dashboard)
+   ======================================================== */
+.workbench-header-strip {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.strip-meta-list {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 13px;
+  color: var(--text-body);
+  flex-wrap: wrap;
+}
+.strip-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.strip-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.collector-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.dot-green {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #12B76A;
+}
+.dot-orange {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #F79009;
+}
+
+/* 角色泳道看板 (Kanban) */
+.kanban-board-wrapper {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kanban-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kanban-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+}
+
+.kanban-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.kanban-lane {
+  background-color: var(--bg-card-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-light);
+}
+.lane-title {
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lane-node-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 120px;
+}
+
+/* 节点卡片 */
+.node-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+.node-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 过去节点 (Past) - 灰色克制 */
+.node-card.bucket-past {
+  background-color: #F8FAFC;
+  opacity: 0.9;
+  border-color: #E2E8F0;
+}
+.node-card.bucket-past .node-card-title {
+  color: #475467;
+}
+
+/* 现在节点 (Present - 当前正在做) - 聚焦高亮放大 */
+.node-card.bucket-present.current-focus {
+  border: 2px solid #0F172A;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  transform: scale(1.02);
+  z-index: 2;
+  background-color: #FFFFFF;
+}
+.current-focus-badge {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  background-color: #0F172A;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* 未来节点 (Future) - 淡虚线 */
+.node-card.bucket-future {
+  border: 1px dashed #CBD5E1;
+  background-color: #FAFAFA;
+}
+.node-card.bucket-future .node-card-title {
+  color: #64748B;
+}
+
+.node-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.node-card-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.node-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-main);
+}
+.node-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-light);
+  padding-top: 6px;
+}
+
+/* 下方三块布局 */
+.workbench-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 16px;
+}
+
+.summary-card-block {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.block-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 当前节点摘要详情列表 */
+.summary-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.summary-field-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.field-name {
+  color: var(--text-muted);
+  width: 72px;
+  flex-shrink: 0;
+}
+.field-value {
+  color: var(--text-body);
+  font-weight: 500;
+  word-break: break-word;
+}
+
+/* 待核对卡片项 */
+.pending-action-item {
+  background-color: var(--status-pending-bg);
+  border: 1px solid var(--status-pending-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.pending-action-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+
+/* ========================================================
+   P03: 节点树 (Node Tree)
+   ======================================================== */
+.nodetree-layout {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.nodetree-tree-pane {
+  flex: 1;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.tree-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tree-node-item {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  background-color: #FFFFFF;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.15s ease;
+}
+.tree-node-item:hover {
+  background-color: var(--bg-card-subtle);
+  border-color: #CBD5E1;
+}
+.tree-node-item.selected {
+  border: 2px solid #0F172A;
+  background-color: #F8FAFC;
+}
+
+/* 右侧节点摘要抽屉 */
+.nodetree-drawer-pane {
+  width: 380px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 18px 18px 48px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+
+/* ========================================================
+   P04: 节点详情 (Node Detail - 二级页面)
+   ======================================================== */
+.view-node-detail {
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail-header-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail-section-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.detail-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.data-table th {
+  background-color: var(--bg-card-subtle);
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 12px;
+}
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-body);
+}
+.data-table tr:last-child td {
+  border-bottom: none;
+}
+.data-table tr:hover td {
+  background-color: var(--bg-card-subtle);
+}
+
+
+/* ========================================================
+   P05: 工作计划 (Work Plans)
+   ======================================================== */
+.plans-layout {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.plans-sidebar {
+  width: 320px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.plan-list-item {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.plan-list-item:hover {
+  background-color: var(--bg-card-subtle);
+  border-color: #CBD5E1;
+}
+.plan-list-item.selected {
+  border: 2px solid #0F172A;
+  background-color: #F8FAFC;
+}
+
+.plans-reader-pane {
+  flex: 1;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.markdown-rendered-view {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-body);
+}
+.markdown-rendered-view h1,
+.markdown-rendered-view h2,
+.markdown-rendered-view h3 {
+  color: var(--text-main);
+  margin-top: 18px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.markdown-rendered-view p {
+  margin-bottom: 12px;
+}
+.markdown-rendered-view ul, .markdown-rendered-view ol {
+  padding-left: 20px;
+  margin-bottom: 12px;
+}
+
+
+/* ========================================================
+   P06: 成品与证据 (Artifacts & Evidence)
+   ======================================================== */
+.evidence-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+
+/* ========================================================
+   P07: Git 记录 (Git History - 只读)
+   ======================================================== */
+.git-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.git-commit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.git-commit-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+}
+.commit-msg {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-main);
+}
+.commit-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  display: flex;
+  gap: 12px;
+}
+
+
+/* ========================================================
+   P08: 原始记录 (Raw Records)
+   ======================================================== */
+.raw-records-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-light);
+  gap: 8px;
+}
+.raw-tab-btn {
+  padding: 8px 16px;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.raw-tab-btn.active {
+  color: var(--text-main);
+  border-bottom-color: #0F172A;
+  font-weight: 600;
+}
+
+
+/* ========================================================
+   P09: 成员与分工 (Team & Roles)
+   ======================================================== */
+.team-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.active-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.role-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.role-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.role-assignee {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.role-model {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+
+/* ========================================================
+   P10: 设置 (Settings)
+   ======================================================== */
+.settings-container {
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+
+/* ========================================================
+   全局场景模拟与弹窗 (Scenario & Modal)
+   ======================================================== */
+.scenario-floating-bar {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  background-color: #1E2024;
+  color: #FFFFFF;
+  padding: 8px 14px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+  z-index: 999;
+}
+.scenario-select {
+  background-color: #2F333A;
+  color: #FFFFFF;
+  border: 1px solid #475467;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-dialog {
+  background-color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: 90%;
+  max-width: 580px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 15px;
+}
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  background-color: var(--bg-card-subtle);
+}

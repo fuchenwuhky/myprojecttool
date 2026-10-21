@@ -1,0 +1,538 @@
+/**
+ * C02 前端页面草案 - 基础样式 (Base CSS)
+ * 遵循 DEC-20261015-001/002 与 TPL-0002 规范：
+ * 白与浅灰背景、深色正文、清晰单色线条、大白话中文、留白与对齐。
+ */
+
+:root {
+  /* 背景与层次 */
+  --bg-app: #F7F8FA;
+  --bg-sidebar: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-subtle: #F9FAFB;
+  --bg-card-hover: #F3F4F6;
+  --bg-selected: #EDF2F7;
+  
+  /* 边框与分割线 */
+  --border-light: #EAEAEA;
+  --border-subtle: #E2E4E8;
+  --border-focus: #1B64B1;
+
+  /* 文字颜色 */
+  --text-main: #1E2024;
+  --text-body: #2C3038;
+  --text-muted: #666E7D;
+  --text-dim: #98A2B3;
+  --text-inverse: #FFFFFF;
+
+  /* 角色色相 (Role Hues) - 克制而清晰 */
+  --role-planner: #0A6C99;
+  --role-planner-bg: #EBF5FA;
+  --role-planner-border: #BCE0F2;
+  
+  --role-backend: #234E82;
+  --role-backend-bg: #EDF3FA;
+  --role-backend-border: #C4D7ED;
+
+  --role-frontend: #166A45;
+  --role-frontend-bg: #EBF7F1;
+  --role-frontend-border: #BCE7D0;
+
+  --role-neutral: #475467;
+  --role-neutral-bg: #F2F4F7;
+  --role-neutral-border: #D0D5DD;
+
+  /* 状态明暗与语义 (Status Semantics) - 配套文字/图标双重线索 */
+  --status-past: #64748B;
+  --status-past-bg: #F1F5F9;
+  --status-past-border: #CBD5E1;
+
+  --status-present: #0F172A;
+  --status-present-bg: #FFFFFF;
+  --status-present-border: #0F172A;
+  --status-present-badge: #1E293B;
+
+  --status-future: #94A3B8;
+  --status-future-bg: #F8FAFC;
+  --status-future-border: #E2E8F0;
+
+  --status-pending: #8C570D;
+  --status-pending-bg: #FFF8EB;
+  --status-pending-border: #F7DCA8;
+
+  --status-error: #B42318;
+  --status-error-bg: #FEF3F2;
+  --status-error-border: #FECDCA;
+
+  --status-success: #027A48;
+  --status-success-bg: #ECFDF3;
+  --status-success-border: #A6F4C5;
+
+  /* 字体与度量 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif;
+  --font-mono: "SF Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 4px 6px -2px rgba(16, 24, 40, 0.05), 0 2px 4px -2px rgba(16, 24, 40, 0.03);
+  --shadow-lg: 0 10px 15px -3px rgba(16, 24, 40, 0.08);
+
+  --sidebar-width: 250px;
+  --topbar-height: 52px;
+}
+
+/* 基础重置 */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-body);
+  background-color: var(--bg-app);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 按钮通用 */
+button {
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease-in-out;
+  color: var(--text-body);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.btn-primary {
+  background-color: #1E2024;
+  color: #FFFFFF;
+  border-color: #1E2024;
+  font-weight: 500;
+}
+.btn-primary:hover {
+  background-color: #2F333A;
+}
+
+.btn-secondary {
+  background-color: #FFFFFF;
+  color: var(--text-body);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+.btn-secondary:hover {
+  background-color: var(--bg-card-hover);
+  border-color: #D0D5DD;
+}
+
+.btn-subtle {
+  background-color: transparent;
+  color: var(--text-muted);
+}
+.btn-subtle:hover {
+  background-color: var(--bg-card-hover);
+  color: var(--text-main);
+}
+
+.btn-warning {
+  background-color: var(--status-pending-bg);
+  color: var(--status-pending);
+  border-color: var(--status-pending-border);
+}
+.btn-warning:hover {
+  background-color: #FEEFC6;
+}
+
+/* 徽章 (Badges) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.badge-role-planner {
+  background-color: var(--role-planner-bg);
+  color: var(--role-planner);
+  border: 1px solid var(--role-planner-border);
+}
+.badge-role-backend {
+  background-color: var(--role-backend-bg);
+  color: var(--role-backend);
+  border: 1px solid var(--role-backend-border);
+}
+.badge-role-frontend {
+  background-color: var(--role-frontend-bg);
+  color: var(--role-frontend);
+  border: 1px solid var(--role-frontend-border);
+}
+.badge-role-neutral {
+  background-color: var(--role-neutral-bg);
+  color: var(--role-neutral);
+  border: 1px solid var(--role-neutral-border);
+}
+
+/* 状态双重线索徽章 */
+.badge-status-past {
+  background-color: var(--status-past-bg);
+  color: var(--status-past);
+  border: 1px solid var(--status-past-border);
+}
+.badge-status-present {
+  background-color: #1E293B;
+  color: #FFFFFF;
+  border: 1px solid #0F172A;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+.badge-status-future {
+  background-color: var(--status-future-bg);
+  color: var(--status-future);
+  border: 1px dashed var(--status-future-border);
+}
+.badge-status-pending {
+  background-color: var(--status-pending-bg);
+  color: var(--status-pending);
+  border: 1px solid var(--status-pending-border);
+}
+.badge-status-error {
+  background-color: var(--status-error-bg);
+  color: var(--status-error);
+  border: 1px solid var(--status-error-border);
+}
+.badge-status-success {
+  background-color: var(--status-success-bg);
+  color: var(--status-success);
+  border: 1px solid var(--status-success-border);
+}
+
+/* 输入框与选择框 */
+input[type="text"], input[type="search"], select, textarea {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: #FFFFFF;
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--border-focus);
+}
+
+/* 布局外壳 */
+.app-container {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* 侧边导航栏 */
+.app-sidebar {
+  width: var(--sidebar-width);
+  height: 100%;
+  background-color: var(--bg-sidebar);
+  border-right: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.sidebar-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-main);
+}
+.app-brand-icon {
+  width: 22px;
+  height: 22px;
+  background-color: #1E2024;
+  color: #FFFFFF;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+/* 侧栏项目快捷卡 */
+.sidebar-project-card {
+  margin: 12px 14px 8px 14px;
+  padding: 8px 10px;
+  background-color: var(--bg-card-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sidebar-project-card:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--border-subtle);
+}
+.project-card-meta {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.project-card-name {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-card-cycle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* 导航分组 */
+.nav-scrollable {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 10px;
+}
+
+.nav-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 10px 4px 10px;
+}
+
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  margin-bottom: 2px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-body);
+  text-align: left;
+  border: 1px solid transparent;
+}
+.nav-item:hover {
+  background-color: var(--bg-card-hover);
+  color: var(--text-main);
+}
+.nav-item.active {
+  background-color: var(--bg-selected);
+  color: var(--text-main);
+  font-weight: 600;
+  border-color: #DCE3EB;
+}
+.nav-item-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-badge-count {
+  background-color: var(--status-pending-bg);
+  color: var(--status-pending);
+  border: 1px solid var(--status-pending-border);
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 侧栏底部说明与场景切换 */
+.sidebar-footer {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border-light);
+  background-color: var(--bg-sidebar);
+}
+.draft-watermark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.watermark-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #10B981;
+}
+
+/* 主工作区 */
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-app);
+}
+
+/* 顶部栏 */
+.app-topbar {
+  height: var(--topbar-height);
+  background-color: #FFFFFF;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.breadcrumb-item {
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.breadcrumb-item:hover {
+  color: var(--text-main);
+  text-decoration: underline;
+}
+.breadcrumb-separator {
+  color: var(--text-dim);
+}
+.breadcrumb-current {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sample-data-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background-color: #FFF7ED;
+  color: #C2410C;
+  border: 1px solid #FFEDD5;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* 主内容容器 */
+.app-content-viewport {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 页面通用头部 */
+.page-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 通用警告提示条 */
+.system-notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.notice-warning {
+  background-color: var(--status-pending-bg);
+  border: 1px solid var(--status-pending-border);
+  color: var(--status-pending);
+}
+.notice-error {
+  background-color: var(--status-error-bg);
+  border: 1px solid var(--status-error-border);
+  color: var(--status-error);
+}
+.notice-info {
+  background-color: #EFF8FF;
+  border: 1px solid #B2DDFF;
+  color: #175CD3;
+}

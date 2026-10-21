@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>开发过程面板 · C02 前端页面草案 (可点击原型)</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/views.css">
+  <!-- 模拟数据与交互控制器 -->
+  <script src="scripts/mock-data.js"></script>
+  <script src="scripts/app.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 左侧主导航侧边栏 -->
+    <aside class="app-sidebar" aria-label="主导航">
+      <div class="sidebar-header">
+        <div class="app-brand">
+          <div class="app-brand-icon">C2</div>
+          <span>开发过程面板</span>
+        </div>
+      </div>
+
+      <!-- 当前项目快捷卡 -->
+      <div class="sidebar-project-card" onclick="switchProjectPrompt()" title="点击切换当前项目">
+        <div class="project-card-meta">
+          <span class="project-card-name" id="sidebar-project-name">myprojecttool</span>
+          <span class="project-card-cycle" id="sidebar-project-cycle">第二周期 (C02)</span>
+        </div>
+        <span style="font-size:12px; color:var(--text-muted);">⇄</span>
+      </div>
+
+      <!-- 导航项目清单 (按 DES §2.2 四大分组) -->
+      <div class="nav-scrollable">
+        <div class="nav-group-title">启动与空间</div>
+        <button class="nav-item" data-page="project-select">
+          <div class="nav-item-left">
+            <span>📁</span>
+            <span>项目选择</span>
+          </div>
+        </button>
+
+        <div class="nav-group-title">过程监控 (核心)</div>
+        <button class="nav-item active" data-page="workbench">
+          <div class="nav-item-left">
+            <span>📊</span>
+            <span>工作台看板</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="nodetree">
+          <div class="nav-item-left">
+            <span>🌳</span>
+            <span>工序节点树</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="raw-records">
+          <div class="nav-item-left">
+            <span>📝</span>
+            <span>原始事实记录</span>
+          </div>
+          <span class="nav-badge-count" id="sidebar-pending-count" style="display:none;">0</span>
+        </button>
+
+        <div class="nav-group-title">资料与证据</div>
+        <button class="nav-item" data-page="plans">
+          <div class="nav-item-left">
+            <span>📖</span>
+            <span>工作计划书</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="artifacts">
+          <div class="nav-item-left">
+            <span>📦</span>
+            <span>成品与证据</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="git">
+          <div class="nav-item-left">
+            <span>🌿</span>
+            <span>Git 提交记录</span>
+          </div>
+        </button>
+
+        <div class="nav-group-title">规范与管理</div>
+        <button class="nav-item" data-page="team">
+          <div class="nav-item-left">
+            <span>👥</span>
+            <span>成员与分工</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="settings">
+          <div class="nav-item-left">
+            <span>⚙️</span>
+            <span>系统设置</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 侧栏底部水印 -->
+      <div class="sidebar-footer">
+        <div class="draft-watermark">
+          <span class="watermark-dot"></span>
+          <span>前端页面草案 · 示例数据</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主内容区域 -->
+    <div class="app-main">
+      <!-- 顶部信息栏 -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <nav class="breadcrumb" id="app-breadcrumb" aria-label="面包屑导航">
+            <!-- 动态生成面包屑 -->
+          </nav>
+        </div>
+        <div class="topbar-right">
+          <span class="sample-data-tag">示例数据 · 草案原型</span>
+          <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);" id="system-clock">Asia/Shanghai</span>
+        </div>
+      </header>
+
+      <!-- 动态渲染视口容器 -->
+      <main class="app-content-viewport" id="viewport-container" tabindex="-1">
+        <!-- 由 app.js 动态填充具体页面视图 -->
+      </main>
+    </div>
+  </div>
+
+  <!-- 全局演练切换器 (右下角悬浮) -->
+  <div class="scenario-floating-bar">
+    <span>演示场景模拟:</span>
+    <select class="scenario-select" onchange="setScenario(this.value)">
+      <option value="normal">标准正常状态</option>
+      <option value="empty">空态 (无节点/无计划)</option>
+      <option value="offline">采集通路断开 (离线缓存)</option>
+      <option value="invalid_dir">目录不合规 (待核对告警)</option>
+      <option value="identity_mismatch">成员身份未上报异常</option>
+      <option value="stale">数据状态过时提醒</option>
+    </select>
+  </div>
+
+  <!-- 全局模态弹窗挂载点 -->
+  <div id="modal-container"></div>
+</body>
+</html>
