@@ -392,7 +392,6 @@ function renderProjectSelectView() {
         <div class="page-title-row">
           <div>
             <h1 class="page-title">项目选择</h1>
-            <p class="page-desc">单人、本机、隔离的工程进度空间。选择一个已登记的项目或打开新文件夹。</p>
           </div>
           <button class="btn-primary" onclick="showRegisterProjectModal()">+ 登记新项目</button>
         </div>
@@ -413,7 +412,6 @@ function renderProjectSelectView() {
       <div class="page-title-row">
         <div>
           <h1 class="page-title">项目选择</h1>
-          <p class="page-desc">单人、本机、隔离的工程进度空间。选择一个已登记的项目或打开新文件夹。</p>
         </div>
         <button class="btn-primary" onclick="showRegisterProjectModal()">+ 登记新项目</button>
       </div>
@@ -459,12 +457,10 @@ function renderProjectSelectView() {
 
       <div class="project-quick-actions">
         <div class="action-box" onclick="simulateOpenFolder()">
-          <div style="font-weight:600; color:var(--text-main);">打开本地文件夹 (【演示】选择器模拟)</div>
-          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">模拟调用目录选择器识别规范并载入</div>
+          <div style="font-weight:600; color:var(--text-main);">打开本地文件夹（演示）</div>
         </div>
         <div class="action-box" onclick="showRegisterProjectModal()">
-          <div style="font-weight:600; color:var(--text-main);">手动填写项目登记单</div>
-          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">填写名称、根目录、周期结构与仓库</div>
+          <div style="font-weight:600; color:var(--text-main);">手动登记项目</div>
         </div>
       </div>
     </div>
@@ -1325,7 +1321,6 @@ function renderRawRecordsView() {
         <div class="page-title-row">
           <div>
             <h1 class="page-title">原始事实记录</h1>
-            <p class="page-desc">查看发生了什么，确认记录属于哪项任务。原文不改写。</p>
           </div>
         </div>
         <div class="empty-state-card">
@@ -1343,9 +1338,6 @@ function renderRawRecordsView() {
       <div class="page-title-row raw-records-toolbar">
         <div>
           <h1 class="page-title">原始事实记录</h1>
-            <p class="page-desc">
-            查看发生了什么，确认记录属于哪项任务。原文不改写。
-          </p>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <input type="search" id="raw-records-search-input" aria-label="搜索记录" placeholder="搜索内容或来源" value="${escapeHtml(AppState.rawRecordsSearch)}"
@@ -1483,7 +1475,6 @@ function renderTeamView() {
         <div class="page-title-row">
           <div>
             <h1 class="page-title">成员与分工</h1>
-            <p class="page-desc">谁在做、负责什么。更换成员时登记新任职，保留历史。</p>
           </div>
           <button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>
         </div>
@@ -1501,9 +1492,6 @@ function renderTeamView() {
       <div class="page-title-row">
         <div>
           <h1 class="page-title">成员与分工</h1>
-          <p class="page-desc">
-            谁在做、负责什么。更换成员时登记新任职，保留历史。
-          </p>
         </div>
         ${isNoPerm ?
           `<button class="btn-primary" disabled style="opacity:0.5; cursor:not-allowed;" title="只读保护状态，无法登记新任职">+ 登记新任职 (只读锁定)</button>` :
@@ -1661,137 +1649,58 @@ function showNewAppointmentModal() {
    ======================================================== */
 function renderSettingsView() {
   const proj = getProject();
-  const isNoPerm = AppState.scenario === 'no_permission';
-
-  // N3/B01: P10 空态覆盖
+  const locked = AppState.scenario === 'no_permission';
   if (AppState.scenario === 'empty') {
-    return `
-      <div class="settings-container">
-        <div class="page-title-row">
-          <div>
-            <h1 class="page-title">系统与项目设置</h1>
-            <p class="page-desc">项目基础登记、采集与工具关联状态、以及目录规范自动识别校验。</p>
-          </div>
-        </div>
-        <div style="text-align:center; padding:60px 20px; background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; box-shadow:var(--shadow-sm);">
-          <h2 style="font-size:18px; color:var(--text-main);">未检测到项目配置</h2>
-          <p style="color:var(--text-muted); max-width:440px; margin:8px auto 20px auto; font-size:13px;">当前项目处于空态演示，尚未检测到 <code>.c01/project.json</code> 与采集配置文件。</p>
-          <button class="btn-primary" onclick="setScenario('normal')">恢复示例配置</button>
-        </div>
-      </div>
-    `;
+    return `<div class="settings-container"><h1 class="page-title">系统设置</h1>
+      <div class="empty-state-card"><h2>未检测到项目配置</h2>
+        <button class="btn-primary" onclick="setScenario('normal')">恢复示例配置</button></div></div>`;
   }
+  const project = proj.settings.project;
+  const collector = proj.settings.collector;
+  const connected = AppState.scenario !== 'offline' && proj.collectorStatus.connected;
+  return `<div class="settings-container">
+    <h1 class="page-title">系统设置</h1>
+    ${locked ? '<div class="system-notice-bar notice-error">只读保护：无法修改设置或重新扫描目录。</div>' : ''}
+    <section class="settings-section">
+      <h2>当前项目</h2>
+      <dl class="settings-fields">
+        <div><dt>项目名称</dt><dd>${escapeHtml(project.name)}</dd></div>
+        <div><dt>当前周期</dt><dd>${escapeHtml(project.cycleStructure || project.currentCycle)}</dd></div>
+        <div><dt>本地目录</dt><dd>${escapeHtml(project.directory)}</dd></div>
+        <div><dt>Git 仓库</dt><dd>${escapeHtml(project.gitRepo)}</dd></div>
+      </dl>
+    </section>
+    <section class="settings-section">
+      <div class="settings-heading"><h2>采集连接</h2>
+        <span class="quiet-status ${connected ? '' : 'pending'}" id="settings-connection">${connected ? '● 已连接' : '○ 离线'}</span></div>
+      <details class="settings-details"><summary>连接详情</summary>
+        <dl class="settings-fields">
+          <div><dt>宿主插件</dt><dd>${escapeHtml(collector.dshPlugin)}</dd></div>
+          <div><dt>接收端口</dt><dd>${escapeHtml(collector.port ? `127.0.0.1:${collector.port}` : '未配置')}</dd></div>
+          <div><dt>重试策略</dt><dd>${escapeHtml(collector.autoRetry)}</dd></div>
+          <div><dt>运行模式</dt><dd>${escapeHtml(collector.mode || '未提供')}</dd></div>
+        </dl>
+      </details>
+    </section>
+    ${renderDirectorySettings(proj.settings.directoryTemplate, locked)}
+  </div>`;
+}
 
-  return `
-    <div class="settings-container">
-      <div class="page-title-row">
-        <div>
-          <h1 class="page-title">系统与项目设置</h1>
-          <p class="page-desc">项目基础登记、采集与工具关联状态、以及目录规范自动识别校验。</p>
-        </div>
-      </div>
-
-      ${isNoPerm ? `
-        <div style="background:var(--status-error-bg); border:1px solid var(--status-error-border); border-radius:6px; padding:12px 16px; font-size:12px; color:var(--status-error); margin-bottom:12px; display:flex; align-items:center; gap:8px;">
-          <span><strong>只读保护提示</strong>：当前项目设置处于只读受限保护状态，目录校验与采集配置不可变更。</span>
-        </div>
-      ` : ''}
-
-      <!-- 项目基础登记 -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; padding:18px; box-shadow:var(--shadow-sm);">
-        <h2 style="font-size:14px; font-weight:600; margin-bottom:12px;">项目基本登记</h2>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:12px;">
-          <div>
-            <label style="color:var(--text-muted); display:block; margin-bottom:4px;">项目名称</label>
-            <input type="text" value="${escapeHtml(proj.settings.project.name)}" style="width:100%;" readonly>
-          </div>
-          <div>
-            <label style="color:var(--text-muted); display:block; margin-bottom:4px;">本地工作目录</label>
-            <input type="text" value="${escapeHtml(proj.settings.project.directory)}" style="width:100%;" readonly>
-          </div>
-          <div>
-            <label style="color:var(--text-muted); display:block; margin-bottom:4px;">Git 远程仓库</label>
-            <input type="text" value="${escapeHtml(proj.settings.project.gitRepo)}" style="width:100%;" readonly>
-          </div>
-          <div>
-            <label style="color:var(--text-muted); display:block; margin-bottom:4px;">当前执行周期与结构</label>
-            <input type="text" value="${escapeHtml(proj.settings.project.cycleStructure || proj.settings.project.currentCycle)}" style="width:100%;" readonly>
-          </div>
-        </div>
-      </div>
-
-      <!-- 采集插件与工具联动 -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; padding:18px; box-shadow:var(--shadow-sm);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h2 style="font-size:14px; font-weight:600;">监控插件与采集服务连接</h2>
-          <span class="badge ${AppState.scenario === 'offline' ? 'badge-status-error' : 'badge-status-success'}">
-            ${AppState.scenario === 'offline' ? '✕ 探针离线' : '● 探针 1ms'}
-          </span>
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; font-size:12px;">
-          <div style="background:var(--bg-card-subtle); padding:10px; border-radius:4px;">
-            <span style="color:var(--text-muted);">dsh 宿主插件</span>
-            <div style="font-weight:600; margin-top:2px;">${escapeHtml(proj.settings.collector.dshPlugin)}</div>
-          </div>
-          <div style="background:var(--bg-card-subtle); padding:10px; border-radius:4px;">
-            <span style="color:var(--text-muted);">接收端服务端口</span>
-            <div style="font-weight:600; margin-top:2px;">127.0.0.1:${proj.settings.collector.port}</div>
-          </div>
-          <div style="background:var(--bg-card-subtle); padding:10px; border-radius:4px;">
-            <span style="color:var(--text-muted);">韧性策略</span>
-            <div style="font-weight:600; margin-top:2px;">${escapeHtml(proj.settings.collector.autoRetry)}</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 目录规范自动识别与校验规则 -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; padding:18px; box-shadow:var(--shadow-sm);">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
-          <div>
-            <h2 style="font-size:14px; font-weight:600;">目录规范自动识别与校验结果</h2>
-            <p style="font-size:12px; color:var(--text-muted);">AI 自动扫描登记为主，用户确认为辅。不合规项绝不静默猜测，自动进入待核对。</p>
-          </div>
-          ${isNoPerm ?
-            `<button class="btn-secondary" disabled style="opacity:0.5; cursor:not-allowed;" title="只读保护状态，无法重新扫描目录">重新扫描目录 (只读锁定)</button>` :
-            `<button class="btn-secondary" onclick="simulateRescanDirectory()">重新扫描目录 (【演示】)</button>`
-          }
-        </div>
-
-        <div style="margin-bottom:12px; font-size:12px; color:var(--text-muted); background:var(--bg-card-subtle); padding:8px 12px; border-radius:4px;">
-          ℹ ${escapeHtml(proj.settings.directoryTemplate.configurableNote)}
-        </div>
-
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>标准路径模板</th>
-              <th>规范职责描述</th>
-              <th>当前识别状态</th>
-              <th>建议动作</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${proj.settings.directoryTemplate.standardTree.map(row => `
-              <tr>
-                <td><code style="font-weight:600;">${escapeHtml(row.path)}</code></td>
-                <td>${escapeHtml(row.desc)}</td>
-                <td>
-                  ${row.status === 'valid' ?
-                    '<span class="badge badge-status-success">✓ 规范合规</span>' :
-                    '<span class="badge badge-status-pending">⚠ 待核对</span>'}
-                </td>
-                <td style="font-size:12px;">
-                  ${row.notice ?
-                    `<span style="color:var(--status-pending);">${escapeHtml(row.notice)}</span> <button class="btn-warning" style="font-size:11px; padding:2px 6px; margin-left:6px;" onclick="navigateTo('raw-records')">去核对</button>` :
-                    '<span style="color:var(--text-muted);">自动同步登记</span>'}
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
+function renderDirectorySettings(template, locked) {
+  const warnings = template.standardTree.filter(row => row.status !== 'valid' || row.notice);
+  return `<section class="settings-section">
+    <div class="settings-heading"><h2>目录检查</h2>
+      <button class="btn-secondary" onclick="simulateRescanDirectory()" ${locked ? 'disabled' : ''}>重新扫描目录（演示）</button></div>
+    ${warnings.length ? `<ul class="directory-warnings">${warnings.map(row => `<li>
+      <div><code>${escapeHtml(row.path)}</code><span>${escapeHtml(row.notice || '目录待核对')}</span></div>
+      <button class="text-link" onclick="navigateTo('raw-records')">去核对</button></li>`).join('')}</ul>` : '<span class="quiet-status">✓ 目录正常</span>'}
+    <details class="settings-details"><summary>全部目录（${template.standardTree.length}）</summary>
+      <div class="directory-legend" aria-label="图例"><span>✓ 正常</span><span>! 待核对</span></div>
+      <ul class="directory-list">${template.standardTree.map(row => `<li>
+        <span class="directory-state ${row.status === 'valid' ? '' : 'pending'}" aria-label="${row.status === 'valid' ? '正常' : '待核对'}">${row.status === 'valid' ? '✓' : '!'}</span>
+        <code>${escapeHtml(row.path)}</code><span>${escapeHtml(row.desc)}</span></li>`).join('')}</ul>
+    </details>
+  </section>`;
 }
 
 function simulateRescanDirectory() {

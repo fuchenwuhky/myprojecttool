@@ -29,17 +29,19 @@ function renderProcessGraph(proj, selectedNode, stages) {
   const maxX = Math.max(...positions.map(p => p.x));
   const width = Math.max(900, stages.length * 440);
   const x = value => minX === maxX ? width / 2 : 160 + (value - minX) / (maxX - minX) * (width - 320);
-  const y = value => 26 + value * 1.4;
-  const height = Math.max(...positions.map(p => y(p.y))) + 150;
+  const y = value => 90 + value * 1.4;
+  const height = Math.max(...positions.map(p => y(p.y))) + 130;
   const tracks = [...new Map(proj.nodes.map(n => [n.role, n])).values()];
-  const lines = (proj.nodes.length > 1 ? proj.graphLines || [] : []).map(line => {
-    const points = line.points.split(' ').map(point => {
+  const nodes = positions.map(p => ({ x: x(p.x), y: y(p.y) }));
+  const paths = (proj.nodes.length > 1 ? proj.graphLines || [] : []).map(line => ({
+    kind: ['future', 'branch'].includes(line.type) ? line.type : '',
+    points: line.points.split(' ').map(point => {
       const [px, py] = point.split(',').map(Number);
-      return `${x(px)},${y(py)}`;
-    }).join(' ');
-    const kind = ['future', 'branch'].includes(line.type) ? line.type : '';
-    return `<polyline points="${points}" class="graph-polyline ${kind}" />`;
-  }).join('');
+      return { x: x(px), y: y(py) };
+    })
+  }));
+  const labels = placeProcessLabels(nodes, paths, { width, height });
+  const lines = paths.map(path => `<polyline points="${path.points.map(p => `${p.x},${p.y}`).join(' ')}" class="graph-polyline ${path.kind}" />`).join('');
   const stageLabels = stages.map((stage, index) => {
     const nodes = proj.nodes.filter(n => stage.nodeIds.includes(n.id));
     const left = index ? Math.min(...nodes.map(n => x(n.graphPos?.x || minX))) - 100 : 20;
@@ -50,10 +52,61 @@ function renderProcessGraph(proj, selectedNode, stages) {
       ${stageLabels}
       ${tracks.map(n => `<div class="role-track-guide" style="top:${y(n.graphPos?.y || 185)}px"><span class="role-track-label">${escapeHtml(n.roleName)}</span></div>`).join('')}
       <svg class="linegraph-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
-      ${proj.nodes.map((node, i) => renderProcessNode(node, selectedNode, { left: x(positions[i].x) / width * 100, top: y(positions[i].y) })).join('')}
+      ${proj.nodes.map((node, i) => renderProcessNode(node, selectedNode, { left: nodes[i].x / width * 100, top: nodes[i].y, labelLeft: labels[i].x / width * 100, labelTop: labels[i].y })).join('')}
     </div>
   </div>
-  <div class="linegraph-legend-bar secondary-text"><span>实线：已推进</span><span>虚线：待推进</span><span>点线：并行任务</span></div>`;
+  <div class="linegraph-legend-bar secondary-text" aria-label="图例">
+    <span><i class="process-legend-line" aria-hidden="true"></i>已推进</span>
+    <span><i class="process-legend-line future" aria-hidden="true"></i>待推进</span>
+    <span><i class="process-legend-line branch" aria-hidden="true"></i>并行</span>
+    <span>✓ 已完成</span><span>▶ 进行中</span><span>○ 未开始</span>
+  </div>`;
+}
+
+function processSegmentHitsBox(a, b, box) {
+  let start = 0;
+  let end = 1;
+  for (const axis of ['x', 'y']) {
+    const delta = b[axis] - a[axis];
+    const low = box[axis];
+    const high = low + (axis === 'x' ? box.width : box.height);
+    if (delta === 0) {
+      if (a[axis] < low || a[axis] > high) return false;
+      continue;
+    }
+    const near = (low - a[axis]) / delta;
+    const far = (high - a[axis]) / delta;
+    start = Math.max(start, Math.min(near, far));
+    end = Math.min(end, Math.max(near, far));
+    if (start > end) return false;
+  }
+  return true;
+}
+
+function placeProcessLabels(nodes, paths, bounds) {
+  const occupied = nodes.flatMap(p => [
+    { x: p.x - 18, y: p.y - 18, width: 36, height: 36 },
+    { x: 0, y: p.y - 14, width: 100, height: 28 }
+  ]);
+  const segments = paths.flatMap(path => path.points.slice(1).map((p, i) => [path.points[i], p]));
+  return nodes.map(node => {
+    const candidates = [];
+    for (const gap of [26, 50, 80]) {
+      for (const shift of [0, 108, -108]) {
+        candidates.push({ x: node.x + shift, y: node.y - gap - 60 });
+        candidates.push({ x: node.x + shift, y: node.y + gap });
+      }
+    }
+    const chosen = candidates.find(p => {
+      const box = { x: p.x - 98, y: p.y - 6, width: 196, height: 72 };
+      if (box.x < 8 || box.x + box.width > bounds.width - 8 || box.y < 45 || box.y + box.height > bounds.height) return false;
+      if (occupied.some(other => box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y)) return false;
+      return !segments.some(([a, b]) => processSegmentHitsBox(a, b, box));
+    });
+    if (!chosen) throw new Error('节点标签没有可用空白位置');
+    occupied.push({ x: chosen.x - 98, y: chosen.y - 6, width: 196, height: 72 });
+    return chosen;
+  });
 }
 
 function renderProcessNode(node, selectedNode, position) {
@@ -65,10 +118,9 @@ function renderProcessNode(node, selectedNode, position) {
       style="left:${position.left}%;top:${position.top}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       aria-label="查看${escapeHtml(node.title)}" ${matched ? '' : 'disabled'}>${label.slice(0, 1)}</button>
     <button class="line-node-card ${classes}" id="line-card-${escapeHtml(node.id)}"
-      style="left:${position.left}%;top:${position.top + 24}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
-      ${matched ? '' : 'disabled'} title="${escapeHtml(node.title)}">
+      style="left:${position.labelLeft}%;top:${position.labelTop}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      ${matched ? '' : 'disabled'} title="${escapeHtml(node.title)} · ${label}">
       <span class="process-node-title">${escapeHtml(node.title)}</span>
-      <span class="quiet-status">${label}</span>
     </button>`;
 }
 
@@ -78,8 +130,8 @@ function renderRecordRow(rec, proj) {
   const locked = AppState.scenario === 'no_permission';
   const date = shortDate(rec.occurredAt);
   return `<tr data-record-id="${escapeHtml(rec.id)}">
-    <td class="record-time"><span>${escapeHtml(date.split(' ')[0])}</span><span class="secondary-text">${escapeHtml(date.split(' ')[1] || '发生时间未知')}</span></td>
-    <td><strong class="record-summary">${escapeHtml(recordSummary(rec))}</strong>
+    <td class="record-time"><span class="record-primary">${escapeHtml(date.split(' ')[0])}</span><span class="record-secondary">${escapeHtml(date.split(' ')[1] || '发生时间未知')}</span></td>
+    <td><strong class="record-summary record-primary" title="${escapeHtml(recordSummary(rec))}">${escapeHtml(recordSummary(rec))}</strong>
       <details class="record-details"><summary>${escapeHtml(rec.type)} · 查看原文</summary>
         <p>${escapeHtml(rec.content)}</p>
         <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(rec.tool)}</dd>
@@ -89,8 +141,8 @@ function renderRecordRow(rec, proj) {
       </details>
     </td>
     <td>${escapeHtml(rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, ''))}</td>
-    <td><div class="record-assignment">${node ? `<button class="text-link" data-view-action="node-detail" data-id="${escapeHtml(node.id)}">${escapeHtml(node.title)}</button>` : `<span>${pending ? '尚未确认归属' : '历史工序'}</span>`}
-      <span class="quiet-status ${pending ? 'pending' : ''}">${pending ? '待核对' : '已确认'}</span></div></td>
+    <td><div class="record-assignment"><div class="record-primary">${node ? `<button class="text-link record-task" data-view-action="node-detail" data-id="${escapeHtml(node.id)}" title="${escapeHtml(node.title)}">${escapeHtml(node.title)}</button>` : `<span>${pending ? '尚未确认归属' : '历史工序'}</span>`}</div>
+      <span class="record-secondary ${pending ? 'pending' : ''}">${pending ? '待核对' : '已确认'}</span></div></td>
     <td class="record-action"><button class="btn-subtle" data-view-action="${pending ? 'confirm-record' : 'reassign-record'}" data-id="${escapeHtml(rec.id)}" ${locked ? 'disabled' : ''}>${pending ? '确认归属' : '修改归属'}</button></td>
   </tr>`;
 }

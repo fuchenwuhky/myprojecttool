@@ -1,0 +1,1761 @@
+{
+  "checks": [
+    {
+      "name": "P03 default, select, close",
+      "pass": true,
+      "initial": true,
+      "selected": true,
+      "closed": true
+    },
+    {
+      "name": "P03 search and composition focus",
+      "pass": true,
+      "latin": true,
+      "compositionEvents": true,
+      "matched": 1
+    },
+    {
+      "name": "P06 Markdown, filters, no-match preview",
+      "pass": true,
+      "md": true,
+      "counts": [
+        4,
+        2,
+        2,
+        2,
+        0,
+        1,
+        4
+      ],
+      "empty": true
+    },
+    {
+      "name": "Markdown structure and unsafe links",
+      "pass": true,
+      "links": [
+        "https://example.com",
+        "#node-detail"
+      ]
+    },
+    {
+      "name": "P08 search, confirmation, counters, original preserved",
+      "pass": true,
+      "focus": true,
+      "modal": true,
+      "confirmed": true,
+      "count": 0,
+      "badge": "0"
+    },
+    {
+      "name": "P07 graph/list/filter/pagination/details",
+      "pass": true,
+      "edges": 6,
+      "details": true,
+      "same": true,
+      "loaded": 9,
+      "filtered": true
+    },
+    {
+      "name": "Readonly team and records",
+      "pass": true,
+      "team": true,
+      "records": true
+    },
+    {
+      "name": "Project switching resets selections",
+      "pass": true,
+      "reset": true,
+      "project": "proj-beta"
+    },
+    {
+      "name": "P03 selected reachable 1600",
+      "pass": true,
+      "width": 1600,
+      "drawerWidth": 319
+    },
+    {
+      "name": "P03 selected reachable 1280",
+      "pass": true,
+      "width": 1280,
+      "drawerWidth": 319
+    },
+    {
+      "name": "P03 selected reachable 854",
+      "pass": true,
+      "width": 854,
+      "drawerWidth": 546
+    },
+    {
+      "name": "P03 selected reachable 640",
+      "pass": true,
+      "width": 640,
+      "drawerWidth": 413
+    },
+    {
+      "name": "Empty project-select",
+      "pass": true,
+      "text": "项目选择\n+ 登记新项目\n暂无登记项目\n\n当前未配置任何已登记工程目录，请点击上方“登记新项目”或通过下方模拟器打开本地文件夹。\n\n打开本地文件夹 (【演示】)\n恢复演示示例"
+    },
+    {
+      "name": "Empty workbench",
+      "pass": true,
+      "text": "尚未登记工序节点\n\n当前项目还没有创建工序节点。您可以按照目录规范在 .c01/nodes.json 放置初始规划，或通过工作计划书自动生成。\n\n恢复示例节点"
+    },
+    {
+      "name": "Empty nodetree",
+      "pass": true,
+      "text": "工序折线图暂无数据\n\n未检测到工序节点配置\n\n恢复正常示例"
+    },
+    {
+      "name": "Empty node-detail",
+      "pass": true,
+      "text": "暂无工序节点详情\n\n当前项目无可用工序节点，无法查看工序详情。\n\n返回工序树"
+    },
+    {
+      "name": "Empty plans",
+      "pass": true,
+      "text": "尚未产生计划书\n\n请在 plans/ 目录下按 PLN-编号-标题.md 规范编制计划书。\n\n恢复示例计划"
+    },
+    {
+      "name": "Empty artifacts",
+      "pass": true,
+      "text": "成品与证据暂无数据\n\n未检测到已登记的交付物或证据\n\n恢复正常示例"
+    },
+    {
+      "name": "Empty git",
+      "pass": true,
+      "text": "Git 提交记录\n示例\n分支节点图\n时间列表\n分支\n全部分支\nmain\nbackend/C01\nc02-design-draft\nfrontend/C01\n已展示 0 / 0 条\n暂无 Git 提交记录\n\n当前项目或分支尚未生成任何代码提交记录。\n\n恢复正常示例\n已展示全部记录"
+    },
+    {
+      "name": "Empty raw-records",
+      "pass": true,
+      "text": "原始事实记录\n暂无原始事实记录\n\n当前项目尚未检测到任何待确认或已归属的采集原始事实条目。\n\n恢复正常示例"
+    },
+    {
+      "name": "Empty team",
+      "pass": true,
+      "text": "成员与分工\n+ 登记新任职\n暂无在岗成员与任职\n\n当前项目处于空态演示，尚未登记任何执行智能体或人员档案，请点击上方按钮登记开工任职。\n\n恢复示例成员"
+    },
+    {
+      "name": "Empty settings",
+      "pass": true,
+      "text": "系统设置\n未检测到项目配置\n恢复示例配置"
+    },
+    {
+      "name": "Tree inner scroll return",
+      "pass": true,
+      "before": 94,
+      "after": 94
+    },
+    {
+      "name": "P08 required choice, reassignment, pending round-trip",
+      "pass": true,
+      "invalid": true,
+      "confirmed": true,
+      "pending": "pending"
+    },
+    {
+      "name": "P06 text and binary previews",
+      "pass": true,
+      "text": true,
+      "binary": true,
+      "modal": true
+    },
+    {
+      "name": "P05 formatted plans and internal links",
+      "pass": true,
+      "plans": 2,
+      "linked": true
+    },
+    {
+      "name": "P09 register, end and archive appointment",
+      "pass": true,
+      "registered": true,
+      "ended": "offline",
+      "history": 3
+    },
+    {
+      "name": "P01 folder selection and registration",
+      "pass": true,
+      "filled": true,
+      "registered": true,
+      "listed": true,
+      "oneNode": true
+    },
+    {
+      "name": "P01 unreadable folder preserves project",
+      "pass": true
+    },
+    {
+      "name": "All pages project proj-beta",
+      "pass": true,
+      "results": [
+        {
+          "page": "project-select",
+          "rendered": true
+        },
+        {
+          "page": "workbench",
+          "rendered": true
+        },
+        {
+          "page": "nodetree",
+          "rendered": true
+        },
+        {
+          "page": "node-detail",
+          "rendered": true
+        },
+        {
+          "page": "plans",
+          "rendered": true
+        },
+        {
+          "page": "artifacts",
+          "rendered": true
+        },
+        {
+          "page": "git",
+          "rendered": true
+        },
+        {
+          "page": "raw-records",
+          "rendered": true
+        },
+        {
+          "page": "team",
+          "rendered": true
+        },
+        {
+          "page": "settings",
+          "rendered": true
+        }
+      ]
+    },
+    {
+      "name": "All pages project proj-chinese-space",
+      "pass": true,
+      "results": [
+        {
+          "page": "project-select",
+          "rendered": true
+        },
+        {
+          "page": "workbench",
+          "rendered": true
+        },
+        {
+          "page": "nodetree",
+          "rendered": true
+        },
+        {
+          "page": "node-detail",
+          "rendered": true
+        },
+        {
+          "page": "plans",
+          "rendered": true
+        },
+        {
+          "page": "artifacts",
+          "rendered": true
+        },
+        {
+          "page": "git",
+          "rendered": true
+        },
+        {
+          "page": "raw-records",
+          "rendered": true
+        },
+        {
+          "page": "team",
+          "rendered": true
+        },
+        {
+          "page": "settings",
+          "rendered": true
+        }
+      ]
+    },
+    {
+      "name": "P07 real clipboard and unavailable fallback",
+      "pass": true,
+      "copied": true,
+      "fallback": true
+    },
+    {
+      "name": "P07 empty restoration synchronizes scenario",
+      "pass": true
+    },
+    {
+      "name": "P07 unknown parents never invent edges",
+      "pass": true
+    },
+    {
+      "name": "Warning scenario offline",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n系统设置\n● 采集服"
+    },
+    {
+      "name": "Warning scenario invalid_dir",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n系统设置\n采集正常\n"
+    },
+    {
+      "name": "Warning scenario identity_mismatch",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n成员与分工\n采集正常"
+    },
+    {
+      "name": "Warning scenario no_permission",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n系统设置\n访问权限:"
+    },
+    {
+      "name": "Direct file startup and six pages",
+      "pass": true,
+      "initial": true,
+      "pages": 6
+    },
+    {
+      "name": "P03 label geometry 1600 selected=false",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P03 label geometry 1600 selected=true",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P08 shared primary and secondary rows 1600",
+      "pass": true,
+      "rows": [
+        {
+          "primary": [
+            258.796875,
+            258.796875,
+            258.796875
+          ],
+          "secondary": [
+            338.796875,
+            338.796875,
+            338.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            401.796875,
+            401.796875,
+            401.796875
+          ],
+          "secondary": [
+            481.796875,
+            481.796875,
+            481.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            544.796875,
+            544.796875,
+            544.796875
+          ],
+          "secondary": [
+            624.796875,
+            624.796875,
+            624.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            687.796875,
+            687.796875,
+            687.796875
+          ],
+          "secondary": [
+            767.796875,
+            767.796875,
+            767.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            830.796875,
+            830.796875,
+            830.796875
+          ],
+          "secondary": [
+            910.796875,
+            910.796875,
+            910.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            973.796875,
+            973.796875,
+            973.796875
+          ],
+          "secondary": [
+            1053.796875,
+            1053.796875,
+            1053.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            1116.796875,
+            1116.796875,
+            1116.796875
+          ],
+          "secondary": [
+            1196.796875,
+            1196.796875,
+            1196.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        }
+      ],
+      "expanded": true,
+      "stableColumns": true,
+      "allColumns": [
+        282,
+        459.9375,
+        892.0625,
+        1095.421875,
+        1413.171875
+      ],
+      "pendingColumns": [
+        282,
+        459.9375,
+        892.0625,
+        1095.421875,
+        1413.171875
+      ]
+    },
+    {
+      "name": "P07 single vertical scroller 1600",
+      "pass": true,
+      "height": 683,
+      "scroll": 683,
+      "top": 162,
+      "outerMoved": true,
+      "metaOffsets": [
+        68,
+        68,
+        68,
+        68,
+        68,
+        68
+      ]
+    },
+    {
+      "name": "P07 wheel over graph 1600",
+      "pass": true,
+      "outer": 77,
+      "inner": 0
+    },
+    {
+      "name": "Menu icons and columns 1600",
+      "pass": true,
+      "lefts": [
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47
+      ],
+      "iconLefts": [
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "clipped": false,
+      "heights": [
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "menuScroll": false
+    },
+    {
+      "name": "P03 label geometry 1280 selected=false",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P03 label geometry 1280 selected=true",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P08 shared primary and secondary rows 1280",
+      "pass": true,
+      "rows": [
+        {
+          "primary": [
+            258.796875,
+            258.796875,
+            258.796875
+          ],
+          "secondary": [
+            338.796875,
+            338.796875,
+            338.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            401.796875,
+            401.796875,
+            401.796875
+          ],
+          "secondary": [
+            481.796875,
+            481.796875,
+            481.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            544.796875,
+            544.796875,
+            544.796875
+          ],
+          "secondary": [
+            624.796875,
+            624.796875,
+            624.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            687.796875,
+            687.796875,
+            687.796875
+          ],
+          "secondary": [
+            767.796875,
+            767.796875,
+            767.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            830.796875,
+            830.796875,
+            830.796875
+          ],
+          "secondary": [
+            910.796875,
+            910.796875,
+            910.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            973.796875,
+            973.796875,
+            973.796875
+          ],
+          "secondary": [
+            1053.796875,
+            1053.796875,
+            1053.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            1116.796875,
+            1116.796875,
+            1116.796875
+          ],
+          "secondary": [
+            1196.796875,
+            1196.796875,
+            1196.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        }
+      ],
+      "expanded": true,
+      "stableColumns": true,
+      "allColumns": [
+        282,
+        415.125,
+        738.453125,
+        890.609375,
+        1128.359375
+      ],
+      "pendingColumns": [
+        282,
+        415.125,
+        738.453125,
+        890.609375,
+        1128.359375
+      ]
+    },
+    {
+      "name": "P07 single vertical scroller 1280",
+      "pass": true,
+      "height": 683,
+      "scroll": 683,
+      "top": 162,
+      "outerMoved": true,
+      "metaOffsets": [
+        68,
+        68,
+        68,
+        68,
+        68,
+        68
+      ]
+    },
+    {
+      "name": "P07 wheel over graph 1280",
+      "pass": true,
+      "outer": 77,
+      "inner": 0
+    },
+    {
+      "name": "Menu icons and columns 1280",
+      "pass": true,
+      "lefts": [
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47
+      ],
+      "iconLefts": [
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "clipped": false,
+      "heights": [
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "menuScroll": false
+    },
+    {
+      "name": "P03 label geometry 854 selected=false",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P03 label geometry 854 selected=true",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P08 shared primary and secondary rows 854",
+      "pass": true,
+      "rows": [
+        {
+          "primary": [
+            258.796875,
+            258.796875,
+            258.796875
+          ],
+          "secondary": [
+            338.796875,
+            338.796875,
+            338.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            401.796875,
+            401.796875,
+            401.796875
+          ],
+          "secondary": [
+            481.796875,
+            481.796875,
+            481.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            544.796875,
+            544.796875,
+            544.796875
+          ],
+          "secondary": [
+            624.796875,
+            624.796875,
+            624.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            687.796875,
+            687.796875,
+            687.796875
+          ],
+          "secondary": [
+            767.796875,
+            767.796875,
+            767.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            830.796875,
+            830.796875,
+            830.796875
+          ],
+          "secondary": [
+            910.796875,
+            910.796875,
+            910.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            973.796875,
+            973.796875,
+            973.796875
+          ],
+          "secondary": [
+            1053.796875,
+            1053.796875,
+            1053.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            1116.796875,
+            1116.796875,
+            1116.796875
+          ],
+          "secondary": [
+            1196.796875,
+            1196.796875,
+            1196.796875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        }
+      ],
+      "expanded": true,
+      "stableColumns": true,
+      "allColumns": [
+        271.34375,
+        380.53125,
+        645.71875,
+        770.515625,
+        965.515625
+      ],
+      "pendingColumns": [
+        271.34375,
+        380.53125,
+        645.71875,
+        770.515625,
+        965.515625
+      ]
+    },
+    {
+      "name": "P07 single vertical scroller 854",
+      "pass": true,
+      "height": 683,
+      "scroll": 683,
+      "top": 202,
+      "outerMoved": true,
+      "metaOffsets": [
+        68,
+        68,
+        68,
+        68,
+        68,
+        68
+      ]
+    },
+    {
+      "name": "P07 wheel over graph 854",
+      "pass": true,
+      "outer": 132,
+      "inner": 0
+    },
+    {
+      "name": "Menu icons and columns 854",
+      "pass": true,
+      "lefts": [
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47,
+        47
+      ],
+      "iconLefts": [
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "clipped": false,
+      "heights": [
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "menuScroll": false
+    },
+    {
+      "name": "P03 label geometry 640 selected=false",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P03 label geometry 640 selected=true",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0,
+      "transparent": true,
+      "fonts": [
+        "13px",
+        "13px",
+        "13px",
+        "13px",
+        "13px"
+      ]
+    },
+    {
+      "name": "P08 shared primary and secondary rows 640",
+      "pass": true,
+      "rows": [
+        {
+          "primary": [
+            270.1875,
+            270.1875,
+            270.1875
+          ],
+          "secondary": [
+            350.1875,
+            350.1875,
+            350.1875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            413.1875,
+            413.1875,
+            413.1875
+          ],
+          "secondary": [
+            493.1875,
+            493.1875,
+            493.1875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            556.1875,
+            556.1875,
+            556.1875
+          ],
+          "secondary": [
+            636.1875,
+            636.1875,
+            636.1875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            699.1875,
+            699.1875,
+            699.1875
+          ],
+          "secondary": [
+            779.1875,
+            779.1875,
+            779.1875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            842.1875,
+            842.1875,
+            842.1875
+          ],
+          "secondary": [
+            922.1875,
+            922.1875,
+            922.1875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            985.1875,
+            985.1875,
+            985.1875
+          ],
+          "secondary": [
+            1065.1875,
+            1065.1875,
+            1065.1875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        },
+        {
+          "primary": [
+            1128.1875,
+            1128.1875,
+            1128.1875
+          ],
+          "secondary": [
+            1208.1875,
+            1208.1875,
+            1208.1875
+          ],
+          "fonts": [
+            "14px",
+            "14px",
+            "14px",
+            "14px",
+            "14px"
+          ]
+        }
+      ],
+      "expanded": true,
+      "stableColumns": true,
+      "allColumns": [
+        196,
+        305.1875,
+        570.375,
+        695.171875,
+        890.171875
+      ],
+      "pendingColumns": [
+        196,
+        305.1875,
+        570.375,
+        695.171875,
+        890.171875
+      ]
+    },
+    {
+      "name": "P07 single vertical scroller 640",
+      "pass": true,
+      "height": 683,
+      "scroll": 683,
+      "top": 276.390625,
+      "outerMoved": true,
+      "metaOffsets": [
+        68,
+        68,
+        68,
+        68,
+        68,
+        68
+      ]
+    },
+    {
+      "name": "P07 wheel over graph 640",
+      "pass": true,
+      "outer": 180,
+      "inner": 0
+    },
+    {
+      "name": "Menu icons and columns 640",
+      "pass": true,
+      "lefts": [
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37,
+        37
+      ],
+      "iconLefts": [
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "clipped": false,
+      "heights": [
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "menuScroll": false
+    },
+    {
+      "name": "P10 groups, details, directory warning and demo scan",
+      "pass": true,
+      "groups": [
+        "当前项目",
+        "采集连接",
+        "目录检查"
+      ],
+      "collapsed": true,
+      "paths": 8,
+      "scan": true,
+      "warning": true
+    },
+    {
+      "name": "P10 warning action goes to records",
+      "pass": true
+    },
+    {
+      "name": "P10 state &project=proj-beta",
+      "pass": true,
+      "connected": "○ 离线",
+      "disabled": false
+    },
+    {
+      "name": "P10 state &scenario=offline",
+      "pass": true,
+      "connected": "○ 离线",
+      "disabled": false
+    },
+    {
+      "name": "P10 state &scenario=no_permission",
+      "pass": true,
+      "connected": "● 已连接",
+      "disabled": true
+    },
+    {
+      "name": "No repeated page introductions; sample label preserved",
+      "pass": true,
+      "introductions": 0
+    }
+  ],
+  "layouts": [
+    {
+      "width": 1600,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          305,
+          341,
+          425
+        ],
+        [
+          305,
+          341,
+          425
+        ],
+        [
+          305,
+          341,
+          425
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 1600,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 1271,
+        "scroll": 1271
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 1600,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 1271,
+        "scroll": 1271
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 1600,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录 示例"
+    },
+    {
+      "width": 1600,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 1271,
+        "scroll": 1271
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 1600,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    },
+    {
+      "width": 1600,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "系统设置"
+    },
+    {
+      "width": 1280,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          305,
+          341,
+          425
+        ],
+        [
+          305,
+          341,
+          425
+        ],
+        [
+          305,
+          341,
+          425
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 1280,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 951,
+        "scroll": 951
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 1280,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 951,
+        "scroll": 951
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 1280,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录 示例"
+    },
+    {
+      "width": 1280,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 951,
+        "scroll": 951
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 1280,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    },
+    {
+      "width": 1280,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "系统设置"
+    },
+    {
+      "width": 854,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          305,
+          341,
+          425
+        ],
+        [
+          753,
+          789,
+          873
+        ],
+        [
+          1007,
+          1043,
+          1127
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 854,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 546,
+        "scroll": 900
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 854,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 546,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 854,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录 示例"
+    },
+    {
+      "width": 854,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 546,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 854,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    },
+    {
+      "width": 854,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "系统设置"
+    },
+    {
+      "width": 640,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          316,
+          352,
+          436
+        ],
+        [
+          764,
+          800,
+          884
+        ],
+        [
+          1018,
+          1054,
+          1138
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 640,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 413,
+        "scroll": 900
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 640,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 413,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 640,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录 示例"
+    },
+    {
+      "width": 640,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 413,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 640,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    },
+    {
+      "width": 640,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "系统设置"
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "V18-1600-nodetree.png",
+    "V18-1600-git.png",
+    "V18-1600-raw-records.png",
+    "V18-1600-settings.png",
+    "V18-1280-workbench.png",
+    "V18-1280-nodetree.png",
+    "V18-1280-nodetree-selected.png",
+    "V18-1280-artifacts.png",
+    "V18-1280-git.png",
+    "V18-1280-raw-records.png",
+    "V18-1280-team.png",
+    "V18-1280-settings.png",
+    "V18-640-workbench.png",
+    "V18-640-nodetree.png",
+    "V18-640-artifacts.png",
+    "V18-640-git.png",
+    "V18-640-raw-records.png",
+    "V18-640-team.png",
+    "V18-640-settings.png",
+    "V18-1280-records-pending.png",
+    "V18-1280-markdown-preview.png",
+    "V18-1280-git-list.png",
+    "V18-1280-settings-expanded.png",
+    "V18-1280-record-original.png"
+  ],
+  "sources": {
+    "index.html": "c71e817c97499dbad11cc099ac73a1fae69419bb8f02a632794df44563bc4735",
+    "scripts/app.js": "ffc6dcd57b61f9b3b82a3f039729654a69e5bbc4885e81486e91c17972ca4f33",
+    "scripts/content-view.js": "fc253f899a38b4b6bd3828a701e98314537cc10d6491ec7c698e19dcea60c90c",
+    "scripts/git-view.js": "38400c369342d6438dddbf1629a3c3f783d40a5aaa74a93d96eb891d73d83ff6",
+    "scripts/markdown.js": "ac1f36bcb4e80cc0b5892a7a1b78231285f48787bdf3f4ce7183b1e755c46bf4",
+    "scripts/mock-data.js": "97b4b574c960f1276ddf762686a9b1ed55355b04e76b70b8f45600c81aa13548",
+    "styles/base.css": "e6da86a5ba18f4d3f003013a0cdeeeda8ec4375b84345a4165e9b4c5b00d3fbb",
+    "styles/views.css": "a0bb5d5e8c0e9edbeb5dcc5c71a02878b6c1716eb4780402208a883311ca9678",
+    "styles/git-view.css": "b49d471803b920fe5ffada418636c648766db5c172a26b199414a871fd15c99b",
+    "tools/verify-ui.cjs": "7013fc951b09d94de9cf51fdbcf8984c621e6cbbd7aba67bcddea2803e55952a"
+  },
+  "createdAt": "2026-10-22T12:05:59.052Z",
+  "passed": true
+}

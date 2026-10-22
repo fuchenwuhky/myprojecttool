@@ -85,7 +85,7 @@ async function check(name, expression) {
 async function screenshot(name) {
   await new Promise(resolve => setTimeout(resolve, 220));
   const result = await send('Page.captureScreenshot', { format: 'png' });
-  const filename = `V17-${name}.png`;
+  const filename = `V18-${name}.png`;
   fs.writeFileSync(path.join(root, 'screenshots', filename), Buffer.from(result.data, 'base64'));
   fs.writeFileSync(path.join(delivery, 'screenshots', filename), Buffer.from(result.data, 'base64'));
   report.screenshots.push(filename);
@@ -175,7 +175,7 @@ async function testInteractions() {
 
 async function testLayouts() {
   for (const width of [1600,1280,854,640]) {
-    for (const page of ['workbench','nodetree','artifacts','git','raw-records','team']) {
+    for (const page of ['workbench','nodetree','artifacts','git','raw-records','team','settings']) {
       await load(page,width);
       const layout=await evaluate(`(()=>{
         const vp=document.querySelector('#viewport-container');
@@ -190,7 +190,7 @@ async function testLayouts() {
       })()`);
       report.layouts.push(layout);
       if (layout.bodyOverflow||layout.viewportOverflow) report.errors.push({layoutOverflow:layout});
-      if(width===1280||width===640)await screenshot(`${width}-${page}`);
+      if(width===1280||width===640||(width===1600&&['nodetree','git','raw-records','settings'].includes(page)))await screenshot(`${width}-${page}`);
       if(page==='nodetree'){
         await evaluate(`document.querySelectorAll('.line-node-card')[1].click()`);
         await check(`P03 selected reachable ${width}`,`(()=>{const d=document.querySelector('#nodetree-drawer-pane'),v=document.querySelector('#viewport-container');return {pass:!d.hidden&&v.scrollWidth<=v.clientWidth+1,width:innerWidth,drawerWidth:d.clientWidth};})()`);
@@ -318,6 +318,89 @@ async function testGitAndScenarios() {
   })()`);
 }
 
+async function testVisualRefinements() {
+  for (const width of [1600,1280,854,640]) {
+    await load('nodetree',width);
+    for (const selected of [false,true]) {
+      if(selected)await evaluate("document.querySelector('.line-node-card').click()");
+      await check(`P03 label geometry ${width} selected=${selected}`,`(()=>{
+        const cards=[...document.querySelectorAll('.line-node-card')],rects=cards.map(c=>c.getBoundingClientRect());
+        const svg=document.querySelector('.linegraph-svg'),matrix=svg.getScreenCTM();let crossings=0,overlaps=0;
+        for(const line of svg.querySelectorAll('polyline'))for(let i=1;i<line.points.numberOfItems;i++){
+          const a=line.points.getItem(i-1).matrixTransform(matrix),b=line.points.getItem(i).matrixTransform(matrix);
+          for(let t=0;t<=1000;t++){const x=a.x+(b.x-a.x)*t/1000,y=a.y+(b.y-a.y)*t/1000;if(rects.some(r=>x>r.left-2&&x<r.right+2&&y>r.top-2&&y<r.bottom+2))crossings++;}
+        }
+        rects.forEach((a,i)=>rects.slice(i+1).forEach(b=>{if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)overlaps++;}));
+        const fonts=cards.map(c=>getComputedStyle(c.firstElementChild).fontSize),transparent=cards.every(c=>getComputedStyle(c).backgroundColor==='rgba(0, 0, 0, 0)');
+        return {pass:crossings===0&&overlaps===0&&transparent&&fonts.every(f=>f==='13px'),crossings,overlaps,transparent,fonts};
+      })()`);
+    }
+    await load('raw-records',width);
+    await check(`P08 shared primary and secondary rows ${width}`,`(()=>{
+      const rows=[...document.querySelectorAll('[data-record-id]')].map(r=>{
+        const primary=[...r.querySelectorAll('.record-primary')].map(e=>e.getBoundingClientRect().top);
+        const secondary=[...r.querySelectorAll('.record-secondary,.record-details>summary')].map(e=>e.getBoundingClientRect().top);
+        const fonts=[...r.cells].map(e=>getComputedStyle(e).fontSize);
+        return {primary,secondary,fonts};
+      });
+      const pass=rows.every(r=>Math.max(...r.primary)-Math.min(...r.primary)<1&&Math.max(...r.secondary)-Math.min(...r.secondary)<1&&new Set(r.fonts).size===1);
+      document.querySelector('.record-details>summary').click();const expanded=document.querySelector('.record-details').open;
+      const allColumns=[...document.querySelectorAll('.records-table th')].map(e=>e.getBoundingClientRect().left);
+      setRawRecordsTab('pending');const pendingColumns=[...document.querySelectorAll('.records-table th')].map(e=>e.getBoundingClientRect().left);
+      const stableColumns=JSON.stringify(allColumns)===JSON.stringify(pendingColumns);
+      return {pass:pass&&expanded&&stableColumns,rows,expanded,stableColumns,allColumns,pendingColumns};
+    })()`);
+    await load('git',width);
+    await check(`P07 single vertical scroller ${width}`,`(()=>{
+      const g=document.querySelector('.git-graph-scroll'),v=document.querySelector('#viewport-container');
+      const before=v.scrollTop;v.scrollTop=200;const moved=v.scrollTop>before;g.scrollTop=100;
+      const metaOffsets=[...document.querySelectorAll('.git-summary-graph')].map(e=>e.querySelector('.git-commit-meta').getBoundingClientRect().top-e.getBoundingClientRect().top);
+      const result={pass:g.scrollHeight===g.clientHeight&&g.scrollTop===0&&moved&&new Set(metaOffsets).size===1,height:g.clientHeight,scroll:g.scrollHeight,top:g.getBoundingClientRect().top+v.scrollTop,outerMoved:moved,metaOffsets};v.scrollTop=0;return result;
+    })()`);
+    await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:width-80,y:400,deltaX:0,deltaY:180});
+    await new Promise(resolve=>setTimeout(resolve,220));
+    await check(`P07 wheel over graph ${width}`,`(()=>{
+      const v=document.querySelector('#viewport-container'),g=document.querySelector('.git-graph-scroll');
+      return {pass:v.scrollTop>0&&g.scrollTop===0,outer:v.scrollTop,inner:g.scrollTop};
+    })()`);
+    await check(`Menu icons and columns ${width}`,`(()=>{
+      const buttons=[...document.querySelectorAll('.nav-item')],icons=buttons.map(b=>b.querySelector('.nav-icon'));
+      const texts=buttons.map(b=>b.querySelector('.nav-item-left>span'));
+      const lefts=texts.map(e=>e.getBoundingClientRect().left),iconLefts=icons.map(e=>e.getBoundingClientRect().left);
+      const clipped=texts.some(e=>e.scrollWidth>e.clientWidth+1),heights=buttons.map(b=>b.getBoundingClientRect().height);
+      const nav=document.querySelector('.nav-scrollable');
+      return {pass:icons.length===9&&icons.every(Boolean)&&new Set(lefts).size===1&&new Set(iconLefts).size===1&&!clipped&&heights.every(h=>h>=44),lefts,iconLefts,clipped,heights,menuScroll:nav.scrollHeight>nav.clientHeight};
+    })()`);
+  }
+  await load('settings');
+  await check('P10 groups, details, directory warning and demo scan',`(()=>{
+    const groups=[...document.querySelectorAll('.settings-section h2')].map(e=>e.textContent);
+    const details=[...document.querySelectorAll('.settings-details')],collapsed=details.every(e=>!e.open);
+    details.forEach(e=>e.querySelector('summary').click());const paths=document.querySelectorAll('.directory-list li').length;
+    document.querySelector('[onclick="simulateRescanDirectory()"]').click();const scan=document.querySelector('.modal-dialog').textContent.includes('模拟');closeModal();
+    const warning=document.querySelector('.directory-warnings').textContent.includes('未关联节点证据');
+    return {pass:groups.length===3&&collapsed&&paths===8&&scan&&warning,groups,collapsed,paths,scan,warning};
+  })()`);
+  await screenshot('1280-settings-expanded');
+  await check('P10 warning action goes to records',`(()=>{document.querySelector('.directory-warnings button').click();return {pass:AppState.currentPage==='raw-records'};})()`);
+  for(const query of ['&project=proj-beta','&scenario=offline','&scenario=no_permission']){
+    await load('settings',1280,query);
+    await check('P10 state '+query,`(()=>{
+      const readonly=AppState.scenario==='no_permission',button=document.querySelector('[onclick="simulateRescanDirectory()"]');
+      const connected=document.querySelector('#settings-connection').textContent;
+      return {pass:readonly?button.disabled:connected.includes('离线'),connected,disabled:button.disabled};
+    })()`);
+  }
+  await load('raw-records');
+  await evaluate("document.querySelector('.record-details>summary').click()");
+  await screenshot('1280-record-original');
+  await check('No repeated page introductions; sample label preserved',`(()=>{
+    const pages=['project-select','raw-records','team','settings','git'];let introductions=0;
+    pages.forEach(page=>{navigateTo(page);introductions+=document.querySelectorAll('.page-desc').length;});
+    return {pass:introductions===0&&document.querySelector('.sample-data-tag').textContent.includes('示例数据'),introductions};
+  })()`);
+}
+
 async function main() {
   try {
     const crypto=require('node:crypto');
@@ -332,10 +415,11 @@ async function main() {
     await testRecordsAndFiles();
     await testTeamAndProject();
     await testGitAndScenarios();
+    await testVisualRefinements();
     report.passed=report.checks.every(c=>c.pass)&&report.errors.length===0;
   } catch(error) { report.errors.push(String(error.stack||error));report.passed=false; }
   finally {
-    fs.writeFileSync(path.join(delivery,'V17-ui-checks.json'),JSON.stringify(report,null,2));
+    fs.writeFileSync(path.join(delivery,'V18-ui-checks.json'),JSON.stringify(report,null,2));
     console.log(JSON.stringify({passed:report.passed,checks:report.checks.length,layouts:report.layouts.length,errors:report.errors},null,2));
     if(send) { try{await send('Browser.close');}catch{} }
     socket?.close();

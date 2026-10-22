@@ -70,7 +70,8 @@ function renderGitRelationNotice(commits) {
     if (commit.parentRelation === 'illustrative') illustrative = true;
     if (getGitParents(commit) === null) unknown = true;
   }
-  return `<p class="git-relation-notice">${illustrative ? '分支关系为示意，非真实仓库拓扑。' : ''}${unknown ? '父关系未提供的节点不连线。' : ''}</p>`;
+  if (!illustrative && !unknown) return '';
+  return `<span class="git-relation-notice">${illustrative ? '<span title="分支关系为示意，非真实仓库拓扑。">关系示意</span>' : ''}${unknown ? '<span title="父关系未提供的节点不猜测、不连线。">父关系未提供</span>' : ''}</span>`;
 }
 
 /** 生成工具栏；分支名作为转义后的数据值，所有动作由固定事件委托处理。 */
@@ -84,7 +85,7 @@ function renderGitToolbar(data) {
       <button type="button" data-git-action="graph" aria-pressed="${AppState.gitViewMode === 'graph'}">分支节点图</button>
       <button type="button" data-git-action="list" aria-pressed="${AppState.gitViewMode === 'list'}">时间列表</button>
     </div>
-    <label class="git-branch-label" for="git-branch-select">查看分支
+    <label class="git-branch-label" for="git-branch-select">分支
       <select id="git-branch-select" data-git-branch>${options}</select>
     </label>
     <span id="git-count" class="git-muted" role="status" tabindex="-1">已展示 ${data.visible.length} / ${data.filtered.length} 条</span>
@@ -108,11 +109,13 @@ function renderGitCommitSummary(commit, graph) {
 function getGitGraphLayout(commits) {
   const branches = getGitBranches(commits);
   const positions = new Map();
+  const laneWidth = 104;
+  const rowHeight = 104;
   for (const [index, commit] of commits.entries()) {
     const lane = branches.indexOf(String(commit.branch || '未提供分支'));
-    positions.set(commit.hash, { x: lane * 100 + 50, y: index * 124 + 62 });
+    positions.set(commit.hash, { x: (lane + 0.5) * laneWidth, y: (index + 0.5) * rowHeight });
   }
-  return { branches, positions, width: Math.max(100, branches.length * 100), height: commits.length * 124 };
+  return { branches, positions, laneWidth, rowHeight, width: Math.max(1, branches.length) * laneWidth, height: commits.length * rowHeight };
 }
 
 /** 仅对显式父关系且双端可见的边生成曲线；第二前序用虚线区分合并。 */
@@ -130,7 +133,19 @@ function renderGitGraphEdges(commits, layout) {
   return edges;
 }
 
-/** 生成分支列标题、节点按钮与同行摘要；窄屏仅图内滚动，节点原生支持键盘。 */
+/** 生成线型与节点图例；关系来源用短标识和悬停文字披露。 */
+function renderGitGraphLegend(commits) {
+  return `<div class="git-legend" id="git-graph-legend" role="group" aria-label="图例">
+    <span>新 → 旧</span>
+    <span><i class="git-legend-node" aria-hidden="true"></i>提交</span>
+    <span><i class="git-legend-node git-legend-node-merge" aria-hidden="true"></i>合并</span>
+    <span><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><path class="git-legend-line" d="M 0 7 H 28" /></svg>前序</span>
+    <span><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><path class="git-legend-line git-legend-line-merge" d="M 0 7 H 28" /></svg>合并前序</span>
+    ${renderGitRelationNotice(commits)}
+  </div>`;
+}
+
+/** 生成分支列标题、节点按钮与同行摘要；窄屏只横滚，纵向随页面展开。 */
 function renderGitGraph(commits) {
   const layout = getGitGraphLayout(commits);
   let headers = '';
@@ -146,13 +161,13 @@ function renderGitGraph(commits) {
       aria-label="${merge ? '合并示意，' : ''}查看提交 ${escapeHtml(commit.hash)} 的完整详情" title="${escapeHtml(commit.message)}"></button>`;
     summaries += renderGitCommitSummary(commit, true);
   }
-  return `<p class="git-muted" id="git-graph-help">新 → 旧 · 圆点：提交 · 双圈：合并 · 点击查看详情</p>
-    <div class="git-graph-scroll" tabindex="0" role="region" aria-label="分支提交节点图" aria-describedby="git-graph-help">
-      <div class="git-graph-canvas" style="width:${layout.width + 460}px">
-        <div class="git-graph-head" style="grid-template-columns:${layout.width}px 460px">
+  return `${renderGitGraphLegend(commits)}
+    <div class="git-graph-scroll" tabindex="0" role="region" aria-label="分支提交节点图" aria-describedby="git-graph-legend">
+      <div class="git-graph-canvas" style="--git-graph-width:${layout.width}px;--git-lane-width:${layout.laneWidth}px;--git-row-height:${layout.rowHeight}px">
+        <div class="git-graph-head">
           <div class="git-lanes">${headers}</div><div class="git-summary-heading">提交摘要 · 时间与作者</div>
         </div>
-        <div class="git-graph-body" style="grid-template-columns:${layout.width}px 460px">
+        <div class="git-graph-body">
           <div class="git-node-plane" style="height:${layout.height}px">
             <svg width="${layout.width}" height="${layout.height}" aria-hidden="true" focusable="false">${renderGitGraphEdges(commits, layout)}</svg>${nodes}
           </div>
@@ -196,20 +211,20 @@ function renderGitView() {
     ${AppState.scenario === 'empty' ? '<button type="button" data-git-action="restore">恢复正常示例</button>' : ''}</div>`;
   const body = !data.visible.length ? empty : (AppState.gitViewMode === 'graph' ? renderGitGraph(data.visible) : renderGitTimeList(data.visible));
   return `<section id="git-view" class="git-view" aria-label="Git 提交记录">
-    <header><h1 class="page-title">Git 提交记录</h1></header>
-    ${renderGitToolbar(data)}${AppState.gitViewMode === 'graph' ? renderGitRelationNotice(data.visible) : ''}${renderGitDetails(data.selected)}${body}
+    <header class="git-heading"><h1 class="page-title">Git 提交记录 <span class="git-muted" title="纯草案示例数据，不读取真实仓库。">示例</span></h1>${renderGitToolbar(data)}</header>
+    ${renderGitDetails(data.selected)}${body}
     <div class="git-pagination"><button type="button" data-git-action="more" ${data.visible.length >= data.filtered.length ? 'disabled' : ''}>
       ${data.visible.length < data.filtered.length ? `加载更多（剩余 ${data.filtered.length - data.visible.length} 条）` : '已展示全部记录'}</button></div>
   </section>`;
 }
 
-/** 重绘后保留图内滚动，并聚焦固定选择器或指定记录；输入不用于构造选择器。 */
+/** 重绘后保留图内横滚，并聚焦固定选择器或指定记录；输入不用于构造选择器。 */
 function refreshGitView(selector, hash) {
   const graph = document.querySelector('#git-view .git-graph-scroll');
-  const scroll = graph ? { left: graph.scrollLeft, top: graph.scrollTop } : null;
+  const scrollLeft = graph ? graph.scrollLeft : 0;
   renderCurrentView();
   const next = document.querySelector('#git-view .git-graph-scroll');
-  if (next && scroll) { next.scrollLeft = scroll.left; next.scrollTop = scroll.top; }
+  if (next) next.scrollLeft = scrollLeft;
   let focus = selector ? document.querySelector(selector) : null;
   if (hash) {
     for (const button of document.querySelectorAll('#git-view [data-git-action="select"]')) {
