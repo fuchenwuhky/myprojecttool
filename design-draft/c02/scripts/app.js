@@ -493,8 +493,8 @@ function renderWorkbenchView() {
   // B01: 离线时顶栏状态必须与横幅一致
   const isOffline = AppState.scenario === 'offline';
   const collectorText = isOffline ?
-    '未连接/离线 (端口 41062 中断)' :
-    (proj.collectorStatus.connected ? `已连接 (${proj.collectorStatus.pluginVersion}, 端口 ${proj.collectorStatus.port})` : '未连接/离线');
+    '未连接/离线' :
+    (proj.collectorStatus.connected ? `已连接 · ${proj.collectorStatus.pluginVersion}` : '未连接/离线');
   const collectorDotClass = (isOffline || !proj.collectorStatus.connected) ? 'dot-orange' : 'dot-green';
 
   return `
@@ -507,8 +507,8 @@ function renderWorkbenchView() {
             <strong>${escapeHtml(proj.name)}</strong>
           </div>
           <div class="strip-item">
-            <span class="strip-label">周期/阶段:</span>
-            <span>${escapeHtml(proj.currentCycle)} · ${escapeHtml(proj.currentStage)}</span>
+            <span class="strip-label">当前阶段:</span>
+            <span>${escapeHtml(proj.currentStage)}</span>
           </div>
           <div class="strip-item">
             <span class="strip-label">采集通路:</span>
@@ -519,7 +519,7 @@ function renderWorkbenchView() {
           </div>
           <div class="strip-item">
             <span class="strip-label">最后更新:</span>
-            <span>${escapeHtml(proj.collectorStatus.lastHeartbeat)}</span>
+            <span>${escapeHtml(String(proj.collectorStatus.lastHeartbeat).slice(0, 16))}</span>
           </div>
         </div>
         <button class="btn-secondary" onclick="switchProjectPrompt()">切换项目</button>
@@ -529,18 +529,19 @@ function renderWorkbenchView() {
       <div class="kanban-board-wrapper">
         <div class="kanban-board-header">
           <div>
-            <h2 style="font-size:14px; font-weight:600; color:var(--text-main);">角色看板 (按角色颜色与时态呈现)</h2>
+            <h2 style="font-size:14px; font-weight:600; color:var(--text-main);">角色看板</h2>
             <p style="font-size:12px; color:var(--text-muted);">
-              颜色区分职责分工，明暗与文字/形状区分时态（过去=灰/完成✓、现在=高亮/执行中▶、未来=淡虚线/未开始○）。点击卡片直达节点树。
+              颜色区分角色，明暗与符号区分时态。点击卡片直达节点树。
             </p>
           </div>
           <div class="kanban-legend">
-            <div class="legend-item"><span class="badge badge-role-planner">● 计划方</span></div>
-            <div class="legend-item"><span class="badge badge-role-backend">● 后端</span></div>
-            <div class="legend-item"><span class="badge badge-role-frontend">● 前端</span></div>
-            <div class="legend-item" style="margin-left:8px;"><span class="badge badge-status-past">✓ 过去</span></div>
-            <div class="legend-item"><span class="badge badge-status-present">▶ 现在</span></div>
-            <div class="legend-item"><span class="badge badge-status-future">○ 未来</span></div>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--role-planner);"></span>计划方</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--role-backend);"></span>后端</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--role-frontend);"></span>前端</span>
+            <span class="legend-sep"></span>
+            <span class="legend-item">✓ 过去</span>
+            <span class="legend-item">▶ 现在</span>
+            <span class="legend-item">○ 未来</span>
           </div>
         </div>
 
@@ -639,7 +640,7 @@ function renderWorkbenchView() {
               <div class="pending-action-item">
                 <div class="pending-action-top">
                   <strong>${escapeHtml(rec.type)}</strong>
-                  <span style="font-size:11px; color:var(--text-muted);">${escapeHtml(rec.occurredAt)}</span>
+                  <span style="font-size:11px; color:var(--text-muted); white-space:nowrap;">${escapeHtml(String(rec.occurredAt).replace(' (北京时间)', ''))}</span>
                 </div>
                 <div style="color:var(--text-body); font-size:12px;">${escapeHtml(rec.content)}</div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
@@ -761,36 +762,36 @@ function renderNodeTreeView() {
         <!-- 工具栏 (独立存在，搜索与筛选绝不重建此栏，保障 A02 输入焦点与 IME 连续性) -->
         <div class="linegraph-toolbar" id="linegraph-toolbar-area">
           <div>
-            <h1 class="page-title" style="margin:0; font-size:16px;">工序流转折线图 (角色泳道 × 阶段时序)</h1>
-            <p class="page-desc" style="margin:2px 0 0 0;">纵轴按角色划分执行轨道，横轴按阶段推进；折线展现工序流转拐点、节点状态与并行分支。</p>
+            <h1 class="page-title" style="margin:0; font-size:16px;">工序折线节点图</h1>
+            <p class="page-desc" style="margin:2px 0 0 0;">角色分轨道、阶段按时序推进，折线展示工序流转与并行分支。</p>
           </div>
           <div class="tree-filter-bar">
             <input type="search" id="nodetree-search-input" placeholder="搜索节点编号/名称/角色..." value="${escapeHtml(AppState.nodeTreeFilter.search)}"
-              oninput="handleNodeTreeSearch(this.value)" style="width:160px; font-size:12px; padding:4px 8px;">
+              oninput="handleNodeTreeSearch(this.value)" style="width:140px; font-size:12px; padding:4px 8px;">
             <select id="nodetree-role-filter" onchange="handleNodeTreeRoleFilter(this.value)" style="font-size:12px; padding:4px 8px;">
-              <option value="all" ${AppState.nodeTreeFilter.role === 'all' ? 'selected' : ''}>所有角色轨道</option>
-              <option value="planner" ${AppState.nodeTreeFilter.role === 'planner' ? 'selected' : ''}>计划方 (Codex)</option>
-              <option value="backend" ${AppState.nodeTreeFilter.role === 'backend' ? 'selected' : ''}>后端 (dsh)</option>
-              <option value="frontend" ${AppState.nodeTreeFilter.role === 'frontend' ? 'selected' : ''}>前端 (反重力)</option>
+              <option value="all" ${AppState.nodeTreeFilter.role === 'all' ? 'selected' : ''}>全部角色</option>
+              <option value="planner" ${AppState.nodeTreeFilter.role === 'planner' ? 'selected' : ''}>计划方</option>
+              <option value="backend" ${AppState.nodeTreeFilter.role === 'backend' ? 'selected' : ''}>后端</option>
+              <option value="frontend" ${AppState.nodeTreeFilter.role === 'frontend' ? 'selected' : ''}>前端</option>
             </select>
             <select id="nodetree-status-filter" onchange="handleNodeTreeStatusFilter(this.value)" style="font-size:12px; padding:4px 8px;">
-              <option value="all" ${AppState.nodeTreeFilter.status === 'all' ? 'selected' : ''}>所有状态</option>
-              <option value="completed" ${AppState.nodeTreeFilter.status === 'completed' ? 'selected' : ''}>已验收 (过去)</option>
-              <option value="in_progress" ${AppState.nodeTreeFilter.status === 'in_progress' ? 'selected' : ''}>进行中 (现在)</option>
-              <option value="pending" ${AppState.nodeTreeFilter.status === 'pending' ? 'selected' : ''}>未开始 (未来)</option>
+              <option value="all" ${AppState.nodeTreeFilter.status === 'all' ? 'selected' : ''}>全部状态</option>
+              <option value="completed" ${AppState.nodeTreeFilter.status === 'completed' ? 'selected' : ''}>已验收</option>
+              <option value="in_progress" ${AppState.nodeTreeFilter.status === 'in_progress' ? 'selected' : ''}>进行中</option>
+              <option value="pending" ${AppState.nodeTreeFilter.status === 'pending' ? 'selected' : ''}>未开始</option>
             </select>
             <!-- A05: 补充时间范围筛选 -->
             <select id="nodetree-time-filter" onchange="handleNodeTreeTimeFilter(this.value)" style="font-size:12px; padding:4px 8px;">
-              <option value="all" ${AppState.nodeTreeFilter.time === 'all' ? 'selected' : ''}>全部时间范围</option>
-              <option value="today" ${AppState.nodeTreeFilter.time === 'today' ? 'selected' : ''}>今天 (2026-10-21~22)</option>
-              <option value="week" ${AppState.nodeTreeFilter.time === 'week' ? 'selected' : ''}>本周 (2026-10-19~25)</option>
+              <option value="all" ${AppState.nodeTreeFilter.time === 'all' ? 'selected' : ''}>全部时间</option>
+              <option value="today" ${AppState.nodeTreeFilter.time === 'today' ? 'selected' : ''}>今天</option>
+              <option value="week" ${AppState.nodeTreeFilter.time === 'week' ? 'selected' : ''}>本周</option>
               <option value="earlier" ${AppState.nodeTreeFilter.time === 'earlier' ? 'selected' : ''}>更早工序</option>
             </select>
             <div style="display:inline-flex; border:1px solid var(--border-subtle); border-radius:6px; overflow:hidden; margin-left:4px;">
-              <button class="btn-subtle" style="padding:4px 10px; font-size:11px; border:none; ${AppState.nodeTreeFilter.viewMode !== 'list' ? 'background:var(--text-main); color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('linegraph')">
+              <button class="btn-subtle" style="padding:4px 12px; font-size:12px; border:none; ${AppState.nodeTreeFilter.viewMode !== 'list' ? 'background:var(--text-main); color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('linegraph')">
                 折线图
               </button>
-              <button class="btn-subtle" style="padding:4px 10px; font-size:11px; border:none; ${AppState.nodeTreeFilter.viewMode === 'list' ? 'background:var(--text-main); color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('list')">
+              <button class="btn-subtle" style="padding:4px 12px; font-size:12px; border:none; ${AppState.nodeTreeFilter.viewMode === 'list' ? 'background:var(--text-main); color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('list')">
                 树列表
               </button>
             </div>
@@ -997,25 +998,25 @@ function renderNodeTreeBodyContent(proj, selectedNode) {
 
   return `
     <!-- 图例与当前施工焦点提示 (R1: 类名供窄视口媒体查询折行钩子，宽视口样式不变) -->
-    <div class="linegraph-legend-bar" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-card-subtle); border:1px solid var(--border-light); border-radius:6px; padding:6px 12px; font-size:11px; margin-bottom:8px;">
-      <div class="linegraph-legend-group" style="display:flex; align-items:center; gap:16px;">
-        <span style="font-weight:600; color:var(--text-main);">折线图例：</span>
-        <span style="display:inline-flex; align-items:center; gap:4px;">
+    <div class="linegraph-legend-bar" style="display:flex; justify-content:space-between; align-items:center; gap:12px; background:var(--bg-card-subtle); border:1px solid var(--border-light); border-radius:6px; padding:6px 12px; font-size:12px; margin-bottom:8px;">
+      <div class="linegraph-legend-group" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <span style="color:var(--text-dim);">图例</span>
+        <span style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
           <span style="display:inline-block; width:18px; height:3px; background:#5A5A5A; border-radius:2px; vertical-align:middle;"></span>
           <span>已走通主干</span>
         </span>
-        <span style="display:inline-flex; align-items:center; gap:4px;">
+        <span style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
           <span style="display:inline-block; width:18px; height:3px; border-top:2px dashed #C9C9C9; vertical-align:middle;"></span>
           <span>未来规划流</span>
         </span>
-        <span style="display:inline-flex; align-items:center; gap:4px;">
+        <span style="display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
           <span style="display:inline-block; width:18px; height:3px; border-top:2px dashed #5A5A5A; vertical-align:middle;"></span>
-          <span>后端并行联动分支</span>
+          <span>并行联动分支</span>
         </span>
       </div>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
         <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--role-frontend); box-shadow:0 0 0 3px rgba(22,106,69,0.15);"></span>
-        <span style="color:var(--role-frontend); font-weight:600;">当前施工焦点: ${escapeHtml(selectedNode.id)} (${escapeHtml(selectedNode.roleName)})</span>
+        <span style="color:var(--role-frontend); font-weight:600;">当前焦点 ${escapeHtml(selectedNode.id)} · ${escapeHtml(selectedNode.roleName)}</span>
       </div>
     </div>
 
@@ -1628,7 +1629,7 @@ function renderArtifactsView() {
       <div class="page-title-row">
         <div>
           <h1 class="page-title">成品与证据 (只读审查)</h1>
-          <p class="page-desc">工序交付文档、技术指标、日志转录与安装包哈希。只读不可更改，支持多格式预览。</p>
+          <p class="page-desc">交付文档、指标、日志与哈希的只读审查，支持多格式预览。</p>
         </div>
         <div style="font-size:12px; color:var(--text-muted);">
           依 DEC-20261021-002: 后端证据纯文本化取证，无位图截图
@@ -1683,18 +1684,23 @@ function renderArtifactsView() {
             <tbody>
               ${filteredArtifacts.map(art => `
                 <tr class="${art.id === selectedArtifact.id ? 'selected' : ''}" style="cursor:pointer;" onclick="previewArtifact('${art.id}')">
-                  <td><strong>${escapeHtml(art.title)}</strong></td>
-                  <td><span class="badge badge-role-neutral">${escapeHtml(art.typeName)}</span></td>
-                  <td>
+                  <td><strong style="display:block; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(art.title)}">${escapeHtml(art.title)}</strong></td>
+                  <td style="white-space:nowrap;"><span class="badge badge-role-neutral">${escapeHtml(art.typeName)}</span></td>
+                  <td style="white-space:nowrap;">
                     <a href="javascript:void(0)" onclick="event.stopPropagation(); navigateTo('node-detail', { nodeId: '${art.nodeId}' })" style="color:var(--border-focus); text-decoration:none;">
                       ${escapeHtml(art.nodeId)}
                     </a>
                   </td>
-                  <td>${escapeHtml(art.author)}</td>
-                  <td>${escapeHtml(art.createdAt)}</td>
-                  <td>${escapeHtml(art.size)}</td>
-                  <td><code style="font-size:11px;">${escapeHtml(art.sha256.substring(0, 16))}...</code></td>
-                  <td>
+                  <td style="white-space:nowrap;">${(() => {
+                    const sep = art.author.indexOf(' (');
+                    return sep > 0
+                      ? `<div style="font-weight:600; font-size:12px;">${escapeHtml(art.author.slice(0, sep))}</div><div style="font-size:11px; color:var(--text-muted);">${escapeHtml(art.author.slice(sep + 2, -1))}</div>`
+                      : escapeHtml(art.author);
+                  })()}</td>
+                  <td style="white-space:nowrap;">${escapeHtml(art.createdAt)}</td>
+                  <td style="white-space:nowrap;">${escapeHtml(art.size)}</td>
+                  <td style="white-space:nowrap;"><code style="font-size:11px;">${escapeHtml(art.sha256.substring(0, 12))}...</code></td>
+                  <td style="white-space:nowrap;">
                     <button class="btn-secondary" style="font-size:11px; padding:2px 8px;" onclick="event.stopPropagation(); previewArtifact('${art.id}')">
                       ${art.id === selectedArtifact.id ? '当前查看' : '查看'}
                     </button>
@@ -1787,7 +1793,7 @@ function renderGitView() {
         <div class="page-title-row">
           <div>
             <h1 class="page-title">Git 提交记录 (只读审查)</h1>
-            <p class="page-desc">查看分支提交时间轴。遵从用户 2026-10-21 指示：只读、不做 diff、无写操作入口。</p>
+            <p class="page-desc">分支提交时间轴，只读查看、不做 diff、无写操作。时间均为北京时间。</p>
           </div>
         </div>
         <div class="empty-state-card">
@@ -1812,7 +1818,7 @@ function renderGitView() {
         hash: 'f98fca1',
         fullHash: 'f98fca1928374819283748192837481928374819',
         author: '反重力',
-        date: '2026-10-18 10:20:00 (Asia/Shanghai)',
+        date: '2026-10-18 10:20:00 (北京时间)',
         message: 'docs(ui): 增量历史提交 01 - 基础样式规范定稿',
         branch: AppState.gitBranch
       },
@@ -1820,7 +1826,7 @@ function renderGitView() {
         hash: 'cfc4cd9',
         fullHash: 'cfc4cd9102938471029384710293847102938471',
         author: 'Codex 计划智能体',
-        date: '2026-10-17 14:15:00 (Asia/Shanghai)',
+        date: '2026-10-17 14:15:00 (北京时间)',
         message: 'docs(plan): 增量历史提交 02 - H02-C 方案评审批准',
         branch: AppState.gitBranch
       }
@@ -1832,7 +1838,7 @@ function renderGitView() {
       <div class="page-title-row">
         <div>
           <h1 class="page-title">Git 提交记录 (只读审查)</h1>
-          <p class="page-desc">查看分支提交时间轴。遵从用户 2026-10-21 指示：只读、不做 diff、无写操作入口。</p>
+          <p class="page-desc">分支提交时间轴，只读查看、不做 diff、无写操作。时间均为北京时间。</p>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <label style="font-size:12px; color:var(--text-muted);">查看分支:</label>
@@ -1910,7 +1916,7 @@ function renderRawRecordsView() {
         <div class="page-title-row">
           <div>
             <h1 class="page-title">原始事实记录 (独立一级页)</h1>
-            <p class="page-desc">支撑工序节点输入与产出的事实记录。原始时间与内容只读不可改写，仅供确认归属与关联。</p>
+            <p class="page-desc">工序事件的原始事实，只读不可改写；仅供确认归属与关联，时间为北京时间。</p>
           </div>
         </div>
         <div class="empty-state-card">
@@ -1928,8 +1934,8 @@ function renderRawRecordsView() {
       <div class="page-title-row raw-records-toolbar">
         <div>
           <h1 class="page-title">原始事实记录 (独立一级页)</h1>
-          <p class="page-desc">
-            支撑工序节点输入与产出的事实记录。原始时间与内容只读不可改写，仅供确认归属与关联。
+            <p class="page-desc">
+            工序事件的原始事实，只读不可改写；仅供确认归属与关联，时间为北京时间。
           </p>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
@@ -1977,7 +1983,7 @@ function renderRawRecordsTableContent(proj) {
             <tr>
               <th style="width:130px;">记录编号</th>
               <th>来源工具与会话</th>
-              <th>发生时间 (Asia/Shanghai)</th>
+              <th>发生时间 (北京时间)</th>
               <th>接收时间</th>
               <th>事件性质与内容</th>
               <th>归属节点</th>
@@ -1999,27 +2005,27 @@ function renderRawRecordsTableContent(proj) {
                   <span class="badge badge-role-neutral" style="margin-right:4px;">${escapeHtml(rec.type)}</span>
                   ${escapeHtml(rec.content)}
                 </td>
-                <td>
+                <td style="white-space:nowrap;">
                   ${rec.associatedNode === '待核对' ?
                     '<span class="badge badge-status-pending">待核对</span>' :
                     `<a href="javascript:void(0)" onclick="navigateTo('node-detail', { nodeId: '${rec.associatedNode}' })" style="color:var(--border-focus); text-decoration:none; font-weight:600;">${escapeHtml(rec.associatedNode)}</a>`}
                 </td>
-                <td>
+                <td style="white-space:nowrap;">
                   ${rec.status === 'confirmed' ?
                     '<span class="badge badge-status-success">✓ 已确认</span>' :
                     '<span class="badge badge-status-pending">⚠ 等你确认</span>'}
                 </td>
                 <td>
-                  <div style="display:flex; gap:6px; align-items:center;">
+                  <div style="display:flex; gap:6px; align-items:center; white-space:nowrap;">
                     ${rec.status === 'pending' ? `
                       <button class="btn-primary" style="font-size:11px; padding:2px 8px;" onclick="confirmRecordAssignment('${rec.id}')">
                         确认归属
                       </button>
                     ` : `
-                      <button class="btn-subtle" style="font-size:11px; padding:2px 8px;" onclick="reassignRecord('${rec.id}')">
+                      <button class="btn-subtle" style="font-size:11px; padding:2px 8px; white-space:nowrap;" onclick="reassignRecord('${rec.id}')">
                         修改归属
                       </button>
-                      <button class="btn-warning" style="font-size:11px; padding:2px 6px;" onclick="markRecordAsPending('${rec.id}')" title="A10: 标记为待核对">
+                      <button class="btn-warning" style="font-size:11px; padding:2px 6px; white-space:nowrap;" onclick="markRecordAsPending('${rec.id}')" title="A10: 标记为待核对">
                         设待核对
                       </button>
                     `}
@@ -2140,7 +2146,7 @@ function renderTeamView() {
         <div class="page-title-row">
           <div>
             <h1 class="page-title">成员与分工 (独立一级页)</h1>
-            <p class="page-desc">在岗执行者、模型规格与任职档案。红线：换人必须新建任职，不顶名、不改写历史。</p>
+            <p class="page-desc">在岗执行者、模型规格与任职档案；换人须新建任职，不顶名、不改历史。</p>
           </div>
           <button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>
         </div>
@@ -2159,7 +2165,7 @@ function renderTeamView() {
         <div>
           <h1 class="page-title">成员与分工 (独立一级页)</h1>
           <p class="page-desc">
-            在岗执行者、模型规格与任职档案。红线：换人必须新建任职，不顶名、不改写历史。
+            在岗执行者、模型规格与任职档案；换人须新建任职，不顶名、不改历史。
           </p>
         </div>
         ${isNoPerm ?
@@ -2210,7 +2216,7 @@ function renderTeamView() {
                 <div style="font-size:12px; color:var(--text-body); background:var(--bg-card-subtle); padding:8px; border-radius:4px;">
                   <div><strong>负责职责</strong>: ${escapeHtml(m.scope)}</div>
                   <div style="margin-top:4px;"><strong>当前工序</strong>: <code>${escapeHtml(m.currentNode)}</code> ${escapeHtml(m.currentNodeTitle || '')}</div>
-                  <div style="margin-top:4px; font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between;">
+                  <div style="margin-top:4px; font-size:11px; color:var(--text-muted); display:flex; flex-direction:column; gap:2px;">
                     <span>上任时间: ${escapeHtml(m.startDate || '2026-10-21')}</span>
                     <span>心跳: ${escapeHtml(m.lastHeartbeat)}</span>
                   </div>

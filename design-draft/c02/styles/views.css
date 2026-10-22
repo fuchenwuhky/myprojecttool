@@ -103,26 +103,27 @@
   background-color: #FFFFFF;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  padding: 12px 18px;
+  padding: 14px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-4);
 }
 .strip-meta-list {
   display: flex;
   align-items: center;
-  gap: 24px;
-  font-size: 13px;
+  gap: var(--space-4);
+  font-size: var(--fs-secondary);
   color: var(--text-body);
   flex-wrap: wrap;
 }
 .strip-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  white-space: nowrap;
 }
 .strip-label {
   color: var(--text-muted);
@@ -151,29 +152,44 @@
   background-color: #FFFFFF;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
-  padding: 16px;
+  padding: var(--space-5);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-4);
 }
 
 .kanban-board-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
 }
 .kanban-legend {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 11px;
+  gap: var(--space-3);
+  font-size: var(--fs-meta);
   color: var(--text-muted);
   flex-wrap: wrap;
+  white-space: nowrap;
 }
 .legend-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  gap: 5px;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.legend-sep {
+  width: 1px;
+  height: 12px;
+  background-color: var(--border-subtle);
+  margin: 0 2px;
 }
 
 .kanban-lanes {
@@ -187,10 +203,10 @@
   background-color: var(--bg-card-subtle);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  padding: 14px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .lane-header {
@@ -219,7 +235,7 @@
   background-color: #FFFFFF;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -244,15 +260,14 @@
   z-index: 2;
   background-color: #FFFFFF;
 }
+/* 焦点标签随卡片内文流排布（不再悬浮压住右上角状态徽章） */
 .current-focus-badge {
-  position: absolute;
-  top: -8px;
-  right: 12px;
+  align-self: flex-start;
   background-color: #242424;
   color: #FFFFFF;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 4px;
 }
 
@@ -293,7 +308,7 @@
 .workbench-bottom-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr;
-  gap: 16px;
+  gap: var(--space-5);
 }
 
 .summary-card-block {
@@ -384,9 +399,9 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-3);
   border-bottom: 1px solid var(--border-light);
-  padding-bottom: 10px;
+  padding-bottom: var(--space-3);
 }
 
 /* 折线图主画布容器 */
@@ -680,6 +695,12 @@
   font-size: 13px;
   line-height: 1.6;
   color: var(--text-body);
+}
+
+/* 计划书表格：末列（多为状态）不折行，避免“进行中”等词中断行 */
+.markdown-rendered-view .data-table th:last-child,
+.markdown-rendered-view .data-table td:last-child {
+  white-space: nowrap;
 }
 
 

@@ -12,7 +12,7 @@ const MOCK_PROJECTS = {
     rootPath: 'D:/myprojecttool',
     repository: 'https://github.com/example/myprojecttool.git',
     defaultBranch: 'c02-design-draft',
-    currentCycle: '2026年 / 第二周期 (C02)',
+    currentCycle: '第二周期 (C02)',
     cycleStructure: '年度规划 > 2026 > C02 周期',
     currentStage: 'S01 页面架构与视觉草案',
     lastOpened: '刚刚 (2026-10-21 20:25)',
@@ -324,7 +324,7 @@ const MOCK_PROJECTS = {
         nodeTitle: '编制 C02 需求与逐页信息架构',
         stage: 'C02',
         author: 'Codex 计划智能体 (ROL-PLN-001)',
-        createdAt: '2026-10-21 17:30:00 (Asia/Shanghai)',
+        createdAt: '2026-10-21 17:30:00 (北京时间)',
         size: '12,684 字节',
         sha256: 'a872f9103bc218de498f3c7e01b392a8741e98d2e8b2410a563f8104e101ab29',
         previewable: true,
@@ -339,7 +339,7 @@ const MOCK_PROJECTS = {
         nodeTitle: '编制 C02 需求与逐页信息架构',
         stage: 'C02',
         author: 'Codex 计划智能体 (ROL-PLN-001)',
-        createdAt: '2026-10-21 17:45:00 (Asia/Shanghai)',
+        createdAt: '2026-10-21 17:45:00 (北京时间)',
         size: '3,892 字节',
         sha256: 'b561c8901ad9821ef603a1103cc78921df010293021938a102948210381029aa',
         previewable: true,
@@ -354,7 +354,7 @@ const MOCK_PROJECTS = {
         nodeTitle: 'C01 真实联动复跑与文本取证',
         stage: 'C01',
         author: 'dsh (ROL-BE-001)',
-        createdAt: '2026-10-21 19:15:20 (Asia/Shanghai)',
+        createdAt: '2026-10-21 19:15:20 (北京时间)',
         size: '86,220 字节',
         sha256: 'c483a9921b10aef021876412abef010293847291038471928371029384710293',
         previewable: true,
@@ -369,7 +369,7 @@ const MOCK_PROJECTS = {
         nodeTitle: 'C01 真实联动复跑与文本取证',
         stage: 'C01',
         author: 'dsh (ROL-BE-001)',
-        createdAt: '2026-10-21 19:30:00 (Asia/Shanghai)',
+        createdAt: '2026-10-21 19:30:00 (北京时间)',
         size: '19,941,454 字节',
         sha256: '5848893fd583109aef8271038a892b1029384710293847102938471029384710',
         previewable: false,
@@ -382,7 +382,7 @@ const MOCK_PROJECTS = {
         hash: '6ba722d',
         fullHash: '6ba722dd479a93e9eb1ae2c47bed46589c3079d9',
         author: '反重力 (Gemini 3.8 Flash)',
-        date: '2026-10-21 20:40:00 (Asia/Shanghai)',
+        date: '2026-10-21 20:40:00 (北京时间)',
         message: 'feat(ui): 交付 C02 9+1 页面完整可点击草案与逐页视觉自检 (COD-20261021-001/EVD-20261021-001)',
         branch: 'c02-design-draft'
       },
@@ -390,7 +390,7 @@ const MOCK_PROJECTS = {
         hash: '152f36b',
         fullHash: '152f36b8c91a0293e81039da0192847192837481',
         author: '反重力 (Gemini 3.8 Flash)',
-        date: '2026-10-21 12:45:00 (Asia/Shanghai)',
+        date: '2026-10-21 12:45:00 (北京时间)',
         message: 'fix(ui): 落实 STA-20261020-005 联动排查与自愈修复并重建交付',
         branch: 'c02-design-draft'
       },
@@ -398,7 +398,7 @@ const MOCK_PROJECTS = {
         hash: '3da3694',
         fullHash: '3da3694f826d9c490a071d09e5781a942bc7190e',
         author: 'Codex 计划智能体',
-        date: '2026-10-21 18:22:10 (Asia/Shanghai)',
+        date: '2026-10-21 18:22:10 (北京时间)',
         message: 'docs(c02): 落地 DEC-20261021-003、BRD v0.4、DES-001、STA-001 并升 agents.md v1.53',
         branch: 'main'
       },
@@ -406,7 +406,7 @@ const MOCK_PROJECTS = {
         hash: '145eb65',
         fullHash: '145eb65ab4d1cdbd2e6bf8970b6f07703311739d',
         author: 'Codex 计划智能体',
-        date: '2026-10-15 16:20:00 (Asia/Shanghai)',
+        date: '2026-10-15 16:20:00 (北京时间)',
         message: 'docs(ui): 保存用户确认的简洁工作台页面模板与基线草案 01',
         branch: 'main'
       },
@@ -414,7 +414,7 @@ const MOCK_PROJECTS = {
         hash: '9ec55dd',
         fullHash: '9ec55dd019283748192837481928374819283748',
         author: '反重力 (Gemini 3.8 Flash)',
-        date: '2026-10-20 23:10:00 (Asia/Shanghai)',
+        date: '2026-10-20 23:10:00 (北京时间)',
         message: 'feat(ui): 完成 E04 真实数据复验与全链路留证（Windows 本机先行）',
         branch: 'frontend/C01'
       },
@@ -422,7 +422,7 @@ const MOCK_PROJECTS = {
         hash: '8b57638',
         fullHash: '8b57638102938471029384710293847102938471',
         author: 'dsh (deepseekv4.1flash)',
-        date: '2026-10-21 09:30:15 (Asia/Shanghai)',
+        date: '2026-10-21 09:30:15 (北京时间)',
         message: 'test(be): 严格时序联动环境准备与服务自检',
         branch: 'backend/C01'
       },
@@ -430,7 +430,7 @@ const MOCK_PROJECTS = {
         hash: '3c86f77',
         fullHash: '3c86f77019283748192837481928374819283748',
         author: 'dsh (deepseekv4.1flash)',
-        date: '2026-10-20 18:40:00 (Asia/Shanghai)',
+        date: '2026-10-20 18:40:00 (北京时间)',
         message: 'fix(be): 完成 RWK-008 安装级换装验证，0.2.6 接管运行',
         branch: 'backend/C01'
       }
@@ -441,7 +441,7 @@ const MOCK_PROJECTS = {
         id: 'REC-20261021-01',
         tool: 'dsh 监控插件 v0.2.7',
         session: 'ses_20261021_01_codex',
-        occurredAt: '2026-10-21 17:15:30 (Asia/Shanghai)',
+        occurredAt: '2026-10-21 17:15:30 (北京时间)',
         receivedAt: '2026-10-21 17:15:31.024',
         type: '文件产出事件',
         content: '生成设计文件 docs/work-items/2026/C02/design/DES-20261021-001.md',
@@ -453,7 +453,7 @@ const MOCK_PROJECTS = {
         id: 'REC-20261021-02',
         tool: 'GitHub Webhook (只读监听)',
         session: 'gh_push_sync',
-        occurredAt: '2026-10-21 18:22:10 (Asia/Shanghai)',
+        occurredAt: '2026-10-21 18:22:10 (北京时间)',
         receivedAt: '2026-10-21 18:22:11.450',
         type: '版本推送事实',
         content: '提交 3da3694 推送至 origin/main',
@@ -465,7 +465,7 @@ const MOCK_PROJECTS = {
         id: 'REC-20261021-03',
         tool: '前端开发工作区 (Antigravity)',
         session: 'ses_20261021_02_agy',
-        occurredAt: '2026-10-21 20:23:45 (Asia/Shanghai)',
+        occurredAt: '2026-10-21 20:23:45 (北京时间)',
         receivedAt: '2026-10-21 20:23:46.110',
         type: '开工上报记录',
         content: '角色: 前端施工 (反重力), 模型: Gemini 3.8 Flash, 目标节点: C02-UI-001',
@@ -477,7 +477,7 @@ const MOCK_PROJECTS = {
         id: 'REC-20261021-04',
         tool: '文件系统监听器',
         session: 'fs_watch_local',
-        occurredAt: '2026-10-21 20:26:15 (Asia/Shanghai)',
+        occurredAt: '2026-10-21 20:26:15 (北京时间)',
         receivedAt: '2026-10-21 20:26:15.900',
         type: '目录创建记录',
         content: '新建独立草案目录 design-draft/c02/ 及其样式脚本目录',
@@ -489,7 +489,7 @@ const MOCK_PROJECTS = {
         id: 'REC-20261021-05',
         tool: 'dsh 监控插件 v0.2.7',
         session: 'ses_20261021_03_be',
-        occurredAt: '2026-10-21 19:15:02 (Asia/Shanghai)',
+        occurredAt: '2026-10-21 19:15:02 (北京时间)',
         receivedAt: '2026-10-21 19:15:02.320',
         type: '健康心跳检查',
         content: '接收端端口 41062 探针联通，健康度 100%',
@@ -513,7 +513,7 @@ const MOCK_PROJECTS = {
         id: 'REC-20261021-PENDING-01',
         tool: '文件系统监听器',
         session: 'fs_watch_local',
-        occurredAt: '2026-10-21 19:40:12 (Asia/Shanghai)',
+        occurredAt: '2026-10-21 19:40:12 (北京时间)',
         receivedAt: '2026-10-21 19:40:13.150',
         type: '未登记文件事实',
         content: '在 evidence/misc_test_probe.txt 检测到新文件，未匹配到当前执行中的节点',
@@ -655,7 +655,7 @@ const MOCK_PROJECTS = {
     rootPath: 'D:/projects/sample-ecommerce-web',
     repository: 'https://github.com/example/sample-ecommerce-web.git',
     defaultBranch: 'main',
-    currentCycle: '2026年 / 第四季度 (Q4)',
+    currentCycle: '第四季度 (Q4)',
     cycleStructure: '敏捷冲刺 > 2026 > Q4',
     currentStage: '里程碑 01: 基础购物车构建',
     lastOpened: '3 天前 (2026-10-18)',
@@ -821,7 +821,7 @@ const MOCK_PROJECTS = {
         id: 'REC-ECOMM-01',
         tool: 'VS Code Git Extension',
         session: 'vscode_sess_01',
-        occurredAt: '2026-10-18 16:29:00 (Asia/Shanghai)',
+        occurredAt: '2026-10-18 16:29:00 (北京时间)',
         receivedAt: '2026-10-18 16:29:01.000',
         type: '代码提交事实',
         content: '提交 b719401',
@@ -900,7 +900,7 @@ const MOCK_PROJECTS = {
     rootPath: 'D:/my project test/工序 01 目录/sample project with space/',
     repository: 'https://github.com/example/sample project with space.git',
     defaultBranch: 'main',
-    currentCycle: '2026年度 / 第一周期 (C01: 基础建设)',
+    currentCycle: '第一周期 (C01)',
     cycleStructure: '年度规划 > 2026 > C01 周期',
     currentStage: 'S01 核心链路打通',
     lastOpened: '昨天 (2026-10-20 18:00)',
@@ -961,13 +961,13 @@ const MOCK_PROJECTS = {
       { id: 'PLN-CSP-01', number: 'PLN-CSP-01', title: '路径容错专项工作计划', version: 'v1.0', date: '2026-10-10', status: 'approved', statusLabel: '已批准', coveredStages: 'C01', nodeCount: 1, author: 'Codex', contentMarkdown: '# 路径容错专项计划书\n测试在包含中文和空格目录下的工作台排版表现。' }
     ],
     artifacts: [
-      { id: 'ART-CSP-01', name: 'path-test-report.md', type: 'markdown', typeName: 'Markdown 报告', stage: 'C01', author: 'Codex', createdAt: '2026-10-15 10:00:00 (Asia/Shanghai)', size: '2,400 字节', sha: '112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00', path: 'D:/my project test/工序 01 目录/sample project with space/docs/report.md', nodeId: 'CSP-001', nodeTitle: '验证空格与中文路径解析正确性与排版折行', previewContent: '# 路径兼容报告\n路径：D:/my project test/工序 01 目录/sample project with space/ 正常解析。' }
+      { id: 'ART-CSP-01', name: 'path-test-report.md', type: 'markdown', typeName: 'Markdown 报告', stage: 'C01', author: 'Codex', createdAt: '2026-10-15 10:00:00 (北京时间)', size: '2,400 字节', sha: '112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00', path: 'D:/my project test/工序 01 目录/sample project with space/docs/report.md', nodeId: 'CSP-001', nodeTitle: '验证空格与中文路径解析正确性与排版折行', previewContent: '# 路径兼容报告\n路径：D:/my project test/工序 01 目录/sample project with space/ 正常解析。' }
     ],
     gitCommits: [
       { hash: 'space01', fullHash: 'space01000000000000000000000000000000000', author: 'Codex', date: '2026-10-15 10:30', message: 'test: 验证中文与空格路径正常提交', branch: 'main' }
     ],
     rawRecords: [
-      { id: 'REC-CSP-01', source: '文件系统', nature: '路径探针扫描', eventTime: '2026-10-15 09:30:00 (Asia/Shanghai)', receiveTime: '2026-10-15 09:30:01 (Asia/Shanghai)', status: 'confirmed', statusText: '已确认归属', associatedNode: 'CSP-001', detailText: '成功扫描 D:/my project test/工序 01 目录/sample project with space/' }
+      { id: 'REC-CSP-01', source: '文件系统', nature: '路径探针扫描', eventTime: '2026-10-15 09:30:00 (北京时间)', receiveTime: '2026-10-15 09:30:01 (北京时间)', status: 'confirmed', statusText: '已确认归属', associatedNode: 'CSP-001', detailText: '成功扫描 D:/my project test/工序 01 目录/sample project with space/' }
     ],
     members: {
       activeRoles: [
