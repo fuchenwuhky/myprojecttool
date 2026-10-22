@@ -1,0 +1,697 @@
+{
+  "checks": [
+    {
+      "name": "P03 default, select, close",
+      "pass": true,
+      "initial": true,
+      "selected": true,
+      "closed": true
+    },
+    {
+      "name": "P03 search and composition focus",
+      "pass": true,
+      "latin": true,
+      "compositionEvents": true,
+      "matched": 1
+    },
+    {
+      "name": "P06 Markdown, filters, no-match preview",
+      "pass": true,
+      "md": true,
+      "counts": [
+        4,
+        2,
+        2,
+        2,
+        0,
+        1,
+        4
+      ],
+      "empty": true
+    },
+    {
+      "name": "Markdown structure and unsafe links",
+      "pass": true,
+      "links": [
+        "https://example.com",
+        "#node-detail"
+      ]
+    },
+    {
+      "name": "P08 search, confirmation, counters, original preserved",
+      "pass": true,
+      "focus": true,
+      "modal": true,
+      "confirmed": true,
+      "count": 0,
+      "badge": "0"
+    },
+    {
+      "name": "P07 graph/list/filter/pagination/details",
+      "pass": true,
+      "edges": 6,
+      "details": true,
+      "same": true,
+      "loaded": 9,
+      "filtered": true
+    },
+    {
+      "name": "Readonly team and records",
+      "pass": true,
+      "team": true,
+      "records": true
+    },
+    {
+      "name": "Project switching resets selections",
+      "pass": true,
+      "reset": true,
+      "project": "proj-beta"
+    },
+    {
+      "name": "P03 selected reachable 1600",
+      "pass": true,
+      "width": 1600,
+      "drawerWidth": 319
+    },
+    {
+      "name": "P03 selected reachable 1280",
+      "pass": true,
+      "width": 1280,
+      "drawerWidth": 319
+    },
+    {
+      "name": "P03 selected reachable 854",
+      "pass": true,
+      "width": 854,
+      "drawerWidth": 546
+    },
+    {
+      "name": "P03 selected reachable 640",
+      "pass": true,
+      "width": 640,
+      "drawerWidth": 413
+    },
+    {
+      "name": "Empty project-select",
+      "pass": true,
+      "text": "项目选择\n\n单人、本机、隔离的工程进度空间。选择一个已登记的项目或打开新文件夹。\n\n+ 登记新项目\n暂无登记项目\n\n当前未配置任何已登记工程目录，请点击上方“登记新项目”或通过下方模拟器打开本地文件夹。\n\n打开本地文件夹 (【演示】)\n恢复演示示例"
+    },
+    {
+      "name": "Empty workbench",
+      "pass": true,
+      "text": "尚未登记工序节点\n\n当前项目还没有创建工序节点。您可以按照目录规范在 .c01/nodes.json 放置初始规划，或通过工作计划书自动生成。\n\n恢复示例节点"
+    },
+    {
+      "name": "Empty nodetree",
+      "pass": true,
+      "text": "工序折线图暂无数据\n\n未检测到工序节点配置\n\n恢复正常示例"
+    },
+    {
+      "name": "Empty node-detail",
+      "pass": true,
+      "text": "暂无工序节点详情\n\n当前项目无可用工序节点，无法查看工序详情。\n\n返回工序树"
+    },
+    {
+      "name": "Empty plans",
+      "pass": true,
+      "text": "尚未产生计划书\n\n请在 plans/ 目录下按 PLN-编号-标题.md 规范编制计划书。\n\n恢复示例计划"
+    },
+    {
+      "name": "Empty artifacts",
+      "pass": true,
+      "text": "成品与证据暂无数据\n\n未检测到已登记的交付物或证据\n\n恢复正常示例"
+    },
+    {
+      "name": "Empty git",
+      "pass": true,
+      "text": "Git 提交记录\n分支节点图\n时间列表\n查看分支\n全部分支\nmain\nbackend/C01\nc02-design-draft\nfrontend/C01\n已展示 0 / 0 条\n\n暂无 Git 提交记录\n\n当前项目或分支尚未生成任何代码提交记录。\n\n恢复正常示例\n已展示全部记录"
+    },
+    {
+      "name": "Empty raw-records",
+      "pass": true,
+      "text": "原始事实记录\n\n查看发生了什么，确认记录属于哪项任务。原文不改写。\n\n暂无原始事实记录\n\n当前项目尚未检测到任何待确认或已归属的采集原始事实条目。\n\n恢复正常示例"
+    },
+    {
+      "name": "Empty team",
+      "pass": true,
+      "text": "成员与分工\n\n谁在做、负责什么。更换成员时登记新任职，保留历史。\n\n+ 登记新任职\n暂无在岗成员与任职\n\n当前项目处于空态演示，尚未登记任何执行智能体或人员档案，请点击上方按钮登记开工任职。\n\n恢复示例成员"
+    },
+    {
+      "name": "Empty settings",
+      "pass": true,
+      "text": "系统与项目设置\n\n项目基础登记、采集与工具关联状态、以及目录规范自动识别校验。\n\n未检测到项目配置\n\n当前项目处于空态演示，尚未检测到 .c01/project.json 与采集配置文件。\n\n恢复示例配置"
+    },
+    {
+      "name": "Tree inner scroll return",
+      "pass": true,
+      "before": 94,
+      "after": 94
+    },
+    {
+      "name": "P08 required choice, reassignment, pending round-trip",
+      "pass": true,
+      "invalid": true,
+      "confirmed": true,
+      "pending": "pending"
+    },
+    {
+      "name": "P06 text and binary previews",
+      "pass": true,
+      "text": true,
+      "binary": true,
+      "modal": true
+    },
+    {
+      "name": "P05 formatted plans and internal links",
+      "pass": true,
+      "plans": 2,
+      "linked": true
+    },
+    {
+      "name": "P09 register, end and archive appointment",
+      "pass": true,
+      "registered": true,
+      "ended": "offline",
+      "history": 3
+    },
+    {
+      "name": "P01 folder selection and registration",
+      "pass": true,
+      "filled": true,
+      "registered": true,
+      "listed": true,
+      "oneNode": true
+    },
+    {
+      "name": "P01 unreadable folder preserves project",
+      "pass": true
+    },
+    {
+      "name": "All pages project proj-beta",
+      "pass": true,
+      "results": [
+        {
+          "page": "project-select",
+          "rendered": true
+        },
+        {
+          "page": "workbench",
+          "rendered": true
+        },
+        {
+          "page": "nodetree",
+          "rendered": true
+        },
+        {
+          "page": "node-detail",
+          "rendered": true
+        },
+        {
+          "page": "plans",
+          "rendered": true
+        },
+        {
+          "page": "artifacts",
+          "rendered": true
+        },
+        {
+          "page": "git",
+          "rendered": true
+        },
+        {
+          "page": "raw-records",
+          "rendered": true
+        },
+        {
+          "page": "team",
+          "rendered": true
+        },
+        {
+          "page": "settings",
+          "rendered": true
+        }
+      ]
+    },
+    {
+      "name": "All pages project proj-chinese-space",
+      "pass": true,
+      "results": [
+        {
+          "page": "project-select",
+          "rendered": true
+        },
+        {
+          "page": "workbench",
+          "rendered": true
+        },
+        {
+          "page": "nodetree",
+          "rendered": true
+        },
+        {
+          "page": "node-detail",
+          "rendered": true
+        },
+        {
+          "page": "plans",
+          "rendered": true
+        },
+        {
+          "page": "artifacts",
+          "rendered": true
+        },
+        {
+          "page": "git",
+          "rendered": true
+        },
+        {
+          "page": "raw-records",
+          "rendered": true
+        },
+        {
+          "page": "team",
+          "rendered": true
+        },
+        {
+          "page": "settings",
+          "rendered": true
+        }
+      ]
+    },
+    {
+      "name": "P07 real clipboard and unavailable fallback",
+      "pass": true,
+      "copied": true,
+      "fallback": true
+    },
+    {
+      "name": "P07 empty restoration synchronizes scenario",
+      "pass": true
+    },
+    {
+      "name": "P07 unknown parents never invent edges",
+      "pass": true
+    },
+    {
+      "name": "Warning scenario offline",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控 (核心)\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n系统设置\n"
+    },
+    {
+      "name": "Warning scenario invalid_dir",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控 (核心)\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n系统设置\n"
+    },
+    {
+      "name": "Warning scenario identity_mismatch",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控 (核心)\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n成员与分工"
+    },
+    {
+      "name": "Warning scenario no_permission",
+      "pass": true,
+      "text": "C2\n开发过程面板\nmyprojecttool (开发过程面板)\n第二周期 (C02)\n⇄\n启动与空间\n项目选择\n过程监控 (核心)\n工作台看板\n工序节点树\n原始事实记录\n1\n资料与证据\n工作计划书\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n前端页面草案 · 示例数据\nmyprojecttool\n/\n第二周期 (C02)\n/\n系统设置\n"
+    },
+    {
+      "name": "Direct file startup and six pages",
+      "pass": true,
+      "initial": true,
+      "pages": 6
+    }
+  ],
+  "layouts": [
+    {
+      "width": 1600,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          308,
+          344,
+          428
+        ],
+        [
+          308,
+          344,
+          428
+        ],
+        [
+          308,
+          344,
+          428
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 1600,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 1136,
+        "scroll": 1136
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 1600,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 1121,
+        "scroll": 1121
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 1600,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录"
+    },
+    {
+      "width": 1600,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 1121,
+        "scroll": 1121
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 1600,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    },
+    {
+      "width": 1280,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          308,
+          344,
+          428
+        ],
+        [
+          308,
+          344,
+          428
+        ],
+        [
+          308,
+          344,
+          428
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 1280,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 966,
+        "scroll": 966
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 1280,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 951,
+        "scroll": 951
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 1280,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录"
+    },
+    {
+      "width": 1280,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 951,
+        "scroll": 951
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 1280,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    },
+    {
+      "width": 854,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          308,
+          344,
+          428
+        ],
+        [
+          756,
+          792,
+          876
+        ],
+        [
+          1010,
+          1046,
+          1130
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 854,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 561,
+        "scroll": 900
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 854,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 546,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 854,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录"
+    },
+    {
+      "width": 854,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 546,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 854,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    },
+    {
+      "width": 640,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [
+        [
+          319,
+          355,
+          439
+        ],
+        [
+          767,
+          803,
+          887
+        ],
+        [
+          1021,
+          1057,
+          1141
+        ]
+      ],
+      "title": "工作台看板"
+    },
+    {
+      "width": 640,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": {
+        "width": 413,
+        "scroll": 900
+      },
+      "table": null,
+      "cardRows": [],
+      "title": null
+    },
+    {
+      "width": 640,
+      "page": "artifacts",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 413,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "成品与证据"
+    },
+    {
+      "width": 640,
+      "page": "git",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "Git 提交记录"
+    },
+    {
+      "width": 640,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": {
+        "width": 413,
+        "scroll": 780
+      },
+      "cardRows": [],
+      "title": "原始事实记录"
+    },
+    {
+      "width": 640,
+      "page": "team",
+      "bodyOverflow": false,
+      "viewportOverflow": false,
+      "graph": null,
+      "table": null,
+      "cardRows": [],
+      "title": "成员与分工"
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "V17-1280-workbench.png",
+    "V17-1280-nodetree.png",
+    "V17-1280-nodetree-selected.png",
+    "V17-1280-artifacts.png",
+    "V17-1280-git.png",
+    "V17-1280-raw-records.png",
+    "V17-1280-team.png",
+    "V17-640-workbench.png",
+    "V17-640-nodetree.png",
+    "V17-640-artifacts.png",
+    "V17-640-git.png",
+    "V17-640-raw-records.png",
+    "V17-640-team.png",
+    "V17-1280-records-pending.png",
+    "V17-1280-markdown-preview.png",
+    "V17-1280-git-list.png"
+  ],
+  "sources": {
+    "index.html": "8d93a609aa565e4e1b9987525118fab8ed50c1c6ea009b6cf5a67d6077c832b0",
+    "scripts/app.js": "1dc02fcfe2397e6af9492c7689fb4fe02ed1dc009cc78ff48dd5fe99dd520f8c",
+    "scripts/content-view.js": "edb50ad11004f2e19a35f668aab04919e6273423b46418fe2bb5c3dfc2a580b7",
+    "scripts/git-view.js": "51eca70718a0a2a9869e2a9041ed14448c03fef19efe82a1431be92b7afb3c8f",
+    "scripts/markdown.js": "ac1f36bcb4e80cc0b5892a7a1b78231285f48787bdf3f4ce7183b1e755c46bf4",
+    "scripts/mock-data.js": "97b4b574c960f1276ddf762686a9b1ed55355b04e76b70b8f45600c81aa13548",
+    "styles/base.css": "8ee8210ef5ee38f49086fc8406de703d25e2a3ad117f72503455f5a73a385c72",
+    "styles/views.css": "197718d69aef1bee343e49e0a77290b9def107241b826c1e8de850bf1cae93a5",
+    "styles/git-view.css": "a70d9dc084cb070f136d7e9ac98b298db71946ee8bc3534e5b06554099b420db",
+    "tools/verify-ui.cjs": "95e9ac35e4c7581c2f7a67281e50b5e0867f9169f2d424bc53832f9175da7658"
+  },
+  "createdAt": "2026-10-22T11:27:53.674Z",
+  "passed": true
+}

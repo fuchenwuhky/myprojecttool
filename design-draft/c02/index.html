@@ -7,9 +7,12 @@
   <title>开发过程面板 · C02 前端页面草案 (可点击原型)</title>
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/views.css">
-  <!-- 模拟数据与交互控制器 -->
+  <link rel="stylesheet" href="styles/git-view.css">
   <script src="scripts/mock-data.js"></script>
   <script src="scripts/app.js"></script>
+  <script src="scripts/markdown.js"></script>
+  <script src="scripts/content-view.js"></script>
+  <script src="scripts/git-view.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -107,7 +110,7 @@
           </nav>
         </div>
         <div class="topbar-right">
-          <span id="collector-status-pill" class="badge badge-status-success" style="font-size:11px;">● 采集服务: 运行中 (41062)</span>
+          <span id="collector-status-pill" class="badge badge-status-success">采集正常</span>
           <span class="sample-data-tag">示例数据 · 草案原型</span>
           <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);" id="system-clock">Asia/Shanghai</span>
         </div>

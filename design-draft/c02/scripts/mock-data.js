@@ -376,7 +376,8 @@ const MOCK_PROJECTS = {
         previewContent: '二进制可执行产物，不支持在浏览器草案中直接内嵌查看。您可以验证其 SHA-256 哈希值或在资源管理器中打开。'
       }
     ],
-    // Git 提交历史 (严格按分支归属)
+    // Git 示例：分支关系为示意，非真实仓库拓扑；parents 引用本数组的示例 hash。
+    // 固定保存全部历史供两种视图分页；分支筛选依据标记，不冒充 Git 可达性查询。
     gitCommits: [
       {
         hash: '6ba722d',
@@ -384,7 +385,9 @@ const MOCK_PROJECTS = {
         author: '反重力 (Gemini 3.8 Flash)',
         date: '2026-10-21 20:40:00 (北京时间)',
         message: 'feat(ui): 交付 C02 9+1 页面完整可点击草案与逐页视觉自检 (COD-20261021-001/EVD-20261021-001)',
-        branch: 'c02-design-draft'
+        branch: 'c02-design-draft',
+        parents: ['152f36b', '3da3694'],
+        parentRelation: 'illustrative'
       },
       {
         hash: '152f36b',
@@ -392,7 +395,9 @@ const MOCK_PROJECTS = {
         author: '反重力 (Gemini 3.8 Flash)',
         date: '2026-10-21 12:45:00 (北京时间)',
         message: 'fix(ui): 落实 STA-20261020-005 联动排查与自愈修复并重建交付',
-        branch: 'c02-design-draft'
+        branch: 'c02-design-draft',
+        parents: ['9ec55dd'],
+        parentRelation: 'illustrative'
       },
       {
         hash: '3da3694',
@@ -400,7 +405,9 @@ const MOCK_PROJECTS = {
         author: 'Codex 计划智能体',
         date: '2026-10-21 18:22:10 (北京时间)',
         message: 'docs(c02): 落地 DEC-20261021-003、BRD v0.4、DES-001、STA-001 并升 agents.md v1.53',
-        branch: 'main'
+        branch: 'main',
+        parents: ['9ec55dd', '8b57638'],
+        parentRelation: 'illustrative'
       },
       {
         hash: '145eb65',
@@ -408,7 +415,9 @@ const MOCK_PROJECTS = {
         author: 'Codex 计划智能体',
         date: '2026-10-15 16:20:00 (北京时间)',
         message: 'docs(ui): 保存用户确认的简洁工作台页面模板与基线草案 01',
-        branch: 'main'
+        branch: 'main',
+        parents: [],
+        parentRelation: 'illustrative'
       },
       {
         hash: '9ec55dd',
@@ -416,7 +425,9 @@ const MOCK_PROJECTS = {
         author: '反重力 (Gemini 3.8 Flash)',
         date: '2026-10-20 23:10:00 (北京时间)',
         message: 'feat(ui): 完成 E04 真实数据复验与全链路留证（Windows 本机先行）',
-        branch: 'frontend/C01'
+        branch: 'frontend/C01',
+        parents: ['f98fca1'],
+        parentRelation: 'illustrative'
       },
       {
         hash: '8b57638',
@@ -424,7 +435,9 @@ const MOCK_PROJECTS = {
         author: 'dsh (deepseekv4.1flash)',
         date: '2026-10-21 09:30:15 (北京时间)',
         message: 'test(be): 严格时序联动环境准备与服务自检',
-        branch: 'backend/C01'
+        branch: 'backend/C01',
+        parents: ['3c86f77'],
+        parentRelation: 'illustrative'
       },
       {
         hash: '3c86f77',
@@ -432,7 +445,29 @@ const MOCK_PROJECTS = {
         author: 'dsh (deepseekv4.1flash)',
         date: '2026-10-20 18:40:00 (北京时间)',
         message: 'fix(be): 完成 RWK-008 安装级换装验证，0.2.6 接管运行',
-        branch: 'backend/C01'
+        branch: 'backend/C01',
+        parents: ['cfc4cd9'],
+        parentRelation: 'illustrative'
+      },
+      {
+        hash: 'f98fca1',
+        fullHash: 'f98fca100123456789abcdef0123456789abcdef',
+        author: '前端示例成员',
+        date: '2026-10-18 10:20:00 (北京时间)',
+        message: 'docs(ui): 示例历史记录——基础样式规范整理\n\n此条固定保存在草案数据中，用于验证加载更多、长说明换行与完整详情查看；不代表真实仓库提交。',
+        branch: 'frontend/C01',
+        parents: ['cfc4cd9'],
+        parentRelation: 'illustrative'
+      },
+      {
+        hash: 'cfc4cd9',
+        fullHash: 'cfc4cd900123456789abcdef0123456789abcdef',
+        author: '计划示例成员',
+        date: '2026-10-17 14:15:00 (北京时间)',
+        message: 'docs(plan): 示例历史记录——共同基线整理（用于演示分叉，非真实父关系）',
+        branch: 'main',
+        parents: ['145eb65'],
+        parentRelation: 'illustrative'
       }
     ],
     // 原始记录 (独立一级页)
@@ -445,6 +480,7 @@ const MOCK_PROJECTS = {
         receivedAt: '2026-10-21 17:15:31.024',
         type: '文件产出事件',
         content: '生成设计文件 docs/work-items/2026/C02/design/DES-20261021-001.md',
+        displaySummary: '生成页面设计要求文档',
         associatedNode: 'C02-PLN-001',
         status: 'confirmed',
         statusText: '已确认归属'
@@ -457,6 +493,7 @@ const MOCK_PROJECTS = {
         receivedAt: '2026-10-21 18:22:11.450',
         type: '版本推送事实',
         content: '提交 3da3694 推送至 origin/main',
+        displaySummary: '将提交同步到主分支',
         associatedNode: 'C02-PLN-001',
         status: 'confirmed',
         statusText: '已确认归属'
@@ -469,6 +506,7 @@ const MOCK_PROJECTS = {
         receivedAt: '2026-10-21 20:23:46.110',
         type: '开工上报记录',
         content: '角色: 前端施工 (反重力), 模型: Gemini 3.8 Flash, 目标节点: C02-UI-001',
+        displaySummary: '反重力登记前端施工任职',
         associatedNode: 'C02-UI-001',
         status: 'confirmed',
         statusText: '已确认归属'
@@ -481,6 +519,7 @@ const MOCK_PROJECTS = {
         receivedAt: '2026-10-21 20:26:15.900',
         type: '目录创建记录',
         content: '新建独立草案目录 design-draft/c02/ 及其样式脚本目录',
+        displaySummary: '建立页面草案及样式目录',
         associatedNode: 'C02-UI-001',
         status: 'confirmed',
         statusText: '已确认归属'
@@ -493,6 +532,7 @@ const MOCK_PROJECTS = {
         receivedAt: '2026-10-21 19:15:02.320',
         type: '健康心跳检查',
         content: '接收端端口 41062 探针联通，健康度 100%',
+        displaySummary: '采集服务连接正常',
         associatedNode: 'C01-BE-LINK-002',
         status: 'confirmed',
         statusText: '已确认归属'
@@ -505,6 +545,7 @@ const MOCK_PROJECTS = {
         receivedAt: '2026-10-19 11:20:00.000',
         type: '历史会话记录',
         content: '换装 0.2.7 前的历史观察事件，occurred_at 为空属实',
+        displaySummary: '旧记录未提供发生时间',
         associatedNode: 'C01-S04-HISTORY',
         status: 'confirmed',
         statusText: '历史已归档'
@@ -517,6 +558,7 @@ const MOCK_PROJECTS = {
         receivedAt: '2026-10-21 19:40:13.150',
         type: '未登记文件事实',
         content: '在 evidence/misc_test_probe.txt 检测到新文件，未匹配到当前执行中的节点',
+        displaySummary: '发现新文件，请确认所属任务',
         associatedNode: '待核对',
         status: 'pending',
         statusText: '等你确认归属',
@@ -813,7 +855,9 @@ const MOCK_PROJECTS = {
         author: 'Alice',
         date: '2026-10-18 16:30:00',
         message: 'feat: 完成购物车基础数据结构与校验规则',
-        branch: 'main'
+        branch: 'main',
+        parents: null,
+        parentRelation: 'unknown'
       }
     ],
     rawRecords: [
@@ -961,13 +1005,22 @@ const MOCK_PROJECTS = {
       { id: 'PLN-CSP-01', number: 'PLN-CSP-01', title: '路径容错专项工作计划', version: 'v1.0', date: '2026-10-10', status: 'approved', statusLabel: '已批准', coveredStages: 'C01', nodeCount: 1, author: 'Codex', contentMarkdown: '# 路径容错专项计划书\n测试在包含中文和空格目录下的工作台排版表现。' }
     ],
     artifacts: [
-      { id: 'ART-CSP-01', name: 'path-test-report.md', type: 'markdown', typeName: 'Markdown 报告', stage: 'C01', author: 'Codex', createdAt: '2026-10-15 10:00:00 (北京时间)', size: '2,400 字节', sha: '112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00', path: 'D:/my project test/工序 01 目录/sample project with space/docs/report.md', nodeId: 'CSP-001', nodeTitle: '验证空格与中文路径解析正确性与排版折行', previewContent: '# 路径兼容报告\n路径：D:/my project test/工序 01 目录/sample project with space/ 正常解析。' }
+      { id: 'ART-CSP-01', title: 'path-test-report.md', type: 'markdown', typeName: 'Markdown 报告', stage: 'C01', author: 'Codex', createdAt: '2026-10-15 10:00:00 (北京时间)', size: '2,400 字节', sha256: '112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00', previewable: true, path: 'D:/my project test/工序 01 目录/sample project with space/docs/report.md', nodeId: 'CSP-001', nodeTitle: '验证空格与中文路径解析正确性与排版折行', previewContent: '# 路径兼容报告\n路径：D:/my project test/工序 01 目录/sample project with space/ 正常解析。' }
     ],
     gitCommits: [
-      { hash: 'space01', fullHash: 'space01000000000000000000000000000000000', author: 'Codex', date: '2026-10-15 10:30', message: 'test: 验证中文与空格路径正常提交', branch: 'main' }
+      {
+        hash: 'c5ace01',
+        fullHash: 'c5ace0100123456789abcdef0123456789abcdef',
+        author: 'Codex',
+        date: '2026-10-15 10:30',
+        message: 'test: 验证中文与空格路径正常提交（示例）',
+        branch: 'main',
+        parents: null,
+        parentRelation: 'unknown'
+      }
     ],
     rawRecords: [
-      { id: 'REC-CSP-01', source: '文件系统', nature: '路径探针扫描', eventTime: '2026-10-15 09:30:00 (北京时间)', receiveTime: '2026-10-15 09:30:01 (北京时间)', status: 'confirmed', statusText: '已确认归属', associatedNode: 'CSP-001', detailText: '成功扫描 D:/my project test/工序 01 目录/sample project with space/' }
+      { id: 'REC-CSP-01', tool: '文件系统', type: '路径探针扫描', occurredAt: '2026-10-15 09:30:00 (北京时间)', receivedAt: '2026-10-15 09:30:01 (北京时间)', session: '未提供', status: 'confirmed', statusText: '已确认归属', associatedNode: 'CSP-001', displaySummary: '已扫描含中文与空格的工程目录', content: '成功扫描 D:/my project test/工序 01 目录/sample project with space/' }
     ],
     members: {
       activeRoles: [
