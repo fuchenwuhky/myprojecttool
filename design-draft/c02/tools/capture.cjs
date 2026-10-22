@@ -85,6 +85,9 @@ for (const t of runTasks) {
   const args = [
     '--headless=new',
     '--disable-gpu',
+    // 虚拟时间预算：等页面初始化（含侧栏高亮等 DOMContentLoaded 同步逻辑）完成后再成像，
+    // 消除单发截图模式下侧栏高亮偶发滞留默认项的时序竞态
+    '--virtual-time-budget=2500',
     `--screenshot=${filePath}`,
     `--window-size=${width},${height}`,
     fullUrl
