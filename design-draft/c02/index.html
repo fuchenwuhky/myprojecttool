@@ -116,6 +116,7 @@
           </nav>
         </div>
         <div class="topbar-right">
+          <span id="collector-status-pill" class="badge badge-status-success" style="font-size:11px;">● 采集服务: 运行中 (41062)</span>
           <span class="sample-data-tag">示例数据 · 草案原型</span>
           <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);" id="system-clock">Asia/Shanghai</span>
         </div>
@@ -138,6 +139,7 @@
       <option value="invalid_dir">目录不合规 (待核对告警)</option>
       <option value="identity_mismatch">成员身份未上报异常</option>
       <option value="stale">数据状态过时提醒</option>
+      <option value="no_permission">权限受限 / 只读保护</option>
     </select>
   </div>
 

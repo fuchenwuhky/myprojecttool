@@ -31,12 +31,24 @@ const MOCK_PROJECTS = {
       pendingPaths: 1,
       noticeMessage: '发现 1 个脱离节点的未登记交付文件，已自动标为待核对。'
     },
+    // 周期层级结构 (A05: 补充四级层级中的项目与周期)
+    cycles: [
+      {
+        id: 'cycle-c02',
+        name: '2026年度 / 第二周期 (C02: 架构与草案)',
+        period: '2026-10-21 ~ 2026-10-23',
+        status: 'in_progress',
+        statusLabel: '当前活跃',
+        stageIds: ['stage-s01', 'stage-s02']
+      }
+    ],
     // 阶段层级结构
     stages: [
       {
         id: 'stage-s01',
         name: '阶段 S01: 需求主体与页面架构草案',
         cycle: 'C02',
+        cycleId: 'cycle-c02',
         period: '2026-10-21 ~ 2026-10-22',
         status: 'in_progress',
         statusLabel: '进行中',
@@ -46,24 +58,26 @@ const MOCK_PROJECTS = {
         id: 'stage-s02',
         name: '阶段 S02: 只读复核与用户逐页确认',
         cycle: 'C02',
+        cycleId: 'cycle-c02',
         period: '2026-10-22 ~ 2026-10-23',
         status: 'pending',
         statusLabel: '未开始',
         nodeIds: ['C02-PLN-002', 'C02-BE-001']
       }
     ],
-    // 折线图主干与分支连线定义 (适配 580px 画布无滚动条呈现)
+    // 折线图主干与分支连线定义 (x >= 180px，预留左侧 160px 专属泳道标签区)
     graphLines: [
-      { type: 'solid', points: '65,55 285,295', label: '主干工序流' },
-      { type: 'branch', points: '65,55 175,175 395,55', label: '后端并行联动复跑分支' },
-      { type: 'future', points: '285,295 395,55 505,175', label: '未来计划执行流' }
+      { type: 'solid', points: '180,60 350,310', label: '主干工序流' },
+      { type: 'branch', points: '180,60 290,185 420,60', label: '后端并行联动复跑分支' },
+      { type: 'future', points: '350,310 420,60 520,185', label: '未来计划执行流' }
     ],
     // 看板与节点数据
     nodes: [
       {
         id: 'C02-PLN-001',
         title: '编制 C02 需求与逐页信息架构',
-        graphPos: { x: 65, y: 55, cardX: 10, cardY: 75 },
+        graphPos: { x: 180, y: 60, cardX: 180, cardY: 82 },
+        period: '2026-10-21',
         stageId: 'stage-s01',
         stageName: '阶段 S01: 需求主体与页面架构草案',
         role: 'planner',
@@ -101,7 +115,8 @@ const MOCK_PROJECTS = {
       {
         id: 'C02-UI-001',
         title: '制作 9+1 页面完整可点击草案与视觉验收',
-        graphPos: { x: 285, y: 295, cardX: 220, cardY: 315 },
+        graphPos: { x: 350, y: 310, cardX: 300, cardY: 332 },
+        period: '2026-10-21',
         stageId: 'stage-s01',
         stageName: '阶段 S01: 需求主体与页面架构草案',
         role: 'frontend',
@@ -141,7 +156,8 @@ const MOCK_PROJECTS = {
       {
         id: 'C01-BE-LINK-002',
         title: 'C01 真实联动复跑与文本取证 (STA-006 v1.1)',
-        graphPos: { x: 175, y: 175, cardX: 115, cardY: 195 },
+        graphPos: { x: 290, y: 185, cardX: 240, cardY: 207 },
+        period: '2026-10-21',
         stageId: 'stage-s01',
         stageName: '阶段 S01: 需求主体与页面架构草案',
         role: 'backend',
@@ -178,7 +194,8 @@ const MOCK_PROJECTS = {
       {
         id: 'C02-PLN-002',
         title: '前端草案只读复核与用户逐页确认',
-        graphPos: { x: 395, y: 55, cardX: 330, cardY: 75 },
+        graphPos: { x: 420, y: 60, cardX: 370, cardY: 82 },
+        period: '2026-10-22',
         stageId: 'stage-s02',
         stageName: '阶段 S02: 只读复核与用户逐页确认',
         role: 'planner',
@@ -210,7 +227,8 @@ const MOCK_PROJECTS = {
       {
         id: 'C02-BE-001',
         title: 'C02 数据层服务化与自动目录扫描实现',
-        graphPos: { x: 505, y: 175, cardX: 440, cardY: 195 },
+        graphPos: { x: 520, y: 185, cardX: 470, cardY: 207 },
+        period: '2026-10-22',
         stageId: 'stage-s02',
         stageName: '阶段 S02: 只读复核与用户逐页确认',
         role: 'backend',
@@ -656,11 +674,22 @@ const MOCK_PROJECTS = {
       pendingPaths: 0,
       noticeMessage: '目录结构符合轻量规范，无待核对项。'
     },
+    cycles: [
+      {
+        id: 'cycle-q4',
+        name: '2026年度 / 第四季度周期 (Q4-Sprint)',
+        period: '2026-10-15 ~ 2026-10-23',
+        status: 'in_progress',
+        statusLabel: '进行中',
+        stageIds: ['stage-q4-s1']
+      }
+    ],
     stages: [
       {
         id: 'stage-q4-s1',
         name: 'Sprint 01: 基础购物车架构',
         cycle: 'Q4',
+        cycleId: 'cycle-q4',
         period: '2026-10-15 ~ 2026-10-23',
         status: 'in_progress',
         statusLabel: '进行中',
@@ -668,13 +697,14 @@ const MOCK_PROJECTS = {
       }
     ],
     graphLines: [
-      { type: 'solid', points: '180,210 440,350', label: '工序执行流' }
+      { type: 'solid', points: '200,185 380,310', label: '工序执行流' }
     ],
     nodes: [
       {
         id: 'ECOMM-001',
         title: '设计购物车数据模型与接口规范',
-        graphPos: { x: 180, y: 210, cardX: 90, cardY: 235 },
+        graphPos: { x: 200, y: 185, cardX: 180, cardY: 207 },
+        period: '2026-10-18',
         stageId: 'stage-q4-s1',
         stageName: 'Sprint 01: 基础购物车架构',
         role: 'backend',
@@ -706,7 +736,8 @@ const MOCK_PROJECTS = {
       {
         id: 'ECOMM-002',
         title: '前端购物车卡片与结算页面组件',
-        graphPos: { x: 440, y: 350, cardX: 350, cardY: 235 },
+        graphPos: { x: 380, y: 310, cardX: 320, cardY: 332 },
+        period: '2026-10-19',
         stageId: 'stage-q4-s1',
         stageName: 'Sprint 01: 基础购物车架构',
         role: 'frontend',
@@ -859,6 +890,95 @@ const MOCK_PROJECTS = {
         ],
         configurableNote: '标准轻量项目结构'
       }
+    }
+  },
+  // B02 专项：支持中文与含空格工程路径的示例空间
+  'proj-chinese-space': {
+    id: 'proj-chinese-space',
+    name: '工序示例项目 (带 空 格 与 中 文)',
+    shortName: '工序示例',
+    rootPath: 'D:/my project test/工序 01 目录/sample project with space/',
+    repository: 'https://github.com/example/sample project with space.git',
+    defaultBranch: 'main',
+    currentCycle: '2026年度 / 第一周期 (C01: 基础建设)',
+    cycleStructure: '年度规划 > 2026 > C01 周期',
+    currentStage: 'S01 核心链路打通',
+    lastOpened: '昨天 (2026-10-20 18:00)',
+    status: 'active',
+    collectorStatus: { connected: true, pluginVersion: 'v0.2.7', port: 41062, latencyMs: 2, lastHeartbeat: '2026-10-20 18:00:00' },
+    directoryCompliance: { status: 'valid', scannedPaths: 24, validPaths: 24, pendingPaths: 0, noticeMessage: '路径包含空格与中文，校验与分词解析全部通过。' },
+    cycles: [
+      {
+        id: 'cycle-c01',
+        name: '2026年度 / 第一周期 (C01: 基础建设)',
+        period: '2026-10-10 ~ 2026-10-20',
+        status: 'completed',
+        statusLabel: '已归档',
+        stageIds: ['stage-c01-s1']
+      }
+    ],
+    stages: [
+      {
+        id: 'stage-c01-s1',
+        name: '阶段 S01: 核心链路打通',
+        cycle: 'C01',
+        cycleId: 'cycle-c01',
+        period: '2026-10-10 ~ 2026-10-20',
+        status: 'completed',
+        statusLabel: '已验收',
+        nodeIds: ['CSP-001']
+      }
+    ],
+    graphLines: [
+      { type: 'solid', points: '200,185 380,310', label: '主干工序流' }
+    ],
+    nodes: [
+      {
+        id: 'CSP-001',
+        title: '验证空格与中文路径解析正确性与排版折行',
+        graphPos: { x: 200, y: 185, cardX: 180, cardY: 207 },
+        period: '2026-10-15',
+        stageId: 'stage-c01-s1',
+        stageName: '阶段 S01: 核心链路打通',
+        role: 'planner',
+        roleName: '计划方',
+        roleColor: 'planner',
+        assignee: 'Codex 计划智能体',
+        model: 'Codex-2026',
+        appointmentId: 'ROL-CSP-01',
+        timeline: { planStart: '2026-10-10', planEnd: '2026-10-15', actualStart: '2026-10-10', actualEnd: '2026-10-15', progressPercent: 100 },
+        status: 'completed',
+        timeBucket: 'past',
+        isCurrent: true,
+        summary: { received: '空间路径容错指令', delivered: '路径适配自检报告', evidenceHash: 'e3b0c44...' },
+        inputs: [],
+        outputs: [],
+        relatedRecords: [],
+        relatedPlanId: 'PLN-CSP-01'
+      }
+    ],
+    plans: [
+      { id: 'PLN-CSP-01', number: 'PLN-CSP-01', title: '路径容错专项工作计划', version: 'v1.0', date: '2026-10-10', status: 'approved', statusLabel: '已批准', coveredStages: 'C01', nodeCount: 1, author: 'Codex', contentMarkdown: '# 路径容错专项计划书\n测试在包含中文和空格目录下的工作台排版表现。' }
+    ],
+    artifacts: [
+      { id: 'ART-CSP-01', name: 'path-test-report.md', type: 'markdown', typeName: 'Markdown 报告', stage: 'C01', author: 'Codex', createdAt: '2026-10-15 10:00:00 (Asia/Shanghai)', size: '2,400 字节', sha: '112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00', path: 'D:/my project test/工序 01 目录/sample project with space/docs/report.md', nodeId: 'CSP-001', nodeTitle: '验证空格与中文路径解析正确性与排版折行', previewContent: '# 路径兼容报告\n路径：D:/my project test/工序 01 目录/sample project with space/ 正常解析。' }
+    ],
+    gitCommits: [
+      { hash: 'space01', fullHash: 'space01000000000000000000000000000000000', author: 'Codex', date: '2026-10-15 10:30', message: 'test: 验证中文与空格路径正常提交', branch: 'main' }
+    ],
+    rawRecords: [
+      { id: 'REC-CSP-01', source: '文件系统', nature: '路径探针扫描', eventTime: '2026-10-15 09:30:00 (Asia/Shanghai)', receiveTime: '2026-10-15 09:30:01 (Asia/Shanghai)', status: 'confirmed', statusText: '已确认归属', associatedNode: 'CSP-001', detailText: '成功扫描 D:/my project test/工序 01 目录/sample project with space/' }
+    ],
+    members: {
+      activeRoles: [
+        { id: 'ROL-CSP-01', roleName: '计划方', roleType: 'planner', assignee: 'Codex 计划智能体', model: 'Codex-2026', scope: '全局管理', lastHeartbeat: '昨天', currentNode: 'CSP-001', currentNodeTitle: '验证空格与中文路径解析正确性', status: 'online', statusText: '在岗', reportStatus: 'reported', reportStatusText: '已上报', startDate: '2026-10-10' }
+      ],
+      history: []
+    },
+    settings: {
+      project: { name: '工序示例项目 (带 空 格 与 中 文)', directory: 'D:/my project test/工序 01 目录/sample project with space/', gitRepo: 'https://github.com/example/sample project with space.git', currentCycle: '2026/C01', cycleStructure: '2026/C01', storageType: '本地文件目录' },
+      collector: { dshPlugin: 'v0.2.7', port: 41062, serverPid: 1001, mode: '守护监听', autoRetry: '1s' },
+      directoryTemplate: { standardTree: [{ path: '.c01/project.json', desc: '项目定义', status: 'valid' }], configurableNote: '包含空格与中文目录' }
     }
   }
 };

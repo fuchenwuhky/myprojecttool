@@ -411,23 +411,24 @@
 
 .linegraph-canvas {
   position: relative;
-  width: 580px;
-  height: 400px;
+  width: 620px;
+  height: 430px;
   padding: 10px;
 }
 
-/* 角色纵轴轨道标识 (Y-Axis Role Tracks) */
+/* 角色纵轴轨道标识 (Y-Axis Role Tracks) - P03 专项：居中对齐、高层级、无遮挡 */
 .role-track-guide {
   position: absolute;
   left: 0;
   width: 100%;
   height: 1px;
-  border-top: 1px dashed #E2E8F0;
+  border-top: 1px dashed #CBD5E1;
   pointer-events: none;
 }
 .role-track-label {
   position: absolute;
   left: 12px;
+  top: 0;
   transform: translateY(-50%);
   background-color: #FFFFFF;
   border: 1px solid var(--border-subtle);
@@ -435,8 +436,9 @@
   border-radius: 12px;
   font-size: 11px;
   font-weight: 600;
-  z-index: 2;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  z-index: 10;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  white-space: nowrap;
 }
 
 /* 阶段横轴区块 (X-Axis Stage Columns) */
@@ -898,4 +900,185 @@
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+/* ========================================================
+   B02: 响应式表格横向滚动容器与工具栏自动折行
+   ======================================================== */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background-color: #FFFFFF;
+}
+.table-responsive > .data-table {
+  min-width: 620px;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.evidence-filter-bar,
+.tree-filter-bar,
+.raw-records-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ========================================================
+   A05: 4 级树形层级结构 (项目 -> 周期 -> 阶段 -> 节点) 样式
+   ======================================================== */
+.tree-list-container {
+  overflow-y: auto;
+  flex: 1;
+  padding: 4px;
+}
+.tree-project-root {
+  margin-bottom: 12px;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  background-color: #FFFFFF;
+  overflow: hidden;
+}
+.tree-project-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background-color: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.tree-project-header:hover {
+  background-color: #F1F5F9;
+}
+.tree-cycle-group {
+  margin: 8px 10px 8px 20px;
+  border: 1px solid #EAECEF;
+  border-radius: 5px;
+  background-color: #FAFAFB;
+  overflow: hidden;
+}
+.tree-cycle-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background-color: #F1F5F9;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.tree-cycle-header:hover {
+  background-color: #E2E8F0;
+}
+.tree-stage-group {
+  margin: 6px 8px 6px 16px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background-color: #FFFFFF;
+  overflow: hidden;
+}
+.tree-stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  background-color: #FAFAFA;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.tree-stage-header:hover {
+  background-color: #F3F4F6;
+}
+.tree-stage-nodes {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tree-node-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tree-node-item:hover {
+  background-color: #F8FAFC;
+  border-color: #CBD5E1;
+}
+.tree-node-item.selected {
+  background-color: #EFF6FF;
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 1px #3B82F6;
+}
+
+/* 空态卡片通用样式 */
+.empty-state-card {
+  text-align: center;
+  padding: 50px 20px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  margin: 16px 0;
+}
+.empty-state-card h2 {
+  font-size: 16px;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+.empty-state-card p {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+/* ========================================================
+   B02: 移动端与 200% 缩放 (640px 等效视口) 媒体查询适配
+   ======================================================== */
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: 180px;
+  }
+  .app-sidebar {
+    width: 180px;
+  }
+  .sidebar-project-card {
+    margin: 8px 8px 6px 8px;
+    padding: 6px 8px;
+  }
+  .nav-item {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .linegraph-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .tree-filter-bar,
+  .evidence-filter-bar,
+  .raw-records-toolbar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .table-responsive > .data-table {
+    min-width: 560px;
+  }
 }

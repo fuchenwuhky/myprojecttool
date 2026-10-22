@@ -11,19 +11,23 @@ const AppState = {
   previousPage: 'project-select',// A04: 准确记录来源页
   previousState: {},            // A04: 保存来源页的筛选、滚动与展开现场
   currentNodeId: 'C02-UI-001',   // 当前焦点节点
-  scenario: 'normal',           // normal | loading | empty | offline | invalid_dir | identity_mismatch | stale
+  scenario: 'normal',           // normal | loading | empty | offline | invalid_dir | identity_mismatch | stale | no_permission
   // 页面局部交互状态
   nodeTreeFilter: {
     role: 'all',
     status: 'all',
     search: '',
-    expandedStages: { 'stage-s01': true, 'stage-s02': true, 'stage-q4-s1': true }
+    time: 'all',                 // A05: 补充时间筛选
+    viewMode: 'linegraph',       // linegraph | list (A05: 支持折线图与 4 级树切换)
+    expandedProjects: { 'proj-alpha': true, 'proj-beta': true, 'proj-chinese-space': true },
+    expandedCycles: { 'cycle-c02': true, 'cycle-q4': true, 'cycle-c01': true },
+    expandedStages: { 'stage-s01': true, 'stage-s02': true, 'stage-q4-s1': true, 'stage-c01-s1': true }
   },
   rawRecordsTab: 'all',          // all | pending
   rawRecordsSearch: '',
   selectedPlanId: 'PLN-20261021-001',
   selectedArtifactId: 'ART-001',
-  artifactFilter: { stage: 'all', type: 'all' },
+  artifactFilter: { stage: 'all', type: 'all', node: 'all' }, // A08: 补齐所属节点筛选
   gitBranch: 'c02-design-draft',
   gitLoadMoreCount: 0,
   hideFloating: false
@@ -120,13 +124,17 @@ function switchProject(projectId) {
     role: 'all',
     status: 'all',
     search: '',
-    expandedStages: { 'stage-s01': true, 'stage-s02': true, 'stage-q4-s1': true }
+    time: 'all',
+    viewMode: 'linegraph',
+    expandedProjects: { 'proj-alpha': true, 'proj-beta': true, 'proj-chinese-space': true },
+    expandedCycles: { 'cycle-c02': true, 'cycle-q4': true, 'cycle-c01': true },
+    expandedStages: { 'stage-s01': true, 'stage-s02': true, 'stage-q4-s1': true, 'stage-c01-s1': true }
   };
   AppState.rawRecordsTab = 'all';
   AppState.rawRecordsSearch = '';
   AppState.gitBranch = proj.defaultBranch || 'main';
   AppState.gitLoadMoreCount = 0;
-  AppState.artifactFilter = { stage: 'all', type: 'all' };
+  AppState.artifactFilter = { stage: 'all', type: 'all', node: 'all' };
   AppState.previousState = {};
 
   updateSidebarProjectCard();
@@ -170,12 +178,27 @@ function updateTopBar() {
 
   breadcrumbEl.innerHTML = html;
 
-  // 更新侧边栏待核对数量角标
+  // A10: 更新侧边栏待核对数量角标 (与页面待核对条数绝对同步)
   const pendingCountEl = document.getElementById('sidebar-pending-count');
   if (pendingCountEl) {
     const pendingCount = proj.rawRecords.filter(r => r.status === 'pending').length;
     pendingCountEl.textContent = pendingCount;
     pendingCountEl.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+  }
+
+  // B01: 更新顶部采集服务与权限状态标签 (与场景通知绝对保持一致)
+  const collectorPillEl = document.getElementById('collector-status-pill');
+  if (collectorPillEl) {
+    if (AppState.scenario === 'offline') {
+      collectorPillEl.className = 'badge badge-status-error';
+      collectorPillEl.textContent = '● 采集服务: 未连接/离线';
+    } else if (AppState.scenario === 'no_permission') {
+      collectorPillEl.className = 'badge badge-status-error';
+      collectorPillEl.textContent = '🔒 访问权限: 只读受限';
+    } else {
+      collectorPillEl.className = 'badge badge-status-success';
+      collectorPillEl.textContent = '● 采集服务: 运行中 (41062)';
+    }
   }
 }
 
@@ -193,6 +216,19 @@ function renderCurrentView() {
   const container = document.getElementById('viewport-container');
   if (!container) return;
 
+  // A02 焦点与光标保护机制：在任何全容器重绘前捕获当前聚焦输入框与光标位置
+  const activeEl = document.activeElement;
+  let restoreFocusId = null;
+  let selStart = null;
+  let selEnd = null;
+  if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl.id) {
+    restoreFocusId = activeEl.id;
+    try {
+      selStart = activeEl.selectionStart;
+      selEnd = activeEl.selectionEnd;
+    } catch (_) {}
+  }
+
   // B01: 加载中状态
   if (AppState.scenario === 'loading') {
     container.innerHTML = `
@@ -206,27 +242,32 @@ function renderCurrentView() {
     return;
   }
 
-  // 场景通知条渲染
+  // 场景通知条渲染 (B01: 补充无权限态与离线一致性)
   let noticeHtml = '';
   if (AppState.scenario === 'offline') {
     noticeHtml = `<div class="system-notice-bar notice-error">
-      <div><strong>⚠ 采集通路已断开</strong>：接收端服务 (端口 41062) 联络中断，当前呈现为最后离线缓存状态，数据可能未及时更新。</div>
+      <div><strong>⚠️ 采集通路已断开</strong>：服务端 (端口 41062) 连接中断，当前为离线缓存状态，数据库未实时同步。</div>
       <button class="btn-subtle" onclick="setScenario('normal')">恢复正常</button>
     </div>`;
   } else if (AppState.scenario === 'invalid_dir') {
     noticeHtml = `<div class="system-notice-bar notice-warning">
-      <div><strong>⚠ 目录规范校验不合规</strong>：检测到 1 项孤立交付物脱离节点规范存在，已列入待核对，请前往设置或原始记录处理。</div>
+      <div><strong>⚠️ 目录规范校验不合规</strong>：检测到 1 项孤立交付物脱离节点规范存在，已列入待核对，请前往设置或原始记录处理。</div>
       <button class="btn-warning" onclick="navigateTo('settings')">查看详情</button>
     </div>`;
   } else if (AppState.scenario === 'identity_mismatch') {
     noticeHtml = `<div class="system-notice-bar notice-warning">
-      <div><strong>⚠ 成员身份不一致警示</strong>：外部分析助手 (Demo) 未开工上报即产生观测记录，系统已拦截并等待人工归属核认。</div>
+      <div><strong>⚠️ 成员身份不一致警示</strong>：外部分析助手 (Demo) 未开工上报即产生观测记录，系统已拦截并等待人工归属核认。</div>
       <button class="btn-warning" onclick="navigateTo('team')">核验成员</button>
     </div>`;
   } else if (AppState.scenario === 'stale') {
     noticeHtml = `<div class="system-notice-bar notice-info">
-      <div><strong>ℹ 状态可能过时提示</strong>：距离上次采集同步已超过 30 分钟，当前可能存在尚未入库的外部操作。</div>
+      <div><strong>ℹ️ 状态可能过时提示</strong>：距离上次采集同步已超过 30 分钟，当前可能存在尚未入库的外部操作。</div>
       <button class="btn-subtle" onclick="setScenario('normal')">刷新同步</button>
+    </div>`;
+  } else if (AppState.scenario === 'no_permission') {
+    noticeHtml = `<div class="system-notice-bar notice-error">
+      <div><strong>🔒 权限受限 / 只读保护状态</strong>：当前账户未获得该工程目录的写操作凭据或任职授权，已自动进入只读保护模式，无法新建任职或登记新工序。</div>
+      <button class="btn-subtle" onclick="setScenario('normal')">解除受限模式</button>
     </div>`;
   }
 
@@ -269,6 +310,22 @@ function renderCurrentView() {
   container.innerHTML = noticeHtml + contentHtml;
   bindViewEvents();
 
+  // A02 焦点与光标保护：恢复由于整页写回可能丢失的焦点与输入光标位置
+  if (restoreFocusId) {
+    const elToRestore = document.getElementById(restoreFocusId);
+    if (elToRestore) {
+      elToRestore.focus();
+      if (typeof selStart === 'number' && typeof selEnd === 'number') {
+        try {
+          elToRestore.setSelectionRange(selStart, selEnd);
+        } catch (_) {}
+      }
+    }
+  }
+
+  // A10 同步更新顶部状态指示与侧栏角标
+  updateTopBar();
+
   // 若在节点树且有当前节点，确保平滑滚入可视区
   if (AppState.currentPage === 'nodetree') {
     setTimeout(() => {
@@ -287,6 +344,29 @@ function renderCurrentView() {
 function renderProjectSelectView() {
   const currentProj = getProject();
   const projKeys = Object.keys(MOCK_PROJECTS);
+
+  // B01: P01 补充空态处理
+  if (AppState.scenario === 'empty') {
+    return `
+      <div class="view-project-select">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">项目选择</h1>
+            <p class="page-desc">单人、本机、隔离的工程进度空间。选择一个已登记的项目或打开新文件夹。</p>
+          </div>
+          <button class="btn-primary" onclick="showRegisterProjectModal()">+ 登记新项目</button>
+        </div>
+        <div class="empty-state-card">
+          <h2>暂无登记项目</h2>
+          <p>当前未配置任何已登记工程目录，请点击上方“登记新项目”或通过下方模拟器打开本地文件夹。</p>
+          <div style="display:flex; justify-content:center; gap:10px;">
+            <button class="btn-primary" onclick="simulateOpenFolder()">📁 打开本地文件夹 (【演示】)</button>
+            <button class="btn-subtle" onclick="setScenario('normal')">恢复演示示例</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
   return `
     <div class="view-project-select">
@@ -610,51 +690,209 @@ function renderKanbanNodeCard(node) {
 
 
 /* ========================================================
-   P03: 工序流程折线图 (Line Flow Graph) 与层级树 - A05 & 用户硬性要求
+   P03: 工序流程折线图 (Line Flow Graph) 与 4 级层级树 - A05 & 用户硬性要求
    ======================================================== */
+function isNodeMatched(n) {
+  if (AppState.nodeTreeFilter.role !== 'all' && n.role !== AppState.nodeTreeFilter.role) return false;
+  if (AppState.nodeTreeFilter.status !== 'all' && n.status !== AppState.nodeTreeFilter.status) return false;
+  if (AppState.nodeTreeFilter.time !== 'all') {
+    const p = n.period || '';
+    if (AppState.nodeTreeFilter.time === 'today') {
+      if (!p.includes('10-21') && !p.includes('10-22')) return false;
+    } else if (AppState.nodeTreeFilter.time === 'week') {
+      if (!p.includes('2026-10')) return false;
+    } else if (AppState.nodeTreeFilter.time === 'earlier') {
+      if (p.includes('2026-10-21') || p.includes('2026-10-22')) return false;
+    }
+  }
+  if (AppState.nodeTreeFilter.search) {
+    const q = AppState.nodeTreeFilter.search.toLowerCase().trim();
+    return n.title.toLowerCase().includes(q) || n.id.toLowerCase().includes(q) || (n.roleName && n.roleName.toLowerCase().includes(q)) || (n.assignee && n.assignee.toLowerCase().includes(q));
+  }
+  return true;
+}
+
 function renderNodeTreeView() {
   const proj = getProject();
 
   // 空态处理
   if (AppState.scenario === 'empty' || proj.nodes.length === 0) {
     return `
-      <div style="text-align:center; padding:60px 20px; background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px;">
-        <h2 style="font-size:16px;">工序折线图暂无数据</h2>
-        <p style="color:var(--text-muted); font-size:12px; margin-top:6px;">未检测到工序节点配置</p>
-        <button class="btn-primary" style="margin-top:12px;" onclick="setScenario('normal')">恢复正常示例</button>
+      <div class="empty-state-card">
+        <h2>工序折线图暂无数据</h2>
+        <p>未检测到工序节点配置</p>
+        <button class="btn-primary" onclick="setScenario('normal')">恢复正常示例</button>
       </div>
     `;
   }
 
   const selectedNode = proj.nodes.find(n => n.id === AppState.currentNodeId) || proj.nodes[0];
 
-  // 阶段分组数据
+  return `
+    <div class="nodetree-layout">
+      <!-- 左侧: 折线图 / 4 级树主区 -->
+      <div class="nodetree-tree-pane" style="display:flex; flex-direction:column; gap:12px; overflow:hidden;">
+        <!-- 工具栏 (独立存在，搜索与筛选绝不重建此栏，保障 A02 输入焦点与 IME 连续性) -->
+        <div class="linegraph-toolbar" id="linegraph-toolbar-area">
+          <div>
+            <h1 class="page-title" style="margin:0; font-size:16px;">工序流转折线图 (角色泳道 × 阶段时序)</h1>
+            <p class="page-desc" style="margin:2px 0 0 0;">纵轴按角色划分执行轨道，横轴按阶段推进；折线展现工序流转拐点、节点状态与并行分支。</p>
+          </div>
+          <div class="tree-filter-bar">
+            <input type="search" id="nodetree-search-input" placeholder="搜索节点编号/名称/角色..." value="${escapeHtml(AppState.nodeTreeFilter.search)}"
+              oninput="handleNodeTreeSearch(this.value)" style="width:160px; font-size:12px; padding:4px 8px;">
+            <select id="nodetree-role-filter" onchange="handleNodeTreeRoleFilter(this.value)" style="font-size:12px; padding:4px 8px;">
+              <option value="all" ${AppState.nodeTreeFilter.role === 'all' ? 'selected' : ''}>所有角色轨道</option>
+              <option value="planner" ${AppState.nodeTreeFilter.role === 'planner' ? 'selected' : ''}>计划方 (Codex)</option>
+              <option value="backend" ${AppState.nodeTreeFilter.role === 'backend' ? 'selected' : ''}>后端 (dsh)</option>
+              <option value="frontend" ${AppState.nodeTreeFilter.role === 'frontend' ? 'selected' : ''}>前端 (反重力)</option>
+            </select>
+            <select id="nodetree-status-filter" onchange="handleNodeTreeStatusFilter(this.value)" style="font-size:12px; padding:4px 8px;">
+              <option value="all" ${AppState.nodeTreeFilter.status === 'all' ? 'selected' : ''}>所有状态</option>
+              <option value="completed" ${AppState.nodeTreeFilter.status === 'completed' ? 'selected' : ''}>已验收 (过去)</option>
+              <option value="in_progress" ${AppState.nodeTreeFilter.status === 'in_progress' ? 'selected' : ''}>进行中 (现在)</option>
+              <option value="pending" ${AppState.nodeTreeFilter.status === 'pending' ? 'selected' : ''}>未开始 (未来)</option>
+            </select>
+            <!-- A05: 补充时间范围筛选 -->
+            <select id="nodetree-time-filter" onchange="handleNodeTreeTimeFilter(this.value)" style="font-size:12px; padding:4px 8px;">
+              <option value="all" ${AppState.nodeTreeFilter.time === 'all' ? 'selected' : ''}>全部时间范围</option>
+              <option value="today" ${AppState.nodeTreeFilter.time === 'today' ? 'selected' : ''}>今天 (2026-10-21~22)</option>
+              <option value="week" ${AppState.nodeTreeFilter.time === 'week' ? 'selected' : ''}>本周 (2026-10-19~25)</option>
+              <option value="earlier" ${AppState.nodeTreeFilter.time === 'earlier' ? 'selected' : ''}>更早工序</option>
+            </select>
+            <div style="display:inline-flex; border:1px solid #CBD5E1; border-radius:6px; overflow:hidden; margin-left:4px;">
+              <button class="btn-subtle" style="padding:4px 10px; font-size:11px; border:none; ${AppState.nodeTreeFilter.viewMode !== 'list' ? 'background:#0F172A; color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('linegraph')">
+                📈 折线图
+              </button>
+              <button class="btn-subtle" style="padding:4px 10px; font-size:11px; border:none; ${AppState.nodeTreeFilter.viewMode === 'list' ? 'background:#0F172A; color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('list')">
+                🗂 树列表
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 视图主体区域 (局部更新容器，避免工具栏与输入框失焦) -->
+        <div id="nodetree-body-area" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+          ${renderNodeTreeBodyContent(proj, selectedNode)}
+        </div>
+      </div>
+
+      <!-- 右侧: A02/A05: 节点摘要抽屉 (点击任何拐点或卡片即时刷新) -->
+      <div class="nodetree-drawer-pane" id="nodetree-drawer-pane">
+        ${renderNodeSummaryDrawer(selectedNode)}
+      </div>
+    </div>
+  `;
+}
+
+// 渲染 P03 主体内容 (折线图或 4 级树)
+function renderNodeTreeBodyContent(proj, selectedNode) {
   const stages = proj.stages || [
     { id: 'default-stage', name: '默认阶段', nodeIds: proj.nodes.map(n => n.id), period: '当前周期' }
   ];
+  const cycles = proj.cycles || [
+    { id: 'default-cycle', name: proj.currentCycle || '默认周期', period: '当前周期', statusLabel: '当前周期', stageIds: stages.map(s => s.id) }
+  ];
 
-  // 节点过滤匹配函数
-  function isNodeMatched(n) {
-    if (AppState.nodeTreeFilter.role !== 'all' && n.role !== AppState.nodeTreeFilter.role) return false;
-    if (AppState.nodeTreeFilter.status !== 'all' && n.status !== AppState.nodeTreeFilter.status) return false;
-    if (AppState.nodeTreeFilter.search) {
-      const q = AppState.nodeTreeFilter.search.toLowerCase();
-      return n.title.toLowerCase().includes(q) || n.id.toLowerCase().includes(q);
-    }
-    return true;
+  if (AppState.nodeTreeFilter.viewMode === 'list') {
+    // A05: 完整四级层级树形列表：项目 -> 周期 -> 阶段 -> 节点
+    const isProjExpanded = AppState.nodeTreeFilter.expandedProjects[proj.id] !== false;
+
+    return `
+      <div class="tree-list-container" id="tree-list-scroll-container">
+        <!-- 第 1 级: 项目 (Project Root) -->
+        <div class="tree-project-root">
+          <div class="tree-project-header" onclick="toggleProjectExpand('${proj.id}')">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:11px;">${isProjExpanded ? '▼' : '▶'}</span>
+              <span>📦 <strong>项目: ${escapeHtml(proj.name)}</strong></span>
+              <span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${escapeHtml(proj.rootPath)})</span>
+            </div>
+            <span class="badge badge-status-success">活跃工程</span>
+          </div>
+
+          ${isProjExpanded ? `
+            <!-- 第 2 级: 周期 (Cycle Branches) -->
+            ${cycles.map(cycle => {
+              const isCycleExpanded = AppState.nodeTreeFilter.expandedCycles[cycle.id] !== false;
+              const cycleStages = stages.filter(st => cycle.stageIds ? cycle.stageIds.includes(st.id) : true);
+
+              return `
+                <div class="tree-cycle-group">
+                  <div class="tree-cycle-header" onclick="toggleCycleExpand('${cycle.id}')">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <span style="font-size:10px;">${isCycleExpanded ? '▼' : '▶'}</span>
+                      <span>🔄 <strong>周期: ${escapeHtml(cycle.name)}</strong></span>
+                      <span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${escapeHtml(cycle.period)})</span>
+                    </div>
+                    <span class="badge badge-status-present">${escapeHtml(cycle.statusLabel || '当前周期')}</span>
+                  </div>
+
+                  ${isCycleExpanded ? `
+                    <!-- 第 3 级: 阶段 (Stage Groups) -->
+                    ${cycleStages.map(st => {
+                      const isStageExpanded = AppState.nodeTreeFilter.expandedStages[st.id] !== false;
+                      const stageNodes = proj.nodes.filter(n => st.nodeIds.includes(n.id)).filter(isNodeMatched);
+
+                      return `
+                        <div class="tree-stage-group">
+                          <div class="tree-stage-header" onclick="toggleStageExpand('${st.id}')">
+                            <div style="display:flex; align-items:center; gap:6px;">
+                              <span style="font-size:10px;">${isStageExpanded ? '▼' : '▶'}</span>
+                              <span>📂 <strong>阶段: ${escapeHtml(st.name)}</strong></span>
+                              <span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${escapeHtml(st.period)})</span>
+                            </div>
+                            <span class="badge ${st.status === 'in_progress' ? 'badge-status-present' : 'badge-status-future'}">
+                              ${escapeHtml(st.statusLabel || '进行中')} · 包含 ${stageNodes.length} 项
+                            </span>
+                          </div>
+
+                          ${isStageExpanded ? `
+                            <!-- 第 4 级: 节点 (Node Items) -->
+                            <div class="tree-stage-nodes">
+                              ${stageNodes.length > 0 ? stageNodes.map(node => `
+                                <div class="tree-node-item ${node.id === selectedNode.id ? 'selected' : ''}"
+                                     id="tree-node-${node.id}"
+                                     onclick="selectNodeInTree('${node.id}')">
+                                  <div style="display:flex; align-items:center; gap:8px;">
+                                    <span class="badge badge-role-${node.roleColor}">${escapeHtml(node.roleName)}</span>
+                                    <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(node.id)}</span>
+                                    <span style="font-weight:600; font-size:13px; color:var(--text-main);">${escapeHtml(node.title)}</span>
+                                  </div>
+                                  <div style="display:flex; align-items:center; gap:8px;">
+                                    ${node.status === 'completed' ? '<span class="badge badge-status-past">✓ 已验收</span>' :
+                                      node.status === 'in_progress' ? '<span class="badge badge-status-present">▶ 进行中</span>' :
+                                      '<span class="badge badge-status-future">⏳ 未开始</span>'}
+                                    <span style="font-size:11px; color:var(--text-dim);">${escapeHtml(node.assignee)}</span>
+                                  </div>
+                                </div>
+                              `).join('') : '<div style="padding:8px 12px; color:var(--text-muted); font-size:12px;">(当前筛选条件下无工序节点)</div>'}
+                            </div>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          ` : ''}
+        </div>
+      </div>
+    `;
   }
 
-  // 画布宽度计算 (适配 580px 画布无滚动条呈现)
-  const canvasWidth = stages.length <= 2 ? 580 : Math.max(580, stages.length * 290);
+  // 折线图模式：画板宽度计算 (适配 620px 画布无滚动条呈现)
+  const canvasWidth = stages.length <= 2 ? 620 : Math.max(620, stages.length * 310);
 
-  // 阶段区块 HTML
+  // 阶段横轴背景区块
   const stageZonesHtml = stages.map((st, idx) => {
     let left = 0;
-    let width = 290;
+    let width = 310;
     if (stages.length === 2 && st.id === 'stage-s01') {
-      left = 0; width = 340;
+      left = 0; width = 360;
     } else if (stages.length === 2 && st.id === 'stage-s02') {
-      left = 340; width = 240;
+      left = 360; width = 260;
     } else {
       width = Math.floor(canvasWidth / stages.length);
       left = idx * width;
@@ -669,9 +907,9 @@ function renderNodeTreeView() {
     `;
   }).join('');
 
-  // 折线 HTML (根据 proj.graphLines 或 fallback 渲染 SVG polyline)
+  // SVG 折线
   const linesHtml = (proj.graphLines || [
-    { type: 'solid', points: proj.nodes.map(n => `${n.graphPos?.x || 100},${n.graphPos?.y || 100}`).join(' ') }
+    { type: 'solid', points: proj.nodes.map(n => `${n.graphPos?.x || 180},${n.graphPos?.y || 185}`).join(' ') }
   ]).map(line => {
     const cls = line.type === 'future' ? 'graph-polyline future' :
                 (line.type === 'branch' ? 'graph-polyline branch' : 'graph-polyline');
@@ -680,7 +918,7 @@ function renderNodeTreeView() {
 
   // 拐点圆点 HTML
   const dotsHtml = proj.nodes.map(n => {
-    const pos = n.graphPos || { x: 100, y: 100 };
+    const pos = n.graphPos || { x: 180, y: 185 };
     const matched = isNodeMatched(n);
     const isSelected = n.id === selectedNode.id;
     const isCurrent = !!n.isCurrent;
@@ -688,6 +926,7 @@ function renderNodeTreeView() {
 
     return `
       <div class="line-node-dot ${isSelected ? 'selected' : ''} ${isCurrent ? 'current-focus-dot' : ''}"
+           id="line-dot-${n.id}"
            style="left:${pos.x}px; top:${pos.y}px; ${opacityStyle}"
            onclick="selectNodeInTree('${n.id}')"
            title="${escapeHtml(n.id)}: ${escapeHtml(n.title)}">
@@ -700,9 +939,9 @@ function renderNodeTreeView() {
 
   // 拐点挂接信息卡片 HTML
   const cardsHtml = proj.nodes.map(n => {
-    const pos = n.graphPos || { x: 100, y: 100, cardX: 50, cardY: 130 };
-    const cardX = pos.cardX !== undefined ? pos.cardX : (pos.x - 90);
-    const cardY = pos.cardY !== undefined ? pos.cardY : (pos.y + 25);
+    const pos = n.graphPos || { x: 180, y: 185, cardX: 180, cardY: 207 };
+    const cardX = pos.cardX !== undefined ? pos.cardX : (pos.x - 40);
+    const cardY = pos.cardY !== undefined ? pos.cardY : (pos.y + 22);
     const matched = isNodeMatched(n);
     const isSelected = n.id === selectedNode.id;
     const isCurrent = !!n.isCurrent;
@@ -710,6 +949,7 @@ function renderNodeTreeView() {
 
     return `
       <div class="line-node-card ${isSelected ? 'selected' : ''} ${isCurrent ? 'current' : ''}"
+           id="line-card-${n.id}"
            style="left:${cardX}px; top:${cardY}px; ${opacityStyle}"
            onclick="selectNodeInTree('${n.id}')">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -730,214 +970,216 @@ function renderNodeTreeView() {
   }).join('');
 
   return `
-    <div class="nodetree-layout">
-      <!-- 左侧: 折线图 / 阶段树主区 -->
-      <div class="nodetree-tree-pane" style="display:flex; flex-direction:column; gap:12px; overflow:hidden;">
-        <!-- 工具栏 -->
-        <div class="linegraph-toolbar">
-          <div>
-            <h1 class="page-title" style="margin:0; font-size:16px;">工序流转折线图 (角色泳道 × 阶段时序)</h1>
-            <p class="page-desc" style="margin:2px 0 0 0;">纵轴按角色划分执行轨道，横轴按阶段推进；折线展现工序流转拐点、节点状态与并行分支。</p>
-          </div>
-          <div class="tree-filter-bar" style="display:flex; gap:8px; align-items:center;">
-            <input type="search" placeholder="搜索节点编号/名称..." value="${escapeHtml(AppState.nodeTreeFilter.search)}"
-              oninput="handleNodeTreeSearch(this.value)" style="width:160px; font-size:12px; padding:4px 8px;">
-            <select onchange="handleNodeTreeRoleFilter(this.value)" style="font-size:12px; padding:4px 8px;">
-              <option value="all" ${AppState.nodeTreeFilter.role === 'all' ? 'selected' : ''}>所有角色轨道</option>
-              <option value="planner" ${AppState.nodeTreeFilter.role === 'planner' ? 'selected' : ''}>计划方 (Codex)</option>
-              <option value="backend" ${AppState.nodeTreeFilter.role === 'backend' ? 'selected' : ''}>后端 (dsh)</option>
-              <option value="frontend" ${AppState.nodeTreeFilter.role === 'frontend' ? 'selected' : ''}>前端 (反重力)</option>
-            </select>
-            <select onchange="handleNodeTreeStatusFilter(this.value)" style="font-size:12px; padding:4px 8px;">
-              <option value="all" ${AppState.nodeTreeFilter.status === 'all' ? 'selected' : ''}>所有状态</option>
-              <option value="completed" ${AppState.nodeTreeFilter.status === 'completed' ? 'selected' : ''}>已验收 (过去)</option>
-              <option value="in_progress" ${AppState.nodeTreeFilter.status === 'in_progress' ? 'selected' : ''}>进行中 (现在)</option>
-              <option value="pending" ${AppState.nodeTreeFilter.status === 'pending' ? 'selected' : ''}>未开始 (未来)</option>
-            </select>
-            <div style="display:inline-flex; border:1px solid #CBD5E1; border-radius:6px; overflow:hidden; margin-left:4px;">
-              <button class="btn-subtle" style="padding:4px 10px; font-size:11px; border:none; ${AppState.nodeTreeFilter.viewMode !== 'list' ? 'background:#0F172A; color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('linegraph')">
-                📈 折线图
-              </button>
-              <button class="btn-subtle" style="padding:4px 10px; font-size:11px; border:none; ${AppState.nodeTreeFilter.viewMode === 'list' ? 'background:#0F172A; color:#FFFFFF;' : 'background:#FFFFFF;'}" onclick="setNodeTreeViewMode('list')">
-                🗂 树列表
-              </button>
-            </div>
-          </div>
-        </div>
-
-        ${AppState.nodeTreeFilter.viewMode === 'list' ? `
-          <!-- 树形列表模式 (A05: 层级折叠) -->
-          <div class="tree-list" style="overflow-y:auto; flex:1;">
-            ${stages.map(st => {
-              const isExpanded = AppState.nodeTreeFilter.expandedStages[st.id] !== false;
-              const stageNodes = proj.nodes.filter(n => st.nodeIds.includes(n.id)).filter(isNodeMatched);
-
-              return `
-                <div class="tree-stage-group" style="margin-bottom:12px;">
-                  <div class="tree-stage-header" onclick="toggleStageExpand('${st.id}')"
-                    style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; padding:6px 8px; background:#FAFAFA; border:1px solid var(--border-light); border-radius:4px; font-size:12px; font-weight:600;">
-                    <div style="display:flex; align-items:center; gap:6px;">
-                      <span>${isExpanded ? '▼' : '▶'}</span>
-                      <span>📂 ${escapeHtml(st.name)}</span>
-                      <span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${st.period})</span>
-                    </div>
-                    <span class="badge ${st.status === 'in_progress' ? 'badge-status-present' : 'badge-status-future'}">
-                      ${escapeHtml(st.statusLabel || '进行中')} · 包含 ${stageNodes.length} 项
-                    </span>
-                  </div>
-
-                  ${isExpanded ? `
-                    <div class="tree-stage-nodes" style="padding-left:16px; margin-top:6px; display:flex; flex-direction:column; gap:6px;">
-                      ${stageNodes.length > 0 ? stageNodes.map(node => `
-                        <div class="tree-node-item ${node.id === selectedNode.id ? 'selected' : ''}" onclick="selectNodeInTree('${node.id}')">
-                          <div style="display:flex; align-items:center; gap:8px;">
-                            <span class="badge badge-role-${node.roleColor}">${escapeHtml(node.roleName)}</span>
-                            <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(node.id)}</span>
-                            <span style="font-weight:600; font-size:13px; color:var(--text-main);">${escapeHtml(node.title)}</span>
-                          </div>
-                          <div style="display:flex; align-items:center; gap:8px;">
-                            ${node.status === 'completed' ? '<span class="badge badge-status-past">✓ 已验收</span>' :
-                              node.status === 'in_progress' ? '<span class="badge badge-status-present">▶ 进行中</span>' :
-                              '<span class="badge badge-status-future">⏳ 未开始</span>'}
-                            <span style="font-size:11px; color:var(--text-dim);">${escapeHtml(node.assignee)}</span>
-                          </div>
-                        </div>
-                      `).join('') : '<div style="padding:8px 12px; color:var(--text-muted); font-size:12px;">(当前筛选条件下无节点)</div>'}
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : `
-          <!-- 折线图走势模式 (折线走势图 + 角色轨道 + 拐点卡片) -->
-          <!-- 图例与当前焦点 -->
-          <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:6px 12px; font-size:11px;">
-            <div style="display:flex; align-items:center; gap:16px;">
-              <span style="font-weight:600; color:var(--text-main);">折线图例：</span>
-              <span style="display:inline-flex; align-items:center; gap:4px;">
-                <span style="display:inline-block; width:18px; height:3px; background:#475467; border-radius:2px; vertical-align:middle;"></span>
-                <span>已走通主干</span>
-              </span>
-              <span style="display:inline-flex; align-items:center; gap:4px;">
-                <span style="display:inline-block; width:18px; height:3px; border-top:2px dashed #CBD5E1; vertical-align:middle;"></span>
-                <span>未来规划流</span>
-              </span>
-              <span style="display:inline-flex; align-items:center; gap:4px;">
-                <span style="display:inline-block; width:18px; height:3px; border-top:2px dashed #2563EB; vertical-align:middle;"></span>
-                <span>后端并行联动分支</span>
-              </span>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#166A45; box-shadow:0 0 0 3px rgba(22,106,69,0.25);"></span>
-              <span style="color:#166A45; font-weight:600;">当前施工焦点: ${escapeHtml(selectedNode.id)} (${escapeHtml(selectedNode.roleName)})</span>
-            </div>
-          </div>
-
-          <!-- 折线图主画布 -->
-          <div class="linegraph-container" id="linegraph-scroll-container">
-            <div class="linegraph-canvas" style="width:${canvasWidth}px; height:400px;">
-              <!-- 阶段横轴背景区块 (X-Axis Stage Columns) -->
-              ${stageZonesHtml}
-
-              <!-- 角色纵轴泳道导线 (Y-Axis Role Tracks) -->
-              <div class="role-track-guide" style="top:55px;">
-                <span class="role-track-label" style="top:55px; color:#6366F1; border-color:#C7D2FE;">Top Track · 计划方 (Codex)</span>
-              </div>
-              <div class="role-track-guide" style="top:175px;">
-                <span class="role-track-label" style="top:175px; color:#2563EB; border-color:#BFDBFE;">Mid Track · 后端施工 (dsh)</span>
-              </div>
-              <div class="role-track-guide" style="top:295px;">
-                <span class="role-track-label" style="top:295px; color:#166A45; border-color:#BBF7D0;">Btm Track · 前端施工 (反重力)</span>
-              </div>
-
-              <!-- SVG 折线层 -->
-              <svg class="linegraph-svg" viewBox="0 0 ${canvasWidth} 400" preserveAspectRatio="none">
-                ${linesHtml}
-              </svg>
-
-              <!-- 折线拐点圆点 (Line Node Dots) -->
-              ${dotsHtml}
-
-              <!-- 折线挂接信息卡片 (Line Node Cards) -->
-              ${cardsHtml}
-            </div>
-          </div>
-        `}
+    <!-- 图例与当前施工焦点提示 -->
+    <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:6px 12px; font-size:11px; margin-bottom:8px;">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <span style="font-weight:600; color:var(--text-main);">折线图例：</span>
+        <span style="display:inline-flex; align-items:center; gap:4px;">
+          <span style="display:inline-block; width:18px; height:3px; background:#475467; border-radius:2px; vertical-align:middle;"></span>
+          <span>已走通主干</span>
+        </span>
+        <span style="display:inline-flex; align-items:center; gap:4px;">
+          <span style="display:inline-block; width:18px; height:3px; border-top:2px dashed #CBD5E1; vertical-align:middle;"></span>
+          <span>未来规划流</span>
+        </span>
+        <span style="display:inline-flex; align-items:center; gap:4px;">
+          <span style="display:inline-block; width:18px; height:3px; border-top:2px dashed #2563EB; vertical-align:middle;"></span>
+          <span>后端并行联动分支</span>
+        </span>
       </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#166A45; box-shadow:0 0 0 3px rgba(22,106,69,0.25);"></span>
+        <span style="color:#166A45; font-weight:600;">当前施工焦点: ${escapeHtml(selectedNode.id)} (${escapeHtml(selectedNode.roleName)})</span>
+      </div>
+    </div>
 
-      <!-- 右侧: A02/A05: 节点摘要抽屉 (点击任何拐点或卡片即时刷新) -->
-      <div class="nodetree-drawer-pane">
-        <div style="border-bottom:1px solid var(--border-light); padding-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="badge badge-role-${selectedNode.roleColor}">${escapeHtml(selectedNode.roleName)}</span>
-            <span style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">${escapeHtml(selectedNode.id)}</span>
-          </div>
-          <h2 style="font-size:15px; font-weight:600; margin-top:8px; color:var(--text-main); line-height:1.4;">
-            ${escapeHtml(selectedNode.title)}
-          </h2>
-          <div style="margin-top:6px;">
-            ${selectedNode.status === 'completed' ? '<span class="badge badge-status-past">✓ 已验收 (过去)</span>' :
-              selectedNode.status === 'in_progress' ? '<span class="badge badge-status-present">▶ 进行中 (现在)</span>' :
-              '<span class="badge badge-status-future">⏳ 未开始 (未来)</span>'}
-          </div>
+    <!-- 折线图主画布 (P03 专项：轨道标签绝对居中无偏移，左侧留白 160px 专属泳道区) -->
+    <div class="linegraph-container" id="linegraph-scroll-container">
+      <div class="linegraph-canvas" style="width:${canvasWidth}px; height:430px;">
+        <!-- 阶段横轴背景区块 -->
+        ${stageZonesHtml}
+
+        <!-- 角色纵轴泳道导线 (y=60px, y=185px, y=310px，无内联重复 top，层级 z-index:10) -->
+        <div class="role-track-guide" style="top:60px;">
+          <span class="role-track-label" style="color:#6366F1; border-color:#C7D2FE;">Top Track · 计划方 (Codex)</span>
+        </div>
+        <div class="role-track-guide" style="top:185px;">
+          <span class="role-track-label" style="color:#2563EB; border-color:#BFDBFE;">Mid Track · 后端施工 (dsh)</span>
+        </div>
+        <div class="role-track-guide" style="top:310px;">
+          <span class="role-track-label" style="color:#166A45; border-color:#BBF7D0;">Btm Track · 前端施工 (反重力)</span>
         </div>
 
-        <div class="summary-field-list">
-          <div class="summary-field-row">
-            <span class="field-name">所属阶段:</span>
-            <span class="field-value">${escapeHtml(selectedNode.stageName || '默认阶段')}</span>
-          </div>
-          <div class="summary-field-row">
-            <span class="field-name">执行角色:</span>
-            <span class="field-value">${escapeHtml(selectedNode.roleName)} (${escapeHtml(selectedNode.assignee)})</span>
-          </div>
-          <div class="summary-field-row">
-            <span class="field-name">使用模型:</span>
-            <span class="field-value">${escapeHtml(selectedNode.model)}</span>
-          </div>
-          <div class="summary-field-row">
-            <span class="field-name">任职登记:</span>
-            <span class="field-value">${escapeHtml(selectedNode.appointmentId)} (上报合规)</span>
-          </div>
-          <div class="summary-field-row">
-            <span class="field-name">计划时间:</span>
-            <span class="field-value">${escapeHtml(selectedNode.timeline.planStart)} ~ ${escapeHtml(selectedNode.timeline.planEnd)}</span>
-          </div>
-          <div class="summary-field-row">
-            <span class="field-name">收到输入:</span>
-            <span class="field-value">${escapeHtml(selectedNode.summary.received)}</span>
-          </div>
-          <div class="summary-field-row">
-            <span class="field-name">产出结果:</span>
-            <span class="field-value">${escapeHtml(selectedNode.summary.delivered)}</span>
-          </div>
-        </div>
+        <!-- SVG 折线层 -->
+        <svg class="linegraph-svg" viewBox="0 0 ${canvasWidth} 430" preserveAspectRatio="none">
+          ${linesHtml}
+        </svg>
 
-        <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border-light); display:flex; flex-direction:column; gap:8px;">
-          <button class="btn-primary" style="width:100%;" onclick="navigateTo('node-detail', { nodeId: '${selectedNode.id}' })">
-            查看完整详情 →
-          </button>
-          <button class="btn-secondary" style="width:100%;" onclick="navigateTo('plans', { planId: '${selectedNode.relatedPlanId}' })">
-            查看关联计划书
-          </button>
-        </div>
+        <!-- 折线拐点圆点 -->
+        ${dotsHtml}
+
+        <!-- 折线挂接信息卡片 -->
+        ${cardsHtml}
       </div>
     </div>
   `;
 }
 
-// 展开/收起阶段
+// 渲染 P03 右侧节点摘要抽屉
+function renderNodeSummaryDrawer(selectedNode) {
+  if (!selectedNode) return '<div style="padding:20px; color:var(--text-muted);">未选择工序节点</div>';
+
+  return `
+    <div style="border-bottom:1px solid var(--border-light); padding-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="badge badge-role-${selectedNode.roleColor}">${escapeHtml(selectedNode.roleName)}</span>
+        <span style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">${escapeHtml(selectedNode.id)}</span>
+      </div>
+      <h2 style="font-size:15px; font-weight:600; margin-top:8px; color:var(--text-main); line-height:1.4;">
+        ${escapeHtml(selectedNode.title)}
+      </h2>
+      <div style="margin-top:6px;">
+        ${selectedNode.status === 'completed' ? '<span class="badge badge-status-past">✓ 已验收 (过去)</span>' :
+          selectedNode.status === 'in_progress' ? '<span class="badge badge-status-present">▶ 进行中 (现在)</span>' :
+          '<span class="badge badge-status-future">⏳ 未开始 (未来)</span>'}
+      </div>
+    </div>
+
+    <div class="summary-field-list">
+      <div class="summary-field-row">
+        <span class="field-name">所属阶段:</span>
+        <span class="field-value">${escapeHtml(selectedNode.stageName || '默认阶段')}</span>
+      </div>
+      <div class="summary-field-row">
+        <span class="field-name">执行角色:</span>
+        <span class="field-value">${escapeHtml(selectedNode.roleName)} (${escapeHtml(selectedNode.assignee)})</span>
+      </div>
+      <div class="summary-field-row">
+        <span class="field-name">使用模型:</span>
+        <span class="field-value">${escapeHtml(selectedNode.model)}</span>
+      </div>
+      <div class="summary-field-row">
+        <span class="field-name">任职登记:</span>
+        <span class="field-value">${escapeHtml(selectedNode.appointmentId)} (上报合规)</span>
+      </div>
+      <div class="summary-field-row">
+        <span class="field-name">计划时间:</span>
+        <span class="field-value">${escapeHtml(selectedNode.timeline.planStart)} ~ ${escapeHtml(selectedNode.timeline.planEnd)}</span>
+      </div>
+      <div class="summary-field-row">
+        <span class="field-name">收到输入:</span>
+        <span class="field-value">${escapeHtml(selectedNode.summary.received)}</span>
+      </div>
+      <div class="summary-field-row">
+        <span class="field-name">产出结果:</span>
+        <span class="field-value">${escapeHtml(selectedNode.summary.delivered)}</span>
+      </div>
+    </div>
+
+    <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border-light); display:flex; flex-direction:column; gap:8px;">
+      <button class="btn-primary" style="width:100%;" onclick="navigateTo('node-detail', { nodeId: '${selectedNode.id}' })">
+        查看完整详情 →
+      </button>
+      <button class="btn-secondary" style="width:100%;" onclick="navigateTo('plans', { planId: '${selectedNode.relatedPlanId}' })">
+        查看关联计划书
+      </button>
+    </div>
+  `;
+}
+
+// A02 局部刷新 P03 内容，工具栏与搜索输入框永不重建，光标与输入法永不失焦
+function updateNodeTreeBody() {
+  const bodyArea = document.getElementById('nodetree-body-area');
+  const drawerPane = document.getElementById('nodetree-drawer-pane');
+  if (!bodyArea) return;
+  const proj = getProject();
+  const selectedNode = proj.nodes.find(n => n.id === AppState.currentNodeId) || proj.nodes[0];
+  bodyArea.innerHTML = renderNodeTreeBodyContent(proj, selectedNode);
+  if (drawerPane) {
+    drawerPane.innerHTML = renderNodeSummaryDrawer(selectedNode);
+  }
+}
+
+// 展开/折叠项目根条 (A05)
+function toggleProjectExpand(projId) {
+  const current = AppState.nodeTreeFilter.expandedProjects[projId] !== false;
+  AppState.nodeTreeFilter.expandedProjects[projId] = !current;
+  updateNodeTreeBody();
+}
+
+// 展开/折叠周期分支 (A05)
+function toggleCycleExpand(cycleId) {
+  const current = AppState.nodeTreeFilter.expandedCycles[cycleId] !== false;
+  AppState.nodeTreeFilter.expandedCycles[cycleId] = !current;
+  updateNodeTreeBody();
+}
+
+// 展开/折叠阶段文件夹 (A05)
 function toggleStageExpand(stageId) {
   const current = AppState.nodeTreeFilter.expandedStages[stageId] !== false;
   AppState.nodeTreeFilter.expandedStages[stageId] = !current;
-  renderCurrentView();
+  updateNodeTreeBody();
 }
 
-// 切换折线图 / 阶段树列表视图
+// 切换折线图 / 4 级树列表视图
 function setNodeTreeViewMode(mode) {
   AppState.nodeTreeFilter.viewMode = mode;
   renderCurrentView();
+}
+
+// A02 / A05 搜索输入处理：就地更新，绝不重绘工具栏，无失焦
+function handleNodeTreeSearch(val) {
+  AppState.nodeTreeFilter.search = val;
+  updateNodeTreeBody();
+}
+
+// 角色筛选处理
+function handleNodeTreeRoleFilter(role) {
+  AppState.nodeTreeFilter.role = role;
+  updateNodeTreeBody();
+}
+
+// 状态筛选处理
+function handleNodeTreeStatusFilter(status) {
+  AppState.nodeTreeFilter.status = status;
+  updateNodeTreeBody();
+}
+
+// A05 时间筛选处理
+function handleNodeTreeTimeFilter(timeVal) {
+  AppState.nodeTreeFilter.time = timeVal;
+  updateNodeTreeBody();
+}
+
+// A05 点击节点选中：DOM 样式切换、抽屉即时更新、平滑滚入可视区、绝不重置 scrollTop
+function selectNodeInTree(nodeId) {
+  AppState.currentNodeId = nodeId;
+  const proj = getProject();
+  const selectedNode = proj.nodes.find(n => n.id === nodeId);
+  if (!selectedNode) return;
+
+  // 1. 树列表节点选中高亮与滚入可视区 (不整页重绘，绝不重置 scrollTop)
+  document.querySelectorAll('.tree-node-item').forEach(el => el.classList.remove('selected'));
+  const targetNodeEl = document.getElementById(`tree-node-${nodeId}`);
+  if (targetNodeEl) {
+    targetNodeEl.classList.add('selected');
+    targetNodeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // 2. 折线图节点圆点与挂接卡片高亮 (若存在)
+  document.querySelectorAll('.line-node-dot').forEach(el => el.classList.remove('selected'));
+  const targetDot = document.getElementById(`line-dot-${nodeId}`);
+  if (targetDot) targetDot.classList.add('selected');
+
+  document.querySelectorAll('.line-node-card').forEach(el => el.classList.remove('selected'));
+  const targetCard = document.getElementById(`line-card-${nodeId}`);
+  if (targetCard) targetCard.classList.add('selected');
+
+  // 3. 局部刷新右侧摘要抽屉
+  const drawerPane = document.getElementById('nodetree-drawer-pane');
+  if (drawerPane) {
+    drawerPane.innerHTML = renderNodeSummaryDrawer(selectedNode);
+  }
 }
 
 
@@ -948,8 +1190,31 @@ function renderNodeDetailView() {
   const proj = getProject();
   const node = proj.nodes.find(n => n.id === AppState.currentNodeId) || proj.nodes[0];
 
-  // A04: 精确动态来源页文案
+  // B01: P04 补充空态处理
+  if (AppState.scenario === 'empty' || !node) {
+    return `
+      <div class="empty-state-card">
+        <h2>暂无工序节点详情</h2>
+        <p>当前项目无可用工序节点，无法查看工序详情。</p>
+        <button class="btn-primary" onclick="navigateTo('nodetree')">返回工序树</button>
+      </div>
+    `;
+  }
+
+  // A04: 精确动态来源页文案与针对性现场保留提示
   const returnLabel = PAGE_TITLES[AppState.previousPage] || '上一页';
+  let contextNotice = '来源现场：已保留来源页面浏览现场';
+  if (AppState.previousPage === 'nodetree') {
+    contextNotice = '来源现场：已保留工序节点树折叠层级、筛选与浏览位置';
+  } else if (AppState.previousPage === 'workbench') {
+    contextNotice = '来源现场：已保留工作台看板聚焦位置';
+  } else if (AppState.previousPage === 'plans') {
+    contextNotice = '来源现场：已保留工作计划阅读与选择现场';
+  } else if (AppState.previousPage === 'artifacts') {
+    contextNotice = '来源现场：已保留成品与证据筛选与浏览现场';
+  } else if (AppState.previousPage === 'raw-records') {
+    contextNotice = '来源现场：已保留原始事实记录页签、滚动与检索现场';
+  }
 
   return `
     <div class="view-node-detail">
@@ -959,7 +1224,7 @@ function renderNodeDetailView() {
           ← 返回 ${escapeHtml(returnLabel)} (保留浏览现场)
         </button>
         <div style="font-size:12px; color:var(--text-muted);">
-          来源现场：已保留树状折叠、筛选条件及滚动进度
+          ${contextNotice}
         </div>
       </div>
 
@@ -1322,10 +1587,11 @@ function renderArtifactsView() {
     `;
   }
 
-  // A08: 多维过滤
+  // A08: 多维过滤 (阶段 × 类型 × 所属节点)
   let filteredArtifacts = proj.artifacts.filter(a => {
     if (AppState.artifactFilter.stage !== 'all' && a.stage !== AppState.artifactFilter.stage) return false;
     if (AppState.artifactFilter.type !== 'all' && a.type !== AppState.artifactFilter.type) return false;
+    if (AppState.artifactFilter.node !== 'all' && a.nodeId !== AppState.artifactFilter.node) return false;
     return true;
   });
 
@@ -1343,62 +1609,75 @@ function renderArtifactsView() {
         </div>
       </div>
 
-      <!-- A08: 多维筛选条 (阶段 / 类型) -->
-      <div style="display:flex; gap:12px; align-items:center; background:#FFFFFF; border:1px solid var(--border-light); border-radius:6px; padding:10px 14px;">
-        <label style="font-size:12px; color:var(--text-muted);">筛选阶段:</label>
-        <select onchange="handleArtifactStageFilter(this.value)">
-          <option value="all" ${AppState.artifactFilter.stage === 'all' ? 'selected' : ''}>所有阶段</option>
-          <option value="C02" ${AppState.artifactFilter.stage === 'C02' ? 'selected' : ''}>第二周期 (C02)</option>
-          <option value="C01" ${AppState.artifactFilter.stage === 'C01' ? 'selected' : ''}>第一周期 (C01)</option>
-        </select>
-        <label style="font-size:12px; color:var(--text-muted); margin-left:12px;">文件类型:</label>
-        <select onchange="handleArtifactTypeFilter(this.value)">
-          <option value="all" ${AppState.artifactFilter.type === 'all' ? 'selected' : ''}>所有类型</option>
-          <option value="markdown" ${AppState.artifactFilter.type === 'markdown' ? 'selected' : ''}>Markdown 设计/交接规范</option>
-          <option value="text" ${AppState.artifactFilter.type === 'text' ? 'selected' : ''}>文本测试日志</option>
-          <option value="binary" ${AppState.artifactFilter.type === 'binary' ? 'selected' : ''}>打包固件/二进制文件</option>
-        </select>
+      <!-- A08: 三维筛选条 (阶段 / 类型 / 所属节点) -->
+      <div class="evidence-filter-bar" style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:6px; padding:10px 14px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <label style="font-size:12px; color:var(--text-muted);">筛选阶段:</label>
+          <select onchange="handleArtifactStageFilter(this.value)">
+            <option value="all" ${AppState.artifactFilter.stage === 'all' ? 'selected' : ''}>所有阶段</option>
+            <option value="C02" ${AppState.artifactFilter.stage === 'C02' ? 'selected' : ''}>第二周期 (C02)</option>
+            <option value="C01" ${AppState.artifactFilter.stage === 'C01' ? 'selected' : ''}>第一周期 (C01)</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <label style="font-size:12px; color:var(--text-muted);">所属节点:</label>
+          <select onchange="handleArtifactNodeFilter(this.value)">
+            <option value="all" ${AppState.artifactFilter.node === 'all' ? 'selected' : ''}>全部工序节点</option>
+            ${proj.nodes.map(n => `<option value="${escapeHtml(n.id)}" ${AppState.artifactFilter.node === n.id ? 'selected' : ''}>${escapeHtml(n.id)}: ${escapeHtml(n.title.slice(0, 16))}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <label style="font-size:12px; color:var(--text-muted);">文件类型:</label>
+          <select onchange="handleArtifactTypeFilter(this.value)">
+            <option value="all" ${AppState.artifactFilter.type === 'all' ? 'selected' : ''}>所有类型</option>
+            <option value="markdown" ${AppState.artifactFilter.type === 'markdown' ? 'selected' : ''}>Markdown 设计/交接规范</option>
+            <option value="text" ${AppState.artifactFilter.type === 'text' ? 'selected' : ''}>文本测试日志</option>
+            <option value="binary" ${AppState.artifactFilter.type === 'binary' ? 'selected' : ''}>打包固件/二进制文件</option>
+          </select>
+        </div>
         <span style="margin-left:auto; font-size:12px; color:var(--text-muted);">共显示 ${filteredArtifacts.length} 项</span>
       </div>
 
-      <!-- 证据表格 -->
+      <!-- 证据表格 (B02: 包裹于 table-responsive 容器中，保障 200% 等效视口平稳横向滚动无裁切) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; padding:16px; box-shadow:var(--shadow-sm);">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>证据文件名称</th>
-              <th>类型</th>
-              <th>所属工序</th>
-              <th>产出任职</th>
-              <th>时间</th>
-              <th>大小</th>
-              <th>SHA-256 哈希</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filteredArtifacts.map(art => `
-              <tr class="${art.id === selectedArtifact.id ? 'selected' : ''}" style="cursor:pointer;" onclick="previewArtifact('${art.id}')">
-                <td><strong>${escapeHtml(art.title)}</strong></td>
-                <td><span class="badge badge-role-neutral">${escapeHtml(art.typeName)}</span></td>
-                <td>
-                  <a href="javascript:void(0)" onclick="event.stopPropagation(); navigateTo('node-detail', { nodeId: '${art.nodeId}' })" style="color:#1B64B1; text-decoration:none;">
-                    ${escapeHtml(art.nodeId)}
-                  </a>
-                </td>
-                <td>${escapeHtml(art.author)}</td>
-                <td>${escapeHtml(art.createdAt)}</td>
-                <td>${escapeHtml(art.size)}</td>
-                <td><code style="font-size:11px;">${escapeHtml(art.sha256.substring(0, 16))}...</code></td>
-                <td>
-                  <button class="btn-secondary" style="font-size:11px; padding:2px 8px;" onclick="event.stopPropagation(); previewArtifact('${art.id}')">
-                    ${art.id === selectedArtifact.id ? '当前查看' : '查看'}
-                  </button>
-                </td>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>证据文件名称</th>
+                <th>类型</th>
+                <th>所属工序</th>
+                <th>产出任职</th>
+                <th>时间</th>
+                <th>大小</th>
+                <th>SHA-256 哈希</th>
+                <th>操作</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              ${filteredArtifacts.map(art => `
+                <tr class="${art.id === selectedArtifact.id ? 'selected' : ''}" style="cursor:pointer;" onclick="previewArtifact('${art.id}')">
+                  <td><strong>${escapeHtml(art.title)}</strong></td>
+                  <td><span class="badge badge-role-neutral">${escapeHtml(art.typeName)}</span></td>
+                  <td>
+                    <a href="javascript:void(0)" onclick="event.stopPropagation(); navigateTo('node-detail', { nodeId: '${art.nodeId}' })" style="color:#1B64B1; text-decoration:none;">
+                      ${escapeHtml(art.nodeId)}
+                    </a>
+                  </td>
+                  <td>${escapeHtml(art.author)}</td>
+                  <td>${escapeHtml(art.createdAt)}</td>
+                  <td>${escapeHtml(art.size)}</td>
+                  <td><code style="font-size:11px;">${escapeHtml(art.sha256.substring(0, 16))}...</code></td>
+                  <td>
+                    <button class="btn-secondary" style="font-size:11px; padding:2px 8px;" onclick="event.stopPropagation(); previewArtifact('${art.id}')">
+                      ${art.id === selectedArtifact.id ? '当前查看' : '查看'}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- A08: 选中证据即时内嵌预览区 (支持二进制文件不支持提示可见) -->
@@ -1444,6 +1723,12 @@ function handleArtifactTypeFilter(type) {
   renderCurrentView();
 }
 
+// A08: 补齐所属节点筛选处理
+function handleArtifactNodeFilter(node) {
+  AppState.artifactFilter.node = node;
+  renderCurrentView();
+}
+
 function previewArtifact(artId) {
   AppState.selectedArtifactId = artId;
   renderCurrentView(); // A02: 保证立即写回 DOM
@@ -1469,6 +1754,25 @@ function showMockFolderModal(filename) {
    ======================================================== */
 function renderGitView() {
   const proj = getProject();
+
+  // B01: P07 补充空态处理
+  if (AppState.scenario === 'empty' || proj.gitCommits.length === 0) {
+    return `
+      <div class="git-container">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">Git 提交记录 (只读审查)</h1>
+            <p class="page-desc">查看分支提交时间轴。遵从用户 2026-10-21 指示：只读、不做 diff、无写操作入口。</p>
+          </div>
+        </div>
+        <div class="empty-state-card">
+          <h2>暂无 Git 提交记录</h2>
+          <p>当前项目或分支尚未生成任何代码提交记录。</p>
+          <button class="btn-primary" onclick="setScenario('normal')">恢复正常示例</button>
+        </div>
+      </div>
+    `;
+  }
 
   // A09: 按当前选择的分支严格过滤
   let commits = proj.gitCommits.filter(c => {
@@ -1568,25 +1872,35 @@ function loadMoreGitCommits() {
 
 
 /* ========================================================
-   P08: 原始记录 (Raw Records) - A10: 页签/搜索/标记待核对
+   P08: 原始记录 (Raw Records) - A02/A10: 搜索永不失焦、页签与角标实时联动
    ======================================================== */
 function renderRawRecordsView() {
   const proj = getProject();
   const pendingCount = proj.rawRecords.filter(r => r.status === 'pending').length;
 
-  let recordsToShow = proj.rawRecords;
-  if (AppState.rawRecordsTab === 'pending') {
-    recordsToShow = proj.rawRecords.filter(r => r.status === 'pending');
-  }
-
-  if (AppState.rawRecordsSearch) {
-    const q = AppState.rawRecordsSearch.toLowerCase();
-    recordsToShow = recordsToShow.filter(r => r.content.toLowerCase().includes(q) || r.id.toLowerCase().includes(q));
+  // B01: P08 补充空态处理
+  if (AppState.scenario === 'empty' || proj.rawRecords.length === 0) {
+    return `
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">原始事实记录 (独立一级页)</h1>
+            <p class="page-desc">支撑工序节点输入与产出的事实记录。原始时间与内容只读不可改写，仅供确认归属与关联。</p>
+          </div>
+        </div>
+        <div class="empty-state-card">
+          <h2>暂无原始事实记录</h2>
+          <p>当前项目尚未检测到任何待确认或已归属的采集原始事实条目。</p>
+          <button class="btn-primary" onclick="setScenario('normal')">恢复正常示例</button>
+        </div>
+      </div>
+    `;
   }
 
   return `
     <div style="display:flex; flex-direction:column; gap:16px;">
-      <div class="page-title-row">
+      <!-- 头部与搜索栏 (A02: 独立存在，搜索只更新表格，搜索框永不重绘，光标与输入法永不失焦) -->
+      <div class="page-title-row raw-records-toolbar">
         <div>
           <h1 class="page-title">原始事实记录 (独立一级页)</h1>
           <p class="page-desc">
@@ -1594,24 +1908,45 @@ function renderRawRecordsView() {
           </p>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <input type="search" placeholder="搜索记录内容..." value="${escapeHtml(AppState.rawRecordsSearch)}"
+          <input type="search" id="raw-records-search-input" placeholder="搜索记录编号/内容/工具..." value="${escapeHtml(AppState.rawRecordsSearch)}"
             oninput="handleRawRecordsSearch(this.value)" style="width:200px;">
         </div>
       </div>
 
       <!-- A10: 双页签切换 -->
       <div class="raw-records-tabs">
-        <div class="raw-tab-btn ${AppState.rawRecordsTab === 'all' ? 'active' : ''}" onclick="setRawRecordsTab('all')">
+        <div class="raw-tab-btn ${AppState.rawRecordsTab === 'all' ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('all')">
           全部记录 (${proj.rawRecords.length})
         </div>
-        <div class="raw-tab-btn ${AppState.rawRecordsTab === 'pending' ? 'active' : ''}" onclick="setRawRecordsTab('pending')">
+        <div class="raw-tab-btn ${AppState.rawRecordsTab === 'pending' ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">
           待核对归属 (${pendingCount})
           ${pendingCount > 0 ? `<span class="badge badge-status-pending" style="margin-left:4px;">${pendingCount}</span>` : ''}
         </div>
       </div>
 
-      <!-- 记录列表表格 -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; padding:16px; box-shadow:var(--shadow-sm);">
+      <!-- 记录列表表格区域 (局部更新容器) -->
+      <div id="raw-records-table-area">
+        ${renderRawRecordsTableContent(proj)}
+      </div>
+    </div>
+  `;
+}
+
+// 渲染原始记录表格内容 (B02: 包含 table-responsive 容器与多端适配)
+function renderRawRecordsTableContent(proj) {
+  let recordsToShow = proj.rawRecords;
+  if (AppState.rawRecordsTab === 'pending') {
+    recordsToShow = proj.rawRecords.filter(r => r.status === 'pending');
+  }
+
+  if (AppState.rawRecordsSearch) {
+    const q = AppState.rawRecordsSearch.toLowerCase().trim();
+    recordsToShow = recordsToShow.filter(r => r.content.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || r.tool.toLowerCase().includes(q));
+  }
+
+  return `
+    <div style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; padding:16px; box-shadow:var(--shadow-sm);">
+      <div class="table-responsive">
         <table class="data-table">
           <thead>
             <tr>
@@ -1680,17 +2015,39 @@ function renderRawRecordsView() {
   `;
 }
 
+// A02 / A10 局部刷新 P08 表格与计数，绝不重绘搜索框与外部导航
+function updateRawRecordsTable() {
+  const tableArea = document.getElementById('raw-records-table-area');
+  const proj = getProject();
+  if (tableArea) {
+    tableArea.innerHTML = renderRawRecordsTableContent(proj);
+  }
+  const pendingCount = proj.rawRecords.filter(r => r.status === 'pending').length;
+  const allCount = proj.rawRecords.length;
+  const tabAll = document.getElementById('tab-btn-all');
+  const tabPending = document.getElementById('tab-btn-pending');
+  if (tabAll) tabAll.textContent = `全部记录 (${allCount})`;
+  if (tabPending) {
+    tabPending.innerHTML = `待核对归属 (${pendingCount}) ${pendingCount > 0 ? `<span class="badge badge-status-pending" style="margin-left:4px;">${pendingCount}</span>` : ''}`;
+  }
+  updateTopBar();
+}
+
 function setRawRecordsTab(tab) {
   AppState.rawRecordsTab = tab;
-  renderCurrentView(); // A02: 保证立即写回 DOM
+  const tabAll = document.getElementById('tab-btn-all');
+  const tabPending = document.getElementById('tab-btn-pending');
+  if (tabAll) tabAll.classList.toggle('active', tab === 'all');
+  if (tabPending) tabPending.classList.toggle('active', tab === 'pending');
+  updateRawRecordsTable();
 }
 
 function handleRawRecordsSearch(val) {
   AppState.rawRecordsSearch = val;
-  renderCurrentView(); // A02: 保证立即写回 DOM
+  updateRawRecordsTable();
 }
 
-// A10: 确认归属
+// A10: 确认归属 (同步刷新列表、页面页签计数与侧栏角标)
 function confirmRecordAssignment(recId) {
   const proj = getProject();
   const rec = proj.rawRecords.find(r => r.id === recId);
@@ -1698,11 +2055,11 @@ function confirmRecordAssignment(recId) {
     rec.status = 'confirmed';
     rec.associatedNode = rec.suggestedNode || 'C02-UI-001';
     rec.statusText = '已确认归属';
-    renderCurrentView();
+    updateRawRecordsTable();
   }
 }
 
-// A10: 补齐标记待核对
+// A10: 补齐标记待核对 (同步刷新列表、页面页签计数与侧栏角标)
 function markRecordAsPending(recId) {
   const proj = getProject();
   const rec = proj.rawRecords.find(r => r.id === recId);
@@ -1710,7 +2067,7 @@ function markRecordAsPending(recId) {
     rec.status = 'pending';
     rec.statusText = '等你确认归属';
     rec.associatedNode = '待核对';
-    renderCurrentView();
+    updateRawRecordsTable();
   }
 }
 
@@ -1735,7 +2092,9 @@ function reassignRecord(recId) {
       if (rec && select) {
         rec.associatedNode = select.value;
         rec.status = 'confirmed';
-        renderCurrentView();
+        rec.statusText = '已修正归属';
+        closeModal();
+        updateRawRecordsTable();
       }
     }
   });
@@ -1747,6 +2106,7 @@ function reassignRecord(recId) {
    ======================================================== */
 function renderTeamView() {
   const proj = getProject();
+  const isNoPerm = AppState.scenario === 'no_permission';
 
   return `
     <div class="team-container">
@@ -1757,8 +2117,17 @@ function renderTeamView() {
             在岗执行者、模型规格与任职档案。红线：换人必须新建任职，不顶名、不改写历史。
           </p>
         </div>
-        <button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>
+        ${isNoPerm ?
+          `<button class="btn-primary" disabled style="opacity:0.5; cursor:not-allowed;" title="只读保护状态，无法登记新任职">+ 登记新任职 (只读锁定)</button>` :
+          `<button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>`
+        }
       </div>
+
+      ${isNoPerm ? `
+        <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:6px; padding:12px 16px; font-size:12px; color:#9F1239; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+          <span>🔒 <strong>只读保护提示</strong>：当前项目处于只读权限或保护状态，不能新增、变更或注销智能体任职。</span>
+        </div>
+      ` : ''}
 
       <!-- 红线规范告知卡 -->
       <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:12px 16px; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
@@ -1771,45 +2140,52 @@ function renderTeamView() {
       <!-- 当前在岗成员卡片 -->
       <div>
         <h2 style="font-size:14px; font-weight:600; margin-bottom:10px; color:var(--text-main);">当前在岗人员 / 智能体</h2>
-        <div class="active-roles-grid">
-          ${proj.members.activeRoles.map(m => `
-            <div class="role-card" style="border-left: 4px solid var(--role-${m.roleType || 'neutral'});">
-              <div class="role-card-header">
-                <div>
-                  <div style="display:flex; align-items:center; gap:6px;">
-                    <span class="badge badge-role-${m.roleType || 'neutral'}">${escapeHtml(m.roleName)}</span>
-                    <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(m.id)}</span>
+        ${proj.members.activeRoles.length === 0 ? `
+          <div style="text-align:center; padding:40px; background:#FFFFFF; border:1px dashed var(--border-light); border-radius:8px; color:var(--text-muted); font-size:13px;">
+            暂无在岗人员/智能体。可点击上方按钮登记首个在岗任职。
+          </div>
+        ` : `
+          <div class="active-roles-grid">
+            ${proj.members.activeRoles.map(m => `
+              <div class="role-card" style="border-left: 4px solid var(--role-${m.roleType || 'neutral'});">
+                <div class="role-card-header">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                      <span class="badge badge-role-${m.roleType || 'neutral'}">${escapeHtml(m.roleName)}</span>
+                      <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(m.id)}</span>
+                    </div>
+                    <div class="role-assignee" style="margin-top:6px;">${escapeHtml(m.assignee)}</div>
+                    <div class="role-model">模型: ${escapeHtml(m.model)}</div>
                   </div>
-                  <div class="role-assignee" style="margin-top:6px;">${escapeHtml(m.assignee)}</div>
-                  <div class="role-model">模型: ${escapeHtml(m.model)}</div>
+                  ${m.status === 'online' ? '<span class="badge badge-status-success">● 在岗</span>' :
+                    m.status === 'warning' ? '<span class="badge badge-status-pending">⚠ 身份异常</span>' :
+                    '<span class="badge badge-status-past">已结束/离线</span>'}
                 </div>
-                ${m.status === 'online' ? '<span class="badge badge-status-success">● 在岗</span>' :
-                  m.status === 'warning' ? '<span class="badge badge-status-pending">⚠ 身份异常</span>' :
-                  '<span class="badge badge-status-past">已结束/离线</span>'}
-              </div>
 
-              <div style="font-size:12px; color:var(--text-body); background:var(--bg-card-subtle); padding:8px; border-radius:4px;">
-                <div><strong>负责职责</strong>: ${escapeHtml(m.scope)}</div>
-                <div style="margin-top:4px;"><strong>当前工序</strong>: <code>${escapeHtml(m.currentNode)}</code> ${escapeHtml(m.currentNodeTitle || '')}</div>
-                <div style="margin-top:4px; font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between;">
-                  <span>上任时间: ${escapeHtml(m.startDate || '2026-10-21')}</span>
-                  <span>心跳: ${escapeHtml(m.lastHeartbeat)}</span>
+                <div style="font-size:12px; color:var(--text-body); background:var(--bg-card-subtle); padding:8px; border-radius:4px;">
+                  <div><strong>负责职责</strong>: ${escapeHtml(m.scope)}</div>
+                  <div style="margin-top:4px;"><strong>当前工序</strong>: <code>${escapeHtml(m.currentNode)}</code> ${escapeHtml(m.currentNodeTitle || '')}</div>
+                  <div style="margin-top:4px; font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between;">
+                    <span>上任时间: ${escapeHtml(m.startDate || '2026-10-21')}</span>
+                    <span>心跳: ${escapeHtml(m.lastHeartbeat)}</span>
+                  </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-light); padding-top:8px; font-size:11px;">
+                  <span style="color:${m.reportStatus === 'reported' ? 'var(--status-success)' : 'var(--status-pending)'};">
+                    ${escapeHtml(m.reportStatusText)}
+                  </span>
+                  ${m.status !== 'offline' ? (
+                    isNoPerm ? `<span style="color:var(--text-muted);">只读保护</span>` :
+                    `<button class="btn-subtle" style="font-size:11px; color:var(--status-error);" onclick="endAppointmentPrompt('${m.id}')">
+                      结束此任职
+                    </button>`
+                  ) : '<span style="color:var(--text-muted);">已归档</span>'}
                 </div>
               </div>
-
-              <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-light); padding-top:8px; font-size:11px;">
-                <span style="color:${m.reportStatus === 'reported' ? 'var(--status-success)' : 'var(--status-pending)'};">
-                  ${escapeHtml(m.reportStatusText)}
-                </span>
-                ${m.status !== 'offline' ? `
-                  <button class="btn-subtle" style="font-size:11px; color:var(--status-error);" onclick="endAppointmentPrompt('${m.id}')">
-                    结束此任职
-                  </button>
-                ` : '<span style="color:var(--text-muted);">已归档</span>'}
-              </div>
-            </div>
-          `).join('')}
-        </div>
+            `).join('')}
+          </div>
+        `}
       </div>
 
       <!-- 任职历史 (不可改写) -->
@@ -1822,23 +2198,29 @@ function renderTeamView() {
           <span class="badge badge-status-past">只读历史</span>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
-          ${proj.members.history.map(h => `
-            <div style="padding:12px; background:#F8FAFC; border:1px solid var(--border-light); border-radius:6px; font-size:12px;">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                  <span class="badge badge-role-neutral">${escapeHtml(h.id)}</span>
-                  <strong style="margin-left:6px;">${escapeHtml(h.roleName)}</strong>: ${escapeHtml(h.assignee)} (${escapeHtml(h.model)})
+        ${proj.members.history.length === 0 ? `
+          <div style="text-align:center; padding:24px; color:var(--text-muted); font-size:12px;">
+            暂无封存的任职历史档案。
+          </div>
+        ` : `
+          <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+            ${proj.members.history.map(h => `
+              <div style="padding:12px; background:#F8FAFC; border:1px solid var(--border-light); border-radius:6px; font-size:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <span class="badge badge-role-neutral">${escapeHtml(h.id)}</span>
+                    <strong style="margin-left:6px;">${escapeHtml(h.roleName)}</strong>: ${escapeHtml(h.assignee)} (${escapeHtml(h.model)})
+                  </div>
+                  <span style="color:var(--text-muted);">${escapeHtml(h.period)}</span>
                 </div>
-                <span style="color:var(--text-muted);">${escapeHtml(h.period)}</span>
+                <div style="margin-top:6px; color:var(--text-body);">换任原因: ${escapeHtml(h.reason)}</div>
+                <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">
+                  期间完成工序: <code>${h.completedNodes.join(', ')}</code>
+                </div>
               </div>
-              <div style="margin-top:6px; color:var(--text-body);">换任原因: ${escapeHtml(h.reason)}</div>
-              <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">
-                期间完成工序: <code>${h.completedNodes.join(', ')}</code>
-              </div>
-            </div>
-          `).join('')}
-        </div>
+            `).join('')}
+          </div>
+        `}
       </div>
     </div>
   `;
@@ -1846,6 +2228,10 @@ function renderTeamView() {
 
 // A11: 补齐 endAppointmentPrompt (结束任职确认流程并写入样例数据)
 function endAppointmentPrompt(roleId) {
+  if (AppState.scenario === 'no_permission') {
+    alert('当前为只读保护状态，无法变更或结束任职。');
+    return;
+  }
   const proj = getProject();
   const role = proj.members.activeRoles.find(r => r.id === roleId);
   if (!role) return;
@@ -1879,13 +2265,17 @@ function endAppointmentPrompt(roleId) {
         completedNodes: [role.currentNode],
         immutableNotice: '历史档案已封存，不可改写。'
       });
-      renderCurrentView(); // A02: 立即重绘
+      renderCurrentView(); // 立即重绘
     }
   });
 }
 
 // A11: 登记新任职真实写入数据
 function showNewAppointmentModal() {
+  if (AppState.scenario === 'no_permission') {
+    alert('当前为只读保护状态，无法登记新任职。');
+    return;
+  }
   showModal({
     title: '登记新任职 (红线：不可顶名，不改写历史)',
     content: `
@@ -1950,6 +2340,7 @@ function showNewAppointmentModal() {
    ======================================================== */
 function renderSettingsView() {
   const proj = getProject();
+  const isNoPerm = AppState.scenario === 'no_permission';
 
   return `
     <div class="settings-container">
@@ -1959,6 +2350,12 @@ function renderSettingsView() {
           <p class="page-desc">项目基础登记、采集与工具关联状态、以及目录规范自动识别校验。</p>
         </div>
       </div>
+
+      ${isNoPerm ? `
+        <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:6px; padding:12px 16px; font-size:12px; color:#9F1239; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+          <span>🔒 <strong>只读保护提示</strong>：当前项目设置处于只读受限保护状态，目录校验与采集配置不可变更。</span>
+        </div>
+      ` : ''}
 
       <!-- 项目基础登记 -->
       <div style="background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; padding:18px; box-shadow:var(--shadow-sm);">
@@ -2014,7 +2411,10 @@ function renderSettingsView() {
             <h2 style="font-size:14px; font-weight:600;">目录规范自动识别与校验结果</h2>
             <p style="font-size:12px; color:var(--text-muted);">AI 自动扫描登记为主，用户确认为辅。不合规项绝不静默猜测，自动进入待核对。</p>
           </div>
-          <button class="btn-secondary" onclick="simulateRescanDirectory()">重新扫描目录 (【演示】)</button>
+          ${isNoPerm ?
+            `<button class="btn-secondary" disabled style="opacity:0.5; cursor:not-allowed;" title="只读保护状态，无法重新扫描目录">重新扫描目录 (只读锁定)</button>` :
+            `<button class="btn-secondary" onclick="simulateRescanDirectory()">重新扫描目录 (【演示】)</button>`
+          }
         </div>
 
         <div style="margin-bottom:12px; font-size:12px; color:#1B64B1; background:#EFF8FF; padding:8px 12px; border-radius:4px;">
@@ -2055,6 +2455,10 @@ function renderSettingsView() {
 }
 
 function simulateRescanDirectory() {
+  if (AppState.scenario === 'no_permission') {
+    alert('当前为只读保护状态，无法重新扫描目录。');
+    return;
+  }
   showModal({
     title: '【演示】目录规范实时扫描完成',
     content: `
@@ -2074,28 +2478,36 @@ function simulateRescanDirectory() {
 
 
 /* ========================================================
-   A12: 新建项目落入项目列表、补齐周期结构、打开文件夹模拟
+   A12: 新建项目落入项目列表、补齐周期结构、打开文件夹模拟与回填
    ======================================================== */
-function showRegisterProjectModal() {
+function showRegisterProjectModal(initialData = {}) {
+  const defaultName = initialData.name || 'sample-third-project';
+  const defaultPath = initialData.path || 'D:/projects/sample-third-project';
+  const defaultCycle = initialData.cycle || '2026年度 / 第一周期 (C01)';
+  const defaultRepo = initialData.repo || (initialData.name ? `https://github.com/example/${initialData.name}.git` : 'https://github.com/example/sample-third-project.git');
+
   showModal({
     title: '新建项目空间登记',
     content: `
       <div style="display:flex; flex-direction:column; gap:10px;">
         <div>
           <label style="display:block; margin-bottom:4px; font-weight:600;">项目名称</label>
-          <input type="text" id="new-proj-name" placeholder="如 my-cool-project" style="width:100%;" value="sample-third-project">
+          <input type="text" id="new-proj-name" placeholder="如 my-cool-project" style="width:100%;" value="${escapeHtml(defaultName)}">
         </div>
         <div>
           <label style="display:block; margin-bottom:4px; font-weight:600;">项目根目录绝对路径</label>
-          <input type="text" id="new-proj-path" placeholder="如 D:/projects/sample-third-project" style="width:100%;" value="D:/projects/sample-third-project">
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="new-proj-path" placeholder="如 D:/projects/sample-third-project" style="flex:1;" value="${escapeHtml(defaultPath)}">
+            <button class="btn-secondary" style="white-space:nowrap; padding:6px 12px; font-size:12px;" onclick="simulateOpenFolder()">浏览文件夹...</button>
+          </div>
         </div>
         <div>
           <label style="display:block; margin-bottom:4px; font-weight:600;">周期结构 (A12: 补齐字段)</label>
-          <input type="text" id="new-proj-cycle" placeholder="如 2026年 / 第三周期 (C03)" style="width:100%;" value="2026年 / 第三周期 (C03)">
+          <input type="text" id="new-proj-cycle" placeholder="如 2026年度 / 第一周期 (C01)" style="width:100%;" value="${escapeHtml(defaultCycle)}">
         </div>
         <div>
           <label style="display:block; margin-bottom:4px; font-weight:600;">远程 Git 仓库 URL (选填)</label>
-          <input type="text" id="new-proj-repo" placeholder="https://github.com/..." style="width:100%;" value="https://github.com/example/sample-third-project.git">
+          <input type="text" id="new-proj-repo" placeholder="https://github.com/..." style="width:100%;" value="${escapeHtml(defaultRepo)}">
         </div>
       </div>
     `,
@@ -2103,7 +2515,7 @@ function showRegisterProjectModal() {
     onConfirm: () => {
       const name = document.getElementById('new-proj-name')?.value || 'new-project';
       const rootPath = document.getElementById('new-proj-path')?.value || 'D:/projects/new-project';
-      const cycle = document.getElementById('new-proj-cycle')?.value || '2026/C03';
+      const cycle = document.getElementById('new-proj-cycle')?.value || '2026年度 / 第一周期 (C01)';
       const repo = document.getElementById('new-proj-repo')?.value || '';
 
       const newId = `proj-${Date.now()}`;
@@ -2117,17 +2529,26 @@ function showRegisterProjectModal() {
         defaultBranch: 'main',
         currentCycle: cycle,
         cycleStructure: cycle,
-        currentStage: '里程碑 01: 初始搭建',
+        currentStage: '阶段 01: 初始搭建',
         lastOpened: '刚刚 (新建)',
         status: 'active',
         collectorStatus: { connected: false, pluginVersion: '未安装', port: 0, latencyMs: 0, lastHeartbeat: '新建' },
         directoryCompliance: { status: 'valid', scannedPaths: 5, validPaths: 5, pendingPaths: 0, noticeMessage: '新项目目录合规。' },
-        stages: [{ id: 'new-st1', name: '阶段 01: 启动', cycle: 'C03', period: '2026-10-21 ~', status: 'in_progress', statusLabel: '进行中', nodeIds: ['NEW-001'] }],
+        cycles: [
+          {
+            id: 'cycle-1',
+            name: cycle,
+            period: '2026-10-21 ~',
+            status: 'in_progress',
+            statusLabel: '进行中'
+          }
+        ],
+        stages: [{ id: 'new-st1', name: '阶段 01: 初始搭建', cycle: cycle, cycleId: 'cycle-1', period: '2026-10-21 ~', status: 'in_progress', statusLabel: '进行中', nodeIds: ['NEW-001'] }],
         nodes: [{
           id: 'NEW-001',
           title: '新建工程初始化',
           stageId: 'new-st1',
-          stageName: '阶段 01: 启动',
+          stageName: '阶段 01: 初始搭建',
           role: 'frontend',
           roleName: '前端开发',
           roleColor: 'frontend',
@@ -2141,7 +2562,7 @@ function showRegisterProjectModal() {
           summary: { received: '新建工程指令', delivered: '初始目录骨架', evidenceHash: '待生成' },
           inputs: [], outputs: [], relatedRecords: [], relatedPlanId: 'PLN-NEW-01'
         }],
-        plans: [{ id: 'PLN-NEW-01', number: 'PLN-NEW-01', title: '新项目初始规划', version: 'v0.1', date: '2026-10-21', status: 'draft', statusLabel: '编制中', coveredStages: 'C03', nodeCount: 1, author: '当前用户', contentMarkdown: '## 新项目初始化计划\n项目已成功登记。' }],
+        plans: [{ id: 'PLN-NEW-01', number: 'PLN-NEW-01', title: '新项目初始规划', version: 'v0.1', date: '2026-10-21', status: 'draft', statusLabel: '编制中', coveredStages: '初始搭建', nodeCount: 1, author: '当前用户', contentMarkdown: '## 新项目初始化计划\n项目已成功登记。' }],
         artifacts: [],
         gitCommits: [{ hash: 'init001', fullHash: 'init001000000000000000000000000000000000', author: '当前用户', date: '刚刚', message: 'chore: 初始化工程目录', branch: 'main' }],
         rawRecords: [],
@@ -2187,15 +2608,20 @@ function simulateOpenFolder() {
         </div>
       </div>
     `,
-    confirmText: '取消'
+    cancelText: '取消',
+    confirmText: '返回上一级'
   });
 }
 
+// A12: 选择文件夹后将选中路径与名称回填至登记表单
 function selectDemoFolder(folderPath, folderName) {
   closeModal();
-  document.getElementById('new-proj-name') && (document.getElementById('new-proj-name').value = folderName);
-  document.getElementById('new-proj-path') && (document.getElementById('new-proj-path').value = folderPath);
-  showRegisterProjectModal();
+  showRegisterProjectModal({
+    name: folderName,
+    path: folderPath,
+    cycle: '2026年度 / 第一周期 (C01)',
+    repo: 'https://github.com/example/' + folderName + '.git'
+  });
 }
 
 
@@ -2209,26 +2635,6 @@ function bindViewEvents() {
       if (page) navigateTo(page);
     };
   });
-}
-
-function selectNodeInTree(nodeId) {
-  AppState.currentNodeId = nodeId;
-  renderCurrentView(); // A02: 保证立即写回 DOM
-}
-
-function handleNodeTreeRoleFilter(role) {
-  AppState.nodeTreeFilter.role = role;
-  renderCurrentView(); // A02: 保证立即写回 DOM
-}
-
-function handleNodeTreeStatusFilter(status) {
-  AppState.nodeTreeFilter.status = status;
-  renderCurrentView(); // A02: 保证立即写回 DOM
-}
-
-function handleNodeTreeSearch(val) {
-  AppState.nodeTreeFilter.search = val;
-  renderCurrentView(); // A02: 保证立即写回 DOM
 }
 
 function selectPlan(planId) {
