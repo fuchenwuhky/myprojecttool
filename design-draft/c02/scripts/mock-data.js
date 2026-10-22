@@ -69,7 +69,7 @@ const MOCK_PROJECTS = {
     graphLines: [
       { type: 'solid', points: '180,60 350,310', label: '主干工序流' },
       { type: 'branch', points: '180,60 290,185 420,60', label: '后端并行联动复跑分支' },
-      { type: 'future', points: '350,310 420,60 520,185', label: '未来计划执行流' }
+      { type: 'future', points: '350,310 420,60 500,185', label: '未来计划执行流' }
     ],
     // 看板与节点数据
     nodes: [
@@ -227,7 +227,7 @@ const MOCK_PROJECTS = {
       {
         id: 'C02-BE-001',
         title: 'C02 数据层服务化与自动目录扫描实现',
-        graphPos: { x: 520, y: 185, cardX: 470, cardY: 207 },
+        graphPos: { x: 500, y: 185, cardX: 440, cardY: 207 },
         period: '2026-10-22',
         stageId: 'stage-s02',
         stageName: '阶段 S02: 只读复核与用户逐页确认',

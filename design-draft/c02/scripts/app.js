@@ -54,15 +54,24 @@ function getProject() {
 
 // 页面导航主函数
 function navigateTo(pageId, options = {}) {
-  // 如果前往 node-detail，记录来源页现场
+  // 如果前往 node-detail，记录来源页现场 (N1: 纳入内层滚动容器 #tree-list-scroll-container 与相关面板)
   if (pageId === 'node-detail' && AppState.currentPage !== 'node-detail') {
+    const treeListEl = document.getElementById('tree-list-scroll-container');
+    const drawerEl = document.querySelector('.nodetree-drawer-pane') || document.querySelector('.tree-detail-drawer');
+    const plansReaderEl = document.querySelector('.plans-reader-pane');
+    const planListEl = document.querySelector('.plans-list-pane');
+
     AppState.previousPage = AppState.currentPage;
     AppState.previousState = {
       nodeTreeFilter: JSON.parse(JSON.stringify(AppState.nodeTreeFilter)),
       rawRecordsTab: AppState.rawRecordsTab,
       rawRecordsSearch: AppState.rawRecordsSearch,
       artifactFilter: { ...AppState.artifactFilter },
-      scrollPosition: document.getElementById('viewport-container')?.scrollTop || 0
+      scrollPosition: document.getElementById('viewport-container')?.scrollTop || 0,
+      treeListScrollPosition: treeListEl ? treeListEl.scrollTop : 0,
+      drawerScrollPosition: drawerEl ? drawerEl.scrollTop : 0,
+      plansReaderScrollPosition: plansReaderEl ? plansReaderEl.scrollTop : 0,
+      planListScrollPosition: planListEl ? planListEl.scrollTop : 0
     };
   }
 
@@ -81,12 +90,34 @@ function navigateTo(pageId, options = {}) {
   updateTopBar();
   renderCurrentView();
 
-  // 恢复现场滚动
+  // 恢复现场滚动 (N1: 完整恢复外层视口与内层树列表、抽屉及计划书滚动位置)
   const viewport = document.getElementById('viewport-container');
-  if (options.restorePrevious && AppState.previousState?.scrollPosition) {
-    setTimeout(() => {
-      if (viewport) viewport.scrollTop = AppState.previousState.scrollPosition;
-    }, 40);
+  if (options.restorePrevious && AppState.previousState) {
+    const prev = AppState.previousState;
+    const applyScroll = () => {
+      if (viewport && prev.scrollPosition !== undefined) {
+        viewport.scrollTop = prev.scrollPosition;
+      }
+      const treeList = document.getElementById('tree-list-scroll-container');
+      if (treeList && prev.treeListScrollPosition !== undefined) {
+        treeList.scrollTop = prev.treeListScrollPosition;
+      }
+      const drawer = document.querySelector('.nodetree-drawer-pane') || document.querySelector('.tree-detail-drawer');
+      if (drawer && prev.drawerScrollPosition !== undefined) {
+        drawer.scrollTop = prev.drawerScrollPosition;
+      }
+      const plansReader = document.querySelector('.plans-reader-pane');
+      if (plansReader && prev.plansReaderScrollPosition !== undefined) {
+        plansReader.scrollTop = prev.plansReaderScrollPosition;
+      }
+      const planList = document.querySelector('.plans-list-pane');
+      if (planList && prev.planListScrollPosition !== undefined) {
+        planList.scrollTop = prev.planListScrollPosition;
+      }
+    };
+    applyScroll();
+    setTimeout(applyScroll, 20);
+    setTimeout(applyScroll, 60);
   } else if (viewport) {
     viewport.scrollTop = 0;
   }
@@ -2108,6 +2139,27 @@ function renderTeamView() {
   const proj = getProject();
   const isNoPerm = AppState.scenario === 'no_permission';
 
+  // N3/B01: P09 空态覆盖
+  if (AppState.scenario === 'empty') {
+    return `
+      <div class="team-container">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">成员与分工 (独立一级页)</h1>
+            <p class="page-desc">在岗执行者、模型规格与任职档案。红线：换人必须新建任职，不顶名、不改写历史。</p>
+          </div>
+          <button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>
+        </div>
+        <div style="text-align:center; padding:60px 20px; background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; box-shadow:var(--shadow-sm);">
+          <div style="font-size:36px; margin-bottom:12px;">👥</div>
+          <h2 style="font-size:18px; color:var(--text-main);">暂无在岗成员与任职</h2>
+          <p style="color:var(--text-muted); max-width:440px; margin:8px auto 20px auto; font-size:13px;">当前项目处于空态演示，尚未登记任何执行智能体或人员档案，请点击上方按钮登记开工任职。</p>
+          <button class="btn-primary" onclick="setScenario('normal')">恢复示例成员</button>
+        </div>
+      </div>
+    `;
+  }
+
   return `
     <div class="team-container">
       <div class="page-title-row">
@@ -2341,6 +2393,26 @@ function showNewAppointmentModal() {
 function renderSettingsView() {
   const proj = getProject();
   const isNoPerm = AppState.scenario === 'no_permission';
+
+  // N3/B01: P10 空态覆盖
+  if (AppState.scenario === 'empty') {
+    return `
+      <div class="settings-container">
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title">系统与项目设置</h1>
+            <p class="page-desc">项目基础登记、采集与工具关联状态、以及目录规范自动识别校验。</p>
+          </div>
+        </div>
+        <div style="text-align:center; padding:60px 20px; background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; box-shadow:var(--shadow-sm);">
+          <div style="font-size:36px; margin-bottom:12px;">⚙️</div>
+          <h2 style="font-size:18px; color:var(--text-main);">未检测到项目配置</h2>
+          <p style="color:var(--text-muted); max-width:440px; margin:8px auto 20px auto; font-size:13px;">当前项目处于空态演示，尚未检测到 <code>.c01/project.json</code> 与采集配置文件。</p>
+          <button class="btn-primary" onclick="setScenario('normal')">恢复示例配置</button>
+        </div>
+      </div>
+    `;
+  }
 
   return `
     <div class="settings-container">
