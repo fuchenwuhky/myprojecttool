@@ -64,7 +64,18 @@ const tasks = [
 
 console.log('开始通过 Node.js 驱动 Edge 批量捕获高保真截图...');
 
-for (const t of tasks) {
+// 可选命令行参数：传入任务名子集则只重拍这些任务（如 node capture.cjs Z150-p03-nodetree），不传则全量执行
+const onlyNames = process.argv.slice(2);
+const runTasks = onlyNames.length ? tasks.filter((t) => onlyNames.includes(t.name)) : tasks;
+if (onlyNames.length && runTasks.length !== onlyNames.length) {
+  const known = tasks.map((t) => t.name);
+  const unknown = onlyNames.filter((n) => !known.includes(n));
+  console.error(`未识别的任务名: ${unknown.join(', ')}；可用任务名见 tasks 清单`);
+  process.exit(1);
+}
+console.log(`本次执行 ${runTasks.length}/${tasks.length} 项任务${onlyNames.length ? '（命令行指定子集）' : '（全量）'}。`);
+
+for (const t of runTasks) {
   const filePath = path.join(outputDir, `${t.name}.png`);
   const fullUrl = `${baseUrl}${t.query}`;
   const width = t.width || 1280;

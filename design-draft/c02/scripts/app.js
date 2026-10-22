@@ -1001,9 +1001,9 @@ function renderNodeTreeBodyContent(proj, selectedNode) {
   }).join('');
 
   return `
-    <!-- 图例与当前施工焦点提示 -->
-    <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:6px 12px; font-size:11px; margin-bottom:8px;">
-      <div style="display:flex; align-items:center; gap:16px;">
+    <!-- 图例与当前施工焦点提示 (R1: 类名供窄视口媒体查询折行钩子，宽视口样式不变) -->
+    <div class="linegraph-legend-bar" style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:6px 12px; font-size:11px; margin-bottom:8px;">
+      <div class="linegraph-legend-group" style="display:flex; align-items:center; gap:16px;">
         <span style="font-weight:600; color:var(--text-main);">折线图例：</span>
         <span style="display:inline-flex; align-items:center; gap:4px;">
           <span style="display:inline-block; width:18px; height:3px; background:#475467; border-radius:2px; vertical-align:middle;"></span>

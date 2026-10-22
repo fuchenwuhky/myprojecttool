@@ -930,6 +930,51 @@
 }
 
 /* ========================================================
+   R1（STA-20261022-002 第五轮）：P03 窄视口（≤1024px）重排
+   - 摘要抽屉下移为全宽区块，取消 360px 固定右栏对画布的挤压
+   - 620px 折线画布改为容器内横向滚动（同 P06/P08 表格滑动口径），
+     轨道标签（画布左缘 12px 起）与阶段头在画布内完整渲染
+   - 页标题与图例随栏宽正常折行，不再逐字竖排
+   - 断点必须低于 1280 桌面视口（Z100 截图布局保持原样），
+     且仅命中 P03 专属选择器，不影响其他页面既有布局与截图
+   ======================================================== */
+@media (max-width: 1024px) {
+  .nodetree-layout {
+    flex-direction: column !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .nodetree-tree-pane {
+    flex: none !important;
+    overflow: visible !important;
+  }
+  #nodetree-body-area {
+    flex: none !important;
+    overflow: visible !important;
+  }
+  .linegraph-container {
+    flex: none !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+  }
+  .nodetree-drawer-pane {
+    width: auto !important;
+    flex: none !important;
+  }
+  .linegraph-legend-bar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .linegraph-legend-group {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .tree-list-container {
+    max-height: 70vh;
+  }
+}
+
+/* ========================================================
    A05: 4 级树形层级结构 (项目 -> 周期 -> 阶段 -> 节点) 样式
    ======================================================== */
 .tree-list-container {
