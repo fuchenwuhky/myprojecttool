@@ -146,7 +146,7 @@ function c02StatsButtonsHtml() {
   var items = [
     ['c02-live-refresh', '刷新'], ['c02-live-records', '真实记录'], ['c02-live-nodes', '真实节点'],
     ['c02-live-members', '真实成员'], ['c02-live-evidence', '真实证据'], ['c02-live-git', '真实提交'],
-    ['c02-live-new-assignment', '新建任职'], ['c02-live-plan', '真实计划']
+    ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-plan', '真实计划']
   ];
   return items.map(/** 生成一个按钮。 */ function button(item) {
     return '<button id="' + item[0] + '" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
@@ -170,6 +170,7 @@ function c02WireStatsButtons(panel) {
   c02Bind(panel, '#c02-live-git', c02LoadGit);
   c02Bind(panel, '#c02-live-new-assignment', c02OpenNewAssignment);
   c02Bind(panel, '#c02-live-plan', c02LoadPlan);
+  c02Bind(panel, '#c02-live-projects', c02OpenProjectPanel);
 }
 
 /** 读取当前项目看板并刷新小卡；失败不弹错，保留旧数字。 */
