@@ -392,6 +392,7 @@ async function c02ReloadProjectData() {
   var page = (window.AppState && AppState.currentPage) || 'workbench';
   navigateTo('workbench');
   if (page !== 'workbench') navigateTo(page);
+  c02UpdateHeader();
   void c02LoadStats();
 }
 

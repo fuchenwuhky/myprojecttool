@@ -205,6 +205,14 @@ function c02ModeLabel(mode) {
   return labels[mode] || '全部';
 }
 
+/** 更新侧栏周期文案：没有周期数据时显示“未登记周期”，不留示例文字。 */
+function c02UpdateHeader() {
+  var element = document.getElementById('sidebar-project-cycle');
+  var row = MOCK_PROJECTS['proj-alpha'];
+  var label = row && row.currentCycle ? row.currentCycle : '未登记周期';
+  if (element) element.textContent = label;
+}
+
 /** 示例数据时在顶部标注。 */
 function c02MockBanner() {
   const bar = document.createElement('div');
@@ -232,7 +240,7 @@ async function c02Bootstrap() {
   window.__c02Data = result;
   await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
   if (result.live) c02RelabelLive();
-  if (result.live) { void c02LoadStats(); c02WatchRoute(); c02HookNavigate(); c02WatchDom(); }
+  if (result.live) { c02UpdateHeader(); void c02LoadStats(); c02WatchRoute(); c02HookNavigate(); c02WatchDom(); }
   if (!result.live) c02MockBanner();
 }
 
