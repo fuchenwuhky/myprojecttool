@@ -19,6 +19,7 @@ import { listProjects, registerProject, setCurrentProject } from "../projects/re
 import { scanProject } from "../dotc01/scan.js";
 import { workbenchSummary } from "../workbench/summary.js";
 import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
+import { listEvidence } from "../evidence/list.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
 import { scanCodexRoot } from "../../collectors/adapters/codex/scan.js";
 import { scanGeminiRoot } from "../../collectors/adapters/gemini/scan.js";
@@ -188,6 +189,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const data = scanQoderRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "qoder-offsets", sourceId) });
     return { objectId: sourceId, revision: null, data };
   }),
+  "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),
   "node.tree": /** 读取节点树与证据标记。 */ (deps, request) => readOnly(request, readNodeTree(projectRootOf(deps, requireText(request.params.projectId, 64)))),
   "node.detail": /** 读取单节点详情与证据清单。 */ (deps, request) => readOnly(request, nodeDetailOf(deps, request)),
   "workbench.summary": /** 工作台看板聚合。 */ (deps, request) => readOnly(request, workbenchSummary(deps.database, requireText(request.params.projectId, 64))),
