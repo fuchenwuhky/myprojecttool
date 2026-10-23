@@ -93,7 +93,7 @@ async function c02Boot() {
         const status = await bridge.getStatus();
         const compliance = await c02ReadCompliance(bridge, items);
         c02ApplyProjects(items, { collector: (status && status.data) || null, compliance });
-        return { live: true, projects: items.length };
+        return { live: true, projects: items.length, ids: items.map(/** 取项目 id。 */ (item) => item.id) };
       }
     } catch (error) {
       lastError = String(error && error.message ? error.message : error);
@@ -101,6 +101,44 @@ async function c02Boot() {
     await c02Wait(500);
   }
   return { live: false, error: lastError || 'NO_PROJECT' };
+}
+
+/** 渲染真实数据小卡：记录、待核对、来源、今日与最近一条。 */
+function c02RenderStats(summary) {
+  var existed = document.getElementById('c02-live-stats');
+  if (existed) existed.remove();
+  var panel = document.createElement('div');
+  panel.id = 'c02-live-stats';
+  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#fff;border:1px solid #e5e7eb;'
+    + 'border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;box-shadow:0 4px 16px rgba(0,0,0,.08);min-width:180px';
+  var rows = [
+    ['记录总数', summary.records],
+    ['待核对', summary.pending],
+    ['启用来源', summary.sourcesEnabled],
+    ['今日记录', summary.todayRecords],
+    ['最近一条', summary.lastRecordAt || '暂无']
+  ];
+  panel.innerHTML = '<div style="font-weight:600;margin-bottom:6px">真实数据</div>'
+    + rows.map(/** 渲染一行。 */ function line(row) {
+      return '<div style="display:flex;justify-content:space-between;gap:12px"><span>' + row[0] + '</span><span>'
+        + String(row[1]) + '</span></div>';
+    }).join('')
+    + '<button id="c02-live-refresh" style="margin-top:8px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">刷新</button>';
+  document.body.appendChild(panel);
+  var button = panel.querySelector('#c02-live-refresh');
+  if (button) button.onclick = /** 重新拉取看板数字。 */ function refreshClick() { c02LoadStats(); };
+}
+
+/** 读取当前项目看板并刷新小卡；失败不弹错，保留旧数字。 */
+async function c02LoadStats() {
+  var bridge = window.myprojecttool;
+  var ids = window.__c02Data && window.__c02Data.ids;
+  if (!bridge || !ids || ids.length === 0) return;
+  try {
+    var result = await bridge.workbenchSummary({ projectId: ids[0] });
+    if (result && result.data) c02RenderStats(result.data);
+  } catch { /* 看板读取失败保留旧数字 */ }
 }
 
 /** 示例数据时在顶部标注。 */
@@ -130,6 +168,7 @@ async function c02Bootstrap() {
   window.__c02Data = result;
   await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
   if (result.live) c02RelabelLive();
+  if (result.live) void c02LoadStats();
   if (!result.live) c02MockBanner();
 }
 
