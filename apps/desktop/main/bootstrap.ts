@@ -78,7 +78,8 @@ async function runSessionFlow(client: ServiceClient, verified: boolean, reportPa
     return;
   }
   const keepAlive = process.argv.includes('--c01-keep-alive');
-  if (!keepAlive && (verified || reportPath !== null)) await quit();
+  // 普通启动保持窗口常驻；只有显式规模验证/自检模式才自动退出。
+  if (!keepAlive && reportPath !== null) await quit();
 }
 
 /** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
