@@ -63,6 +63,7 @@ async function start(): Promise<void> {
       electronVersion: process.versions.electron ?? "未取得" } };
     process.parentPort.on("message", handleMessage);
     process.parentPort.postMessage({ kind: "ready", ingressPort: collector?.ingressPort ?? 0 });
+    startAgentAutoScan(deps);
     if (process.argv[4]) writeScaleReport(deps, directory, process.argv[4]);
   } catch {
     process.parentPort?.postMessage({ kind: "unavailable", error: "STORAGE_UNAVAILABLE" });
