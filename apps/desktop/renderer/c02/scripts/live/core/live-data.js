@@ -247,13 +247,36 @@ function c02RelabelLive() {
   for (const node of hits) node.nodeValue = node.nodeValue.replace(/示例数据/g, '真实数据');
 }
 
+/** 脚本是动态加载的，不会触发草案的 DOMContentLoaded；这里补一次首屏渲染。 */
+function c02FirstRender() {
+  if (typeof renderCurrentView !== 'function' || typeof AppState === 'undefined') return;
+  try {
+    if (typeof updateSidebarProjectCard === 'function') updateSidebarProjectCard();
+    if (typeof updateSidebarSelection === 'function') updateSidebarSelection();
+    if (typeof updateTopBar === 'function') updateTopBar();
+    AppState.currentPage = window.location.hash ? window.location.hash.slice(1) : 'project-select';
+    renderCurrentView();
+  } catch { /* 首屏渲染失败时保持空壳，等待后续导航重绘 */ }
+}
+
 /** 引导入口：数据就绪后挂载页面脚本。 */
 async function c02Bootstrap() {
   const result = await c02Boot();
   window.__c02Data = result;
   await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
   if (result.live) c02RelabelLive();
-  if (result.live) { c02UpdateHeader(); void c02LoadStats(); void c02SyncDraftNodes(); c02WatchRoute(); c02HookNavigate(); c02WatchDom(); }
+  c02FirstRender();
+  if (result.live) {
+    c02UpdateHeader();
+    await c02SyncDraftNodes();
+    if (typeof renderCurrentView === 'function') {
+      try { renderCurrentView(); } catch { /* 重绘失败不影响后续注入 */ }
+    }
+    void c02LoadStats();
+    c02WatchRoute();
+    c02HookNavigate();
+    c02WatchDom();
+  }
   if (!result.live) c02MockBanner();
 }
 

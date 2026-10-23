@@ -163,8 +163,8 @@ function c02EnsurePlan() {
 
 /** 工作台：出现空态标题时补真实汇总。 */
 function c02EnsureWorkbench() {
-  var onWorkbench = document.querySelector('.workbench-header-strip') !== null
-    || document.querySelector('.workbench-bottom-grid') !== null;
+  var viewport = document.querySelector('.app-content-viewport');
+  var onWorkbench = viewport !== null && viewport.innerText.indexOf('工作台看板') >= 0;
   if (onWorkbench && !document.getElementById('c02-workbench-page')) void c02RenderWorkbenchPage();
 }
 
@@ -176,6 +176,7 @@ function c02WatchDom() {
     c02EnsureTeam();
     c02EnsureArtifactsGit();
     c02EnsureWorkbench();
+  c02EnsureSettings();
     c02EnsurePlan();
     c02EnsureProjectSelect();
   }, 2000);
@@ -297,16 +298,22 @@ function c02WorkbenchPageHtml(summary) {
     + '<div style="margin-top:6px;color:#92400e">说明：下方角色色看板与时间分区仍为草案示例，真实数字以本表为准</div></div>';
 }
 
+/** 工作台锚点：优先标题行，其次页面内容区首位。 */
+function c02WorkbenchAnchor() {
+  var strip = document.querySelector('.workbench-header-strip') || document.querySelector('.workbench-bottom-grid');
+  if (strip) return strip;
+  var viewport = document.querySelector('.app-content-viewport');
+  if (!viewport) return null;
+  return viewport.firstElementChild || viewport;
+}
+
 /** 把真实汇总插到工作台空态标题之前；页面不在工作台时跳过。 */
 async function c02RenderWorkbenchPage() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
-  var anchor = document.querySelector('.workbench-header-strip')
-    || [...document.querySelectorAll('h2')].find(/** 找工作台锚点。 */ function find(element) {
-      return element.textContent.trim().startsWith('尚未登记工序节点');
-    });
-  if (!anchor) return;
+  var anchor = c02WorkbenchAnchor();
+  if (anchor === null) return;
   try {
     var data = (await bridge.workbenchSummary({ projectId: projectId })).data;
     var block = c02InsertBlock('c02-workbench-page', anchor, c02WorkbenchPageHtml(data));
