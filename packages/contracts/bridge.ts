@@ -70,6 +70,8 @@ export interface DiagnosticBridge {
   readonly docsList: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 文档馆搜索。 */
   readonly docsSearch: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 保存仓库文档正文。 */
+  readonly saveDoc: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 读取仓库文档正文。 */
   readonly readDoc: (params: { readonly projectId: string; readonly path: string }) => Promise<OperationResult<unknown>>;
   /** 仓库内计划书清单。 */

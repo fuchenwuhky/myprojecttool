@@ -5,7 +5,7 @@ import type { SystemStatus } from "../../contracts/common/status.js";
 import { optionalText, readLimit, requireText } from "../../contracts/common/validate.js";
 import type { AuditPage } from "../../contracts/observation/audit.js";
 import type { ProjectSnapshot, TaskPage } from "../../contracts/project/project.js";
-import { listChanges } from "../audit/audit.js";
+import { listChanges, recordChange } from "../audit/audit.js";
 import { endAssignment, listAssignments, saveAssignment } from "../identity/assignments/assignment.js";
 import { readRoles, saveRole } from "../identity/roles/role.js";
 import { listObservations, observationKinds, observationSessions } from "../observations/observation.js";
@@ -23,6 +23,7 @@ import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
 import { docsList, docsSearch, docsTree, indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
 import { readDoc } from "../docs/read.js";
+import { saveDoc } from "../docs/save.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
 import { applyTemplate, createAndInit, listTemplates } from "../init/create.js";
 import { readGitLog } from "../git/log.js";
@@ -259,6 +260,20 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "docs.tree": /** 文档馆分类树。 */ (deps, request) => readOnly(request, { items: docsTree(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.list": /** 文档馆列表（可按分类/文件名过滤）。 */ (deps, request) => readOnly(request, { items: docsList(projectRootOf(deps, requireText(request.params.projectId, 64)), optionalText(request.params.category, 40) ?? null, optionalText(request.params.query, 200) ?? null) }),
   "docs.search": /** 文档馆搜索（文件名+正文）。 */ (deps, request) => readOnly(request, { items: docsSearch(projectRootOf(deps, requireText(request.params.projectId, 64)), requireText(request.params.query, 200), 50) }),
+  "docs.save": write(/** 保存仓库文档正文并留备份。 */ (deps, request, context) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const path = requireText(request.params.path, 512);
+    const content = typeof request.params.content === "string" ? request.params.content : "";
+    const projectRoot = projectRootOf(deps, projectId);
+    try {
+      const data = saveDoc(projectRoot, path, content);
+      recordChange(deps.database, { projectId, entry: context.entry, action: "docs.save", objectType: "doc",
+        objectId: data.path, fromRevision: null, toRevision: 1, result: "succeeded", reason: data.previousSha256 });
+      return { objectId: data.path, revision: null, data };
+    } catch {
+      fail("INVALID_INPUT");
+    }
+  }),
   "docs.plans": /** 仓库内计划书清单。 */ (deps, request) => readOnly(request, { items: listPlanDocs(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.deliveries": /** 仓库内交付产物清单。 */ (deps, request) => readOnly(request, { items: listDeliveryFiles(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),
