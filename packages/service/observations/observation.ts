@@ -51,6 +51,7 @@ function readObservationFilters(request: RequestEnvelope): ListFilters {
     taskId: optionalText(request.params.taskId, 64),
     runId: optionalText(request.params.runId, 64),
     sourceId: optionalText(request.params.sourceId, 64),
+    kind: optionalText(request.params.kind, 100),
     pendingOnly: request.params.pendingOnly === true,
     since
   };
@@ -66,9 +67,10 @@ export function listObservations(database: ServiceDatabase, request: RequestEnve
   const keys = cursor === null ? null : decodeCursor(cursor, 2);
   if (cursor !== null && keys === null) fail("INVALID_INPUT");
   const filter = "WHERE project_id = ? AND (? IS NULL OR task_id = ?) AND (? IS NULL OR run_id = ?)"
-    + " AND (? IS NULL OR source_id = ?) AND (? = 0 OR pending_review = 1) AND (? IS NULL OR received_at >= ?)";
+    + " AND (? IS NULL OR source_id = ?) AND (? IS NULL OR kind = ?) AND (? = 0 OR pending_review = 1) AND (? IS NULL OR received_at >= ?)";
   const args = [projectId, filters.taskId, filters.taskId, filters.runId, filters.runId,
-    filters.sourceId, filters.sourceId, filters.pendingOnly ? 1 : 0, filters.since, filters.since];
+    filters.sourceId, filters.sourceId, filters.kind, filters.kind,
+    filters.pendingOnly ? 1 : 0, filters.since, filters.since];
   const rows = keys === null
     ? database.all<ObservationRow>(`SELECT * FROM observation ${filter} ORDER BY received_at DESC, id DESC LIMIT ?`,
       [...args, limit + 1])
@@ -79,11 +81,17 @@ export function listObservations(database: ServiceDatabase, request: RequestEnve
     nextCursor: last === undefined ? null : encodeCursor([last.received_at, last.id]) };
 }
 
+/** 按事件类型统计项目观察数量，供记录页筛选下拉使用。 */
+export function observationKinds(database: ServiceDatabase, projectId: string): readonly { kind: string; count: number }[] {
+  return database.all<{ kind: string; count: number }>(
+    "SELECT kind, COUNT(*) AS count FROM observation WHERE project_id = ? GROUP BY kind ORDER BY count DESC", [projectId]);
+}
+
 /** 列表过滤条件。 */
-interface ListFilters {
-  readonly taskId: string | null;
+interface ListFilters {  readonly taskId: string | null;
   readonly runId: string | null;
   readonly sourceId: string | null;
+  readonly kind: string | null;
   readonly pendingOnly: boolean;
   readonly since: string | null;
 }

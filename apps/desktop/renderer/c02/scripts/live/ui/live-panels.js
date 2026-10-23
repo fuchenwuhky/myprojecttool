@@ -13,6 +13,20 @@ function c02FilterButtons(mode) {
     }).join('') + '</div>';
 }
 
+/** 类型筛选下拉；没有类型数据时返回空串。 */
+function c02KindSelectHtml(state) {
+  var kinds = state.kinds || [];
+  if (kinds.length === 0) return '';
+  var options = '<option value="">全部类型</option>';
+  for (var i = 0; i < kinds.length; i += 1) {
+    var kind = kinds[i];
+    options += '<option value="' + kind.kind + '"' + (kind.kind === state.kind ? ' selected' : '') + '>'
+      + kind.kind + '（' + kind.count + '）</option>';
+  }
+  return '<div style="margin:6px 0"><select data-c02-kind style="border:1px solid #e5e7eb;border-radius:6px;padding:2px 4px">'
+    + options + '</select></div>';
+}
+
 /** 生成记录行；空列表给出空态。 */
 function c02RecordRows(items) {
   var rows = items.map(/** 渲染一行记录。 */ function row(item) {
@@ -52,6 +66,7 @@ function c02RenderRecords(items, mode) {
     + '<strong>真实记录 · ' + c02ModeLabel(mode) + ' · ' + countText + '</strong>'
     + '<button id="c02-records-close" style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">关闭</button></div>'
     + c02FilterButtons(mode)
+    + c02KindSelectHtml(state)
     + '<div style="margin:6px 0;color:#6b7280">每页 ' + (state.pageSize || 100) + ' 条（“加载更多”继续追加）</div>'
     + c02RecordRows(items)
     + (state.cursor ? '<button data-c02-load-more style="margin-top:8px;width:100%;border:1px solid #e5e7eb;'
@@ -60,6 +75,11 @@ function c02RenderRecords(items, mode) {
   var close = panel.querySelector('#c02-records-close');
   if (close) close.onclick = /** 关闭面板。 */ function closePanel() { panel.remove(); };
   c02WireRecordFilters(panel);
+  var kindSelect = panel.querySelector('[data-c02-kind]');
+  if (kindSelect) kindSelect.onchange = /** 切换类型筛选。 */ function changeKind(event) {
+    state.kind = event.target.value || null;
+    void c02LoadRecords(state.mode);
+  };
   var more = panel.querySelector('[data-c02-load-more]');
   if (more) more.onclick = /** 继续加载。 */ function loadMore() { void c02LoadMoreRecords(); };
   var assignButtons = panel.querySelectorAll('[data-c02-assign]');
@@ -70,16 +90,24 @@ function c02RenderRecords(items, mode) {
   }
 }
 
-/** 读取真实记录并渲染；首次加载 50 条，支持“加载更多”直到取完。 */
+/** 合并记录面板状态：保留分页大小、类型与类型分布。 */
+function c02NextRecordState(previous, result, mode) {
+  var before = previous || {};
+  var cursor = result && result.data ? result.data.nextCursor : null;
+  return { mode: mode || 'all', pageSize: before.pageSize || 100, kind: before.kind || null,
+    kinds: before.kinds || [], items: c02ItemsOf(result), cursor, total: 0 };
+}
+
+/** 读取真实记录并渲染；首次加载 100 条，支持“加载更多”直到取完。 */
 async function c02LoadRecords(mode) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
   try {
     var result = await bridge.listObservations(c02RecordParams(projectId, mode));
-    window.__c02RecordState = { mode: mode || 'all', pageSize: window.__c02RecordState ? window.__c02RecordState.pageSize : 100,
-      items: c02ItemsOf(result), cursor: result.data ? result.data.nextCursor : null, total: 0 };
+    window.__c02RecordState = c02NextRecordState(window.__c02RecordState, result, mode);
     await c02LoadRecordTotal(projectId);
+    await c02LoadRecordKinds(projectId);
     c02RenderRecords(window.__c02RecordState.items, mode || 'all');
   } catch { /* 记录读取失败不打扰用户 */ }
 }
@@ -91,6 +119,16 @@ async function c02LoadRecordTotal(projectId) {
     var summary = (await bridge.workbenchSummary({ projectId: projectId })).data;
     if (window.__c02RecordState) window.__c02RecordState.total = summary ? summary.records : 0;
   } catch { /* 总数读取失败不影响列表 */ }
+}
+
+/** 读取事件类型分布，用于记录面板的类型筛选。 */
+async function c02LoadRecordKinds(projectId) {
+  var bridge = window.myprojecttool;
+  if (!bridge || typeof bridge.observationKinds !== 'function') return;
+  try {
+    var result = await bridge.observationKinds({ projectId: projectId });
+    if (window.__c02RecordState) window.__c02RecordState.kinds = (result && result.data ? result.data.items : []) || [];
+  } catch { /* 类型读取失败时不显示下拉 */ }
 }
 
 /** 继续加载下一页记录并追加渲染。 */

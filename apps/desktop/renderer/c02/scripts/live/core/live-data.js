@@ -235,6 +235,8 @@ function c02RecordParams(projectId, mode) {
   var params = { projectId: projectId, limit: pageSize };
   if (mode === 'pending') params.pendingOnly = true;
   if (mode === 'today') params.since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+  var kind = window.__c02RecordState && window.__c02RecordState.kind;
+  if (kind) params.kind = kind;
   return params;
 }
 

@@ -54,6 +54,8 @@ export interface DiagnosticBridge {
   readonly assignObservation: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 项目总览（任务/阶段/角色/记录/来源）。 */
   readonly projectOverview: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 项目角色与在职任职数。 */
+  readonly projectRoles: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 仓库文档索引。 */
   readonly indexDocs: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 读取仓库文档正文。 */
@@ -102,6 +104,8 @@ export interface DiagnosticBridge {
   readonly bindRun: (params: Record<string, unknown>) => Promise<OperationResult<RunView>>;
   /** 读取运行及其绑定区间。 */
   readonly readRun: (params: { readonly projectId: string; readonly runId: string }) => Promise<OperationResult<RunView>>;
+  /** 按事件类型统计项目记录数量。 */
+  readonly observationKinds: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 读取观察摘要；本期为空列表。 */
   readonly listObservations: (params: { readonly projectId: string; readonly limit?: number }) => Promise<OperationResult<ObservationPage>>;
   /** 读取更改历史。 */

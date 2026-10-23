@@ -268,10 +268,10 @@ async function c02RenderWorkbenchPage() {
 }
 
 
-/** 生成成员页真实区块：角色、启用状态与在职情况。 */
-function c02TeamPageHtml(roles, active) {
+/** 生成成员页真实区块：角色、启用状态与在职人数。 */
+function c02TeamPageHtml(roles) {
   var rows = roles.map(/** 渲染一行角色。 */ function row(role) {
-    var state = active[role.id] ? '在职' : '未任职';
+    var state = role.activeAssignments > 0 ? ('在职 ' + role.activeAssignments) : '未任职';
     var enabled = role.enabled ? '启用' : '停用';
     return '<tr><td>' + role.name + '</td><td>' + enabled + '</td><td>' + state + '</td><td>'
       + (role.description || '') + '</td></tr>';
@@ -301,9 +301,8 @@ async function c02RenderTeamPage() {
   var block = document.createElement('div');
   block.id = 'c02-team-page';
   try {
-    var roles = c02ItemsOf(await bridge.listRoles({ projectId: projectId }));
-    var assignments = c02ItemsOf(await bridge.listAssignments({ projectId: projectId }));
-    block.innerHTML = c02TeamPageHtml(roles, c02ActiveRoleIds(assignments));
+    var roles = c02ItemsOf(await bridge.projectRoles({ projectId: projectId }));
+    block.innerHTML = c02TeamPageHtml(roles);
   } catch { /* 成员读取失败保留原页面 */ }
   anchor.parentElement.insertBefore(block, anchor);
   var refresh = block.querySelector('[data-c02-team-refresh]');

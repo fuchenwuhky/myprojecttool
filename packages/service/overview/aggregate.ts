@@ -5,6 +5,27 @@
  */
 import type { ServiceDatabase } from "../storage/database.js";
 
+/** 角色及其在职任职数量。 */
+export interface RoleSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly enabled: boolean;
+  readonly description: string;
+  readonly activeAssignments: number;
+}
+
+/** 项目的角色清单：带“当前在职任职数”，供成员页显示。 */
+export function projectRoles(database: ServiceDatabase, projectId: string): readonly RoleSummary[] {
+  return database.all<{ id: string; name: string; enabled: number; description: string | null; active: number }>(
+    "SELECT r.id, r.name, r.enabled, r.description,"
+    + " (SELECT COUNT(*) FROM assignment a WHERE a.role_id = r.id AND a.ends_at IS NULL) AS active"
+    + " FROM role r WHERE r.project_id = ? ORDER BY r.created_at",
+    [projectId]).map(/** 转成只读结果。 */ (row) => ({
+    id: row.id, name: row.name, enabled: row.enabled === 1,
+    description: row.description ?? '', activeAssignments: row.active
+  }));
+}
+
 /** 总览结果。 */
 export interface ProjectOverview {
   readonly projectId: string;

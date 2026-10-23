@@ -2,11 +2,11 @@ export const PROTOCOL_VERSION = "C01/1" as const;
 
 export const METHODS = [
   "system.getStatus", "system.chooseProjectDirectory", "operation.getResult",
-  "project.save", "project.read", "project.list", "project.register", "project.setCurrent", "project.scan", "workbench.summary", "node.tree", "node.seed", "evidence.list", "docs.plans", "docs.index", "docs.read", "project.overview", "docs.deliveries", "git.read", "observation.assign", "node.detail", "agent.scanQoder", "agent.scanCodex", "agent.scanGemini", "agent.listRoots", "agent.autoConnect", "agent.setRoot", "agent.removeRoot", "task.save", "task.list",
+  "project.save", "project.read", "project.list", "project.register", "project.setCurrent", "project.scan", "workbench.summary", "node.tree", "node.seed", "evidence.list", "docs.plans", "docs.index", "docs.read", "project.overview", "project.roles", "docs.deliveries", "git.read", "observation.assign", "node.detail", "agent.scanQoder", "agent.scanCodex", "agent.scanGemini", "agent.listRoots", "agent.autoConnect", "agent.setRoot", "agent.removeRoot", "task.save", "task.list",
   "plan.saveRevision", "plan.read", "role.save", "role.list",
   "assignment.save", "assignment.end", "assignment.list",
   "source.register", "source.read", "source.setEnabled", "run.bind", "run.read",
-  "observation.list", "audit.list"
+  "observation.list", "observation.kinds", "audit.list"
 ] as const;
 
 export type Method = typeof METHODS[number];

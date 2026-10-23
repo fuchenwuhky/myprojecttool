@@ -167,3 +167,9 @@ avigateTo('settings') 抛 standardTree 未定义）；
 - 新增文件：scripts/live/ui/git/live-git.js（Git 渲染）、scripts/live/ui/docs/live-docs.js（文档清单+正文），目录均带 README。
 
 实测（运行中应用）：设置页首行 服务进程 8160 | 协议 C01/1 | Node 24.21.0 / Electron 44.7.0 | SQLite 3.53.4 / 模式 v10 | 探针 265 | 记录 2923。
+
+## 11. 进度（2026-10-23 23:0x，第 3 轮）
+
+- 记录筛选：新增 observation.kinds（按类型统计）+ listObservations 支持 kind 过滤；记录面板加“类型”下拉（带数量）。实测仓库项目：	ool_activity 2917 / session_start 6，选中 tool_activity 后 100 条全部为该类型；
+- 成员页：新增 project.roles（角色 + 当前在职任职数，SQL 现算），修正此前“有 101 条在职任职却显示未任职”的错误。实测 C01 项目：后端施工 在职 1、规模验证角色 在职 100，合计 101 与库一致；
+- 结构：live-pages 拆分后 430 行；typecheck/结构/单元全绿。

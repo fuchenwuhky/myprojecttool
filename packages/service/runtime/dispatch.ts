@@ -8,7 +8,7 @@ import type { ProjectSnapshot, TaskPage } from "../../contracts/project/project.
 import { listChanges } from "../audit/audit.js";
 import { endAssignment, listAssignments, saveAssignment } from "../identity/assignments/assignment.js";
 import { readRoles, saveRole } from "../identity/roles/role.js";
-import { listObservations } from "../observations/observation.js";
+import { listObservations, observationKinds } from "../observations/observation.js";
 import type { CollectorContext } from "../observations/config.js";
 import { executeOperation, readOperationResult, type OperationOutcome } from "../operations/result.js";
 import type { TrustedContext } from "../permissions/context.js";
@@ -23,7 +23,7 @@ import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
 import { indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
 import { readDoc } from "../docs/read.js";
-import { projectOverview } from "../overview/aggregate.js";
+import { projectOverview, projectRoles } from "../overview/aggregate.js";
 import { readGitLog } from "../git/log.js";
 import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
@@ -204,6 +204,11 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const data = scanQoderRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "qoder-offsets", sourceId) });
     return { objectId: sourceId, revision: null, data };
   }),
+  "observation.kinds": /** 按事件类型统计数量，供筛选下拉。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, { items: observationKinds(deps.database, projectId) });
+  },
   "observation.assign": write(/** 把待核对观察归属到指定阶段与任职。 */ (deps, request, context) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
@@ -218,6 +223,11 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const data = projectOverview(deps.database, projectId);
     if (data === null) fail("NOT_FOUND");
     return readOnly(request, data);
+  },
+  "project.roles": /** 项目角色与在职任职数。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, { items: projectRoles(deps.database, projectId) });
   },
   "docs.index": /** 仓库文档索引（分类清单）。 */ (deps, request) => readOnly(request, indexDocs(projectRootOf(deps, requireText(request.params.projectId, 64)))),
   "docs.read": /** 读取仓库内文本文档正文。 */ (deps, request) => {

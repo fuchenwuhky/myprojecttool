@@ -42,6 +42,7 @@ const bridge: DiagnosticBridge = {
   /** 工作台看板聚合。 */
   assignObservation: /** 归属待核对记录。 */ (params) => send("observation.assign", params),
   projectOverview: /** 项目总览。 */ (params) => send("project.overview", params),
+  projectRoles: /** 项目角色与在职任职数。 */ (params) => send("project.roles", params),
   indexDocs: /** 仓库文档索引。 */ (params) => send("docs.index", params),
   readDoc: /** 读取仓库文档正文。 */ (params) => send("docs.read", params),
   listPlanDocs: /** 计划书清单。 */ (params) => send("docs.plans", params),
@@ -73,6 +74,7 @@ const bridge: DiagnosticBridge = {
   setSourceEnabled: /** 启用或停用来源。 */ (params, expectedRevision) => typed(send("source.setEnabled", params, expectedRevision)),
   bindRun: /** 建立运行与阶段绑定。 */ (params) => typed(send("run.bind", params)),
   readRun: /** 读取运行与绑定区间。 */ (params) => typed(send("run.read", { ...params })),
+  observationKinds: /** 按类型统计记录。 */ (params) => send("observation.kinds", params),
   listObservations: /** 读取观察摘要。 */ (params) => typed(send("observation.list", { ...params })),
   listAudit: /** 读取更改历史。 */ (params) => typed(send("audit.list", { ...params }))
 };
