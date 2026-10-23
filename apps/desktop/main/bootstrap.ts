@@ -44,30 +44,32 @@ async function trayImage(): Promise<ReturnType<typeof nativeImage.createFromData
 }
 
 /** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
-async function ready(): Promise<void> {
-  if (process.platform === 'win32') app.setAppUserModelId('com.myprojecttool.c01.internal');
-  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
-  installBridge(service);
-  const icon = await trayImage();
-  tray = new Tray(icon);
-  tray.setToolTip('MyProjectTool C01 内部验证：关窗后后台仍运行');
-  tray.setContextMenu(Menu.buildFromTemplate([
+/** 建立托盘并写入诊断标记；失败只影响提示，不影响采集。 */
+async function createTray(): Promise<Tray> {
+  const created = new Tray(await trayImage());
+  created.setToolTip('MyProjectTool C01 内部验证：关窗后后台仍运行');
+  created.setContextMenu(Menu.buildFromTemplate([
     { label: '打开内部诊断', click: showWindow },
     { label: '彻底退出本软件', click: /** 只退出本应用，并完成业务进程收尾。 */ () => { void quit(); } }
   ]));
+  markTrayCreated();
+  created.on('double-click', showWindow);
+  return created;
+}
+
+/** 写托盘创建标记；仅用于诊断，写入失败不抛出。 */
+function markTrayCreated(): void {
   try {
     writeFileSync(join(app.getPath('temp'), 'c01-tray-created.txt'), 'tray-created', 'utf8');
   } catch { /* 诊断写入失败不影响托盘 */ }
-  tray.on('double-click', showWindow);
-  const window = createWindow();
-  const verified = await verifyInstalled(window, service);
-  const reportPath = scaleReportPath();
-  if (reportPath !== null) await waitForReport(reportPath, 30 * 60 * 1000);
-  const keepAlive = process.argv.includes('--c01-keep-alive');
+}
+
+/** 会话参数流程：开窗准备后按来源模式退出，其余情况按自检结果决定是否驻留。 */
+async function runSessionFlow(client: ServiceClient, verified: boolean, reportPath: string | null): Promise<void> {
   const session = sessionRequest(process.argv);
   if (session !== null) {
     try {
-      await prepareSession(service, session);
+      await prepareSession(client, session);
     } catch (error) {
       writePrepFailure(error instanceof Error ? error.message : "SESSION_PREP_FAILED");
     }
@@ -75,9 +77,22 @@ async function ready(): Promise<void> {
     if (session.kind === "source") await quit();
     return;
   }
+  const keepAlive = process.argv.includes('--c01-keep-alive');
   if (!keepAlive && (verified || reportPath !== null)) await quit();
 }
 
+/** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
+async function ready(): Promise<void> {
+  if (process.platform === 'win32') app.setAppUserModelId('com.myprojecttool.c01.internal');
+  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
+  installBridge(service);
+  tray = await createTray();
+  const window = createWindow();
+  const verified = await verifyInstalled(window, service);
+  const reportPath = scaleReportPath();
+  if (reportPath !== null) await waitForReport(reportPath, 30 * 60 * 1000);
+  await runSessionFlow(service, verified, reportPath);
+}
 /** 规模验证报告路径；只有带 --c01-scale=绝对路径 时才返回，便于在已安装产物上实测。 */
 function scaleReportPath(): string | null {
   const prefix = "--c01-scale=";
