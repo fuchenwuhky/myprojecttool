@@ -252,8 +252,11 @@ async function c02RenderArtifactsPage() {
   try {
     var evidence = (await bridge.listEvidence({ projectId: projectId })).data;
     var items = (evidence && evidence.items) || [];
-    var html = items.length > 0 ? c02ArtifactsPageHtml(evidence)
-      : c02DocListHtml('仓库交付产物', c02ItemsOf(await bridge.listDeliveryFiles({ projectId: projectId })));
+    if (items.length === 0) {
+      await c02RenderDocIndex(anchor, 'c02-artifacts-page', ['delivery', 'acceptance', 'plan'], '仓库文档（交付与证据）');
+      return;
+    }
+    var html = c02ArtifactsPageHtml(evidence);
     var block = c02InsertBlock('c02-artifacts-page', anchor, html);
     var refresh = block && block.querySelector('[data-c02-artifacts-refresh]');
     if (refresh) refresh.onclick = /** 重新拉取证据。 */ function refreshClick() { void c02RenderArtifactsPage(); };
@@ -278,14 +281,17 @@ async function c02RenderGitPage(branchName) {
 }
 
 
-/** 生成工作台真实汇总区块。 */
-function c02WorkbenchPageHtml(summary) {
+/** 生成工作台真实汇总区块（project.overview 口径）。 */
+function c02WorkbenchPageHtml(overview) {
   var rows = [
-    ['记录总数', summary.records],
-    ['待核对', summary.pending],
-    ['启用来源', summary.sourcesEnabled],
-    ['今日记录', summary.todayRecords],
-    ['最近一条', summary.lastRecordAt || '暂无']
+    ['记录总数', overview.records],
+    ['待核对', overview.pending],
+    ['今日记录', overview.todayRecords],
+    ['任务 / 阶段', String(overview.tasks || 0) + ' / ' + String(overview.stages || 0)],
+    ['角色 / 任职', String(overview.roles || 0) + ' / ' + String(overview.assignments || 0)],
+    ['来源（启用/总数）', String(overview.sourcesEnabled || 0) + ' / ' + String(overview.sources || 0)],
+    ['周期数', overview.cycles],
+    ['最近一条', overview.lastRecordAt || '暂无']
   ].map(/** 渲染一行。 */ function row(item) {
     return '<tr><td>' + item[0] + '</td><td>' + String(item[1]) + '</td></tr>';
   }).join('');
@@ -315,7 +321,7 @@ async function c02RenderWorkbenchPage() {
   var anchor = c02WorkbenchAnchor();
   if (anchor === null) return;
   try {
-    var data = (await bridge.workbenchSummary({ projectId: projectId })).data;
+    var data = (await bridge.projectOverview({ projectId: projectId })).data;
     var block = c02InsertBlock('c02-workbench-page', anchor, c02WorkbenchPageHtml(data));
     var refresh = block && block.querySelector('[data-c02-workbench-refresh]');
     if (refresh) refresh.onclick = /** 重新拉取汇总。 */ function refreshClick() { void c02RenderWorkbenchPage(); };
@@ -396,11 +402,10 @@ async function c02RenderPlanPage() {
   try {
     var taskId = await c02FirstTask(bridge, projectId);
     if (taskId === null) {
-      var docs = c02ItemsOf(await bridge.listPlanDocs({ projectId: projectId }));
-      html = docs.length > 0 ? c02DocListHtml('仓库计划书', docs) : c02PlanPageHtml(null);
-    } else {
-      html = c02PlanPageHtml((await bridge.readPlan({ taskId: taskId })).data);
+      await c02RenderDocIndex(anchor, 'c02-plan-page', ['plan'], '仓库计划书');
+      return;
     }
+    html = c02PlanPageHtml((await bridge.readPlan({ taskId: taskId })).data);
   } catch {
     html = c02PlanPageHtml(null);
   }
@@ -484,17 +489,4 @@ async function c02SeedAndSync() {
     void c02RenderNodesPage();
     window.__c02NodeCount = count;
   } catch { /* 生成失败保留原页面 */ }
-}
-
-
-/** 通用文档清单表格：标题、路径、大小、更新时间。 */
-function c02DocListHtml(title, items) {
-  var rows = items.map(/** 渲染一行。 */ function row(item) {
-    return '<tr><td>' + item.path + '</td><td>' + item.bytes + '</td><td style="color:#6b7280">' + item.updatedAt + '</td></tr>';
-  }).join('');
-  var table = rows.length > 0
-    ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280"><th>路径</th><th>字节</th><th>更新时间</th></tr></thead><tbody>' + rows + '</tbody></table>'
-    : '<div style="color:#6b7280">没有找到文档</div>';
-  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
-    + '<div style="margin-bottom:6px"><strong>' + title + ' · ' + items.length + ' 个文件</strong></div>' + table + '</div>';
 }

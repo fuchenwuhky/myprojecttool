@@ -143,3 +143,17 @@
 说明：D:/myprojecttool（主仓库）里没有本轮新增文档，docs.read 只能读到主仓库已有文件；本轮文档在 ackend/C02 工作树。
 
 下一步：工作台/计划/证据页接这些接口（正文抽屉 + 分类列表），再逐页审计。
+
+## 9. 进度（2026-10-23 22:5x，第 1 步收尾 + 第 2 步开头）
+
+后端新增并实测：
+- project.overview 增加 	odayRecords：仓库项目 ecords 2923 / pending 2923 / today 12 / tasks 0 / stages 0 / roles 0 / sources 1(启用 0) / cycles 1；
+- docs.index：plan 9 / delivery 57 / acceptance 144 / decisions 39 / handoff 26 / route 104 / other 136；
+- docs.read：成功读 14,319 字节计划书，越界路径被拒。
+
+前端接入（实测于运行中的应用）：
+- 工作台：真实汇总 8 行（记录/待核对/今日/任务阶段/角色任职/来源/周期/最近一条）；
+- 计划页：显示“仓库计划书 · 仓库文档合计 … · 计划书 9 份”，9 行可点击，点开正文 458 字符；
+- 证据页：显示“仓库文档（交付与证据）”分类清单 69 行（delivery/acceptance/plan 各限 30），点开正文 1,355 字符。
+
+下一步：Git 92 分支分组、记录页筛选、成员/设置/采集页收尾，然后逐页审计。

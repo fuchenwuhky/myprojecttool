@@ -1,0 +1,109 @@
+/**
+ * C02 文档页：用 docs.index / docs.read 渲染分类清单，并支持点开正文。
+ */
+
+/** 分类中文名。 */
+var C02_DOC_CATEGORY_LABEL = {
+  plan: '计划书', delivery: '交付产物', acceptance: '验收记录',
+  decisions: '决策记录', handoff: '交接记录', route: '路线清单', other: '其它文档'
+};
+
+/** 文档清单表格；每行带 data-c02-doc 路径，点击读正文。 */
+function c02DocsTableHtml(items) {
+  var rows = items.map(/** 渲染一行。 */ function row(item) {
+    return '<tr data-c02-doc="' + item.path + '" style="cursor:pointer">'
+      + '<td>' + item.path + '</td><td>' + item.bytes + '</td>'
+      + '<td style="color:#6b7280">' + item.updatedAt.slice(0, 10) + '</td></tr>';
+  }).join('');
+  return '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
+    + '<th>路径</th><th>字节</th><th>更新</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+/** 一个分类区块：标题 + 数量 + 表格。 */
+function c02DocsSectionHtml(category, items, totals) {
+  var label = C02_DOC_CATEGORY_LABEL[category] || category;
+  var total = totals[category] || items.length;
+  var table = items.length > 0 ? c02DocsTableHtml(items) : '<div style="color:#6b7280">该分类没有文档</div>';
+  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>' + label + ' · ' + total + ' 份</strong>'
+    + '<span style="color:#6b7280">点击行查看正文</span></div>' + table + '</div>';
+}
+
+/** 分类汇总行：把各类数量拼成一行文字。 */
+function c02DocsTotalsHtml(totals) {
+  var keys = Object.keys(totals);
+  var parts = [];
+  for (var i = 0; i < keys.length; i += 1) {
+    var key = keys[i];
+    parts.push((C02_DOC_CATEGORY_LABEL[key] || key) + ' ' + totals[key]);
+  }
+  return '<div style="margin:8px 0;color:#6b7280">仓库文档合计：' + parts.join(' · ') + '</div>';
+}
+
+/** 创建或复用正文弹层，返回弹层元素。 */
+function c02DocPanel(path) {
+  var panel = document.getElementById('c02-doc-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'c02-doc-panel';
+    panel.style.cssText = 'position:fixed;inset:6% 12%;z-index:10000;background:#fff;border:1px solid #e5e7eb;'
+      + 'border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden';
+    document.body.appendChild(panel);
+  }
+  panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;'
+    + 'border-bottom:1px solid #e5e7eb"><strong>' + path + '</strong>'
+    + '<button id="c02-doc-close" style="border:none;background:transparent;cursor:pointer;font-size:16px">×</button></div>'
+    + '<div id="c02-doc-body" style="padding:14px;overflow:auto;flex:1">读取中…</div>';
+  var close = document.getElementById('c02-doc-close');
+  if (close) close.onclick = /** 关闭正文。 */ function closeDoc() { panel.remove(); };
+  return panel;
+}
+
+/** 把正文写进弹层；没有渲染器时退化为纯文本。 */
+function c02DocBody(panel, text) {
+  var body = panel.querySelector('#c02-doc-body');
+  if (!body) return;
+  body.innerHTML = typeof renderMarkdownToHtml === 'function' ? renderMarkdownToHtml(text) : '<pre>' + text + '</pre>';
+}
+
+/** 打开正文：读接口后弹层渲染 Markdown。 */
+async function c02OpenDoc(path) {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var panel = c02DocPanel(path);
+  try {
+    var result = await bridge.readDoc({ projectId: projectId, path: path });
+    c02DocBody(panel, result && result.data ? result.data.content : '');
+  } catch {
+    c02DocBody(panel, '读取失败');
+  }
+}
+
+/** 给区块里的文档行绑定点击。 */
+function c02WireDocRows(block) {
+  if (!block) return;
+  var rows = block.querySelectorAll('[data-c02-doc]');
+  for (var i = 0; i < rows.length; i += 1) {
+    rows[i].onclick = /** 点行读正文。 */ function click() { void c02OpenDoc(this.getAttribute('data-c02-doc')); };
+  }
+}
+
+/** 拉取索引并在指定锚点渲染分类清单。 */
+async function c02RenderDocIndex(anchor, blockId, categories, title) {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null || anchor === null) return null;
+  var data = (await bridge.indexDocs({ projectId: projectId })).data || { items: [], totals: {} };
+  var items = data.items || [];
+  var sections = categories.map(/** 生成分类区块。 */ function section(category) {
+    var list = items.filter(/** 取该分类。 */ function pick(item) { return item.category === category; });
+    return c02DocsSectionHtml(category, list.slice(0, 30), data.totals || {});
+  }).join('');
+  var html = '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<strong>' + title + '</strong>' + c02DocsTotalsHtml(data.totals || {}) + '</div>' + sections;
+  var block = c02InsertBlock(blockId, anchor, html);
+  c02WireDocRows(block);
+  return block;
+}

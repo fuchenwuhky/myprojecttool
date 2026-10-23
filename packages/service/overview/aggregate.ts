@@ -18,6 +18,7 @@ export interface ProjectOverview {
   readonly pending: number;
   readonly sources: number;
   readonly sourcesEnabled: number;
+  readonly todayRecords: number;
   readonly lastRecordAt: string | null;
   readonly lastTaskAt: string | null;
 }
@@ -54,6 +55,9 @@ export function projectOverview(database: ServiceDatabase, projectId: string): P
     pending: count(database, "SELECT COUNT(*) AS c FROM observation WHERE project_id = ? AND pending_review = 1", [projectId]),
     sources: count(database, "SELECT COUNT(*) AS c FROM source WHERE project_id = ?", [projectId]),
     sourcesEnabled: count(database, "SELECT COUNT(*) AS c FROM source WHERE project_id = ? AND enabled = 1", [projectId]),
+    todayRecords: count(database,
+      "SELECT COUNT(*) AS c FROM observation WHERE project_id = ? AND substr(occurred_at, 1, 10) = date('now', 'localtime')",
+      [projectId]),
     lastRecordAt: lastAt(database, "SELECT MAX(occurred_at) AS t FROM observation WHERE project_id = ?", [projectId]),
     lastTaskAt: lastAt(database, "SELECT MAX(created_at) AS t FROM task WHERE project_id = ?", [projectId])
   };
