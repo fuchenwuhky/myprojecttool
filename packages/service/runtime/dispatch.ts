@@ -17,6 +17,7 @@ import { readPlan, savePlanRevision } from "../projects/plans/plan.js";
 import { registerDirectoryGrant, saveProject } from "../projects/project.js";
 import { listProjects, registerProject, setCurrentProject } from "../projects/register.js";
 import { scanProject } from "../dotc01/scan.js";
+import { workbenchSummary } from "../workbench/summary.js";
 import { readProjectSnapshot } from "../projects/snapshot.js";
 import { listTasks, saveTask } from "../projects/tasks/task.js";
 import { bindRun, readRun } from "../runs/run.js";
@@ -118,6 +119,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "project.read": /** 转交项目关系快照读取。 */ (deps, request) => readOnly(request, projectRead(deps)),
   "project.list": /** 列出项目并标出当前项目。 */ (deps, request) => readOnly(request, { items: listProjects(deps.database, deps.dataDirectory) }),
   "project.register": write(/** 登记新项目与首个周期。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, context.entry) })),
+  "workbench.summary": /** 工作台看板聚合。 */ (deps, request) => readOnly(request, workbenchSummary(deps.database, requireText(request.params.projectId, 64))),
   "project.scan": /** 扫描项目根内 .c01 与证据目录并返回问题。 */ (deps, request) => readOnly(request, projectScan(deps, request)),
   "project.setCurrent": write(/** 切换当前项目。 */ (deps, request, context) => { setCurrentProject(deps.database, deps.dataDirectory, requireText(request.params.projectId, 64), context.entry); return { objectId: request.params.projectId as string, revision: null, data: { isCurrent: true } }; }),
   "task.save": write(/** 保存任务及其依赖。 */ (deps, request, context) => saveTask(deps.database, request, context.entry)),
