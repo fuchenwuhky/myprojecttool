@@ -130,8 +130,16 @@ function c02RenderStats(summary) {
     + '<button id="c02-live-nodes" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
     + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实节点</button>'
     + '<button id="c02-live-members" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实成员</button>';
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实成员</button>'
+    + '<button id="c02-live-evidence" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实证据</button>'
+    + '<button id="c02-live-git" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实提交</button>';
   document.body.appendChild(panel);
+  var evidenceButton = panel.querySelector('#c02-live-evidence');
+  if (evidenceButton) evidenceButton.onclick = /** 打开证据面板。 */ function openEvidence() { void c02LoadEvidence(); };
+  var gitButton = panel.querySelector('#c02-live-git');
+  if (gitButton) gitButton.onclick = /** 打开提交面板。 */ function openGit() { void c02LoadGit(); };
   var membersButton = panel.querySelector('#c02-live-members');
   if (membersButton) membersButton.onclick = /** 打开真实成员面板。 */ function openMembers() { void c02LoadMembers(); };
   var nodesButton = panel.querySelector('#c02-live-nodes');
@@ -331,6 +339,74 @@ async function c02LoadMembers() {
     var assignments = c02ItemsOf(await bridge.listAssignments({ projectId: ids[0] }));
     c02RenderMembers(roles, assignments);
   } catch { /* 成员读取失败不打扰用户 */ }
+}
+
+/** 建一个通用浮层面板；重复打开会替换旧面板。 */
+function c02Panel(id, title, body) {
+  var old = document.getElementById(id);
+  if (old) old.remove();
+  var panel = document.createElement('div');
+  panel.id = id;
+  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:10000;width:560px;max-height:55vh;overflow:auto;'
+    + 'background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;'
+    + 'box-shadow:0 8px 24px rgba(0,0,0,.12)';
+  panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>' + title + '</strong>'
+    + '<button data-c02-panel-close="' + id + '" style="border:1px solid #e5e7eb;border-radius:6px;'
+    + 'background:#f9fafb;cursor:pointer">关闭</button></div>' + body;
+  document.body.appendChild(panel);
+  var close = panel.querySelector('[data-c02-panel-close]');
+  if (close) close.onclick = /** 关闭面板。 */ function closePanel() { panel.remove(); };
+  return panel;
+}
+
+/** 渲染证据清单；给出数量、前 10 条路径与短哈希。 */
+function c02RenderEvidence(data) {
+  var items = (data && data.items) || [];
+  var lines = items.slice(0, 10).map(/** 渲染一条证据。 */ function row(item) {
+    var short = (item.sha256 || '').slice(0, 12);
+    return '<div style="padding:4px 0;border-top:1px solid #f3f4f6">' + item.path + ' · ' + item.bytes + ' 字节'
+      + (short ? (' · ' + short + '…') : ' · 未计算哈希') + '</div>';
+  }).join('');
+  var title = '真实证据 · ' + items.length + ' 个文件' + (data && data.truncated ? '（已截断）' : '');
+  c02Panel('c02-live-evidence-panel', title, lines || '<div style="padding:8px 0;color:#6b7280">该项目还没有证据文件</div>');
+}
+
+/** 渲染仓库信息；给出当前分支与最近 10 条提交。 */
+function c02RenderGit(data) {
+  if (!data || data.isRepo !== true) {
+    c02Panel('c02-live-git-panel', '真实提交', '<div style="padding:8px 0;color:#6b7280">该项目根不是 Git 仓库</div>');
+    return;
+  }
+  var commits = data.commits || [];
+  var lines = commits.slice(0, 10).map(/** 渲染一条提交。 */ function row(commit) {
+    return '<div style="padding:4px 0;border-top:1px solid #f3f4f6"><span style="color:#6b7280">'
+      + (commit.hash || '').slice(0, 8) + '</span> · ' + commit.subject
+      + '<div style="color:#6b7280">' + commit.author + ' · ' + commit.committedAt + '</div></div>';
+  }).join('');
+  c02Panel('c02-live-git-panel', '真实提交 · ' + data.current + ' · ' + commits.length + ' 条',
+    lines || '<div style="padding:8px 0;color:#6b7280">该分支还没有提交</div>');
+}
+
+/** 读取证据清单并渲染。 */
+async function c02LoadEvidence() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  try {
+    c02RenderEvidence(c02ItemsOf(await bridge.listEvidence({ projectId })));
+  } catch { /* 证据读取失败不打扰用户 */ }
+}
+
+/** 读取仓库信息并渲染。 */
+async function c02LoadGit() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  try {
+    var result = await bridge.readGit({ projectId });
+    c02RenderGit((result && result.data) || null);
+  } catch { /* 仓库读取失败不打扰用户 */ }
 }
 
 /** 示例数据时在顶部标注。 */
