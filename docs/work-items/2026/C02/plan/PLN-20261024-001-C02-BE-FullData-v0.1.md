@@ -173,3 +173,9 @@ avigateTo('settings') 抛 standardTree 未定义）；
 - 记录筛选：新增 observation.kinds（按类型统计）+ listObservations 支持 kind 过滤；记录面板加“类型”下拉（带数量）。实测仓库项目：	ool_activity 2917 / session_start 6，选中 tool_activity 后 100 条全部为该类型；
 - 成员页：新增 project.roles（角色 + 当前在职任职数，SQL 现算），修正此前“有 101 条在职任职却显示未任职”的错误。实测 C01 项目：后端施工 在职 1、规模验证角色 在职 100，合计 101 与库一致；
 - 结构：live-pages 拆分后 430 行；typecheck/结构/单元全绿。
+
+## 12. 进度（2026-10-23 23:1x，第 4 轮）
+
+- 仓库项目补登完成：角色 1、任务 1、计划 v0.1（3 阶段）、任职 1；
+- 实测 overview：任务 1 / 阶段 3 / 角色 1 / 任职 1；成员页“后端施工 在职 1”；计划页“真实计划 · v0.1 · 3 个阶段”；
+- 节点：已有 3 个节点，seed 返回“已有节点，未覆盖”。
