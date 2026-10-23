@@ -345,3 +345,36 @@ async function c02SaveAssignment(panel) {
     if (result) result.textContent = '任职建立失败，请检查角色与任务';
   }
 }
+
+
+/** 渲染计划面板：版本、阶段清单与正文前 600 字。 */
+function c02RenderPlan(plan) {
+  var stages = (plan.stages || []).map(/** 渲染一个阶段。 */ function row(stage) {
+    return '<div style="padding:4px 0;border-top:1px solid #f3f4f6">' + stage.name + '</div>';
+  }).join('');
+  var body = '<div style="margin-bottom:6px;color:#6b7280">版本 ' + (plan.versionLabel || plan.id || '')
+    + ' · ' + (plan.stages || []).length + ' 个阶段</div>' + stages
+    + '<pre style="white-space:pre-wrap;margin-top:8px;max-height:28vh;overflow:auto;background:#f9fafb;padding:8px;'
+    + 'border-radius:6px">' + (plan.content || '').slice(0, 600) + '</pre>';
+  c02Panel('c02-live-plan-panel', '真实计划', body);
+}
+
+/** 读取当前任务的最新计划并渲染。 */
+async function c02LoadPlan() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var taskId = await c02FirstTask(bridge, projectId);
+  if (taskId === null) {
+    c02Panel('c02-live-plan-panel', '真实计划', '<div style="padding:8px 0;color:#6b7280">该项目还没有任务</div>');
+    return;
+  }
+  try {
+    var plan = (await bridge.readPlan({ taskId })).data;
+    if (!plan) {
+      c02Panel('c02-live-plan-panel', '真实计划', '<div style="padding:8px 0;color:#6b7280">该任务还没有计划版本</div>');
+      return;
+    }
+    c02RenderPlan(plan);
+  } catch { /* 计划读取失败不打扰用户 */ }
+}

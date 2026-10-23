@@ -136,22 +136,29 @@ function c02RenderStats(summary) {
     + '<button id="c02-live-git" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
     + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实提交</button>'
     + '<button id="c02-live-new-assignment" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">新建任职</button>';
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">新建任职</button>'
+    + '<button id="c02-live-plan" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实计划</button>';
   document.body.appendChild(panel);
-  var assignmentButton = panel.querySelector('#c02-live-new-assignment');
-  if (assignmentButton) assignmentButton.onclick = /** 打开新建任职面板。 */ function openAssignment() { void c02OpenNewAssignment(); };
-  var evidenceButton = panel.querySelector('#c02-live-evidence');
-  if (evidenceButton) evidenceButton.onclick = /** 打开证据面板。 */ function openEvidence() { void c02LoadEvidence(); };
-  var gitButton = panel.querySelector('#c02-live-git');
-  if (gitButton) gitButton.onclick = /** 打开提交面板。 */ function openGit() { void c02LoadGit(); };
-  var membersButton = panel.querySelector('#c02-live-members');
-  if (membersButton) membersButton.onclick = /** 打开真实成员面板。 */ function openMembers() { void c02LoadMembers(); };
-  var nodesButton = panel.querySelector('#c02-live-nodes');
-  if (nodesButton) nodesButton.onclick = /** 打开真实节点面板。 */ function openNodes() { void c02LoadNodes(); };
-  var recordsButton = panel.querySelector('#c02-live-records');
-  if (recordsButton) recordsButton.onclick = /** 打开真实记录面板。 */ function openRecords() { void c02LoadRecords(); };
-  var button = panel.querySelector('#c02-live-refresh');
-  if (button) button.onclick = /** 重新拉取看板数字。 */ function refreshClick() { c02LoadStats(); };
+  c02WireStatsButtons(panel);
+}
+
+/** 给按钮绑定点击；元素不存在时跳过。 */
+function c02Bind(panel, selector, action) {
+  var element = panel.querySelector(selector);
+  if (element) element.onclick = /** 触发对应面板。 */ function click() { void action(); };
+}
+
+/** 绑定小卡上的所有面板按钮。 */
+function c02WireStatsButtons(panel) {
+  c02Bind(panel, '#c02-live-refresh', c02LoadStats);
+  c02Bind(panel, '#c02-live-records', c02LoadRecords);
+  c02Bind(panel, '#c02-live-nodes', c02LoadNodes);
+  c02Bind(panel, '#c02-live-members', c02LoadMembers);
+  c02Bind(panel, '#c02-live-evidence', c02LoadEvidence);
+  c02Bind(panel, '#c02-live-git', c02LoadGit);
+  c02Bind(panel, '#c02-live-new-assignment', c02OpenNewAssignment);
+  c02Bind(panel, '#c02-live-plan', c02LoadPlan);
 }
 
 /** 读取当前项目看板并刷新小卡；失败不弹错，保留旧数字。 */
