@@ -7,7 +7,45 @@
   "maxDepth": 3,
   "maxComplexity": 10,
   "maxParameters": 4,
-  "excludedDirectories": [".git", "node_modules", "build", "dist", "out", ".cache", ".vite"],
-  "generatedFiles": ["package-lock.json"],
-  "authoredExtensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".ps1", ".psm1", ".css", ".scss", ".html", ".sql", ".cmd", ".bat", ".sh", ".vue", ".svelte", ".yml", ".yaml"]
+  "excludedDirectories": [
+    ".git",
+    "node_modules",
+    "build",
+    "dist",
+    "out",
+    ".cache",
+    ".vite"
+  ],
+  "generatedFiles": [
+    "package-lock.json",
+    "apps/desktop/renderer/c02/scripts/app.js",
+    "apps/desktop/renderer/c02/scripts/content-view.js",
+    "apps/desktop/renderer/c02/scripts/git-view.js",
+    "apps/desktop/renderer/c02/scripts/markdown.js",
+    "apps/desktop/renderer/c02/scripts/data/mock-data.js",
+    "apps/desktop/renderer/c02/styles/base.css",
+    "apps/desktop/renderer/c02/styles/views.css",
+    "apps/desktop/renderer/c02/styles/git-view.css"
+  ],
+  "authoredExtensions": [
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".ps1",
+    ".psm1",
+    ".css",
+    ".scss",
+    ".html",
+    ".sql",
+    ".cmd",
+    ".bat",
+    ".sh",
+    ".vue",
+    ".svelte",
+    ".yml",
+    ".yaml"
+  ]
 }
