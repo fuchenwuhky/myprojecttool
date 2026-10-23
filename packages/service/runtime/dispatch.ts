@@ -18,6 +18,7 @@ import { registerDirectoryGrant, saveProject } from "../projects/project.js";
 import { listProjects, registerProject, setCurrentProject } from "../projects/register.js";
 import { scanProject } from "../dotc01/scan.js";
 import { workbenchSummary } from "../workbench/summary.js";
+import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
 import { scanCodexRoot } from "../../collectors/adapters/codex/scan.js";
 import { scanGeminiRoot } from "../../collectors/adapters/gemini/scan.js";
@@ -117,6 +118,22 @@ function projectScan(deps: ServiceDeps, request: RequestEnvelope): unknown {
   return scanProject(item.rootPath);
 }
 
+/** 取已登记项目的根目录；不存在按未找到拒绝。 */
+function projectRootOf(deps: ServiceDeps, projectId: string): string {
+  const item = listProjects(deps.database, deps.dataDirectory)
+    .find(/** 定位目标项目。 */ (entry) => entry.id === projectId);
+  if (item === undefined) fail("NOT_FOUND");
+  return item.rootPath;
+}
+
+/** 读取单节点详情；节点不存在按未找到拒绝。 */
+function nodeDetailOf(deps: ServiceDeps, request: RequestEnvelope): unknown {
+  const root = projectRootOf(deps, requireText(request.params.projectId, 64));
+  const detail = readNodeDetail(root, requireText(request.params.nodeId, 64));
+  if (detail === null) fail("NOT_FOUND");
+  return detail;
+}
+
 const handlers: Readonly<Record<Method, Handler>> = {
   "system.getStatus": getStatus,
   "system.chooseProjectDirectory": write(chooseDirectory),
@@ -171,6 +188,8 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const data = scanQoderRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "qoder-offsets", sourceId) });
     return { objectId: sourceId, revision: null, data };
   }),
+  "node.tree": /** 读取节点树与证据标记。 */ (deps, request) => readOnly(request, readNodeTree(projectRootOf(deps, requireText(request.params.projectId, 64)))),
+  "node.detail": /** 读取单节点详情与证据清单。 */ (deps, request) => readOnly(request, nodeDetailOf(deps, request)),
   "workbench.summary": /** 工作台看板聚合。 */ (deps, request) => readOnly(request, workbenchSummary(deps.database, requireText(request.params.projectId, 64))),
   "project.scan": /** 扫描项目根内 .c01 与证据目录并返回问题。 */ (deps, request) => readOnly(request, projectScan(deps, request)),
   "project.setCurrent": write(/** 切换当前项目。 */ (deps, request, context) => { setCurrentProject(deps.database, deps.dataDirectory, requireText(request.params.projectId, 64), context.entry); return { objectId: request.params.projectId as string, revision: null, data: { isCurrent: true } }; }),

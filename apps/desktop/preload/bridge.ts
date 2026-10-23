@@ -40,6 +40,8 @@ const bridge: DiagnosticBridge = {
   /** 扫描项目根规范。 */
   scanProject: /** 扫描项目根规范。 */ (params) => send("project.scan", params),
   /** 工作台看板聚合。 */
+  nodeTree: /** 读取节点树。 */ (params) => send("node.tree", params),
+  nodeDetail: /** 读取节点详情。 */ (params) => send("node.detail", params),
   workbenchSummary: /** 读取工作台聚合。 */ (params) => send("workbench.summary", params),
   listAgentRoots: /** 列出采集根目录。 */ () => send("agent.listRoots", {}),
   setAgentRoot: /** 登记采集根目录。 */ (params) => send("agent.setRoot", params),

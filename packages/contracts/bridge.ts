@@ -48,6 +48,10 @@ export interface DiagnosticBridge {
   readonly scanCodex: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Qoder 日志目录并增量入库。 */
   readonly scanQoder: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 读取节点树。 */
+  readonly nodeTree: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 读取节点详情。 */
+  readonly nodeDetail: (params: { readonly projectId: string; readonly nodeId: string }) => Promise<OperationResult<unknown>>;
   /** 工作台看板聚合。 */
   readonly workbenchSummary: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 保存任务及其依赖。 */
