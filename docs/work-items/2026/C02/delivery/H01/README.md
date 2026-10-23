@@ -17,5 +17,7 @@
 | [COD-20261023-515](COD-20261023-515-C02-BE-Attribution-v0.1.md) | 归属接口与 UI 入口 |
 | [COD-20261023-516](COD-20261023-516-C02-BE-S4-v0.1.md) | S4 归属闭环交付 |
 | [COD-20261023-518](COD-20261023-518-C02-BE-Handoff2-v0.1.md) | 最新交接（能力/证据/产物/未完成） |
+| [COD-20261023-519](COD-20261023-519-C02-BE-RealProject-v0.1.md) | 真实项目接入、项目切换、节点图恢复 |
+| [COD-20261023-520](COD-20261023-520-C02-BE-Release-v0.1.md) | 第一版交付说明（产物哈希与已知限制） |
 
-工程位置：接口在 `packages/`，应用在 `apps/desktop/`；渲染层薄层为 `apps/desktop/renderer/c02/scripts/live-data.js`、`live-panels.js`、`live-pages.js`，草案本体按来源登记为外部素材。
+工程位置：接口在 `packages/`，应用在 `apps/desktop/`；渲染层薄层为 `apps/desktop/renderer/c02/scripts/live-data.js`、`live-panels.js`、`live-pages.js`、`live-projects.js`，草案本体按来源登记为外部素材。
