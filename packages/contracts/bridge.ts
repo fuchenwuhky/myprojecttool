@@ -36,6 +36,8 @@ export interface DiagnosticBridge {
   readonly setCurrentProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 扫描项目根内规范并返回问题。 */
   readonly scanProject: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 扫描 Gemini brain 目录并增量入库。 */
+  readonly scanGemini: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Codex 日志目录并增量入库。 */
   readonly scanCodex: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Qoder 日志目录并增量入库。 */

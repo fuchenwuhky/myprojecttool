@@ -41,6 +41,7 @@ const bridge: DiagnosticBridge = {
   scanProject: /** 扫描项目根规范。 */ (params) => send("project.scan", params),
   /** 工作台看板聚合。 */
   workbenchSummary: /** 读取工作台聚合。 */ (params) => send("workbench.summary", params),
+  scanGemini: /** 扫描 Gemini brain 目录并入库。 */ (params) => send("agent.scanGemini", params),
   scanCodex: /** 扫描 Codex 日志并入库。 */ (params) => send("agent.scanCodex", params),
   scanQoder: /** 扫描 Qoder 日志并入库。 */ (params) => send("agent.scanQoder", params),
   saveTask: /** 保存任务及其依赖。 */ (params, expectedRevision) => typed(send("task.save", params, expectedRevision)),
