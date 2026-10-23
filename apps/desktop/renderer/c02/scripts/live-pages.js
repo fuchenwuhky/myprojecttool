@@ -72,29 +72,41 @@ function c02NodesPageHtml(nodes) {
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
     + '<strong>真实节点 · ' + nodes.length + ' 个</strong>'
     + '<button data-c02-nodes-page-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
-    + 'cursor:pointer">刷新</button></div>' + table + '</div>';
+    + 'cursor:pointer">刷新</button>'
+    + '<button data-c02-nodes-seed style="margin-left:6px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
+    + 'cursor:pointer">从计划生成节点</button></div>' + table + '</div>';
 }
 
-/** 把真实节点区块插到节点页标题下方；页面不在节点页时跳过。 */
+/** 节点页锚点：节点树布局容器优先，其次折线图空态标题；都没有返回 null。 */
+function c02NodeAnchor() {
+  var layout = document.querySelector('.nodetree-layout');
+  if (layout) return layout;
+  return [...document.querySelectorAll('h2')].find(/** 找折线图标题。 */ function find(element) {
+    return element.textContent.trim().startsWith('工序折线图');
+  }) || null;
+}
+
+/** 绑定节点区块里的刷新与生成按钮。 */
+function c02WireNodeBlock(block) {
+  if (!block) return;
+  var refresh = block.querySelector('[data-c02-nodes-page-refresh]');
+  if (refresh) refresh.onclick = /** 重新拉取节点。 */ function refreshClick() { void c02RenderNodesPage(); };
+  var seed = block.querySelector('[data-c02-nodes-seed]');
+  if (seed) seed.onclick = /** 从计划生成节点。 */ function seedClick() { void c02SeedAndSync(); };
+}
+
+/** 把真实节点区块插到节点页；页面不在节点页时跳过。 */
 async function c02RenderNodesPage() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
-  if (!bridge || projectId === null) return;
-  var anchor = [...document.querySelectorAll('h2')].find(/** 找节点页锚点。 */ function find(element) {
-    return element.textContent.trim().startsWith('工序折线图');
-  });
-  if (!anchor || !anchor.parentElement) return;
-  var existing = document.getElementById('c02-nodes-page');
-  if (existing) existing.remove();
-  var block = document.createElement('div');
-  block.id = 'c02-nodes-page';
+  var anchor = c02NodeAnchor();
+  if (!bridge || projectId === null || anchor === null) return;
+  var html = '<div style="color:#6b7280">节点读取失败</div>';
   try {
     var data = (await bridge.nodeTree({ projectId: projectId })).data || {};
-    block.innerHTML = c02NodesPageHtml(data.nodes || []);
-  } catch { /* 节点读取失败保留原页面 */ }
-  anchor.parentElement.insertBefore(block, anchor);
-  var refresh = block.querySelector('[data-c02-nodes-page-refresh]');
-  if (refresh) refresh.onclick = /** 重新拉取节点。 */ function refreshClick() { void c02RenderNodesPage(); };
+    html = c02NodesPageHtml(data.nodes || []);
+  } catch { /* 节点读取失败保留提示 */ }
+  c02WireNodeBlock(c02InsertBlock('c02-nodes-page', anchor, html));
 }
 
 
@@ -123,7 +135,8 @@ function c02EnsureRecords() {
 
 /** 节点页：出现折线图区块时补真实节点。 */
 function c02EnsureNodes() {
-  if (c02HasH2('工序折线图') && !document.getElementById('c02-nodes-page')) void c02RenderNodesPage();
+  var onNodes = document.querySelector('.nodetree-layout') !== null || c02HasH2('工序折线图');
+  if (onNodes && !document.getElementById('c02-nodes-page')) void c02RenderNodesPage();
 }
 
 /** 成员页：出现在岗人员标题时补真实成员。 */
@@ -372,3 +385,76 @@ async function c02RenderPlanPage() {
 
 
 /** 项目列表 HTML：名称、根目录、是否当前，带切换按钮。 */
+
+
+/** 把真实节点映射成草案节点形状，供折线图/节点树渲染；字段缺失用中性默认值。 */
+function c02DraftNodes(nodes) {
+  return nodes.map(/** 逐节点映射。 */ function map(node, index) {
+    var period = node.updatedAt ? node.updatedAt.slice(0, 10) : '';
+    return {
+      id: node.id,
+      title: node.name,
+      graphPos: { x: 180 + (index % 5) * 220, y: 60 + Math.floor(index / 5) * 220, cardX: 180 + (index % 5) * 220, cardY: 82 + Math.floor(index / 5) * 220 },
+      period: period,
+      stageId: node.id,
+      stageName: node.name,
+      role: 'backend',
+      roleName: '后端施工',
+      roleColor: 'backend',
+      assignee: 'dsh',
+      model: 'deepseekv4.1flash',
+      appointmentId: '',
+      timeline: { planStart: period, planEnd: period, actualStart: period, actualEnd: period, progressPercent: 0 },
+      status: index === 0 ? 'in_progress' : 'pending',
+      statusLabel: index === 0 ? '进行中' : '未开始',
+      timeBucket: index === 0 ? 'current' : 'future',
+      isCurrent: index === 0,
+      summary: { received: '（未登记）', delivered: '（未登记）', evidenceHash: '' },
+      inputs: [],
+      outputs: [],
+      relatedRecords: [],
+      relatedPlanId: ''
+    };
+  });
+}
+
+/** 拉取真实节点并写入当前草案项目，使节点页能正常渲染。 */
+async function c02SyncDraftNodes() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return 0;
+  var row = MOCK_PROJECTS['proj-alpha'];
+  if (!row) return 0;
+  try {
+    var data = (await bridge.nodeTree({ projectId: projectId })).data || {};
+    var real = data.nodes || [];
+    if (real.length > 0) {
+      row.nodes = c02DraftNodes(real);
+      row.nodesSample = false;
+      return row.nodes.length;
+    }
+    row.nodes = window.__c02SampleNodes || [];
+    row.graphLines = window.__c02SampleLines || [];
+    row.nodesSample = row.nodes.length > 0;
+    return 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** 从计划生成节点后同步到草案并重绘节点页。 */
+async function c02SeedAndSync() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  try {
+    await bridge.seedNodes({ projectId: projectId });
+    var count = await c02SyncDraftNodes();
+    navigateTo('workbench');
+    navigateTo('nodetree');
+    var block = document.getElementById('c02-nodes-page');
+    if (block) block.remove();
+    void c02RenderNodesPage();
+    window.__c02NodeCount = count;
+  } catch { /* 生成失败保留原页面 */ }
+}

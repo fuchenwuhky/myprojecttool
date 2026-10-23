@@ -64,8 +64,11 @@ function c02OrderIds(items) {
   return [current.id].concat(rest);
 }
 
-/** 用真实项目替换示例项目。 */
+/** 用真实项目替换示例项目；先把草案示例节点留作“无真实数据”时的展示回退。 */
 function c02ApplyProjects(projects, extras) {
+  var sample = MOCK_PROJECTS['proj-alpha'];
+  window.__c02SampleNodes = sample && sample.nodes ? sample.nodes : [];
+  window.__c02SampleLines = sample && sample.graphLines ? sample.graphLines : [];
   c02ClearMock();
   for (const project of projects) MOCK_PROJECTS[project.id] = c02ToProjectRow(project, extras);
   // 草案默认当前项目为 proj-alpha，把别名指向“当前项目”，避免首屏显示旧项目。
@@ -241,7 +244,7 @@ async function c02Bootstrap() {
   window.__c02Data = result;
   await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
   if (result.live) c02RelabelLive();
-  if (result.live) { c02UpdateHeader(); void c02LoadStats(); c02WatchRoute(); c02HookNavigate(); c02WatchDom(); }
+  if (result.live) { c02UpdateHeader(); void c02LoadStats(); void c02SyncDraftNodes(); c02WatchRoute(); c02HookNavigate(); c02WatchDom(); }
   if (!result.live) c02MockBanner();
 }
 

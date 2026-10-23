@@ -43,6 +43,7 @@ const bridge: DiagnosticBridge = {
   assignObservation: /** 归属待核对记录。 */ (params) => send("observation.assign", params),
   readGit: /** 读取仓库分支与提交。 */ (params) => send("git.read", params),
   listEvidence: /** 列出证据文件与哈希。 */ (params) => send("evidence.list", params),
+  seedNodes: /** 从计划生成节点。 */ (params) => send("node.seed", params),
   nodeTree: /** 读取节点树。 */ (params) => send("node.tree", params),
   nodeDetail: /** 读取节点详情。 */ (params) => send("node.detail", params),
   workbenchSummary: /** 读取工作台聚合。 */ (params) => send("workbench.summary", params),

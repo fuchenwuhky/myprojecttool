@@ -54,6 +54,8 @@ export interface DiagnosticBridge {
   readonly readGit: (params: { readonly projectId: string; readonly branch?: string }) => Promise<OperationResult<unknown>>;
   /** 列出证据文件与 SHA-256。 */
   readonly listEvidence: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 从计划阶段生成节点。 */
+  readonly seedNodes: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 读取节点树。 */
   readonly nodeTree: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 读取节点详情。 */
