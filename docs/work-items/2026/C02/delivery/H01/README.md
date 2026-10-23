@@ -21,6 +21,7 @@
 | [COD-20261023-520](COD-20261023-520-C02-BE-Release-v0.1.md) | 第一版交付说明（产物哈希与已知限制） |
 | [COD-20261023-521](COD-20261023-521-C02-BE-ClearPending-v0.1.md) | 待核对清零与节点空态定稿 |
 | [COD-20261023-522](COD-20261023-522-C02-BE-RecordsAgents-v0.1.md) | 记录全量浏览与智能体一键接入 |
+| [COD-20261024-524](COD-20261024-524-C02-BE-Install-v0.1.md) | 安装级验证记录（静默安装与运行） |
 | [COD-20261023-523](COD-20261023-523-C02-BE-Ledger-v0.1.md) | 资产账目与协作约定自查 |
 
 工程位置：接口在 `packages/`，应用在 `apps/desktop/`；渲染层薄层为 `apps/desktop/renderer/c02/scripts/live-data.js`、`live-panels.js`、`live-pages.js`、`live-projects.js`，草案本体按来源登记为外部素材。
