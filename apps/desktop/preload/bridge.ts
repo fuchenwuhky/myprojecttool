@@ -32,15 +32,15 @@ const bridge: DiagnosticBridge = {
   saveProject: /** 保存唯一项目与周期。 */ (params, expectedRevision) => typed(send("project.save", params, expectedRevision)),
   readProject: /** 读取项目关系快照。 */ () => typed(send("project.read", {})),
   /** 列出项目并标出当前项目。 */
-  listProjects: () => send("project.list", {}),
+  listProjects: /** 列出项目与当前标记。 */ () => send("project.list", {}),
   /** 登记新项目。 */
-  registerProject: (params, expectedRevision) => send("project.register", params, expectedRevision),
+  registerProject: /** 登记新项目。 */ (params, expectedRevision) => send("project.register", params, expectedRevision),
   /** 切换当前项目。 */
-  setCurrentProject: (params, expectedRevision) => send("project.setCurrent", params, expectedRevision),
+  setCurrentProject: /** 切换当前项目。 */ (params, expectedRevision) => send("project.setCurrent", params, expectedRevision),
   /** 扫描项目根规范。 */
-  scanProject: (params) => send("project.scan", params),
+  scanProject: /** 扫描项目根规范。 */ (params) => send("project.scan", params),
   /** 工作台看板聚合。 */
-  workbenchSummary: (params) => send("workbench.summary", params),
+  workbenchSummary: /** 读取工作台聚合。 */ (params) => send("workbench.summary", params),
   saveTask: /** 保存任务及其依赖。 */ (params, expectedRevision) => typed(send("task.save", params, expectedRevision)),
   listTasks: /** 读取任务列表。 */ (params) => typed(send("task.list", { ...params })),
   savePlanRevision: /** 追加计划版本。 */ (params) => typed(send("plan.saveRevision", params)),
