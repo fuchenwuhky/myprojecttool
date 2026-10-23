@@ -46,14 +46,22 @@ function c02RenderRecords(items, mode) {
   panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:10000;width:520px;max-height:60vh;overflow:auto;'
     + 'background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;'
     + 'box-shadow:0 8px 24px rgba(0,0,0,.12)';
+  var state = window.__c02RecordState || { total: 0, cursor: null };
+  var countText = state.total > 0 ? ('已加载 ' + items.length + ' / 共 ' + state.total + ' 条') : (items.length + ' 条');
   panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
-    + '<strong>真实记录 · ' + c02ModeLabel(mode) + ' · ' + items.length + ' 条</strong>'
+    + '<strong>真实记录 · ' + c02ModeLabel(mode) + ' · ' + countText + '</strong>'
     + '<button id="c02-records-close" style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">关闭</button></div>'
-    + c02FilterButtons(mode) + c02RecordRows(items);
+    + c02FilterButtons(mode)
+    + '<div style="margin:6px 0;color:#6b7280">每页 ' + (state.pageSize || 100) + ' 条（“加载更多”继续追加）</div>'
+    + c02RecordRows(items)
+    + (state.cursor ? '<button data-c02-load-more style="margin-top:8px;width:100%;border:1px solid #e5e7eb;'
+      + 'border-radius:6px;background:#f9fafb;cursor:pointer">加载更多</button>' : '');
   document.body.appendChild(panel);
   var close = panel.querySelector('#c02-records-close');
   if (close) close.onclick = /** 关闭面板。 */ function closePanel() { panel.remove(); };
   c02WireRecordFilters(panel);
+  var more = panel.querySelector('[data-c02-load-more]');
+  if (more) more.onclick = /** 继续加载。 */ function loadMore() { void c02LoadMoreRecords(); };
   var assignButtons = panel.querySelectorAll('[data-c02-assign]');
   for (var j = 0; j < assignButtons.length; j += 1) {
     assignButtons[j].onclick = /** 打开指定步骤面板。 */ function openAssign(event) {
@@ -62,17 +70,44 @@ function c02RenderRecords(items, mode) {
   }
 }
 
-/** 读取真实记录并渲染。 */
+/** 读取真实记录并渲染；首次加载 50 条，支持“加载更多”直到取完。 */
 async function c02LoadRecords(mode) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
   try {
     var result = await bridge.listObservations(c02RecordParams(projectId, mode));
-    c02RenderRecords(c02ItemsOf(result), mode || 'all');
+    window.__c02RecordState = { mode: mode || 'all', pageSize: window.__c02RecordState ? window.__c02RecordState.pageSize : 100,
+      items: c02ItemsOf(result), cursor: result.data ? result.data.nextCursor : null, total: 0 };
+    await c02LoadRecordTotal(projectId);
+    c02RenderRecords(window.__c02RecordState.items, mode || 'all');
   } catch { /* 记录读取失败不打扰用户 */ }
 }
 
+/** 读取项目记录总数，用于“已加载/总计”显示。 */
+async function c02LoadRecordTotal(projectId) {
+  var bridge = window.myprojecttool;
+  try {
+    var summary = (await bridge.workbenchSummary({ projectId: projectId })).data;
+    if (window.__c02RecordState) window.__c02RecordState.total = summary ? summary.records : 0;
+  } catch { /* 总数读取失败不影响列表 */ }
+}
+
+/** 继续加载下一页记录并追加渲染。 */
+async function c02LoadMoreRecords() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  var state = window.__c02RecordState;
+  if (!bridge || projectId === null || !state || !state.cursor) return;
+  try {
+    var params = c02RecordParams(projectId, state.mode);
+    params.cursor = state.cursor;
+    var result = await bridge.listObservations(params);
+    state.items = state.items.concat(c02ItemsOf(result));
+    state.cursor = result.data ? result.data.nextCursor : null;
+    c02RenderRecords(state.items, state.mode);
+  } catch { /* 加载更多失败保留已加载内容 */ }
+}
 
 /** 渲染节点面板；无节点时给出空态说明。 */
 function c02RenderNodes(nodes, issues) {

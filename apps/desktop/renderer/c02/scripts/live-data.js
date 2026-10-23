@@ -149,7 +149,7 @@ function c02StatsButtonsHtml() {
   var items = [
     ['c02-live-refresh', '刷新'], ['c02-live-records', '真实记录'], ['c02-live-nodes', '真实节点'],
     ['c02-live-members', '真实成员'], ['c02-live-evidence', '真实证据'], ['c02-live-git', '真实提交'],
-    ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-register', '登记项目'], ['c02-live-plan', '真实计划']
+    ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-register', '登记项目'], ['c02-live-autoconnect', '接入智能体'], ['c02-live-plan', '真实计划']
   ];
   return items.map(/** 生成一个按钮。 */ function button(item) {
     return '<button id="' + item[0] + '" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
@@ -175,6 +175,7 @@ function c02WireStatsButtons(panel) {
   c02Bind(panel, '#c02-live-plan', c02LoadPlan);
   c02Bind(panel, '#c02-live-projects', c02OpenProjectPanel);
   c02Bind(panel, '#c02-live-register', c02OpenRegisterProject);
+  c02Bind(panel, '#c02-live-autoconnect', c02OpenAutoConnect);
 }
 
 /** 读取当前项目看板并刷新小卡；失败不弹错，保留旧数字。 */
@@ -197,7 +198,8 @@ function c02ProjectId() {
 
 /** 生成记录查询参数；pending 只看待核对，today 只看今天。 */
 function c02RecordParams(projectId, mode) {
-  var params = { projectId: projectId, limit: 50 };
+  var pageSize = (window.__c02RecordState && window.__c02RecordState.pageSize) || 100;
+  var params = { projectId: projectId, limit: pageSize };
   if (mode === 'pending') params.pendingOnly = true;
   if (mode === 'today') params.since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
   return params;

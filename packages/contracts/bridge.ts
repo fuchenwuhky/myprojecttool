@@ -46,6 +46,8 @@ export interface DiagnosticBridge {
   readonly scanGemini: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Codex 日志目录并增量入库。 */
   readonly scanCodex: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 探测并接入最近使用的智能体。 */
+  readonly autoConnectAgents: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Qoder 日志目录并增量入库。 */
   readonly scanQoder: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 把待核对观察归属到阶段。 */

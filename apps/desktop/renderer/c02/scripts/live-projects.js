@@ -129,3 +129,36 @@ async function c02SubmitRegister(panel) {
     c02RegisterResult(panel, '登记失败：检查名称/路径或权限');
   }
 }
+
+
+/** 接入最近使用的智能体：取项目第一个来源，探测并扫描最新会话。 */
+async function c02OpenAutoConnect() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var sourceResult = await bridge.readSources({ projectId: projectId });
+  var sources = (sourceResult.data && (sourceResult.data.sources || sourceResult.data.items)) || [];
+  if (sources.length === 0) {
+    c02Panel('c02-autoconnect-panel', '接入智能体', '<div style="padding:8px 0;color:#6b7280">该项目还没有采集来源，先在工具关联里登记来源</div>');
+    return;
+  }
+  var rows = '<div style="padding:8px 0;color:#6b7280">正在探测本机最近使用的智能体…</div>';
+  var panel = c02Panel('c02-autoconnect-panel', '接入智能体', rows);
+  try {
+    var result = await bridge.autoConnectAgents({ projectId: projectId, sourceId: sources[0].id });
+    var items = (result && result.data) || [];
+    panel.innerHTML = panel.innerHTML.replace(rows, c02AutoConnectHtml(items));
+  } catch {
+    c02Panel('c02-autoconnect-panel', '接入智能体', '<div style="padding:8px 0;color:#b45309">探测失败，请检查来源与本机目录</div>');
+  }
+}
+
+/** 生成接入结果表格。 */
+function c02AutoConnectHtml(items) {
+  var rows = items.map(/** 渲染一行结果。 */ function row(item) {
+    var state = item.error ? ('失败：' + item.error) : ('新增 ' + item.stored + ' 条');
+    return '<tr><td>' + item.agent + '</td><td>' + state + '</td><td style="color:#6b7280">' + item.rootDir + '</td></tr>';
+  }).join('');
+  return '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280"><th>智能体</th><th>结果</th>'
+    + '<th>最新会话目录</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}

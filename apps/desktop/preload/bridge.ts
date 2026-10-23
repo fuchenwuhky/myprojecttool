@@ -52,6 +52,7 @@ const bridge: DiagnosticBridge = {
   removeAgentRoot: /** 移除采集根目录。 */ (params) => send("agent.removeRoot", params),
   scanGemini: /** 扫描 Gemini brain 目录并入库。 */ (params) => send("agent.scanGemini", params),
   scanCodex: /** 扫描 Codex 日志并入库。 */ (params) => send("agent.scanCodex", params),
+  autoConnectAgents: /** 接入最近使用的智能体。 */ (params) => send("agent.autoConnect", params),
   scanQoder: /** 扫描 Qoder 日志并入库。 */ (params) => send("agent.scanQoder", params),
   saveTask: /** 保存任务及其依赖。 */ (params, expectedRevision) => typed(send("task.save", params, expectedRevision)),
   listTasks: /** 读取任务列表。 */ (params) => typed(send("task.list", { ...params })),
