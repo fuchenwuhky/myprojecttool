@@ -267,7 +267,8 @@ function c02WorkbenchPageHtml(summary) {
     + '<strong>真实汇总</strong>'
     + '<button data-c02-workbench-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
     + 'cursor:pointer">刷新</button></div>'
-    + '<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>' + rows + '</tbody></table></div>';
+    + '<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>' + rows + '</tbody></table>'
+    + '<div style="margin-top:6px;color:#92400e">说明：下方角色色看板与时间分区仍为草案示例，真实数字以本表为准</div></div>';
 }
 
 /** 把真实汇总插到工作台空态标题之前；页面不在工作台时跳过。 */
