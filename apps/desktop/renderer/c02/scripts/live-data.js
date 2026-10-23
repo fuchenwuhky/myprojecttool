@@ -1,6 +1,6 @@
 /**
  * C02 渲染层数据引导：有 Electron 桥时用真实数据替换示例数据，再加载页面脚本；
- * 无桥或读取失败时保留示例数据，并在顶部标注，避免示例当真实。
+ * 服务尚未就绪时短暂重试，始终失败才回退示例并标注。
  */
 
 /** 依次加载脚本，保证页面脚本在数据就绪后执行。 */
@@ -68,27 +68,44 @@ async function c02ReadCompliance(bridge, items) {
   return compliance;
 }
 
-/** 读真实数据；失败返回原因，由调用方决定回退。 */
+/** 等一段时间再试；用于服务主进程尚未就绪的窗口期。 */
+function c02Wait(ms) {
+  return new Promise(/** 定时结算。 */ (resolve) => setTimeout(resolve, ms));
+}
+
+/** 单次尝试读取真实项目；服务未就绪时返回空列表。 */
+async function c02ListOnce(bridge) {
+  const list = await bridge.listProjects();
+  return (list && list.data && list.data.items) || [];
+}
+
+/** 读真实数据：最多重试约 6 秒，仍未拿到项目则回退示例。 */
 async function c02Boot() {
   const bridge = window.myprojecttool;
   if (!bridge) return { live: false, error: 'NO_BRIDGE' };
-  try {
-    const list = await bridge.listProjects();
-    const items = (list && list.data && list.data.items) || [];
-    const status = await bridge.getStatus();
-    const compliance = await c02ReadCompliance(bridge, items);
-    c02ApplyProjects(items, { collector: (status && status.data) || null, compliance });
-    return { live: true, projects: items.length };
-  } catch (error) {
-    return { live: false, error: String(error && error.message ? error.message : error) };
+  let lastError = '';
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    try {
+      const items = await c02ListOnce(bridge);
+      if (items.length > 0) {
+        const status = await bridge.getStatus();
+        const compliance = await c02ReadCompliance(bridge, items);
+        c02ApplyProjects(items, { collector: (status && status.data) || null, compliance });
+        return { live: true, projects: items.length };
+      }
+    } catch (error) {
+      lastError = String(error && error.message ? error.message : error);
+    }
+    await c02Wait(500);
   }
+  return { live: false, error: lastError || 'NO_PROJECT' };
 }
 
 /** 示例数据时在顶部标注。 */
 function c02MockBanner() {
   const bar = document.createElement('div');
   bar.setAttribute('data-c02-banner', 'mock');
-  bar.textContent = '当前为示例数据（未连接服务）';
+  bar.textContent = '当前为示例数据（未连接服务或没有项目）';
   bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#fef3c7;color:#92400e;padding:4px 12px;font-size:12px;text-align:center';
   document.body.appendChild(bar);
 }
