@@ -413,7 +413,7 @@ function c02DraftNodes(nodes) {
     return {
       id: node.id,
       title: node.name,
-      graphPos: { x: 180 + (index % 5) * 220, y: 60 + Math.floor(index / 5) * 220, cardX: 180 + (index % 5) * 220, cardY: 82 + Math.floor(index / 5) * 220 },
+      graphPos: c02NodePos(index),
       period: period,
       stageId: node.id,
       stageName: node.name,
