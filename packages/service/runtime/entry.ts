@@ -12,6 +12,7 @@ import { APPROVED_SCALE, runScaleMeasurement } from "../verification/scale.js";
 import { writeStartupProbe } from "../storage/probe.js";
 import { dispatch, type ServiceDeps } from "./dispatch.js";
 import { restoreEnabledSources } from "../sources/source.js";
+import { startAgentAutoScan } from "../agents/scheduler.js";
 
 let deps: ServiceDeps | undefined;
 let ingress: Ingress | undefined;
