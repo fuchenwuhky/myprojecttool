@@ -137,6 +137,11 @@ function c02EnsureArtifactsGit() {
   if (c02HasH2('暂无 Git 提交记录') && !document.getElementById('c02-git-page')) void c02RenderGitPage();
 }
 
+/** 工作台：出现空态标题时补真实汇总。 */
+function c02EnsureWorkbench() {
+  if (c02HasH2('尚未登记工序节点') && !document.getElementById('c02-workbench-page')) void c02RenderWorkbenchPage();
+}
+
 /** 轮询当前页面并补齐真实数据区块。 */
 function c02WatchDom() {
   setInterval(/** 每 800ms 检查一次页面。 */ function tick() {
@@ -144,6 +149,7 @@ function c02WatchDom() {
     c02EnsureNodes();
     c02EnsureTeam();
     c02EnsureArtifactsGit();
+    c02EnsureWorkbench();
   }, 800);
 }
 
@@ -229,4 +235,41 @@ async function c02RenderGitPage() {
     var refresh = block && block.querySelector('[data-c02-git-refresh]');
     if (refresh) refresh.onclick = /** 重新拉取仓库。 */ function refreshClick() { void c02RenderGitPage(); };
   } catch { /* 仓库读取失败保留原页面 */ }
+}
+
+
+/** 生成工作台真实汇总区块。 */
+function c02WorkbenchPageHtml(summary) {
+  var rows = [
+    ['记录总数', summary.records],
+    ['待核对', summary.pending],
+    ['启用来源', summary.sourcesEnabled],
+    ['今日记录', summary.todayRecords],
+    ['最近一条', summary.lastRecordAt || '暂无']
+  ].map(/** 渲染一行。 */ function row(item) {
+    return '<tr><td>' + item[0] + '</td><td>' + String(item[1]) + '</td></tr>';
+  }).join('');
+  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实汇总</strong>'
+    + '<button data-c02-workbench-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
+    + 'cursor:pointer">刷新</button></div>'
+    + '<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>' + rows + '</tbody></table></div>';
+}
+
+/** 把真实汇总插到工作台空态标题之前；页面不在工作台时跳过。 */
+async function c02RenderWorkbenchPage() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var anchor = [...document.querySelectorAll('h2')].find(/** 找工作台锚点。 */ function find(element) {
+    return element.textContent.trim().startsWith('尚未登记工序节点');
+  });
+  if (!anchor) return;
+  try {
+    var data = (await bridge.workbenchSummary({ projectId: projectId })).data;
+    var block = c02InsertBlock('c02-workbench-page', anchor, c02WorkbenchPageHtml(data));
+    var refresh = block && block.querySelector('[data-c02-workbench-refresh]');
+    if (refresh) refresh.onclick = /** 重新拉取汇总。 */ function refreshClick() { void c02RenderWorkbenchPage(); };
+  } catch { /* 汇总读取失败保留原页面 */ }
 }
