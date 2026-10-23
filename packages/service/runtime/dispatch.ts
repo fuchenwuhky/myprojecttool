@@ -21,7 +21,7 @@ import { workbenchSummary } from "../workbench/summary.js";
 import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
 import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
-import { indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
+import { docsList, docsSearch, docsTree, indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
 import { readDoc } from "../docs/read.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
 import { applyTemplate, createAndInit, listTemplates } from "../init/create.js";
@@ -256,6 +256,9 @@ const handlers: Readonly<Record<Method, Handler>> = {
       fail("INVALID_INPUT");
     }
   },
+  "docs.tree": /** 文档馆分类树。 */ (deps, request) => readOnly(request, { items: docsTree(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
+  "docs.list": /** 文档馆列表（可按分类/文件名过滤）。 */ (deps, request) => readOnly(request, { items: docsList(projectRootOf(deps, requireText(request.params.projectId, 64)), optionalText(request.params.category, 40) ?? null, optionalText(request.params.query, 200) ?? null) }),
+  "docs.search": /** 文档馆搜索（文件名+正文）。 */ (deps, request) => readOnly(request, { items: docsSearch(projectRootOf(deps, requireText(request.params.projectId, 64)), requireText(request.params.query, 200), 50) }),
   "docs.plans": /** 仓库内计划书清单。 */ (deps, request) => readOnly(request, { items: listPlanDocs(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.deliveries": /** 仓库内交付产物清单。 */ (deps, request) => readOnly(request, { items: listDeliveryFiles(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),

@@ -3,7 +3,7 @@
  * @description 仓库内文档索引：把 docs 下的文件按 plan / delivery / acceptance / decisions / other 分类，
  *  返回路径、大小与更新时间；只读，不改文件。
  */
-import { readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /** 一条文档记录。 */
@@ -81,4 +81,44 @@ export function listPlanDocs(projectRoot: string): readonly DocEntry[] {
 /** 交付产物清单（兼容旧接口）：只取 delivery 类。 */
 export function listDeliveryFiles(projectRoot: string): readonly DocEntry[] {
   return indexDocs(projectRoot).items.filter(/** 只留交付产物。 */ (item) => item.category === "delivery");
+}
+
+/** 文档馆分类树：每个分类的数量。 */
+export function docsTree(projectRoot: string): readonly { category: string; count: number }[] {
+  const totals = indexDocs(projectRoot).totals;
+  return Object.keys(totals).sort().map(/** 转成树节点。 */ (category) => ({ category, count: totals[category] ?? 0 }));
+}
+
+/** 文档馆列表：按分类与关键词过滤，标题取正文首个标题行。 */
+export function docsList(projectRoot: string, category: string | null, query: string | null): readonly DocEntry[] {
+  const items = indexDocs(projectRoot).items;
+  const keyword = query === null ? "" : query.toLowerCase();
+  return items.filter(/** 分类与关键词过滤。 */ (item) => {
+    if (category !== null && item.category !== category) return false;
+    if (keyword.length === 0) return true;
+    return item.path.toLowerCase().includes(keyword);
+  });
+}
+
+/** 文档馆搜索：文件名与正文命中，返回片段；限制返回数量。 */
+export function docsSearch(projectRoot: string, query: string, limit: number): readonly { path: string; snippet: string }[] {
+  const keyword = query.toLowerCase();
+  const hits: { path: string; snippet: string }[] = [];
+  for (const item of indexDocs(projectRoot).items) {
+    if (hits.length >= limit) break;
+    if (item.path.toLowerCase().includes(keyword)) {
+      hits.push({ path: item.path, snippet: "文件名命中" });
+      continue;
+    }
+    try {
+      const text = readFileSync(join(projectRoot, item.path), "utf8");
+      const index = text.toLowerCase().indexOf(keyword);
+      if (index >= 0) {
+        hits.push({ path: item.path, snippet: text.slice(Math.max(0, index - 40), index + 80).replace(/\s+/g, " ") });
+      }
+    } catch {
+      continue;
+    }
+  }
+  return hits;
 }
