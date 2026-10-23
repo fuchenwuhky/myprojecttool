@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,8 +37,8 @@ test("缺失文件不报问题，非法 JSON 与不合规字段逐条报出", /*
   try {
     const snapshot = readDotC01(root);
     assert.equal(snapshot.project, null);
-    assert.ok(snapshot.issues.some((issue) => issue.includes("roles.json 不是合法 JSON")));
-    assert.ok(snapshot.issues.some((issue) => issue.includes("nodes.json 字段不合规")));
+    assert.ok(snapshot.issues.some(/** 命中 roles 解析问题。 */ (issue) => issue.includes("roles.json 不是合法 JSON")));
+    assert.ok(snapshot.issues.some(/** 命中 nodes 字段问题。 */ (issue) => issue.includes("nodes.json 字段不合规")));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -79,58 +79,74 @@ function parseProject(value: unknown): ProjectEntry | null {
   return { specVersion, projectId: item.projectId, name: item.name, createdAt: item.createdAt as string };
 }
 
+/** 校验单条任职记录；字段缺失或类型不符返回 null。 */
+/** 判断值是否为普通对象。 */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+/** 判断给定字段是否都是非空字符串。 */
+function hasTextFields(row: Record<string, unknown>, fields: readonly string[]): boolean {
+  return fields.every(/** 逐字段检查类型。 */ (field) => typeof row[field] === "string");
+}
+
+/** 把 ISO 时间字符串转成字符串或 null。 */
+function isoOrNull(value: unknown): string | null {
+  return isIsoTime(value) ? (value as string) : null;
+}
+
+/** 校验单条任职记录；字段缺失或类型不符返回 null。 */
+function toRoleEntry(item: unknown): RoleEntry | null {
+  if (!isRecord(item)) return null;
+  if (!hasTextFields(item, ["id", "role", "agent", "model"])) return null;
+  const startedAt = isoOrNull(item.startedAt);
+  if (startedAt === null) return null;
+  const rawEnd = item.endedAt;
+  const endedAt = rawEnd === null || rawEnd === undefined ? null : isoOrNull(rawEnd);
+  if (endedAt === null && rawEnd !== null && rawEnd !== undefined) return null;
+  return { id: item.id as string, role: item.role as string, agent: item.agent as string,
+    model: item.model as string, startedAt, endedAt };
+}
+
 /** 校验 roles.json 的 roles 数组；任一条目不合法即返回 null。 */
 function parseRoles(value: unknown): readonly RoleEntry[] | null {
-  const list = (value as { roles?: unknown } | null)?.roles;
+  const list = isRecord(value) ? value.roles : undefined;
   if (!Array.isArray(list)) return null;
   const entries: RoleEntry[] = [];
   for (const item of list) {
-    const row = item as Record<string, unknown> | null;
-    if (row === null || typeof row !== "object") return null;
-    if (typeof row.id !== "string" || typeof row.role !== "string") return null;
-    if (typeof row.agent !== "string" || typeof row.model !== "string") return null;
-    if (!isIsoTime(row.startedAt)) return null;
-    const endedAt = row.endedAt === null || row.endedAt === undefined ? null : (row.endedAt as string);
-    if (endedAt !== null && !isIsoTime(endedAt)) return null;
-    entries.push({ id: row.id, role: row.role, agent: row.agent, model: row.model,
-      startedAt: row.startedAt as string, endedAt });
+    const entry = toRoleEntry(item);
+    if (entry === null) return null;
+    entries.push(entry);
   }
   return entries;
+}
+
+/** 校验单条节点记录；字段缺失或类型不符返回 null。 */
+function toNodeEntry(item: unknown): NodeEntry | null {
+  if (!isRecord(item)) return null;
+  if (!hasTextFields(item, ["id", "name", "status"])) return null;
+  const updatedAt = isoOrNull(item.updatedAt);
+  if (updatedAt === null) return null;
+  const ownerRoleId = typeof item.ownerRoleId === "string" ? item.ownerRoleId : null;
+  return { id: item.id as string, name: item.name as string, status: item.status as string, ownerRoleId, updatedAt };
 }
 
 /** 校验 nodes.json 的 nodes 数组；任一条目不合法即返回 null。 */
 function parseNodes(value: unknown): readonly NodeEntry[] | null {
-  const list = (value as { nodes?: unknown } | null)?.nodes;
+  const list = isRecord(value) ? value.nodes : undefined;
   if (!Array.isArray(list)) return null;
   const entries: NodeEntry[] = [];
   for (const item of list) {
-    const row = item as Record<string, unknown> | null;
-    if (row === null || typeof row !== "object") return null;
-    if (typeof row.id !== "string" || typeof row.name !== "string" || typeof row.status !== "string") return null;
-    const ownerRoleId = typeof row.ownerRoleId === "string" ? row.ownerRoleId : null;
-    if (!isIsoTime(row.updatedAt)) return null;
-    entries.push({ id: row.id, name: row.name, status: row.status, ownerRoleId, updatedAt: row.updatedAt as string });
+    const entry = toNodeEntry(item);
+    if (entry === null) return null;
+    entries.push(entry);
   }
   return entries;
 }
 
-/** 读取并校验项目根下 `.c01` 三文件；问题逐条给出可读原因。 */
-export function readDotC01(root: string): DotC01Snapshot {
-  const issues: string[] = [];
-  const projectRaw = safeRead(filePath(root, "project"), issues, "project.json");
-  const rolesRaw = safeRead(filePath(root, "roles"), issues, "roles.json");
-  const nodesRaw = safeRead(filePath(root, "nodes"), issues, "nodes.json");
-  const project = projectRaw === undefined || projectRaw === null ? null : parseProject(projectRaw);
-  if (projectRaw !== undefined && projectRaw !== null && project === null) issues.push("project.json 字段不合规");
-  const roles = rolesRaw === undefined || rolesRaw === null ? [] : parseRoles(rolesRaw);
-  if (rolesRaw !== undefined && rolesRaw !== null && roles === null) issues.push("roles.json 字段不合规");
-  const nodes = nodesRaw === undefined || nodesRaw === null ? [] : parseNodes(nodesRaw);
-  if (nodesRaw !== undefined && nodesRaw !== null && nodes === null) issues.push("nodes.json 字段不合规");
-  return { project, roles: roles ?? [], nodes: nodes ?? [], issues };
-}
 
-/** 安全读取 JSON：缺失返回 undefined，解析失败记问题并返回 null。 */
-function safeRead(path: string, issues: string[], label: string): unknown {
+/** 读取单个文件；缺失返回 undefined，解析失败记问题并返回 null。 */
+function readRaw(path: string, issues: string[], label: string): unknown {
   try {
     return readJson(path);
   } catch {
@@ -138,6 +154,24 @@ function safeRead(path: string, issues: string[], label: string): unknown {
     return null;
   }
 }
+
+/** 解析已读取的内容；缺失不算问题，解析失败记一条问题。 */
+function readParsed<T>(raw: unknown, parse: (value: unknown) => T | null, label: string, issues: string[]): T | null {
+  if (raw === undefined || raw === null) return null;
+  const parsed = parse(raw);
+  if (parsed === null) issues.push(`${label} 字段不合规`);
+  return parsed;
+}
+
+/** 读取并校验项目根下 .c01 三文件；问题逐条给出可读原因。 */
+export function readDotC01(root: string): DotC01Snapshot {
+  const issues: string[] = [];
+  const project = readParsed(readRaw(filePath(root, "project"), issues, "project.json"), parseProject, "project.json", issues);
+  const roles = readParsed(readRaw(filePath(root, "roles"), issues, "roles.json"), parseRoles, "roles.json", issues);
+  const nodes = readParsed(readRaw(filePath(root, "nodes"), issues, "nodes.json"), parseNodes, "nodes.json", issues);
+  return { project, roles: roles ?? [], nodes: nodes ?? [], issues };
+}
+
 
 /** 原子写 JSON：先写临时文件再改名，保持无半写文件。 */
 function writeJson(path: string, value: unknown): void {
