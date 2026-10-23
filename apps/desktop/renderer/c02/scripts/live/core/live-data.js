@@ -145,23 +145,25 @@ function c02RenderStats(summary) {
   document.body.appendChild(panel);
   var closeStats = panel.querySelector('#c02-stats-close');
   if (closeStats) closeStats.onclick = /** 收起小卡并留一个恢复标签。 */ function closePanel() {
+    window.__c02StatsOpen = false;
     panel.remove();
     c02ShowStatsTab();
   };
   c02WireStatsButtons(panel);
 }
 
-/** 小卡上的按钮组；保持顺序稳定，事件在 c02WireStatsButtons 里绑定。 */
+/** 小卡上的按钮组；两列紧凑排布，事件在 c02WireStatsButtons 里绑定。 */
 function c02StatsButtonsHtml() {
   var items = [
     ['c02-live-refresh', '刷新'], ['c02-live-records', '真实记录'], ['c02-live-nodes', '真实节点'],
     ['c02-live-members', '真实成员'], ['c02-live-evidence', '真实证据'], ['c02-live-git', '真实提交'],
     ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-register', '登记项目'], ['c02-live-autoconnect', '接入智能体'], ['c02-live-plan', '真实计划']
   ];
-  return items.map(/** 生成一个按钮。 */ function button(item) {
-    return '<button id="' + item[0] + '" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-      + 'border-radius:6px;background:#f9fafb;cursor:pointer">' + item[1] + '</button>';
-  }).join('');
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">'
+    + items.map(/** 生成一个按钮。 */ function button(item) {
+      return '<button id="' + item[0] + '" style="padding:4px 6px;border:1px solid #e5e7eb;'
+        + 'border-radius:6px;background:#f9fafb;cursor:pointer;font-size:12px">' + item[1] + '</button>';
+    }).join('') + '</div>';
 }
 
 /** 给按钮绑定点击；元素不存在时跳过。 */
@@ -185,11 +187,15 @@ function c02WireStatsButtons(panel) {
   c02Bind(panel, '#c02-live-autoconnect', c02OpenAutoConnect);
 }
 
-/** 读取当前项目看板并刷新小卡；失败不弹错，保留旧数字。 */
+/** 读取当前项目看板并刷新小卡；默认收起为小标签，点开后才拉取。 */
 async function c02LoadStats() {
   var bridge = window.myprojecttool;
   var ids = window.__c02Data && window.__c02Data.ids;
   if (!bridge || !ids || ids.length === 0) return;
+  if (window.__c02StatsOpen !== true) {
+    c02ShowStatsTab();
+    return;
+  }
   try {
     var result = await bridge.workbenchSummary({ projectId: ids[0] });
     if (result && result.data) c02RenderStats(result.data);
@@ -293,6 +299,7 @@ function c02ShowStatsTab() {
     + 'background:#fff;padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.08)';
   tab.onclick = /** 恢复小卡。 */ function reopen() {
     tab.remove();
+    window.__c02StatsOpen = true;
     void c02LoadStats();
   };
   document.body.appendChild(tab);

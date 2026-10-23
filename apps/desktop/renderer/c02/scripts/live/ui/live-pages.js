@@ -444,25 +444,26 @@ function c02DraftNodes(nodes) {
   });
 }
 
-/** 拉取真实节点并写入当前草案项目，使节点页能正常渲染。 */
+/** 拉取真实节点并写入草案项目（当前项目 id 与别名各写一份），使节点页能正常渲染。 */
 async function c02SyncDraftNodes() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return 0;
-  var row = MOCK_PROJECTS['proj-alpha'];
-  if (!row) return 0;
+  var rows = [MOCK_PROJECTS[projectId], MOCK_PROJECTS['proj-alpha']].filter(/** 去重去空。 */ function pick(row, index, list) {
+    return row && list.indexOf(row) === index;
+  });
+  if (rows.length === 0) return 0;
   try {
     var data = (await bridge.nodeTree({ projectId: projectId })).data || {};
     var real = data.nodes || [];
-    if (real.length > 0) {
-      row.nodes = c02DraftNodes(real);
+    var mapped = real.length > 0 ? c02DraftNodes(real) : [];
+    var lines = real.length > 0 ? c02NodeLines(mapped) : [];
+    rows.forEach(/** 写入每一份草案项目。 */ function write(row) {
+      row.nodes = mapped;
+      row.graphLines = lines;
       row.nodesSample = false;
-      return row.nodes.length;
-    }
-    row.nodes = [];
-    row.graphLines = [];
-    row.nodesSample = false;
-    return 0;
+    });
+    return mapped.length;
   } catch {
     return 0;
   }

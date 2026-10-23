@@ -4,7 +4,7 @@
 
 /** 节点坐标：沿用草案的折线轨道分布，最多 5 个循环使用。 */
 function c02NodePos(index) {
-  var layout = [[180, 60], [420, 320], [700, 140], [900, 400], [1120, 200]];
+  var layout = [[180, 60], [350, 150], [420, 90], [500, 170], [620, 110]];
   var spot = layout[index % layout.length];
   return { x: spot[0], y: spot[1], cardX: spot[0], cardY: spot[1] + 22 };
 }
