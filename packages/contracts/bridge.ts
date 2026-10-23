@@ -64,6 +64,10 @@ export interface DiagnosticBridge {
   readonly projectRoles: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 仓库文档索引。 */
   readonly indexDocs: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 写入智能体签名。 */
+  readonly createSignature: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 列出智能体签名。 */
+  readonly listSignatures: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 通知列表。 */
   readonly listNotifications: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描完成事件生成通知。 */

@@ -27,6 +27,7 @@ import { saveDoc } from "../docs/save.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
 import { applyTemplate, createAndInit, listTemplates } from "../init/create.js";
 import { listNotifications, markRead, syncCompletions } from "../notifications/notify.js";
+import { createSignature, listSignatures } from "../signature/sign.js";
 import { readGitLog } from "../git/log.js";
 import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
@@ -260,6 +261,31 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const id = optionalText(request.params.id, 64) ?? null;
     return { objectId: id ?? projectId, revision: null, data: { read: markRead(deps.database, projectId, id) } };
   }),
+  "signature.create": write(/** 写入智能体签名。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    try {
+      const data = createSignature(deps.database, {
+        projectId, taskId: optionalText(request.params.taskId, 64) ?? null,
+        assignmentId: optionalText(request.params.assignmentId, 64) ?? null,
+        sourceId: optionalText(request.params.sourceId, 64) ?? null,
+        sessionRef: optionalText(request.params.sessionRef, 300) ?? null,
+        agent: requireText(request.params.agent, 100), tool: requireText(request.params.tool, 100),
+        model: requireText(request.params.model, 100),
+        startedAt: optionalText(request.params.startedAt, 40) ?? null,
+        finishedAt: requireText(request.params.finishedAt, 40),
+        artifacts: Array.isArray(request.params.artifacts) ? request.params.artifacts.map(/** 逐项取产出字段。 */ (item: Record<string, unknown>) => ({ path: String(item.path || ""), bytes: Number(item.bytes || 0), sha256: String(item.sha256 || "") })) : []
+      });
+      return { objectId: data.id, revision: null, data };
+    } catch {
+      fail("CONFLICT_VERSION");
+    }
+  }),
+  "signature.list": /** 列出智能体签名。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, { items: listSignatures(deps.database, projectId, optionalText(request.params.taskId, 64) ?? null) });
+  },
   "project.roles": /** 项目角色与在职任职数。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
