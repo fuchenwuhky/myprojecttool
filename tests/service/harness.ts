@@ -44,7 +44,7 @@ export function openHarness(): Harness {
   const database = openDatabase(dataDirectory);
   const collector = openCollectorContext(workspace);
   setActiveCollector(collector);
-  const deps: ServiceDeps = { database, collector,
+  const deps: ServiceDeps = { database, collector, dataDirectory,
     runtime: { servicePid: process.pid, nodeVersion: process.version, electronVersion: "test" } };
   return { deps, workspace, dataDirectory };
 }
