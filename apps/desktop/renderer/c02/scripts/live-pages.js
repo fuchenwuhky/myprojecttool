@@ -9,7 +9,7 @@ function c02RecordsPageHtml(items) {
     var mark = item.pendingReview ? '待核对' : '已归属';
     return '<tr><td>' + time + '</td><td>' + item.kind + '</td><td>' + (item.summary || '') + '</td><td>' + mark + '</td></tr>';
   }).join('');
-  var table = '<table style="width:100%;border-collapse:collapse;font-size:12px">'
+  var table = '<table class="data-table">'
     + '<thead><tr style="text-align:left;color:#6b7280"><th>发生时间</th><th>类型</th><th>摘要</th><th>状态</th></tr></thead>'
     + '<tbody>' + rows + '</tbody></table>';
   return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
@@ -65,7 +65,7 @@ function c02NodesPageHtml(nodes) {
     return '<tr><td>' + node.id + '</td><td>' + node.name + '</td><td>' + node.status + '</td><td>' + evidence + '</td></tr>';
   }).join('');
   var table = nodes.length > 0
-    ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+    ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
       + '<th>编号</th><th>名称</th><th>状态</th><th>证据</th></tr></thead><tbody>' + rows + '</tbody></table>'
     : '<div style="color:#6b7280">该项目还没有登记节点（.c01/nodes.json 为空或不存在）；上方示意图为草案示例</div>';
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
@@ -175,7 +175,7 @@ function c02ArtifactsPageHtml(data) {
     return '<tr><td>' + item.path + '</td><td>' + item.bytes + '</td><td>' + (short || '未计算') + '</td></tr>';
   }).join('');
   var table = items.length > 0
-    ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+    ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
       + '<th>路径</th><th>字节</th><th>SHA-256</th></tr></thead><tbody>' + rows + '</tbody></table>'
     : '<div style="color:#6b7280">该项目还没有证据文件（evidence/ 为空或不存在）</div>';
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
@@ -196,7 +196,7 @@ function c02GitPageHtml(data) {
       + '</td><td>' + commit.committedAt + '</td></tr>';
   }).join('');
   var table = commits.length > 0
-    ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+    ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
       + '<th>提交</th><th>标题</th><th>作者</th><th>时间</th></tr></thead><tbody>' + commits + '</tbody></table>'
     : '<div style="color:#6b7280">该分支还没有提交</div>';
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
@@ -267,7 +267,7 @@ function c02WorkbenchPageHtml(summary) {
     + '<strong>真实汇总</strong>'
     + '<button data-c02-workbench-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
     + 'cursor:pointer">刷新</button></div>'
-    + '<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>' + rows + '</tbody></table>'
+    + '<table class="data-table"><tbody>' + rows + '</tbody></table>'
     + '<div style="margin-top:6px;color:#92400e">说明：下方角色色看板与时间分区仍为草案示例，真实数字以本表为准</div></div>';
 }
 
@@ -298,7 +298,7 @@ function c02TeamPageHtml(roles, active) {
       + (role.description || '') + '</td></tr>';
   }).join('');
   var table = roles.length > 0
-    ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+    ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
       + '<th>角色</th><th>启用</th><th>任职</th><th>说明</th></tr></thead><tbody>' + rows + '</tbody></table>'
     : '<div style="color:#6b7280">该项目还没有登记角色</div>';
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'

@@ -10,7 +10,7 @@ function c02ProjectListHtml(projects) {
       + 'background:#f9fafb;cursor:pointer"'
       + (project.isCurrent ? ' disabled' : '') + '>切换</button></td></tr>';
   }).join('');
-  return '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+  return '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
     + '<th>项目</th><th>根目录</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
 
