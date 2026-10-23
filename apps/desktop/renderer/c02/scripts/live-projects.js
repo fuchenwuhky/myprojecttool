@@ -1,0 +1,131 @@
+/**
+ * C02 项目域页面：项目列表、切换、登记与项目选择页。
+ */
+
+function c02ProjectListHtml(projects) {
+  var rows = projects.map(/** 渲染一行项目。 */ function row(project) {
+    var mark = project.isCurrent ? '（当前）' : '';
+    return '<tr><td>' + project.name + mark + '</td><td style="color:#6b7280">' + project.rootPath + '</td>'
+      + '<td><button data-c02-switch="' + project.id + '" style="border:1px solid #e5e7eb;border-radius:6px;'
+      + 'background:#f9fafb;cursor:pointer"'
+      + (project.isCurrent ? ' disabled' : '') + '>切换</button></td></tr>';
+  }).join('');
+  return '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+    + '<th>项目</th><th>根目录</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+/** 重新拉取项目数据并重绘当前页；切换项目后调用。 */
+async function c02ReloadProjectData() {
+  var result = await c02Boot();
+  window.__c02Data = result;
+  var blocks = document.querySelectorAll('[id^="c02-"]');
+  for (var i = 0; i < blocks.length; i += 1) blocks[i].remove();
+  var page = (window.AppState && AppState.currentPage) || 'workbench';
+  navigateTo('workbench');
+  if (page !== 'workbench') navigateTo(page);
+  c02UpdateHeader();
+  void c02LoadStats();
+}
+
+/** 切换项目：写当前指针后原地重取数据并重绘（不整页刷新）。 */
+async function c02SwitchProject(projectId) {
+  var bridge = window.myprojecttool;
+  if (!bridge) return;
+  try {
+    await bridge.setCurrentProject({ projectId: projectId });
+    await c02ReloadProjectData();
+  } catch { /* 切换失败保留当前项目 */ }
+}
+
+/** 在项目选择页插入真实项目列表。 */
+async function c02RenderProjectSelect() {
+  var bridge = window.myprojecttool;
+  if (!bridge) return;
+  var title = [...document.querySelectorAll('h1')].find(/** 找项目选择标题。 */ function find(element) {
+    return element.textContent.trim() === '项目选择';
+  });
+  if (!title || !title.parentElement) return;
+  try {
+    var projects = c02ItemsOf(await bridge.listProjects());
+    var block = c02InsertBlock('c02-project-select', title.parentElement, c02ProjectListHtml(projects));
+    c02WireProjectButtons(block);
+  } catch { /* 项目读取失败保留原页面 */ }
+}
+
+/** 给项目列表里的切换按钮绑定事件。 */
+function c02WireProjectButtons(block) {
+  if (!block) return;
+  var buttons = block.querySelectorAll('[data-c02-switch]');
+  for (var i = 0; i < buttons.length; i += 1) {
+    buttons[i].onclick = /** 切换项目。 */ function click(event) {
+      void c02SwitchProject(event.currentTarget.getAttribute('data-c02-switch'));
+    };
+  }
+}
+
+/** 打开项目切换面板（任意页面可用）。 */
+async function c02OpenProjectPanel() {
+  var bridge = window.myprojecttool;
+  if (!bridge) return;
+  try {
+    var projects = c02ItemsOf(await bridge.listProjects());
+    var block = c02Panel('c02-projects-panel', '项目切换', c02ProjectListHtml(projects));
+    c02WireProjectButtons(block);
+  } catch { /* 项目读取失败不打开面板 */ }
+}
+
+
+/** 打开登记项目面板：名称 + 根目录，提交后写入并切换。 */
+function c02OpenRegisterProject() {
+  var body = '<label style="display:block;margin-bottom:6px">项目名称<input id="c02-reg-name" value="" '
+    + 'style="width:100%;border:1px solid #e5e7eb;border-radius:6px;padding:2px 4px"></label>'
+    + '<label style="display:block;margin-bottom:6px">根目录<input id="c02-reg-path" value="" '
+    + 'style="width:100%;border:1px solid #e5e7eb;border-radius:6px;padding:2px 4px" '
+    + 'placeholder="例如 D:/myprojecttool"></label>'
+    + '<button id="c02-reg-save" style="width:100%;border:1px solid #e5e7eb;border-radius:6px;'
+    + 'background:#f9fafb;cursor:pointer">登记</button>'
+    + '<div id="c02-reg-result" style="margin-top:6px;color:#6b7280"></div>';
+  var panel = c02Panel('c02-register-panel', '登记项目', body);
+  var save = panel.querySelector('#c02-reg-save');
+  if (save) save.onclick = /** 提交登记。 */ function submit() { void c02SubmitRegister(panel); };
+}
+
+/** 提交登记：成功后重新拉取数据并切到新项目。 */
+/** 读取登记表单；名称或路径为空返回 null。 */
+function c02ReadRegisterForm(panel) {
+  var name = panel.querySelector('#c02-reg-name').value.trim();
+  var rootPath = panel.querySelector('#c02-reg-path').value.trim();
+  return name.length > 0 && rootPath.length > 0 ? { name: name, rootPath: rootPath } : null;
+}
+
+/** 写登记表单结果文案。 */
+function c02RegisterResult(panel, text) {
+  var result = panel.querySelector('#c02-reg-result');
+  if (result) result.textContent = text;
+}
+
+/** 登记并切换；返回新项目 id（拿不到时返回 null）。 */
+async function c02CreateAndSwitch(bridge, input) {
+  var created = await bridge.registerProject(input);
+  var id = created && created.data && created.data.project ? created.data.project.id : null;
+  if (id !== null) await bridge.setCurrentProject({ projectId: id });
+  return id;
+}
+
+/** 提交登记：成功后重新拉取数据并切到新项目。 */
+async function c02SubmitRegister(panel) {
+  var bridge = window.myprojecttool;
+  if (!bridge) return;
+  var input = c02ReadRegisterForm(panel);
+  if (input === null) {
+    c02RegisterResult(panel, '名称与根目录都要填');
+    return;
+  }
+  try {
+    await c02CreateAndSwitch(bridge, input);
+    c02RegisterResult(panel, '已登记并切换');
+    await c02ReloadProjectData();
+  } catch {
+    c02RegisterResult(panel, '登记失败：检查名称/路径或权限');
+  }
+}
