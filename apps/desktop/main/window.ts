@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, ipcMain, Notification, type IpcMainInvokeEvent } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chooseDirectory } from "./bridge/directory-grant.js";
@@ -34,6 +34,11 @@ export function createWindow(): BrowserWindow {
   window = new BrowserWindow({ width: 1440, height: 900, minWidth: 1180, minHeight: 720, title: "MyProjectTool C02 开发过程面板",
     webPreferences: { preload: join(__dirname, "bridge.cjs"), nodeIntegration: false,
       contextIsolation: true, sandbox: true } });
+  ipcMain.handle("c02:notify", /** 渲染层请求桌面通知：只取标题与正文，不打开外部内容。 */ (_event, payload: { title?: unknown; body?: unknown }) => {
+    if (!Notification.isSupported()) return false;
+    new Notification({ title: String(payload?.title ?? "C02 面板"), body: String(payload?.body ?? "") }).show();
+    return true;
+  });
   window.webContents.on("will-navigate", /** 诊断窗口不跟随任何内容发起的导航。 */ (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(/** 包内诊断没有另开网页或窗口的权限。 */ () => ({ action: "deny" }));
   window.webContents.session.setPermissionRequestHandler(/** 诊断入口不申请摄像、定位等额外权限。 */ (_contents, _permission, callback) => callback(false));

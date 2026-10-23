@@ -51,6 +51,7 @@ const bridge: DiagnosticBridge = {
   indexDocs: /** 仓库文档索引。 */ (params) => send("docs.index", params),
   createSignature: /** 写入智能体签名。 */ (params) => send("signature.create", params),
   listSignatures: /** 列出智能体签名。 */ (params) => send("signature.list", params),
+  notifyDesktop: /** 系统通知。 */ (payload) => ipcRenderer.invoke("c02:notify", payload),
   listNotifications: /** 通知列表。 */ (params) => send("notifications.list", params),
   syncNotifications: /** 扫描完成事件。 */ (params) => send("notifications.sync", params),
   markNotificationsRead: /** 标记已读。 */ (params) => send("notifications.read", params),

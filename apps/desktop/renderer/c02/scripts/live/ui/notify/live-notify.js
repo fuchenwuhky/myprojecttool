@@ -17,7 +17,11 @@ async function c02OpenNotifications() {
     document.body.appendChild(panel);
   }
   try {
-    await bridge.syncNotifications({ projectId: projectId });
+    var synced = await bridge.syncNotifications({ projectId: projectId });
+    var created = synced && synced.data ? synced.data.created : 0;
+    if (created > 0 && typeof bridge.notifyDesktop === 'function') {
+      await bridge.notifyDesktop({ title: 'C02 面板', body: '有 ' + created + ' 条新的完成通知' });
+    }
     var items = c02ResultItems(await bridge.listNotifications({ projectId: projectId }));
     panel.innerHTML = c02NotifyHtml(items);
     c02WireNotify(panel, projectId);

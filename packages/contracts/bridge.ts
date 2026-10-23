@@ -72,6 +72,8 @@ export interface DiagnosticBridge {
   readonly createSignature: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 列出智能体签名。 */
   readonly listSignatures: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 请求桌面通知（主进程弹出系统通知）。 */
+  readonly notifyDesktop: (payload: { readonly title: string; readonly body?: string }) => Promise<boolean>;
   /** 通知列表。 */
   readonly listNotifications: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描完成事件生成通知。 */
