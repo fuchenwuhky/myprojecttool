@@ -3,7 +3,7 @@
  * @description 一键接入“最近使用的智能体”：探测本机 Qoder / Codex / Gemini 数据目录，
  *  取各自最新会话目录登记为采集根并立即扫描；只读源目录，不动原文件。
  */
-import { readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ServiceDatabase } from "../storage/database.js";
@@ -64,14 +64,31 @@ export function newestSessionDir(root: string, depth = 0): string | null {
 }
 
 
-/** 各智能体在本机的数据根。 */
-function agentRoots(): readonly { agent: "qoder" | "codex" | "gemini"; root: string }[] {
+/** dsh 插件健康文件：本工具自身通过插件采集，不扫描日志。 */
+function dshHealthPath(): string {
+  return join(process.env.LOCALAPPDATA ?? homedir(), "myprojecttool", "C01", "plugin-health.json");
+}
+
+/** 各智能体在本机的数据根；dsh 走插件，单独标记。 */
+function agentRoots(): readonly { agent: "qoder" | "codex" | "gemini" | "dsh"; root: string }[] {
   const home = homedir();
   return [
+    { agent: "dsh", root: dshHealthPath() },
     { agent: "qoder", root: join(home, ".qoder", "logs", "sessions") },
     { agent: "codex", root: join(home, ".codex", "sessions") },
     { agent: "gemini", root: join(home, ".gemini", "antigravity", "brain") }
   ];
+}
+
+/** dsh 是否已通过插件接入；返回健康文件路径或 null。 */
+function dshConnected(): string | null {
+  const path = dshHealthPath();
+  try {
+    readFileSync(path, "utf8");
+    return path;
+  } catch {
+    return null;
+  }
 }
 
 /** 扫描单个智能体的最新会话；参数合并成一个对象以保持接口简单。 */
@@ -90,6 +107,12 @@ function scanOne(database: ServiceDatabase, target: {
 export function autoConnectAgents(database: ServiceDatabase, dataDir: string, sourceId: string): readonly ConnectResult[] {
   const results: ConnectResult[] = [];
   for (const item of agentRoots()) {
+    if (item.agent === "dsh") {
+      const health = dshConnected();
+      results.push({ agent: "dsh", rootDir: health ?? item.root, stored: 0,
+        error: health === null ? '插件健康文件不存在' : null });
+      continue;
+    }
     const dir = newestSessionDir(item.root);
     if (dir === null) {
       results.push({ agent: item.agent, rootDir: item.root, stored: 0, error: '未找到会话目录' });
