@@ -3,7 +3,7 @@
  * @description Codex 会话日志（rollout-*.jsonl）解析：逐行取 `timestamp/ordinal/type/payload.type`，
  *  归一化成统一事件；只读文件，按字节偏移增量前进，坏行计数跳过。
  */
-import { readFileSync } from "node:fs";
+import { readLines } from "../jsonl/read.js";
 
 /** 归一化事件：时间、类型、摘要与序号。 */
 export interface CodexEvent {
@@ -45,16 +45,14 @@ export function toCodexEvent(line: string): CodexEvent | null {
 
 /** 从偏移处读取日志；返回新偏移供下次增量。 */
 export function readCodexLog(path: string, offset = 0): CodexReadResult {
-  const buffer = readFileSync(path);
-  const start = Math.min(offset, buffer.length);
-  const text = buffer.subarray(start).toString("utf8");
+  const { lines, nextOffset } = readLines(path, offset);
   const events: CodexEvent[] = [];
   let errors = 0;
-  for (const line of text.split("\n")) {
+  for (const line of lines) {
     if (line.trim().length === 0) continue;
     const event = toCodexEvent(line);
     if (event === null) errors += 1;
     else events.push(event);
   }
-  return { events, nextOffset: buffer.length, errors };
+  return { events, nextOffset, errors };
 }

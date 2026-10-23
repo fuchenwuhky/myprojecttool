@@ -3,7 +3,7 @@
  * @description Qoder 会话日志（JSONL）解析：逐行读取 `ts/type/data`，归一化成统一事件，
  *  只读文件、按偏移增量前进；坏行计入 errors 并跳过，不影响后续行。
  */
-import { readFileSync } from "node:fs";
+import { readLines } from "../jsonl/read.js";
 
 /** 归一化事件：时间、类型、一句话摘要与日志序号（去重用）。 */
 export interface AgentEvent {
@@ -45,16 +45,14 @@ export function toQoderEvent(line: string): AgentEvent | null {
 
 /** 从偏移处读取日志；返回新偏移为文件末尾，供下次增量。 */
 export function readQoderLog(path: string, offset = 0): ReadResult {
-  const buffer = readFileSync(path);
-  const start = Math.min(offset, buffer.length);
-  const text = buffer.subarray(start).toString("utf8");
+  const { lines, nextOffset } = readLines(path, offset);
   const events: AgentEvent[] = [];
   let errors = 0;
-  for (const line of text.split("\n")) {
+  for (const line of lines) {
     if (line.trim().length === 0) continue;
     const event = toQoderEvent(line);
     if (event === null) errors += 1;
     else events.push(event);
   }
-  return { events, nextOffset: buffer.length, errors };
+  return { events, nextOffset, errors };
 }
