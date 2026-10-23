@@ -9,7 +9,7 @@ import { isVerificationRun, verificationDirectory } from "./verification/evidenc
 let window: BrowserWindow | undefined;
 let exiting = false;
 // Forge Vite 插件以项目根为渲染根，诊断页产物保留其相对路径，故位于 renderer/diagnostic 之下。
-const page = join(__dirname, "../renderer/diagnostic/apps/desktop/diagnostic/index.html");
+const page = join(__dirname, "../renderer/c02/index.html");
 
 /** 按真实窗口、主框架与包内 URL 生成来源证据；页面自报的身份字段不参与判定。 */
 function callerEvidence(event: IpcMainInvokeEvent): CallerEvidence {
