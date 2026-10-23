@@ -256,4 +256,10 @@ export const MIGRATIONS: readonly Migration[] = [
     "ALTER TABLE source ADD COLUMN config_invalidated_at TEXT",
     "ALTER TABLE source ADD COLUMN config_invalidation_failed INTEGER NOT NULL DEFAULT 0"
   ] }
+  ,
+  { version: 11, statements: [
+    "CREATE TABLE agent_signature (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, task_id TEXT, assignment_id TEXT, source_id TEXT, session_ref TEXT, agent TEXT NOT NULL, tool TEXT NOT NULL, model TEXT NOT NULL, started_at TEXT, finished_at TEXT NOT NULL, artifacts_json TEXT NOT NULL, artifacts_hash TEXT NOT NULL, signature_hash TEXT NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE TABLE notification (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, source_id TEXT, session_ref TEXT, event_key TEXT NOT NULL, title TEXT NOT NULL, body TEXT, target_page TEXT, created_at TEXT NOT NULL, read_at TEXT)",
+    "CREATE UNIQUE INDEX notification_event ON notification (event_key)"
+  ] }
 ];

@@ -54,6 +54,12 @@ export interface DiagnosticBridge {
   readonly assignObservation: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 项目总览（任务/阶段/角色/记录/来源）。 */
   readonly projectOverview: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 创建并初始化项目。 */
+  readonly createAndInitProject: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 内置模板清单。 */
+  readonly listTemplates: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 应用模板到项目。 */
+  readonly applyTemplate: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 项目角色与在职任职数。 */
   readonly projectRoles: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 仓库文档索引。 */

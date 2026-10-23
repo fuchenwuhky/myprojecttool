@@ -42,6 +42,9 @@ const bridge: DiagnosticBridge = {
   /** 工作台看板聚合。 */
   assignObservation: /** 归属待核对记录。 */ (params) => send("observation.assign", params),
   projectOverview: /** 项目总览。 */ (params) => send("project.overview", params),
+  createAndInitProject: /** 创建并初始化项目。 */ (params) => send("project.createAndInit", params),
+  listTemplates: /** 内置模板清单。 */ (params) => send("templates.list", params),
+  applyTemplate: /** 应用模板。 */ (params) => send("templates.apply", params),
   projectRoles: /** 项目角色与在职任职数。 */ (params) => send("project.roles", params),
   indexDocs: /** 仓库文档索引。 */ (params) => send("docs.index", params),
   readDoc: /** 读取仓库文档正文。 */ (params) => send("docs.read", params),

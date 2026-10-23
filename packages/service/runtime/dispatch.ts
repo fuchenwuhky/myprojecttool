@@ -24,6 +24,7 @@ import { listEvidence } from "../evidence/list.js";
 import { indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
 import { readDoc } from "../docs/read.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
+import { applyTemplate, createAndInit, listTemplates } from "../init/create.js";
 import { readGitLog } from "../git/log.js";
 import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
@@ -229,6 +230,17 @@ const handlers: Readonly<Record<Method, Handler>> = {
     if (data === null) fail("NOT_FOUND");
     return readOnly(request, data);
   },
+  "project.createAndInit": write(/** 创建并初始化项目（.c01/约定/模板）。 */ (deps, request, context) => {
+    const data = createAndInit(deps.database, deps.dataDirectory, request, context.entry);
+    return { objectId: data.project.id, revision: data.project.revision, data };
+  }),
+  "templates.list": /** 内置模板清单。 */ (deps, request) => readOnly(request, { items: listTemplates() }),
+  "templates.apply": write(/** 应用模板到项目。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const root = projectRootOf(deps, projectId);
+    const created = applyTemplate(root, requireText(request.params.templateId, 40));
+    return { objectId: projectId, revision: null, data: { created } };
+  }),
   "project.roles": /** 项目角色与在职任职数。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
