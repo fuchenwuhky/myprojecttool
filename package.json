@@ -1,6 +1,6 @@
 {
   "name": "myprojecttool",
-  "version": "0.1.0-internal.2",
+  "version": "0.1.0-internal.3",
   "private": true,
   "description": "C01 Windows 内部验证构建",
   "type": "module",

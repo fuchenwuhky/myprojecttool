@@ -217,9 +217,14 @@ function c02GitPageHtml(data) {
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
     + '<strong>真实提交 · ' + data.current + '</strong>'
+    + '<select data-c02-git-branch style="margin-left:8px;border:1px solid #e5e7eb;border-radius:6px;padding:2px 4px">'
+    + (data.branches || []).map(/** 分支选项。 */ function option(name) {
+      return '<option value="' + name + '"' + (name === data.current ? ' selected' : '') + '>' + name + '</option>';
+    }).join('') + '</select>'
     + '<button data-c02-git-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
     + 'cursor:pointer">刷新</button></div>' + table + '</div>';
 }
+
 
 /** 把区块插到指定锚点之前；锚点不存在则跳过。 */
 function c02InsertBlock(id, anchor, html) {
@@ -230,6 +235,7 @@ function c02InsertBlock(id, anchor, html) {
   block.id = id;
   block.innerHTML = html;
   anchor.parentElement.insertBefore(block, anchor);
+  c02HideDraftEmpty(block);
   return block;
 }
 
@@ -254,7 +260,7 @@ async function c02RenderArtifactsPage() {
 }
 
 /** 读取仓库并插入 Git 页。 */
-async function c02RenderGitPage() {
+async function c02RenderGitPage(branchName) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
@@ -263,7 +269,8 @@ async function c02RenderGitPage() {
   });
   if (!anchor) return;
   try {
-    var block = c02InsertBlock('c02-git-page', anchor, c02GitPageHtml((await bridge.readGit({ projectId: projectId })).data));
+    var target = branchName ? { projectId: projectId, branch: branchName } : { projectId: projectId };
+  var block = c02InsertBlock('c02-git-page', anchor, c02GitPageHtml((await bridge.readGit(target)).data));
     var refresh = block && block.querySelector('[data-c02-git-refresh]');
     if (refresh) refresh.onclick = /** 重新拉取仓库。 */ function refreshClick() { void c02RenderGitPage(); };
   } catch { /* 仓库读取失败保留原页面 */ }

@@ -20,6 +20,7 @@ async function c02ReloadProjectData() {
   window.__c02Data = result;
   var blocks = document.querySelectorAll('[id^="c02-"]');
   for (var i = 0; i < blocks.length; i += 1) blocks[i].remove();
+  await c02SyncDraftNodes();
   var page = (window.AppState && AppState.currentPage) || 'workbench';
   navigateTo('workbench');
   if (page !== 'workbench') navigateTo(page);

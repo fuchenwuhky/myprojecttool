@@ -41,7 +41,7 @@ function readBranches(root: string): { current: string; branches: readonly strin
   if (current === null) return { current: "", branches: [] };
   const raw = runGit(root, ["branch", "--format=%(refname:short)"]) ?? "";
   return { current: current.trim(), branches: raw.split("\n").map(/** 去掉空行。 */ (line) => line.trim())
-    .filter(/** 只保留非空分支。 */ (line) => line.length > 0) };
+    .filter(/** 去掉空行与 origin/HEAD。 */ (line) => line.length > 0 && !line.endsWith("/HEAD")) };
 }
 
 /** 读取最近提交；分支为空时取当前分支。 */
