@@ -128,8 +128,12 @@ function c02RenderStats(summary) {
     + '<button id="c02-live-records" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
     + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实记录</button>'
     + '<button id="c02-live-nodes" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实节点</button>';
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实节点</button>'
+    + '<button id="c02-live-members" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实成员</button>';
   document.body.appendChild(panel);
+  var membersButton = panel.querySelector('#c02-live-members');
+  if (membersButton) membersButton.onclick = /** 打开真实成员面板。 */ function openMembers() { void c02LoadMembers(); };
   var nodesButton = panel.querySelector('#c02-live-nodes');
   if (nodesButton) nodesButton.onclick = /** 打开真实节点面板。 */ function openNodes() { void c02LoadNodes(); };
   var recordsButton = panel.querySelector('#c02-live-records');
@@ -225,6 +229,61 @@ async function c02LoadNodes() {
     var data = (result && result.data) || {};
     c02RenderNodes(data.nodes || [], data.issues || []);
   } catch { /* 节点读取失败不打扰用户 */ }
+}
+
+/** 统计在职角色 id；结束时间非空视为已离任。 */
+function c02ActiveRoleIds(assignments) {
+  var ids = {};
+  for (var i = 0; i < assignments.length; i += 1) {
+    var item = assignments[i];
+    if (item.endedAt === null) ids[item.roleId] = true;
+  }
+  return ids;
+}
+
+/** 渲染成员面板；每行给出角色、智能体、模型与在职状态。 */
+function c02RenderMembers(roles, assignments) {
+  var existed = document.getElementById('c02-live-members-panel');
+  if (existed) existed.remove();
+  var panel = document.createElement('div');
+  panel.id = 'c02-live-members-panel';
+  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:10000;width:460px;max-height:50vh;overflow:auto;'
+    + 'background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;'
+    + 'box-shadow:0 8px 24px rgba(0,0,0,.12)';
+  var active = c02ActiveRoleIds(assignments);
+  var header = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实成员 · ' + roles.length + ' 个角色 / ' + assignments.length + ' 条任职</strong>'
+    + '<button id="c02-members-close" style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">关闭</button></div>';
+  var rows = roles.map(/** 渲染一个角色。 */ function row(role) {
+    var state = active[role.id] ? '在职' : '未任职';
+    var enabled = role.enabled ? '启用' : '停用';
+    var note = role.description ? (' · ' + role.description) : '';
+    return '<div style="padding:4px 0;border-top:1px solid #f3f4f6"><strong>' + role.name + '</strong> · '
+      + enabled + ' · ' + state + note + '</div>';
+  }).join('');
+  var empty = roles.length === 0 ? '<div style="padding:8px 0;color:#6b7280">该项目还没有登记角色</div>' : '';
+  panel.innerHTML = header + rows + empty;
+  document.body.appendChild(panel);
+  var close = panel.querySelector('#c02-members-close');
+  if (close) close.onclick = /** 关闭成员面板。 */ function closePanel() { panel.remove(); };
+}
+
+
+/** 从接口返回里取列表；缺失时返回空数组。 */
+function c02ItemsOf(result) {
+  return (result && result.data && result.data.items) || [];
+}
+
+/** 读取真实角色与任职并渲染。 */
+async function c02LoadMembers() {
+  var bridge = window.myprojecttool;
+  var ids = window.__c02Data && window.__c02Data.ids;
+  if (!bridge || !ids || ids.length === 0) return;
+  try {
+    var roles = c02ItemsOf(await bridge.listRoles({ projectId: ids[0] }));
+    var assignments = c02ItemsOf(await bridge.listAssignments({ projectId: ids[0] }));
+    c02RenderMembers(roles, assignments);
+  } catch { /* 成员读取失败不打扰用户 */ }
 }
 
 /** 示例数据时在顶部标注。 */
