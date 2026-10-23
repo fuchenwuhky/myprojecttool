@@ -26,6 +26,7 @@ import { readDoc } from "../docs/read.js";
 import { saveDoc } from "../docs/save.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
 import { applyTemplate, createAndInit, listTemplates } from "../init/create.js";
+import { listNotifications, markRead, syncCompletions } from "../notifications/notify.js";
 import { readGitLog } from "../git/log.js";
 import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
@@ -241,6 +242,23 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const root = projectRootOf(deps, projectId);
     const created = applyTemplate(root, requireText(request.params.templateId, 40));
     return { objectId: projectId, revision: null, data: { created } };
+  }),
+  "notifications.list": /** 通知列表（未读优先）。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, { items: listNotifications(deps.database, projectId, request.params.unreadOnly === true) });
+  },
+  "notifications.sync": write(/** 扫描完成事件并生成通知。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    const created = syncCompletions(deps.database, projectId);
+    return { objectId: projectId, revision: null, data: { created } };
+  }),
+  "notifications.read": write(/** 标记通知已读（id 为空则全部）。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    const id = optionalText(request.params.id, 64) ?? null;
+    return { objectId: id ?? projectId, revision: null, data: { read: markRead(deps.database, projectId, id) } };
   }),
   "project.roles": /** 项目角色与在职任职数。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);

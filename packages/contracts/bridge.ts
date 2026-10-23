@@ -64,6 +64,12 @@ export interface DiagnosticBridge {
   readonly projectRoles: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 仓库文档索引。 */
   readonly indexDocs: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 通知列表。 */
+  readonly listNotifications: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 扫描完成事件生成通知。 */
+  readonly syncNotifications: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 标记通知已读。 */
+  readonly markNotificationsRead: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 文档馆分类树。 */
   readonly docsTree: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 文档馆列表。 */

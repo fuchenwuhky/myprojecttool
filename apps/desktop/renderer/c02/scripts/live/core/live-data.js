@@ -177,7 +177,7 @@ function c02StatsButtonsHtml() {
   var items = [
     ['c02-live-refresh', '刷新'], ['c02-live-records', '真实记录'], ['c02-live-nodes', '真实节点'],
     ['c02-live-members', '真实成员'], ['c02-live-evidence', '真实证据'], ['c02-live-git', '真实提交'],
-    ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-register', '登记项目'], ['c02-live-autoconnect', '接入智能体'], ['c02-live-plan', '真实计划'], ['c02-live-gallery', '文档馆']
+    ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-register', '登记项目'], ['c02-live-autoconnect', '接入智能体'], ['c02-live-plan', '真实计划'], ['c02-live-gallery', '文档馆'], ['c02-live-notify', '消息中心']
   ];
   return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">'
     + items.map(/** 生成一个按钮。 */ function button(item) {
@@ -206,6 +206,7 @@ function c02WireStatsButtons(panel) {
   c02Bind(panel, '#c02-live-register', c02OpenRegisterProject);
   c02Bind(panel, '#c02-live-autoconnect', c02OpenAutoConnect);
   c02Bind(panel, '#c02-live-gallery', c02OpenGallery);
+  c02Bind(panel, '#c02-live-notify', c02OpenNotifications);
 }
 
 /** 读取当前项目看板并刷新小卡；默认收起为小标签，点开后才拉取。 */
