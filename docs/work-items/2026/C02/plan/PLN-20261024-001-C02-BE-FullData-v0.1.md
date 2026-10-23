@@ -129,3 +129,17 @@
 4. 节点派生（需数据补登授权）；
 5. 成员/设置/采集接入页收尾；
 6. 逐页审计（复用 `page-audit.mjs`）+ 网页验收 → 再打包。
+
+## 8. 施工进度（2026-10-23 22:4x，第 1 步）
+
+已完成的后端只读接口（本步已实测）：
+
+| 接口 | 实测 |
+|---|---|
+| project.overview | 仓库项目：cycles 1 / tasks 0 / stages 0 / roles 0 / records 2,923 / pending 2,923 / sources 1 / enabled 0 / lastRecordAt 2026-10-23T18:43:36+08:00 |
+| docs.index | totals：plan 9 / delivery 57 / acceptance 144 / decisions 39 / handoff 26 / route 104 / other 136，返回 515 条（每类上限 400） |
+| docs.read | 读 docs/work-items/2026/C02/plan/PLN-20261022-001-C02-BE-v0.1.md 成功（14,319 字节），越界路径 ../../secret.md 返回 INVALID_INPUT |
+
+说明：D:/myprojecttool（主仓库）里没有本轮新增文档，docs.read 只能读到主仓库已有文件；本轮文档在 ackend/C02 工作树。
+
+下一步：工作台/计划/证据页接这些接口（正文抽屉 + 分类列表），再逐页审计。

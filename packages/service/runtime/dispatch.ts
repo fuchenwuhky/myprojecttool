@@ -21,7 +21,9 @@ import { workbenchSummary } from "../workbench/summary.js";
 import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
 import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
-import { listDeliveryFiles, listPlanDocs } from "../docs/list.js";
+import { indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
+import { readDoc } from "../docs/read.js";
+import { projectOverview } from "../overview/aggregate.js";
 import { readGitLog } from "../git/log.js";
 import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
@@ -211,6 +213,22 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "git.read": /** 只读仓库分支与最近提交。 */ (deps, request) => readOnly(request, readGitLog(
     projectRootOf(deps, requireText(request.params.projectId, 64)),
     optionalText(request.params.branch, 120) ?? null, 50)),
+  "project.overview": /** 项目总览：任务/阶段/角色/记录/来源/最近活动。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const data = projectOverview(deps.database, projectId);
+    if (data === null) fail("NOT_FOUND");
+    return readOnly(request, data);
+  },
+  "docs.index": /** 仓库文档索引（分类清单）。 */ (deps, request) => readOnly(request, indexDocs(projectRootOf(deps, requireText(request.params.projectId, 64)))),
+  "docs.read": /** 读取仓库内文本文档正文。 */ (deps, request) => {
+    const root = projectRootOf(deps, requireText(request.params.projectId, 64));
+    const path = requireText(request.params.path, 512);
+    try {
+      return readOnly(request, readDoc(root, path));
+    } catch {
+      fail("INVALID_INPUT");
+    }
+  },
   "docs.plans": /** 仓库内计划书清单。 */ (deps, request) => readOnly(request, { items: listPlanDocs(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.deliveries": /** 仓库内交付产物清单。 */ (deps, request) => readOnly(request, { items: listDeliveryFiles(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),

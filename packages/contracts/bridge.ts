@@ -52,6 +52,12 @@ export interface DiagnosticBridge {
   readonly scanQoder: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 把待核对观察归属到阶段。 */
   readonly assignObservation: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 项目总览（任务/阶段/角色/记录/来源）。 */
+  readonly projectOverview: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 仓库文档索引。 */
+  readonly indexDocs: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 读取仓库文档正文。 */
+  readonly readDoc: (params: { readonly projectId: string; readonly path: string }) => Promise<OperationResult<unknown>>;
   /** 仓库内计划书清单。 */
   readonly listPlanDocs: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 仓库内交付产物清单。 */

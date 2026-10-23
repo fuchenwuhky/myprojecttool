@@ -41,6 +41,9 @@ const bridge: DiagnosticBridge = {
   scanProject: /** 扫描项目根规范。 */ (params) => send("project.scan", params),
   /** 工作台看板聚合。 */
   assignObservation: /** 归属待核对记录。 */ (params) => send("observation.assign", params),
+  projectOverview: /** 项目总览。 */ (params) => send("project.overview", params),
+  indexDocs: /** 仓库文档索引。 */ (params) => send("docs.index", params),
+  readDoc: /** 读取仓库文档正文。 */ (params) => send("docs.read", params),
   listPlanDocs: /** 计划书清单。 */ (params) => send("docs.plans", params),
   listDeliveryFiles: /** 交付产物清单。 */ (params) => send("docs.deliveries", params),
   readGit: /** 读取仓库分支与提交。 */ (params) => send("git.read", params),
