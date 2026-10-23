@@ -75,6 +75,7 @@ const bridge: DiagnosticBridge = {
   bindRun: /** 建立运行与阶段绑定。 */ (params) => typed(send("run.bind", params)),
   readRun: /** 读取运行与绑定区间。 */ (params) => typed(send("run.read", { ...params })),
   observationKinds: /** 按类型统计记录。 */ (params) => send("observation.kinds", params),
+  observationSessions: /** 按会话统计记录。 */ (params) => send("observation.sessions", params),
   listObservations: /** 读取观察摘要。 */ (params) => typed(send("observation.list", { ...params })),
   listAudit: /** 读取更改历史。 */ (params) => typed(send("audit.list", { ...params }))
 };

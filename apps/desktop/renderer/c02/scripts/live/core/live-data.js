@@ -237,6 +237,8 @@ function c02RecordParams(projectId, mode) {
   if (mode === 'today') params.since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
   var kind = window.__c02RecordState && window.__c02RecordState.kind;
   if (kind) params.kind = kind;
+  var sessionRef = window.__c02RecordState && window.__c02RecordState.sessionRef;
+  if (sessionRef) params.sessionRef = sessionRef;
   return params;
 }
 

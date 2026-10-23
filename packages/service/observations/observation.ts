@@ -52,6 +52,7 @@ function readObservationFilters(request: RequestEnvelope): ListFilters {
     runId: optionalText(request.params.runId, 64),
     sourceId: optionalText(request.params.sourceId, 64),
     kind: optionalText(request.params.kind, 100),
+    sessionRef: optionalText(request.params.sessionRef, 300),
     pendingOnly: request.params.pendingOnly === true,
     since
   };
@@ -67,9 +68,11 @@ export function listObservations(database: ServiceDatabase, request: RequestEnve
   const keys = cursor === null ? null : decodeCursor(cursor, 2);
   if (cursor !== null && keys === null) fail("INVALID_INPUT");
   const filter = "WHERE project_id = ? AND (? IS NULL OR task_id = ?) AND (? IS NULL OR run_id = ?)"
-    + " AND (? IS NULL OR source_id = ?) AND (? IS NULL OR kind = ?) AND (? = 0 OR pending_review = 1) AND (? IS NULL OR received_at >= ?)";
+    + " AND (? IS NULL OR source_id = ?) AND (? IS NULL OR kind = ?) AND (? IS NULL OR session_ref = ?)"
+    + " AND (? = 0 OR pending_review = 1) AND (? IS NULL OR received_at >= ?)";
   const args = [projectId, filters.taskId, filters.taskId, filters.runId, filters.runId,
     filters.sourceId, filters.sourceId, filters.kind, filters.kind,
+    filters.sessionRef, filters.sessionRef,
     filters.pendingOnly ? 1 : 0, filters.since, filters.since];
   const rows = keys === null
     ? database.all<ObservationRow>(`SELECT * FROM observation ${filter} ORDER BY received_at DESC, id DESC LIMIT ?`,
@@ -87,11 +90,19 @@ export function observationKinds(database: ServiceDatabase, projectId: string): 
     "SELECT kind, COUNT(*) AS count FROM observation WHERE project_id = ? GROUP BY kind ORDER BY count DESC", [projectId]);
 }
 
+/** 按会话统计项目观察数量与最近时间，供记录页的会话筛选。 */
+export function observationSessions(database: ServiceDatabase, projectId: string): readonly { sessionRef: string; count: number; lastAt: string | null }[] {
+  return database.all<{ sessionRef: string; count: number; lastAt: string | null }>(
+    "SELECT session_ref AS sessionRef, COUNT(*) AS count, MAX(occurred_at) AS lastAt FROM observation"
+    + " WHERE project_id = ? AND session_ref IS NOT NULL GROUP BY session_ref ORDER BY count DESC", [projectId]);
+}
+
 /** 列表过滤条件。 */
 interface ListFilters {  readonly taskId: string | null;
   readonly runId: string | null;
   readonly sourceId: string | null;
   readonly kind: string | null;
+  readonly sessionRef: string | null;
   readonly pendingOnly: boolean;
   readonly since: string | null;
 }

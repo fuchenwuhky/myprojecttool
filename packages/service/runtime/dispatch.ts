@@ -8,7 +8,7 @@ import type { ProjectSnapshot, TaskPage } from "../../contracts/project/project.
 import { listChanges } from "../audit/audit.js";
 import { endAssignment, listAssignments, saveAssignment } from "../identity/assignments/assignment.js";
 import { readRoles, saveRole } from "../identity/roles/role.js";
-import { listObservations, observationKinds } from "../observations/observation.js";
+import { listObservations, observationKinds, observationSessions } from "../observations/observation.js";
 import type { CollectorContext } from "../observations/config.js";
 import { executeOperation, readOperationResult, type OperationOutcome } from "../operations/result.js";
 import type { TrustedContext } from "../permissions/context.js";
@@ -208,6 +208,11 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
     return readOnly(request, { items: observationKinds(deps.database, projectId) });
+  },
+  "observation.sessions": /** 按会话统计记录数量。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, { items: observationSessions(deps.database, projectId) });
   },
   "observation.assign": write(/** 把待核对观察归属到指定阶段与任职。 */ (deps, request, context) => {
     const projectId = requireText(request.params.projectId, 64);

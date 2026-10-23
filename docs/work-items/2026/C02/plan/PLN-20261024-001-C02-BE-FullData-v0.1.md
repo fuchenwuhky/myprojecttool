@@ -179,3 +179,12 @@ avigateTo('settings') 抛 standardTree 未定义）；
 - 仓库项目补登完成：角色 1、任务 1、计划 v0.1（3 阶段）、任职 1；
 - 实测 overview：任务 1 / 阶段 3 / 角色 1 / 任职 1；成员页“后端施工 在职 1”；计划页“真实计划 · v0.1 · 3 个阶段”；
 - 节点：已有 3 个节点，seed 返回“已有节点，未覆盖”。
+
+## 13. 进度（2026-10-23 23:2x，第 5 轮）
+
+- 节点改为计划阶段派生：.c01/nodes.json 用计划 PLN-20261024-001 的 3 个阶段 id/名称重写（后端聚合接口=已完成、页面接真实数据=进行中、数据补登与审计=进行中）；实测节点页 3 张卡片、2 条连线；
+- 记录页新增“会话”筛选：observation.sessions（会话计数）+ listObservations.sessionRef 过滤；实测会话 1720/1191/12 条，选中后 100 条全部同会话；
+- 渲染脚本再拆分：ui/records/live-records.js（记录面板渲染），live-panels.js 回落到 400 行内；
+- 九页审计（headless）：9/9 有真实区块、无可见空态。
+
+审计字符数：project-select 739 / workbench 600 / nodetree 575 / raw-records 3522 / artifacts 6373 / plans 355 / git 4502 / team 395 / settings 1313。

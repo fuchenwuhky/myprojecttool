@@ -106,6 +106,8 @@ export interface DiagnosticBridge {
   readonly readRun: (params: { readonly projectId: string; readonly runId: string }) => Promise<OperationResult<RunView>>;
   /** 按事件类型统计项目记录数量。 */
   readonly observationKinds: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 按会话统计记录数量。 */
+  readonly observationSessions: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 读取观察摘要；本期为空列表。 */
   readonly listObservations: (params: { readonly projectId: string; readonly limit?: number }) => Promise<OperationResult<ObservationPage>>;
   /** 读取更改历史。 */
