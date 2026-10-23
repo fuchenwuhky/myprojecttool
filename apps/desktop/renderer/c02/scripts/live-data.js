@@ -44,6 +44,10 @@ function c02ToProjectRow(project, extras) {
     directoryCompliance: extras.compliance[project.id]
       || { status: 'unknown', scannedPaths: 0, validPaths: 0, pendingPaths: 0, noticeMessage: '尚未扫描' },
     cycles: [],
+    members: [],
+    plans: [],
+    rawRecords: [],
+    settings: {},
     stages: [],
     nodes: [],
     records: [],
@@ -220,7 +224,7 @@ async function c02Bootstrap() {
   window.__c02Data = result;
   await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
   if (result.live) c02RelabelLive();
-  if (result.live) void c02LoadStats();
+  if (result.live) { void c02LoadStats(); c02WatchRoute(); c02HookNavigate(); }
   if (!result.live) c02MockBanner();
 }
 

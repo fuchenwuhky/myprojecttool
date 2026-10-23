@@ -384,3 +384,58 @@ async function c02LoadPlan() {
     c02RenderPlan(plan);
   } catch { /* 计划读取失败不打扰用户 */ }
 }
+
+
+/** 生成页内记录表格；真实记录为空时给出空态。 */
+function c02RecordsPageHtml(items) {
+  var rows = items.map(/** 渲染一行。 */ function row(item) {
+    var time = item.occurredAt ? new Date(item.occurredAt).toLocaleString() : '未提供';
+    var mark = item.pendingReview ? '待核对' : '已归属';
+    return '<tr><td>' + time + '</td><td>' + item.kind + '</td><td>' + (item.summary || '') + '</td><td>' + mark + '</td></tr>';
+  }).join('');
+  var table = '<table style="width:100%;border-collapse:collapse;font-size:12px">'
+    + '<thead><tr style="text-align:left;color:#6b7280"><th>发生时间</th><th>类型</th><th>摘要</th><th>状态</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody></table>';
+  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
+    + '<strong>真实记录 · 最近 ' + items.length + ' 条</strong>'
+    + '<button data-c02-page-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">刷新</button></div>'
+    + (items.length > 0 ? table : '<div style="color:#6b7280">还没有记录</div>');
+}
+
+/** 把真实记录写进草案记录页的空态卡片；页面不在记录页时跳过。 */
+async function c02RenderRecordsPage() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var card = document.querySelector('.empty-state-card');
+  if (!card) return;
+  try {
+    var items = c02ItemsOf(await bridge.listObservations({ projectId: projectId, limit: 50 }));
+    card.innerHTML = c02RecordsPageHtml(items);
+    var refresh = card.querySelector('[data-c02-page-refresh]');
+    if (refresh) refresh.onclick = /** 重新拉取记录。 */ function refreshClick() { void c02RenderRecordsPage(); };
+  } catch { /* 记录读取失败保留原空态 */ }
+}
+
+/** 监听页签切换：进入记录页后把空态替换为真实记录。 */
+function c02WatchRoute() {
+  var last = '';
+  setInterval(/** 轮询页签变化。 */ function tick() {
+    if (location.hash === last) return;
+    last = location.hash;
+    if (last === '#raw-records') setTimeout(/** 等草案渲染完成。 */ function later() { void c02RenderRecordsPage(); }, 300);
+  }, 500);
+}
+
+
+/** 包住草案的 navigateTo：进入记录页后替换空态为真实记录。 */
+function c02HookNavigate() {
+  if (typeof window.navigateTo !== 'function' || window.navigateTo.__c02Wrapped) return;
+  var original = window.navigateTo;
+  var wrapped = /** 先走原导航，再按页补充真实数据。 */ function navigate(page) {
+    original(page);
+    if (page === 'raw-records') setTimeout(/** 等渲染完成。 */ function later() { void c02RenderRecordsPage(); }, 300);
+  };
+  wrapped.__c02Wrapped = true;
+  window.navigateTo = wrapped;
+}
