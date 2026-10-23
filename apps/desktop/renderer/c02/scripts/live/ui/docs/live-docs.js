@@ -106,5 +106,16 @@ async function c02RenderDocIndex(anchor, blockId, categories, title) {
     + '<strong>' + title + '</strong>' + c02DocsTotalsHtml(data.totals || {}) + '</div>' + sections;
   var block = c02InsertBlock(blockId, anchor, html);
   c02WireDocRows(block);
+  c02HideDraftButtons(block);
   return block;
+}
+
+/** 隐藏真实区块旁边残留的“恢复示例”按钮，避免误导。 */
+function c02HideDraftButtons(block) {
+  var parent = block ? block.parentElement : null;
+  if (!parent) return;
+  for (var i = 0; i < parent.children.length; i += 1) {
+    var child = parent.children[i];
+    if (child.tagName === 'BUTTON' && child.id.indexOf('c02-') !== 0) child.style.display = 'none';
+  }
 }

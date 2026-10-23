@@ -1,3 +1,3 @@
-# 记录面板渲染
+﻿# 记录渲染
 
-`live-records.js` 负责记录浮层面板的 HTML 与交互绑定（筛选、类型、会话、加载更多、归属入口）。
+\live-records.js\ 浮层面板；\live-records-page.js\ 记录页（页内筛选 + 加载更多）。

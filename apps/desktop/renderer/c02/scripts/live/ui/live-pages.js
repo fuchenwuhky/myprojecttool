@@ -1,38 +1,11 @@
-/**
- * C02 页面级真实数据：记录页表格与节点页区块（在草案页面内就地替换/插入）。
+﻿/**
+ * C02 页面级真实数据：记录页、节点页、文档页等页面内的真实区块。
  */
 
-/** 生成页内记录表格；真实记录为空时给出空态。 */
-function c02RecordsPageHtml(items) {
-  var rows = items.map(/** 渲染一行。 */ function row(item) {
-    var time = item.occurredAt ? new Date(item.occurredAt).toLocaleString() : '未提供';
-    var mark = item.pendingReview ? '待核对' : '已归属';
-    return '<tr><td>' + time + '</td><td>' + item.kind + '</td><td>' + (item.summary || '') + '</td><td>' + mark + '</td></tr>';
-  }).join('');
-  var table = '<table class="data-table">'
-    + '<thead><tr style="text-align:left;color:#6b7280"><th>发生时间</th><th>类型</th><th>摘要</th><th>状态</th></tr></thead>'
-    + '<tbody>' + rows + '</tbody></table>';
-  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
-    + '<strong>真实记录 · 最近 ' + items.length + ' 条</strong>'
-    + '<button data-c02-page-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">刷新</button></div>'
-    + (items.length > 0 ? table : '<div style="color:#6b7280">还没有记录</div>');
-}
-
-/** 把真实记录写进草案记录页的空态卡片；页面不在记录页时跳过。 */
+/** 记录页：交给 records 模块渲染（带筛选与加载更多）。 */
 async function c02RenderRecordsPage() {
-  var bridge = window.myprojecttool;
-  var projectId = c02ProjectId();
-  if (!bridge || projectId === null) return;
-  var card = document.querySelector('.empty-state-card');
-  if (!card) return;
-  try {
-    var items = c02ItemsOf(await bridge.listObservations({ projectId: projectId, limit: 50 }));
-    card.innerHTML = c02RecordsPageHtml(items);
-    var refresh = card.querySelector('[data-c02-page-refresh]');
-    if (refresh) refresh.onclick = /** 重新拉取记录。 */ function refreshClick() { void c02RenderRecordsPage(); };
-  } catch { /* 记录读取失败保留原空态 */ }
+  await c02LoadRecordsPage();
 }
-
 /** 监听页签切换：进入记录页后把空态替换为真实记录。 */
 function c02WatchRoute() {
   var last = '';
