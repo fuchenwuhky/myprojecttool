@@ -56,12 +56,21 @@ function c02ToProjectRow(project, extras) {
   };
 }
 
+/** 项目 id 排序：当前项目放第一位，其余保持原顺序。 */
+function c02OrderIds(items) {
+  var current = items.find(/** 找当前项目。 */ function find(item) { return item.isCurrent === true; }) || items[0];
+  var rest = items.filter(/** 排除当前项目。 */ function other(item) { return item.id !== current.id; })
+    .map(/** 取 id。 */ function id(item) { return item.id; });
+  return [current.id].concat(rest);
+}
+
 /** 用真实项目替换示例项目。 */
 function c02ApplyProjects(projects, extras) {
   c02ClearMock();
   for (const project of projects) MOCK_PROJECTS[project.id] = c02ToProjectRow(project, extras);
-  // 草案默认当前项目为 proj-alpha，这里给它一个真实项目别名，避免首屏落到示例数据。
-  if (projects.length > 0) MOCK_PROJECTS['proj-alpha'] = MOCK_PROJECTS[projects[0].id];
+  // 草案默认当前项目为 proj-alpha，把别名指向“当前项目”，避免首屏显示旧项目。
+  var current = projects.find(/** 找当前项目。 */ function find(item) { return item.isCurrent === true; }) || projects[0];
+  if (current) MOCK_PROJECTS['proj-alpha'] = MOCK_PROJECTS[current.id];
 }
 
 /** 逐项目读取扫描结果；单个失败不影响其他项目。 */
@@ -97,7 +106,7 @@ async function c02Boot() {
         const status = await bridge.getStatus();
         const compliance = await c02ReadCompliance(bridge, items);
         c02ApplyProjects(items, { collector: (status && status.data) || null, compliance });
-        return { live: true, projects: items.length, ids: items.map(/** 取项目 id。 */ (item) => item.id) };
+        return { live: true, projects: items.length, ids: c02OrderIds(items) };
       }
     } catch (error) {
       lastError = String(error && error.message ? error.message : error);

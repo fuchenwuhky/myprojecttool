@@ -128,6 +128,7 @@ function c02EnsureNodes() {
 
 /** 成员页：出现在岗人员标题时补真实成员。 */
 function c02EnsureTeam() {
+  if (typeof c02RenderTeamPage !== 'function') return;
   if (c02HasH2('当前在岗人员') && !document.getElementById('c02-team-page')) void c02RenderTeamPage();
 }
 
@@ -135,6 +136,11 @@ function c02EnsureTeam() {
 function c02EnsureArtifactsGit() {
   if (c02HasH2('成品与证据') && !document.getElementById('c02-artifacts-page')) void c02RenderArtifactsPage();
   if (c02HasH2('暂无 Git 提交记录') && !document.getElementById('c02-git-page')) void c02RenderGitPage();
+}
+
+/** 计划页：出现空态标题时补真实计划。 */
+function c02EnsurePlan() {
+  if (c02HasH2('尚未产生计划书') && !document.getElementById('c02-plan-page')) void c02RenderPlanPage();
 }
 
 /** 工作台：出现空态标题时补真实汇总。 */
@@ -150,6 +156,7 @@ function c02WatchDom() {
     c02EnsureTeam();
     c02EnsureArtifactsGit();
     c02EnsureWorkbench();
+    c02EnsurePlan();
   }, 800);
 }
 
@@ -272,4 +279,86 @@ async function c02RenderWorkbenchPage() {
     var refresh = block && block.querySelector('[data-c02-workbench-refresh]');
     if (refresh) refresh.onclick = /** 重新拉取汇总。 */ function refreshClick() { void c02RenderWorkbenchPage(); };
   } catch { /* 汇总读取失败保留原页面 */ }
+}
+
+
+/** 生成成员页真实区块：角色、启用状态与在职情况。 */
+function c02TeamPageHtml(roles, active) {
+  var rows = roles.map(/** 渲染一行角色。 */ function row(role) {
+    var state = active[role.id] ? '在职' : '未任职';
+    var enabled = role.enabled ? '启用' : '停用';
+    return '<tr><td>' + role.name + '</td><td>' + enabled + '</td><td>' + state + '</td><td>'
+      + (role.description || '') + '</td></tr>';
+  }).join('');
+  var table = roles.length > 0
+    ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+      + '<th>角色</th><th>启用</th><th>任职</th><th>说明</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    : '<div style="color:#6b7280">该项目还没有登记角色</div>';
+  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实成员 · ' + roles.length + ' 个角色</strong>'
+    + '<button data-c02-team-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
+    + 'cursor:pointer">刷新</button></div>' + table + '</div>';
+}
+
+/** 把真实成员区块插到成员页“当前在岗人员”之前；页面不在成员页时跳过。 */
+async function c02RenderTeamPage() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var anchor = [...document.querySelectorAll('h2')].find(/** 找成员页锚点。 */ function find(element) {
+    return element.textContent.trim().startsWith('当前在岗人员');
+  });
+  if (!anchor || !anchor.parentElement) return;
+  var existing = document.getElementById('c02-team-page');
+  if (existing) existing.remove();
+  var block = document.createElement('div');
+  block.id = 'c02-team-page';
+  try {
+    var roles = c02ItemsOf(await bridge.listRoles({ projectId: projectId }));
+    var assignments = c02ItemsOf(await bridge.listAssignments({ projectId: projectId }));
+    block.innerHTML = c02TeamPageHtml(roles, c02ActiveRoleIds(assignments));
+  } catch { /* 成员读取失败保留原页面 */ }
+  anchor.parentElement.insertBefore(block, anchor);
+  var refresh = block.querySelector('[data-c02-team-refresh]');
+  if (refresh) refresh.onclick = /** 重新拉取成员。 */ function refreshClick() { void c02RenderTeamPage(); };
+}
+
+
+/** 生成计划页真实区块：版本、阶段与 Markdown 正文。 */
+function c02PlanPageHtml(plan) {
+  if (!plan || !plan.id) {
+    return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+      + '<strong>真实计划</strong><div style="color:#6b7280">该项目还没有计划版本</div></div>';
+  }
+  var stages = (plan.stages || []).map(/** 渲染一个阶段。 */ function row(stage) {
+    return '<div style="padding:4px 0;border-top:1px solid #f3f4f6">' + stage.name + '</div>';
+  }).join('');
+  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实计划 · ' + (plan.versionLabel || plan.id) + ' · ' + (plan.stages || []).length + ' 个阶段</strong>'
+    + '<button data-c02-plan-page-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
+    + 'cursor:pointer">刷新</button></div>' + stages
+    + '<div style="margin-top:8px">' + c02Markdown(plan.content || '') + '</div></div>';
+}
+
+/** 读取当前任务计划并插入计划页；无任务时显示空态。 */
+async function c02RenderPlanPage() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var anchor = [...document.querySelectorAll('h2')].find(/** 找计划页锚点。 */ function find(element) {
+    return element.textContent.trim().startsWith('尚未产生计划书');
+  });
+  if (!anchor) return;
+  var html;
+  try {
+    var taskId = await c02FirstTask(bridge, projectId);
+    html = taskId === null ? c02PlanPageHtml(null) : c02PlanPageHtml((await bridge.readPlan({ taskId: taskId })).data);
+  } catch {
+    html = c02PlanPageHtml(null);
+  }
+  var block = c02InsertBlock('c02-plan-page', anchor, html);
+  var refresh = block && block.querySelector('[data-c02-plan-page-refresh]');
+  if (refresh) refresh.onclick = /** 重新拉取计划。 */ function refreshClick() { void c02RenderPlanPage(); };
 }
