@@ -12,17 +12,23 @@ export interface RoleSummary {
   readonly enabled: boolean;
   readonly description: string;
   readonly activeAssignments: number;
+  readonly assignees: readonly { displayName: string; tool: string; model: string; startsAt: string }[];
 }
 
-/** 项目的角色清单：带“当前在职任职数”，供成员页显示。 */
+/** 项目的角色清单：带“当前在职任职数”与在岗人员，供成员页显示。 */
 export function projectRoles(database: ServiceDatabase, projectId: string): readonly RoleSummary[] {
   return database.all<{ id: string; name: string; enabled: number; description: string | null; active: number }>(
     "SELECT r.id, r.name, r.enabled, r.description,"
     + " (SELECT COUNT(*) FROM assignment a WHERE a.role_id = r.id AND a.ends_at IS NULL) AS active"
     + " FROM role r WHERE r.project_id = ? ORDER BY r.created_at",
-    [projectId]).map(/** 转成只读结果。 */ (row) => ({
+    [projectId]).map(/** 转成只读结果，并补齐在岗人员。 */ (row) => ({
     id: row.id, name: row.name, enabled: row.enabled === 1,
-    description: row.description ?? '', activeAssignments: row.active
+    description: row.description ?? '', activeAssignments: row.active,
+    assignees: database.all<{ displayName: string; tool: string; model: string; startsAt: string }>(
+      "SELECT ac.display_name AS displayName, ac.tool, ac.model, a.starts_at AS startsAt"
+      + " FROM assignment a JOIN actor ac ON ac.id = a.actor_id"
+      + " WHERE a.role_id = ? AND a.ends_at IS NULL ORDER BY a.starts_at",
+      [row.id])
   }));
 }
 

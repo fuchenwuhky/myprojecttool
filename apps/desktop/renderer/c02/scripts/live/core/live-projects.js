@@ -22,6 +22,7 @@ async function c02ReloadProjectData() {
   for (var i = 0; i < blocks.length; i += 1) blocks[i].remove();
   await c02SyncDraftNodes();
   await c02SyncDraftPlan();
+  await c02SyncDraftMembers();
   var page = (window.AppState && AppState.currentPage) || 'workbench';
   navigateTo('workbench');
   if (page !== 'workbench') navigateTo(page);

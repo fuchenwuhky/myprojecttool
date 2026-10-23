@@ -300,6 +300,7 @@ async function c02Bootstrap() {
     c02UpdateHeader();
     await c02SyncDraftNodes();
     await c02SyncDraftPlan();
+  await c02SyncDraftMembers();
     if (typeof renderCurrentView === 'function') {
       try { renderCurrentView(); } catch { /* 重绘失败不影响后续注入 */ }
     }
