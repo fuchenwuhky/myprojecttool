@@ -79,9 +79,33 @@ async function c02OpenDoc(path) {
     var text = result && result.data ? result.data.content : '';
     c02DocBody(panel, text);
     c02DocEditButton(panel, path, text);
+    void c02DocSignatureBadge(panel, projectId, path);
   } catch {
     c02DocBody(panel, '读取失败');
   }
+}
+
+/** 文档签名徽章：若该文件出现在签名产出里，在正文底部标注智能体与哈希。 */
+async function c02DocSignatureBadge(panel, projectId, path) {
+  var bridge = window.myprojecttool;
+  if (!bridge || typeof bridge.listSignatures !== 'function') return;
+  try {
+    var items = c02ResultItems(await bridge.listSignatures({ projectId: projectId }));
+    var hit = null;
+    for (var i = 0; i < items.length; i += 1) {
+      var artifacts = items[i].artifacts || [];
+      for (var j = 0; j < artifacts.length; j += 1) {
+        if (artifacts[j].path === path) hit = items[i];
+      }
+    }
+    if (hit === null) return;
+    var body = panel.querySelector('#c02-doc-body');
+    if (!body) return;
+    var badge = document.createElement('div');
+    badge.style.cssText = 'margin-top:12px;padding:8px 10px;border:1px dashed #c7d2fe;border-radius:8px;background:#eef2ff;color:#3730a3;font-size:12px';
+    badge.textContent = '签名：' + hit.agent + ' · ' + hit.model + ' · ' + String(hit.signatureHash).slice(0, 12) + '…';
+    body.appendChild(badge);
+  } catch { /* 签名读取失败不影响正文 */ }
 }
 
 /** 在弹层头部加“编辑”按钮；编辑态为源+预览双栏。 */
