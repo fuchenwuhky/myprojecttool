@@ -19,6 +19,7 @@ import { listProjects, registerProject, setCurrentProject } from "../projects/re
 import { scanProject } from "../dotc01/scan.js";
 import { workbenchSummary } from "../workbench/summary.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
+import { scanCodexRoot } from "../../collectors/adapters/codex/scan.js";
 import { join } from "node:path";
 import { readProjectSnapshot } from "../projects/snapshot.js";
 import { listTasks, saveTask } from "../projects/tasks/task.js";
@@ -121,6 +122,15 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "project.read": /** 转交项目关系快照读取。 */ (deps, request) => readOnly(request, projectRead(deps)),
   "project.list": /** 列出项目并标出当前项目。 */ (deps, request) => readOnly(request, { items: listProjects(deps.database, deps.dataDirectory) }),
   "project.register": write(/** 登记新项目与首个周期。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, context.entry) })),
+  "agent.scanCodex": write(/** 扫描目录内 Codex 日志并增量入库。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const sourceId = requireText(request.params.sourceId, 64);
+    const rootDir = requireText(request.params.rootDir, 512);
+    const source = deps.database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
+    if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
+    const data = scanCodexRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "codex-offsets", sourceId) });
+    return { objectId: sourceId, revision: null, data };
+  }),
   "agent.scanQoder": write(/** 扫描目录内 Qoder 日志并增量入库。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const sourceId = requireText(request.params.sourceId, 64);
