@@ -126,8 +126,12 @@ function c02RenderStats(summary) {
     + '<button id="c02-live-refresh" style="margin-top:8px;width:100%;padding:4px;border:1px solid #e5e7eb;'
     + 'border-radius:6px;background:#f9fafb;cursor:pointer">刷新</button>'
     + '<button id="c02-live-records" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实记录</button>';
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实记录</button>'
+    + '<button id="c02-live-nodes" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实节点</button>';
   document.body.appendChild(panel);
+  var nodesButton = panel.querySelector('#c02-live-nodes');
+  if (nodesButton) nodesButton.onclick = /** 打开真实节点面板。 */ function openNodes() { void c02LoadNodes(); };
   var recordsButton = panel.querySelector('#c02-live-records');
   if (recordsButton) recordsButton.onclick = /** 打开真实记录面板。 */ function openRecords() { void c02LoadRecords(); };
   var button = panel.querySelector('#c02-live-refresh');
@@ -180,6 +184,47 @@ async function c02LoadRecords() {
     var items = (result && result.data && result.data.items) || [];
     c02RenderRecords(items);
   } catch { /* 记录读取失败不打扰用户 */ }
+}
+
+/** 渲染节点面板；无节点时给出空态说明。 */
+function c02RenderNodes(nodes, issues) {
+  var existed = document.getElementById('c02-live-nodes-panel');
+  if (existed) existed.remove();
+  var panel = document.createElement('div');
+  panel.id = 'c02-live-nodes-panel';
+  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:10000;width:420px;max-height:50vh;overflow:auto;'
+    + 'background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;'
+    + 'box-shadow:0 8px 24px rgba(0,0,0,.12)';
+  var header = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实节点 · ' + nodes.length + ' 个</strong>'
+    + '<button id="c02-nodes-close" style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">关闭</button></div>';
+  var rows = nodes.map(/** 渲染一个节点。 */ function row(node) {
+    var evidence = node.hasEvidence ? '已有证据' : '缺证据';
+    return '<div style="padding:4px 0;border-top:1px solid #f3f4f6">'
+      + '<strong>' + node.id + '</strong> · ' + node.name + ' · ' + node.status + ' · ' + evidence + '</div>';
+  }).join('');
+  var issueText = issues.length > 0
+    ? '<div style="margin-top:6px;color:#b45309">' + issues.join('；') + '</div>'
+    : '';
+  var empty = nodes.length === 0
+    ? '<div style="padding:8px 0;color:#6b7280">该项目还没有登记节点（.c01/nodes.json 为空或不存在）</div>'
+    : '';
+  panel.innerHTML = header + rows + empty + issueText;
+  document.body.appendChild(panel);
+  var close = panel.querySelector('#c02-nodes-close');
+  if (close) close.onclick = /** 关闭节点面板。 */ function closePanel() { panel.remove(); };
+}
+
+/** 读取真实节点树并渲染。 */
+async function c02LoadNodes() {
+  var bridge = window.myprojecttool;
+  var ids = window.__c02Data && window.__c02Data.ids;
+  if (!bridge || !ids || ids.length === 0) return;
+  try {
+    var result = await bridge.nodeTree({ projectId: ids[0] });
+    var data = (result && result.data) || {};
+    c02RenderNodes(data.nodes || [], data.issues || []);
+  } catch { /* 节点读取失败不打扰用户 */ }
 }
 
 /** 示例数据时在顶部标注。 */
