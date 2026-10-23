@@ -31,7 +31,7 @@ async function resolveChoice(parent: BrowserWindow | undefined, request: unknown
 
 /** 创建只加载包内诊断资源的沙箱窗口，拒绝外部导航、新窗口和网页权限。 */
 export function createWindow(): BrowserWindow {
-  window = new BrowserWindow({ width: 980, height: 620, title: "MyProjectTool C01 内部诊断",
+  window = new BrowserWindow({ width: 1440, height: 900, minWidth: 1180, minHeight: 720, title: "MyProjectTool C02 开发过程面板",
     webPreferences: { preload: join(__dirname, "bridge.cjs"), nodeIntegration: false,
       contextIsolation: true, sandbox: true } });
   window.webContents.on("will-navigate", /** 诊断窗口不跟随任何内容发起的导航。 */ (event) => event.preventDefault());
