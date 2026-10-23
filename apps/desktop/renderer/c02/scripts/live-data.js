@@ -56,6 +56,8 @@ function c02ToProjectRow(project, extras) {
 function c02ApplyProjects(projects, extras) {
   c02ClearMock();
   for (const project of projects) MOCK_PROJECTS[project.id] = c02ToProjectRow(project, extras);
+  // 草案默认当前项目为 proj-alpha，这里给它一个真实项目别名，避免首屏落到示例数据。
+  if (projects.length > 0) MOCK_PROJECTS['proj-alpha'] = MOCK_PROJECTS[projects[0].id];
 }
 
 /** 逐项目读取扫描结果；单个失败不影响其他项目。 */
@@ -110,11 +112,24 @@ function c02MockBanner() {
   document.body.appendChild(bar);
 }
 
+
+/** 把页面上“示例数据”字样改成“真实数据”；仅文本节点，不动结构。 */
+function c02RelabelLive() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+  const hits = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeValue && node.nodeValue.includes('示例数据')) hits.push(node);
+  }
+  for (const node of hits) node.nodeValue = node.nodeValue.replace(/示例数据/g, '真实数据');
+}
+
 /** 引导入口：数据就绪后挂载页面脚本。 */
 async function c02Bootstrap() {
   const result = await c02Boot();
   window.__c02Data = result;
   await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
+  if (result.live) c02RelabelLive();
   if (!result.live) c02MockBanner();
 }
 
