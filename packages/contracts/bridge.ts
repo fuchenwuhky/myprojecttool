@@ -36,6 +36,12 @@ export interface DiagnosticBridge {
   readonly setCurrentProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 扫描项目根内规范并返回问题。 */
   readonly scanProject: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
+  /** 列出采集根目录登记。 */
+  readonly listAgentRoots: () => Promise<OperationResult<unknown>>;
+  /** 登记或更新采集根目录。 */
+  readonly setAgentRoot: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 移除采集根目录登记。 */
+  readonly removeAgentRoot: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Gemini brain 目录并增量入库。 */
   readonly scanGemini: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Codex 日志目录并增量入库。 */
