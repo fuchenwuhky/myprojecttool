@@ -43,24 +43,49 @@ function toSummary(row: ObservationRow): ObservationSummary {
 }
 
 /** 列出观察摘要；按接收时间倒序、最多 limit 条，用不透明游标翻页；空列表不代表已接通。 */
+/** 读取观察列表过滤条件；since 必须是可解析时间，否则按输入错误拒绝。 */
+function readObservationFilters(request: RequestEnvelope): ListFilters {
+  const since = optionalText(request.params.since, 40);
+  if (since !== null && !Number.isFinite(Date.parse(since))) fail("INVALID_INPUT");
+  return {
+    taskId: optionalText(request.params.taskId, 64),
+    runId: optionalText(request.params.runId, 64),
+    sourceId: optionalText(request.params.sourceId, 64),
+    pendingOnly: request.params.pendingOnly === true,
+    since
+  };
+}
+
+/** 分页读取观察；支持任务、运行、来源、只看待核对与起始时间过滤。 */
 export function listObservations(database: ServiceDatabase, request: RequestEnvelope): ObservationPage {
   const projectId = requireText(request.params.projectId, 64);
   requireProject(database, projectId);
-  const taskId = optionalText(request.params.taskId, 64);
-  const runId = optionalText(request.params.runId, 64);
+  const filters = readObservationFilters(request);
   const limit = readLimit(request.params.limit);
   const cursor = optionalText(request.params.cursor, 512);
   const keys = cursor === null ? null : decodeCursor(cursor, 2);
   if (cursor !== null && keys === null) fail("INVALID_INPUT");
-  const filter = "WHERE project_id = ? AND (? IS NULL OR task_id = ?) AND (? IS NULL OR run_id = ?)";
+  const filter = "WHERE project_id = ? AND (? IS NULL OR task_id = ?) AND (? IS NULL OR run_id = ?)"
+    + " AND (? IS NULL OR source_id = ?) AND (? = 0 OR pending_review = 1) AND (? IS NULL OR received_at >= ?)";
+  const args = [projectId, filters.taskId, filters.taskId, filters.runId, filters.runId,
+    filters.sourceId, filters.sourceId, filters.pendingOnly ? 1 : 0, filters.since, filters.since];
   const rows = keys === null
     ? database.all<ObservationRow>(`SELECT * FROM observation ${filter} ORDER BY received_at DESC, id DESC LIMIT ?`,
-      [projectId, taskId, taskId, runId, runId, limit + 1])
+      [...args, limit + 1])
     : database.all<ObservationRow>(`SELECT * FROM observation ${filter} AND (received_at, id) < (?, ?) ORDER BY received_at DESC, id DESC LIMIT ?`,
-      [projectId, taskId, taskId, runId, runId, keys[0], keys[1], limit + 1]);
+      [...args, keys[0], keys[1], limit + 1]);
   const last = rows.length > limit ? rows[limit - 1] : undefined;
   return { items: rows.slice(0, limit).map(toSummary),
     nextCursor: last === undefined ? null : encodeCursor([last.received_at, last.id]) };
+}
+
+/** 列表过滤条件。 */
+interface ListFilters {
+  readonly taskId: string | null;
+  readonly runId: string | null;
+  readonly sourceId: string | null;
+  readonly pendingOnly: boolean;
+  readonly since: string | null;
 }
 
 /** 解析提交的绑定归属：没有运行、没有当前绑定或绑定版本不一致都按待核对处理。 */

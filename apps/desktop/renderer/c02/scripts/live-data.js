@@ -153,18 +153,39 @@ async function c02LoadStats() {
   } catch { /* 看板读取失败保留旧数字 */ }
 }
 
-/** 渲染最近记录面板；每行给出时间、类型、摘要与待核对标记。 */
-function c02RenderRecords(items) {
-  var existed = document.getElementById('c02-live-records-panel');
-  if (existed) existed.remove();
-  var panel = document.createElement('div');
-  panel.id = 'c02-live-records-panel';
-  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:10000;width:520px;max-height:60vh;overflow:auto;'
-    + 'background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;'
-    + 'box-shadow:0 8px 24px rgba(0,0,0,.12)';
-  var header = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
-    + '<strong>真实记录 · 最近 ' + items.length + ' 条</strong>'
-    + '<button id="c02-records-close" style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">关闭</button></div>';
+/** 取当前项目 id；无桥或无项目返回 null。 */
+function c02ProjectId() {
+  var data = window.__c02Data;
+  if (!data || !data.ids || data.ids.length === 0) return null;
+  return data.ids[0];
+}
+
+/** 生成记录查询参数；pending 只看待核对，today 只看今天。 */
+function c02RecordParams(projectId, mode) {
+  var params = { projectId: projectId, limit: 50 };
+  if (mode === 'pending') params.pendingOnly = true;
+  if (mode === 'today') params.since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+  return params;
+}
+
+/** 过滤模式的中文名；未知模式按全部处理。 */
+function c02ModeLabel(mode) {
+  var labels = { all: '全部', pending: '只看待核对', today: '今天' };
+  return labels[mode] || '全部';
+}
+
+/** 生成记录过滤按钮组；当前模式高亮。 */
+function c02FilterButtons(mode) {
+  return '<div style="display:flex;gap:6px;margin-bottom:6px">'
+    + ['all', 'pending', 'today'].map(/** 生成一个过滤按钮。 */ function button(key) {
+      var bg = key === mode ? '#e0e7ff' : '#f9fafb';
+      return '<button data-c02-records-filter="' + key + '" style="border:1px solid #e5e7eb;border-radius:6px;'
+        + 'background:' + bg + ';cursor:pointer">' + c02ModeLabel(key) + '</button>';
+    }).join('') + '</div>';
+}
+
+/** 生成记录行；空列表给出空态。 */
+function c02RecordRows(items) {
   var rows = items.map(/** 渲染一行记录。 */ function row(item) {
     var time = item.occurredAt ? new Date(item.occurredAt).toLocaleString() : '未提供';
     var mark = item.pendingReview ? ' · 待核对' : '';
@@ -172,23 +193,49 @@ function c02RenderRecords(items) {
       + '<span style="color:#6b7280">' + time + '</span> · ' + item.kind + mark
       + '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (item.summary || '') + '</div></div>';
   }).join('');
-  panel.innerHTML = header + (rows || '<div style="padding:8px 0;color:#6b7280">还没有记录</div>');
+  return rows || '<div style="padding:8px 0;color:#6b7280">还没有记录</div>';
+}
+
+/** 绑定过滤按钮点击；切换后重新查询。 */
+function c02WireRecordFilters(panel) {
+  var buttons = panel.querySelectorAll('[data-c02-records-filter]');
+  for (var i = 0; i < buttons.length; i += 1) {
+    buttons[i].onclick = /** 切换过滤条件。 */ function switchFilter(event) {
+      void c02LoadRecords(event.currentTarget.getAttribute('data-c02-records-filter'));
+    };
+  }
+}
+
+/** 渲染记录面板。 */
+function c02RenderRecords(items, mode) {
+  var existed = document.getElementById('c02-live-records-panel');
+  if (existed) existed.remove();
+  var panel = document.createElement('div');
+  panel.id = 'c02-live-records-panel';
+  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:10000;width:520px;max-height:60vh;overflow:auto;'
+    + 'background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;'
+    + 'box-shadow:0 8px 24px rgba(0,0,0,.12)';
+  panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实记录 · ' + c02ModeLabel(mode) + ' · ' + items.length + ' 条</strong>'
+    + '<button id="c02-records-close" style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer">关闭</button></div>'
+    + c02FilterButtons(mode) + c02RecordRows(items);
   document.body.appendChild(panel);
   var close = panel.querySelector('#c02-records-close');
   if (close) close.onclick = /** 关闭面板。 */ function closePanel() { panel.remove(); };
+  c02WireRecordFilters(panel);
 }
 
-/** 读取最近 50 条真实记录并渲染。 */
-async function c02LoadRecords() {
+/** 读取真实记录并渲染。 */
+async function c02LoadRecords(mode) {
   var bridge = window.myprojecttool;
-  var ids = window.__c02Data && window.__c02Data.ids;
-  if (!bridge || !ids || ids.length === 0) return;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
   try {
-    var result = await bridge.listObservations({ projectId: ids[0], limit: 50 });
-    var items = (result && result.data && result.data.items) || [];
-    c02RenderRecords(items);
+    var result = await bridge.listObservations(c02RecordParams(projectId, mode));
+    c02RenderRecords(c02ItemsOf(result), mode || 'all');
   } catch { /* 记录读取失败不打扰用户 */ }
 }
+
 
 /** 渲染节点面板；无节点时给出空态说明。 */
 function c02RenderNodes(nodes, issues) {
