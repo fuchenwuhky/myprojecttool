@@ -48,6 +48,8 @@ export interface DiagnosticBridge {
   readonly scanCodex: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 扫描 Qoder 日志目录并增量入库。 */
   readonly scanQoder: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 把待核对观察归属到阶段。 */
+  readonly assignObservation: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 读取仓库分支与最近提交。 */
   readonly readGit: (params: { readonly projectId: string; readonly branch?: string }) => Promise<OperationResult<unknown>>;
   /** 列出证据文件与 SHA-256。 */

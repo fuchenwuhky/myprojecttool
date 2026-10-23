@@ -40,6 +40,7 @@ const bridge: DiagnosticBridge = {
   /** 扫描项目根规范。 */
   scanProject: /** 扫描项目根规范。 */ (params) => send("project.scan", params),
   /** 工作台看板聚合。 */
+  assignObservation: /** 归属待核对记录。 */ (params) => send("observation.assign", params),
   readGit: /** 读取仓库分支与提交。 */ (params) => send("git.read", params),
   listEvidence: /** 列出证据文件与哈希。 */ (params) => send("evidence.list", params),
   nodeTree: /** 读取节点树。 */ (params) => send("node.tree", params),

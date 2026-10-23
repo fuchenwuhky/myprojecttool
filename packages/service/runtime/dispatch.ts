@@ -21,6 +21,7 @@ import { workbenchSummary } from "../workbench/summary.js";
 import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
 import { listEvidence } from "../evidence/list.js";
 import { readGitLog } from "../git/log.js";
+import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
 import { scanCodexRoot } from "../../collectors/adapters/codex/scan.js";
 import { scanGeminiRoot } from "../../collectors/adapters/gemini/scan.js";
@@ -189,6 +190,12 @@ const handlers: Readonly<Record<Method, Handler>> = {
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
     const data = scanQoderRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "qoder-offsets", sourceId) });
     return { objectId: sourceId, revision: null, data };
+  }),
+  "observation.assign": write(/** 把待核对观察归属到指定阶段与任职。 */ (deps, request, context) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    const data = assignObservation(deps.database, projectId, request, context.entry);
+    return { objectId: data.observationId, revision: null, data };
   }),
   "git.read": /** 只读仓库分支与最近提交。 */ (deps, request) => readOnly(request, readGitLog(
     projectRootOf(deps, requireText(request.params.projectId, 64)),
