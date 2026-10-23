@@ -25,7 +25,7 @@ import { docsList, docsSearch, docsTree, indexDocs, listDeliveryFiles, listPlanD
 import { readDoc } from "../docs/read.js";
 import { saveDoc } from "../docs/save.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
-import { applyTemplate, createAndInit, listTemplates } from "../init/create.js";
+import { applyTemplate, createAndInit, initExisting, listTemplates } from "../init/create.js";
 import { listNotifications, markRead, syncCompletions } from "../notifications/notify.js";
 import { createSignature, listSignatures } from "../signature/sign.js";
 import { readGitLog } from "../git/log.js";
@@ -236,6 +236,13 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "project.createAndInit": write(/** 创建并初始化项目（.c01/约定/模板）。 */ (deps, request, context) => {
     const data = createAndInit(deps.database, deps.dataDirectory, request, context.entry);
     return { objectId: data.project.id, revision: data.project.revision, data };
+  }),
+  "project.initExisting": write(/** 对已登记项目补初始化。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const row = deps.database.get<{ name: string }>("SELECT name FROM project WHERE id = ?", [projectId]);
+    if (!row) fail("NOT_FOUND");
+    const data = initExisting(projectRootOf(deps, projectId), projectId, row.name);
+    return { objectId: projectId, revision: null, data };
   }),
   "templates.list": /** 内置模板清单。 */ (deps, request) => readOnly(request, { items: listTemplates() }),
   "templates.apply": write(/** 应用模板到项目。 */ (deps, request) => {

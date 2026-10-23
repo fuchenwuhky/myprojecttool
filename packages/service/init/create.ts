@@ -110,8 +110,11 @@ function writeAgreement(rootDir: string, now: string, created: string[]): void {
 export function createAndInit(database: ServiceDatabase, dataDirectory: string, request: RequestEnvelope, entry: string) {
   const rootDir = optionalText(request.params.rootDir, 512);
   if (rootDir === null) fail("INVALID_INPUT");
+  mkdirSync(rootDir, { recursive: true });
   if (existsSync(join(rootDir, ".c01"))) fail("CONFLICT_VERSION");
-  const registered = registerProject(database, dataDirectory, request, entry);
+  // registerProject 读的是 rootPath；这里把 rootDir 映射过去，避免两套参数名。
+  const registerRequest = { ...request, params: { ...request.params, rootPath: rootDir } };
+  const registered = registerProject(database, dataDirectory, registerRequest, entry);
   const created = initProjectFiles(rootDir, registered.project.id, registered.project.name, {
     agreement: request.params.agreement !== false,
     templates: request.params.templates !== false
@@ -135,4 +138,11 @@ export function applyTemplate(rootDir: string, templateId: string): readonly str
     if (writeIfAbsent(join(rootDir, relative), content)) created.push(relative);
   }
   return created;
+}
+
+/** 对已登记项目补初始化：已有 .c01 则跳过，其余文件按需补写。 */
+export function initExisting(rootDir: string, projectId: string, name: string): { readonly skipped: boolean; readonly created: readonly string[] } {
+  if (existsSync(join(rootDir, ".c01"))) return { skipped: true, created: [] };
+  const created = initProjectFiles(rootDir, projectId, name, { agreement: true, templates: true });
+  return { skipped: false, created };
 }
