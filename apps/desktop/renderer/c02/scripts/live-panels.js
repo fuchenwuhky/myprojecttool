@@ -238,6 +238,11 @@ async function c02LoadGit() {
   } catch { /* 仓库读取失败不打扰用户 */ }
 }
 
+/** 任职列表项可能是 {assignment, role, actor}，统一取 assignment 本体。 */
+function c02AssignmentRow(item) {
+  return item && item.assignment ? item.assignment : item;
+}
+
 /** 取第一个任务 id；无任务返回 null。 */
 async function c02FirstTask(bridge, projectId) {
   var tasks = c02ItemsOf(await bridge.listTasks({ projectId }));
@@ -252,10 +257,11 @@ async function c02PlanContext(bridge, projectId) {
   if (!plan || !plan.id) return { error: '缺少计划版本' };
   var assignments = c02ItemsOf(await bridge.listAssignments({ projectId }));
   var active = assignments.find(/** 找同任务且未结束的任职。 */ function find(item) {
-    return item.taskId === taskId && item.endedAt === null;
+    var row = c02AssignmentRow(item);
+    return row.taskId === taskId && row.endedAt === null;
   });
   if (!active) return { error: '缺少在职任职' };
-  return { taskId: taskId, revisionId: plan.id, stages: plan.stages || [], assignmentId: active.id };
+  return { taskId: taskId, revisionId: plan.id, stages: plan.stages || [], assignmentId: c02AssignmentRow(active).id };
 }
 
 /** 打开阶段选择面板；点击阶段即归属该记录。 */
