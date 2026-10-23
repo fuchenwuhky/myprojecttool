@@ -46,6 +46,18 @@ async function c02PickProjectDir() {
   } catch { /* 选择取消或失败保持手填 */ }
 }
 
+/** 创建成功后：提示文件清单、切换当前项目并刷新。 */
+async function c02AfterCreate(status, created) {
+  var bridge = window.myprojecttool;
+  var id = created.data && created.data.project ? created.data.project.id : null;
+  status.textContent = '已创建 ' + created.data.created.length + ' 个文件：' + created.data.created.join('、');
+  if (id !== null) await bridge.setCurrentProject({ projectId: id });
+  try {
+    await c02ReloadProjectData();
+  } catch { /* 新项目没有数据，刷新失败不影响创建结果 */ }
+  navigateTo('project-select');
+}
+
 /** 提交创建：成功后显示文件清单并切换当前项目。 */
 async function c02SubmitNewProject(panel) {
   var bridge = window.myprojecttool;
@@ -64,10 +76,7 @@ async function c02SubmitNewProject(panel) {
       status.textContent = '创建失败：' + created.error;
       return;
     }
-    var id = created.data && created.data.project ? created.data.project.id : null;
-    status.textContent = '已创建 ' + created.data.created.length + ' 个文件：' + created.data.created.join('、');
-    if (id !== null) await bridge.setCurrentProject({ projectId: id });
-    await c02ReloadProjectData();
+    await c02AfterCreate(status, created);
   } catch {
     status.textContent = '创建失败：检查名称/目录或权限';
   }

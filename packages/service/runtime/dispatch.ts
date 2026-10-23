@@ -26,6 +26,7 @@ import { readDoc } from "../docs/read.js";
 import { saveDoc } from "../docs/save.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
 import { applyTemplate, createAndInit, initExisting, listTemplates } from "../init/create.js";
+import { removeProject } from "../projects/remove.js";
 import { listNotifications, markRead, syncCompletions } from "../notifications/notify.js";
 import { createSignature, listSignatures } from "../signature/sign.js";
 import { readGitLog } from "../git/log.js";
@@ -236,6 +237,11 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "project.createAndInit": write(/** 创建并初始化项目（.c01/约定/模板）。 */ (deps, request, context) => {
     const data = createAndInit(deps.database, deps.dataDirectory, request, context.entry);
     return { objectId: data.project.id, revision: data.project.revision, data };
+  }),
+  "project.remove": write(/** 移除空项目登记。 */ (deps, request, context) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const data = removeProject(deps.database, deps.dataDirectory, projectId, context.entry);
+    return { objectId: projectId, revision: null, data };
   }),
   "project.initExisting": write(/** 对已登记项目补初始化。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);

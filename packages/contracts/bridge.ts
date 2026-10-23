@@ -56,6 +56,8 @@ export interface DiagnosticBridge {
   readonly projectOverview: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 创建并初始化项目。 */
   readonly createAndInitProject: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 移除空项目登记。 */
+  readonly removeProject: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 对已登记项目补初始化。 */
   readonly initExistingProject: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 内置模板清单。 */
