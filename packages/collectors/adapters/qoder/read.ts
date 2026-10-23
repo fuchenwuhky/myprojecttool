@@ -5,11 +5,12 @@
  */
 import { readFileSync } from "node:fs";
 
-/** 归一化事件：时间、类型与一句话摘要。 */
+/** 归一化事件：时间、类型、一句话摘要与日志序号（去重用）。 */
 export interface AgentEvent {
   readonly occurredAt: string;
   readonly kind: string;
   readonly summary: string;
+  readonly sequence: number | null;
 }
 
 /** 一次读取结果：事件、新偏移与坏行计数。 */
@@ -38,7 +39,8 @@ export function toQoderEvent(line: string): AgentEvent | null {
   if (!isIso(row.ts) || typeof row.type !== "string") return null;
   const data = (row.data as Record<string, unknown> | undefined) ?? {};
   const phase = typeof data.phase === "string" ? ` · ${data.phase}` : "";
-  return { occurredAt: row.ts, kind: row.type, summary: `${row.type}${phase}` };
+  const sequence = typeof row.seq === "number" ? row.seq : null;
+  return { occurredAt: row.ts, kind: row.type, summary: `${row.type}${phase}`, sequence };
 }
 
 /** 从偏移处读取日志；返回新偏移为文件末尾，供下次增量。 */
