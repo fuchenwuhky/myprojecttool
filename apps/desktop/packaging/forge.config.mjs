@@ -55,6 +55,8 @@ export default {
     // 该裁剪会漏掉 react-dom 的运行期依赖 scheduler，两套规则并存会让包内容不可预期。
     prune: false,
     extraResource: [
+      // 已认可草案 UI：随包放到 resources/c02，窗口按 app.isPackaged 选择路径加载。
+      'apps/desktop/renderer/c02',
       'docs/work-items/2026/C01/delivery/S01/THIRD_PARTY_NOTICES.json',
       'docs/work-items/2026/C01/delivery/S01/license-declarations.json',
       'docs/work-items/2026/C01/delivery/S01/license-standard-texts.json',
