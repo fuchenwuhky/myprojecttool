@@ -31,13 +31,13 @@ export interface DiagnosticBridge {
   /** 列出项目并标出当前项目。 */
   readonly listProjects: () => Promise<OperationResult<{ readonly items: readonly Record<string, unknown>[] }>>;
   /** 登记新项目与首个周期。 */
-  readonly registerProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Record<string, unknown>>>;
+  readonly registerProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 切换当前项目。 */
-  readonly setCurrentProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Record<string, unknown>>>;
+  readonly setCurrentProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 扫描项目根内规范并返回问题。 */
-  readonly scanProject: (params: { readonly projectId: string }) => Promise<OperationResult<Record<string, unknown>>>;
+  readonly scanProject: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 工作台看板聚合。 */
-  readonly workbenchSummary: (params: { readonly projectId: string }) => Promise<OperationResult<Record<string, unknown>>>;
+  readonly workbenchSummary: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 保存任务及其依赖。 */
   readonly saveTask: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<Task>>;
   /** 读取项目下的任务列表。 */
