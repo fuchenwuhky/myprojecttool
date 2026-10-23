@@ -188,3 +188,10 @@ avigateTo('settings') 抛 standardTree 未定义）；
 - 九页审计（headless）：9/9 有真实区块、无可见空态。
 
 审计字符数：project-select 739 / workbench 600 / nodetree 575 / raw-records 3522 / artifacts 6373 / plans 355 / git 4502 / team 395 / settings 1313。
+## 14. 进度（2026-10-23 23:3x，第 6 轮）
+
+- 计划页改为模板渲染：把真实计划写进草案 `proj.plans`（id/版本/日期/覆盖阶段/节点数/正文 Markdown），页面显示“计划书列表 (1) + PLN-20261024-001 + 正文”，不再是我们外加的简易块；
+- 修跨页串块：切页前清理上一页注入区块（此前计划页顶部残留“真实汇总”）；工作台识别改为按路由 `AppState.currentPage === 'workbench'`；
+- 证据页每类显示上限 30→100，并显示“显示前 N / 共 M 份”；
+- 实测：计划页 `[c02-stats-tab]`、工作台 `[c02-workbench-page, c02-stats-tab]`，不再串页；
+- 目检：工作台、计划页版式与模板一致（计划左列表右正文）。

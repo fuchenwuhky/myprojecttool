@@ -44,11 +44,22 @@ function c02WatchRoute() {
 }
 
 
-/** 包住草案的 navigateTo：进入记录页后替换空态为真实记录。 */
+/** 切页前清掉上一页注入的区块，避免不同页面的真实区块串页。 */
+function c02ClearPageBlocks() {
+  var ids = ['c02-workbench-page', 'c02-nodes-page', 'c02-records-page-done', 'c02-artifacts-page',
+    'c02-git-page', 'c02-plan-page', 'c02-team-page', 'c02-settings-page', 'c02-project-select'];
+  for (var i = 0; i < ids.length; i += 1) {
+    var element = document.getElementById(ids[i]);
+    if (element) element.remove();
+  }
+}
+
+/** 包住草案的 navigateTo：先清旧区块，再按页补充真实数据。 */
 function c02HookNavigate() {
   if (typeof window.navigateTo !== 'function' || window.navigateTo.__c02Wrapped) return;
   var original = window.navigateTo;
-  var wrapped = /** 先走原导航，再按页补充真实数据。 */ function navigate(page) {
+  var wrapped = /** 先清理再走原导航，最后按页补充真实数据。 */ function navigate(page) {
+    c02ClearPageBlocks();
     original(page);
     if (page === 'nodetree') setTimeout(/** 等渲染完成。 */ function later() { void c02RenderNodesPage(); }, 300);
     if (page === 'raw-records') setTimeout(/** 等渲染完成。 */ function later() { void c02RenderRecordsPage(); }, 300);
@@ -163,9 +174,8 @@ function c02EnsurePlan() {
 
 /** 工作台：出现空态标题时补真实汇总。 */
 function c02EnsureWorkbench() {
-  var viewport = document.querySelector('.app-content-viewport');
-  var onWorkbench = viewport !== null && viewport.innerText.indexOf('工作台看板') >= 0;
-  if (onWorkbench && !document.getElementById('c02-workbench-page')) void c02RenderWorkbenchPage();
+  var page = typeof AppState !== 'undefined' ? AppState.currentPage : '';
+  if (page === 'workbench' && !document.getElementById('c02-workbench-page')) void c02RenderWorkbenchPage();
 }
 
 /** 轮询当前页面并补齐真实数据区块。 */
@@ -407,6 +417,45 @@ async function c02SyncDraftNodes() {
       row.nodesSample = false;
     });
     return mapped.length;
+  } catch {
+    return 0;
+  }
+}
+
+/** 当前项目与别名两份草案行，去重去空。 */
+function c02DraftRows(projectId) {
+  var candidates = [MOCK_PROJECTS[projectId], MOCK_PROJECTS['proj-alpha']];
+  var rows = [];
+  for (var i = 0; i < candidates.length; i += 1) {
+    if (candidates[i] && rows.indexOf(candidates[i]) < 0) rows.push(candidates[i]);
+  }
+  return rows;
+}
+
+/** 真实计划转成草案计划条目。 */
+function c02PlanToDraft(plan) {
+  var stages = plan.stages || [];
+  var names = stages.map(/** 取阶段名。 */ function name(stage) { return stage.name; }).join(' / ');
+  return {
+    id: plan.id, number: plan.documentId, title: plan.documentId, version: plan.versionLabel,
+    date: (plan.createdAt || '').slice(0, 10), status: 'approved', statusLabel: '已登记',
+    coveredStages: names, nodeCount: stages.length, author: 'dsh', contentMarkdown: plan.content || ''
+  };
+}
+
+/** 把真实计划写进草案项目的 plans 数组，让计划页按模板渲染；返回写入条数。 */
+async function c02SyncDraftPlan() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return 0;
+  var rows = c02DraftRows(projectId);
+  if (rows.length === 0) return 0;
+  try {
+    var tasks = c02ItemsOf(await bridge.listTasks({ projectId: projectId, limit: 1 }));
+    var plan = tasks.length > 0 ? (await bridge.readPlan({ taskId: tasks[0].id })).data : null;
+    var list = plan && plan.id ? [c02PlanToDraft(plan)] : [];
+    rows.forEach(/** 写入每一份。 */ function write(row) { row.plans = list; });
+    return list.length;
   } catch {
     return 0;
   }

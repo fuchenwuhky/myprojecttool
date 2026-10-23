@@ -24,10 +24,11 @@ function c02DocsSectionHtml(category, items, totals) {
   var label = C02_DOC_CATEGORY_LABEL[category] || category;
   var total = totals[category] || items.length;
   var table = items.length > 0 ? c02DocsTableHtml(items) : '<div style="color:#6b7280">该分类没有文档</div>';
+  var hint = items.length < total ? ('显示前 ' + items.length + ' / 共 ' + total + ' 份，可点行看正文') : '点击行查看正文';
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
     + '<strong>' + label + ' · ' + total + ' 份</strong>'
-    + '<span style="color:#6b7280">点击行查看正文</span></div>' + table + '</div>';
+    + '<span style="color:#6b7280">' + hint + '</span></div>' + table + '</div>';
 }
 
 /** 分类汇总行：把各类数量拼成一行文字。 */
@@ -99,7 +100,7 @@ async function c02RenderDocIndex(anchor, blockId, categories, title) {
   var items = data.items || [];
   var sections = categories.map(/** 生成分类区块。 */ function section(category) {
     var list = items.filter(/** 取该分类。 */ function pick(item) { return item.category === category; });
-    return c02DocsSectionHtml(category, list.slice(0, 30), data.totals || {});
+    return c02DocsSectionHtml(category, list.slice(0, 100), data.totals || {});
   }).join('');
   var html = '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
     + '<strong>' + title + '</strong>' + c02DocsTotalsHtml(data.totals || {}) + '</div>' + sections;

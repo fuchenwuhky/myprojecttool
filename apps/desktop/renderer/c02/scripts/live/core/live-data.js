@@ -299,6 +299,7 @@ async function c02Bootstrap() {
   if (result.live) {
     c02UpdateHeader();
     await c02SyncDraftNodes();
+    await c02SyncDraftPlan();
     if (typeof renderCurrentView === 'function') {
       try { renderCurrentView(); } catch { /* 重绘失败不影响后续注入 */ }
     }
