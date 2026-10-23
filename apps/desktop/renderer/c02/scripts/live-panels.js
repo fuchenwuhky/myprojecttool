@@ -347,15 +347,21 @@ async function c02SaveAssignment(panel) {
 }
 
 
-/** 渲染计划面板：版本、阶段清单与正文前 600 字。 */
+/** 渲染计划正文：有草案 Markdown 渲染器就用它，否则按纯文本转义。 */
+function c02Markdown(content) {
+  if (typeof renderMarkdownToHtml === 'function') return renderMarkdownToHtml(content);
+  return content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** 渲染计划面板：版本、阶段清单与 Markdown 正文。 */
 function c02RenderPlan(plan) {
   var stages = (plan.stages || []).map(/** 渲染一个阶段。 */ function row(stage) {
     return '<div style="padding:4px 0;border-top:1px solid #f3f4f6">' + stage.name + '</div>';
   }).join('');
   var body = '<div style="margin-bottom:6px;color:#6b7280">版本 ' + (plan.versionLabel || plan.id || '')
     + ' · ' + (plan.stages || []).length + ' 个阶段</div>' + stages
-    + '<pre style="white-space:pre-wrap;margin-top:8px;max-height:28vh;overflow:auto;background:#f9fafb;padding:8px;'
-    + 'border-radius:6px">' + (plan.content || '').slice(0, 600) + '</pre>';
+    + '<div style="margin-top:8px;max-height:28vh;overflow:auto;background:#f9fafb;padding:8px;border-radius:6px">'
+    + c02Markdown(plan.content || '') + '</div>';
   c02Panel('c02-live-plan-panel', '真实计划', body);
 }
 
