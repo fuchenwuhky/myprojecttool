@@ -47,6 +47,8 @@ function ignorePath(file) {
 
 export default {
   packagerConfig: {
+    // 离线打包：设置 C02_ELECTRON_ZIP 指向本地 electron zip 时不再联网下载。
+    ...(process.env.C02_ELECTRON_ZIP ? { electronZipDir: process.env.C02_ELECTRON_ZIP } : {}),
     asar: true,
     executableName: 'MyProjectToolC01Internal',
     appBundleId: 'com.myprojecttool.c01.internal',

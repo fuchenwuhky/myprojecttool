@@ -28,3 +28,11 @@
 
 - 网络抖动：本次构建未再报 `fetch failed`；此前失败为打包器联网校验中断，重试即可。
 - 下一步：安装级验证（E05）、安装后启动自检、UI 真实数据展示、记录页/工作台计数接线。
+
+## 4. 离线打包通道（2026-10-23 18:2x 补充）
+
+- 多次 etch failed 根因：本工作树 
+ode_modules/electron 没有 dist（安装时未落二进制），打包器每次都要联网下载 electron zip；网络抖动即失败。
+- 处理：用已有同版本（44.7.0）的 electron/dist 打成 electron-v44.7.0-win32-x64.zip（162,294,341 字节）放在仓库外；orge.config.mjs 支持环境变量 C02_ELECTRON_ZIP 指定该目录，打包时不再联网。
+- 结果：C02_ELECTRON_ZIP=... npm run package:directory **成功**，应用内 window.myprojecttool.nodeTree 为函数，“真实节点”面板正常显示空态文案“该项目还没有登记节点（.c01/nodes.json 为空或不存在）”。
+- 该环境变量只影响打包，不改变产品行为；未提交任何二进制。
