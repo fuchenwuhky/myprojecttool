@@ -163,7 +163,9 @@ function c02EnsurePlan() {
 
 /** 工作台：出现空态标题时补真实汇总。 */
 function c02EnsureWorkbench() {
-  if (c02HasH2('尚未登记工序节点') && !document.getElementById('c02-workbench-page')) void c02RenderWorkbenchPage();
+  var onWorkbench = document.querySelector('.workbench-header-strip') !== null
+    || document.querySelector('.workbench-bottom-grid') !== null;
+  if (onWorkbench && !document.getElementById('c02-workbench-page')) void c02RenderWorkbenchPage();
 }
 
 /** 轮询当前页面并补齐真实数据区块。 */
@@ -289,9 +291,10 @@ async function c02RenderWorkbenchPage() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
-  var anchor = [...document.querySelectorAll('h2')].find(/** 找工作台锚点。 */ function find(element) {
-    return element.textContent.trim().startsWith('尚未登记工序节点');
-  });
+  var anchor = document.querySelector('.workbench-header-strip')
+    || [...document.querySelectorAll('h2')].find(/** 找工作台锚点。 */ function find(element) {
+      return element.textContent.trim().startsWith('尚未登记工序节点');
+    });
   if (!anchor) return;
   try {
     var data = (await bridge.workbenchSummary({ projectId: projectId })).data;
