@@ -116,5 +116,52 @@ function c02WatchDom() {
       return element.textContent.trim().startsWith('工序折线图');
     });
     if (onNodes && !document.getElementById('c02-nodes-page')) void c02RenderNodesPage();
+    var onTeam = [...document.querySelectorAll('h2')].some(/** 判断是否在成员页。 */ function has(element) {
+      return element.textContent.trim().startsWith('当前在岗人员');
+    });
+    if (onTeam && !document.getElementById('c02-team-page')) void c02RenderTeamPage();
   }, 800);
+}
+
+
+/** 生成成员页真实区块：角色、启用状态与在职情况。 */
+function c02TeamPageHtml(roles, active) {
+  var rows = roles.map(/** 渲染一行角色。 */ function row(role) {
+    var state = active[role.id] ? '在职' : '未任职';
+    var enabled = role.enabled ? '启用' : '停用';
+    return '<tr><td>' + role.name + '</td><td>' + enabled + '</td><td>' + state + '</td><td>'
+      + (role.description || '') + '</td></tr>';
+  }).join('');
+  var table = roles.length > 0
+    ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+      + '<th>角色</th><th>启用</th><th>任职</th><th>说明</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    : '<div style="color:#6b7280">该项目还没有登记角色</div>';
+  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实成员 · ' + roles.length + ' 个角色</strong>'
+    + '<button data-c02-team-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
+    + 'cursor:pointer">刷新</button></div>' + table + '</div>';
+}
+
+/** 把真实成员区块插到成员页“当前在岗人员”之前；页面不在成员页时跳过。 */
+async function c02RenderTeamPage() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var anchor = [...document.querySelectorAll('h2')].find(/** 找成员页锚点。 */ function find(element) {
+    return element.textContent.trim().startsWith('当前在岗人员');
+  });
+  if (!anchor || !anchor.parentElement) return;
+  var existing = document.getElementById('c02-team-page');
+  if (existing) existing.remove();
+  var block = document.createElement('div');
+  block.id = 'c02-team-page';
+  try {
+    var roles = c02ItemsOf(await bridge.listRoles({ projectId: projectId }));
+    var assignments = c02ItemsOf(await bridge.listAssignments({ projectId: projectId }));
+    block.innerHTML = c02TeamPageHtml(roles, c02ActiveRoleIds(assignments));
+  } catch { /* 成员读取失败保留原页面 */ }
+  anchor.parentElement.insertBefore(block, anchor);
+  var refresh = block.querySelector('[data-c02-team-refresh]');
+  if (refresh) refresh.onclick = /** 重新拉取成员。 */ function refreshClick() { void c02RenderTeamPage(); };
 }

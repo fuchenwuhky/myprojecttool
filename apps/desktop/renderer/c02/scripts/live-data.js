@@ -44,7 +44,7 @@ function c02ToProjectRow(project, extras) {
     directoryCompliance: extras.compliance[project.id]
       || { status: 'unknown', scannedPaths: 0, validPaths: 0, pendingPaths: 0, noticeMessage: '尚未扫描' },
     cycles: [],
-    members: [],
+    members: { activeRoles: [], history: [] },
     plans: [],
     rawRecords: [],
     settings: {},
