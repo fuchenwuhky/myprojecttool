@@ -5,13 +5,13 @@
 
 /** 依次加载脚本，保证页面脚本在数据就绪后执行。 */
 function c02LoadScripts(list) {
-  return list.reduce(function chain(previous, src) {
-    return previous.then(function next() {
+  return list.reduce(/** 串联脚本加载。 */ function chain(previous, src) {
+    return previous.then(/** 继续下一个脚本。 */ function next() {
       return new Promise(function run(resolve) {
         var script = document.createElement('script');
         script.src = src;
-        script.onload = function done() { resolve(); };
-        script.onerror = function failed() { resolve(); };
+        script.onload = /** 加载成功后继续。 */ function done() { resolve(); };
+        script.onerror = /** 加载失败也继续，避免卡死。 */ function failed() { resolve(); };
         document.body.appendChild(script);
       });
     });
@@ -20,8 +20,8 @@ function c02LoadScripts(list) {
 
 /** 用真实项目替换示例项目；字段缺失给空值，页面按空态呈现。 */
 function c02ApplyProjects(projects, extras) {
-  Object.keys(MOCK_PROJECTS).forEach(function clear(key) { delete MOCK_PROJECTS[key]; });
-  projects.forEach(function add(project) {
+  Object.keys(MOCK_PROJECTS).forEach(/** 清空示例项目。 */ function clear(key) { delete MOCK_PROJECTS[key]; });
+  projects.forEach(/** 写入一个真实项目。 */ function add(project) {
     MOCK_PROJECTS[project.id] = {
       id: project.id,
       name: project.name,
@@ -78,10 +78,10 @@ function c02MockBanner() {
 
 /** 引导入口：数据就绪后挂载页面脚本。 */
 function c02Bootstrap() {
-  c02Boot().then(function mount(result) {
+  c02Boot().then(/** 数据就绪后挂载页面。 */ function mount(result) {
     window.__c02Data = result;
     return c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
-  }).then(function banner() {
+  }).then(/** 示例数据时显示提示条。 */ function banner() {
     if (!window.__c02Data || !window.__c02Data.live) c02MockBanner();
   });
 }
