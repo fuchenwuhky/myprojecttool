@@ -29,7 +29,7 @@ export interface DiagnosticBridge {
   /** 读取项目、周期与任务的关系快照。 */
   readonly readProject: () => Promise<OperationResult<ProjectSnapshot>>;
   /** 列出项目并标出当前项目。 */
-  readonly listProjects: () => Promise<OperationResult<{ readonly items: readonly Record<string, unknown>[] }>>;
+  readonly listProjects: () => Promise<OperationResult<unknown>>;
   /** 登记新项目与首个周期。 */
   readonly registerProject: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 切换当前项目。 */
