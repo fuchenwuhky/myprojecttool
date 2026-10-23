@@ -295,3 +295,53 @@ async function c02DoAssign(observationId, ctx, stageId) {
   } catch { /* 归属失败保留原面板 */ }
 }
 
+
+
+/** 打开新建任职面板：选角色、填姓名，提交即建立任职。 */
+async function c02OpenNewAssignment() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var roles = c02ItemsOf(await bridge.listRoles({ projectId }));
+  if (roles.length === 0) {
+    c02Panel('c02-live-new-assignment', '新建任职', '<div style="padding:8px 0;color:#6b7280">该项目还没有角色，先到成员页登记角色</div>');
+    return;
+  }
+  var options = roles.map(/** 生成角色选项。 */ function option(role) {
+    return '<option value="' + role.id + '">' + role.name + '</option>';
+  }).join('');
+  var body = '<label style="display:block;margin-bottom:6px">角色<select id="c02-assign-role" style="width:100%">'
+    + options + '</select></label>'
+    + '<label style="display:block;margin-bottom:6px">开工人员<input id="c02-assign-name" value="本次施工" '
+    + 'style="width:100%;border:1px solid #e5e7eb;border-radius:6px;padding:2px 4px"></label>'
+    + '<button id="c02-assign-save" style="width:100%;border:1px solid #e5e7eb;border-radius:6px;'
+    + 'background:#f9fafb;cursor:pointer">开工</button>'
+    + '<div id="c02-assign-result" style="margin-top:6px;color:#6b7280"></div>';
+  var panel = c02Panel('c02-live-new-assignment', '新建任职', body);
+  var save = panel.querySelector('#c02-assign-save');
+  if (save) save.onclick = /** 提交任职。 */ function submit() { void c02SaveAssignment(panel); };
+}
+
+/** 提交任职：取第一个任务，按当前角色与姓名建立任职。 */
+async function c02SaveAssignment(panel) {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  var result = panel.querySelector('#c02-assign-result');
+  if (!bridge || projectId === null) return;
+  var taskId = await c02FirstTask(bridge, projectId);
+  if (taskId === null) {
+    if (result) result.textContent = '缺少任务，无法开工';
+    return;
+  }
+  var roleId = panel.querySelector('#c02-assign-role').value;
+  var name = panel.querySelector('#c02-assign-name').value || '本次施工';
+  try {
+    await bridge.saveAssignment({ projectId: projectId, taskId: taskId, roleId: roleId,
+      actor: { displayName: name, tool: 'dsh', model: 'deepseekv4.1flash', environment: 'Windows 本机' },
+      scope: 'C02 页面与接口施工', grantedBasis: '用户在本次会话中直接指示', startsAt: new Date().toISOString(),
+      endsAt: null, predecessorId: null });
+    if (result) result.textContent = '任职已建立，可回到待核对记录执行归属';
+  } catch {
+    if (result) result.textContent = '任职建立失败，请检查角色与任务';
+  }
+}

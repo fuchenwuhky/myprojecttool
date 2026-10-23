@@ -134,8 +134,12 @@ function c02RenderStats(summary) {
     + '<button id="c02-live-evidence" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
     + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实证据</button>'
     + '<button id="c02-live-git" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实提交</button>';
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实提交</button>'
+    + '<button id="c02-live-new-assignment" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+    + 'border-radius:6px;background:#f9fafb;cursor:pointer">新建任职</button>';
   document.body.appendChild(panel);
+  var assignmentButton = panel.querySelector('#c02-live-new-assignment');
+  if (assignmentButton) assignmentButton.onclick = /** 打开新建任职面板。 */ function openAssignment() { void c02OpenNewAssignment(); };
   var evidenceButton = panel.querySelector('#c02-live-evidence');
   if (evidenceButton) evidenceButton.onclick = /** 打开证据面板。 */ function openEvidence() { void c02LoadEvidence(); };
   var gitButton = panel.querySelector('#c02-live-git');
