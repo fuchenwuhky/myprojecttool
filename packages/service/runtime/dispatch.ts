@@ -21,6 +21,7 @@ import { workbenchSummary } from "../workbench/summary.js";
 import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
 import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
+import { listDeliveryFiles, listPlanDocs } from "../docs/list.js";
 import { readGitLog } from "../git/log.js";
 import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
@@ -210,6 +211,8 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "git.read": /** 只读仓库分支与最近提交。 */ (deps, request) => readOnly(request, readGitLog(
     projectRootOf(deps, requireText(request.params.projectId, 64)),
     optionalText(request.params.branch, 120) ?? null, 50)),
+  "docs.plans": /** 仓库内计划书清单。 */ (deps, request) => readOnly(request, { items: listPlanDocs(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
+  "docs.deliveries": /** 仓库内交付产物清单。 */ (deps, request) => readOnly(request, { items: listDeliveryFiles(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),
   "node.seed": write(/** 从计划阶段生成 .c01 节点（已有则不覆盖）。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);

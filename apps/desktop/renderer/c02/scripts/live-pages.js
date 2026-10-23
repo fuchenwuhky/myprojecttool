@@ -178,7 +178,7 @@ function c02WatchDom() {
     c02EnsureWorkbench();
     c02EnsurePlan();
     c02EnsureProjectSelect();
-  }, 800);
+  }, 2000);
 }
 
 
@@ -243,7 +243,11 @@ async function c02RenderArtifactsPage() {
   });
   if (!anchor) return;
   try {
-    var block = c02InsertBlock('c02-artifacts-page', anchor, c02ArtifactsPageHtml((await bridge.listEvidence({ projectId: projectId })).data));
+    var evidence = (await bridge.listEvidence({ projectId: projectId })).data;
+    var items = (evidence && evidence.items) || [];
+    var html = items.length > 0 ? c02ArtifactsPageHtml(evidence)
+      : c02DocListHtml('仓库交付产物', c02ItemsOf(await bridge.listDeliveryFiles({ projectId: projectId })));
+    var block = c02InsertBlock('c02-artifacts-page', anchor, html);
     var refresh = block && block.querySelector('[data-c02-artifacts-refresh]');
     if (refresh) refresh.onclick = /** 重新拉取证据。 */ function refreshClick() { void c02RenderArtifactsPage(); };
   } catch { /* 证据读取失败保留原页面 */ }
@@ -377,7 +381,12 @@ async function c02RenderPlanPage() {
   var html;
   try {
     var taskId = await c02FirstTask(bridge, projectId);
-    html = taskId === null ? c02PlanPageHtml(null) : c02PlanPageHtml((await bridge.readPlan({ taskId: taskId })).data);
+    if (taskId === null) {
+      var docs = c02ItemsOf(await bridge.listPlanDocs({ projectId: projectId }));
+      html = docs.length > 0 ? c02DocListHtml('仓库计划书', docs) : c02PlanPageHtml(null);
+    } else {
+      html = c02PlanPageHtml((await bridge.readPlan({ taskId: taskId })).data);
+    }
   } catch {
     html = c02PlanPageHtml(null);
   }
@@ -460,4 +469,17 @@ async function c02SeedAndSync() {
     void c02RenderNodesPage();
     window.__c02NodeCount = count;
   } catch { /* 生成失败保留原页面 */ }
+}
+
+
+/** 通用文档清单表格：标题、路径、大小、更新时间。 */
+function c02DocListHtml(title, items) {
+  var rows = items.map(/** 渲染一行。 */ function row(item) {
+    return '<tr><td>' + item.path + '</td><td>' + item.bytes + '</td><td style="color:#6b7280">' + item.updatedAt + '</td></tr>';
+  }).join('');
+  var table = rows.length > 0
+    ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280"><th>路径</th><th>字节</th><th>更新时间</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    : '<div style="color:#6b7280">没有找到文档</div>';
+  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<div style="margin-bottom:6px"><strong>' + title + ' · ' + items.length + ' 个文件</strong></div>' + table + '</div>';
 }

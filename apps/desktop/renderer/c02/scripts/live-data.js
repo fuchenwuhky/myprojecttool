@@ -134,13 +134,20 @@ function c02RenderStats(summary) {
     ['今日记录', summary.todayRecords],
     ['最近一条', summary.lastRecordAt || '暂无']
   ];
-  panel.innerHTML = '<div style="font-weight:600;margin-bottom:6px">真实数据</div>'
+  panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<span style="font-weight:600">真实数据</span>'
+    + '<button id="c02-stats-close" style="border:none;background:transparent;cursor:pointer;color:#6b7280">×</button></div>'
     + rows.map(/** 渲染一行。 */ function line(row) {
       return '<div style="display:flex;justify-content:space-between;gap:12px"><span>' + row[0] + '</span><span>'
         + String(row[1]) + '</span></div>';
     }).join('')
     + c02StatsButtonsHtml();
   document.body.appendChild(panel);
+  var closeStats = panel.querySelector('#c02-stats-close');
+  if (closeStats) closeStats.onclick = /** 收起小卡并留一个恢复标签。 */ function closePanel() {
+    panel.remove();
+    c02ShowStatsTab();
+  };
   c02WireStatsButtons(panel);
 }
 
@@ -251,3 +258,19 @@ async function c02Bootstrap() {
 }
 
 void c02Bootstrap();
+
+
+/** 收起后的小标签；点一下恢复小卡。 */
+function c02ShowStatsTab() {
+  if (document.getElementById('c02-stats-tab')) return;
+  var tab = document.createElement('button');
+  tab.id = 'c02-stats-tab';
+  tab.textContent = '真实数据';
+  tab.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;border:1px solid #e5e7eb;border-radius:999px;'
+    + 'background:#fff;padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.08)';
+  tab.onclick = /** 恢复小卡。 */ function reopen() {
+    tab.remove();
+    void c02LoadStats();
+  };
+  document.body.appendChild(tab);
+}
