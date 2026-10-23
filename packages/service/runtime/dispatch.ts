@@ -101,6 +101,15 @@ function chooseDirectory(deps: ServiceDeps, request: RequestEnvelope, context: T
   return { objectId: grant.id, revision: null, data: { cancelled: false, grant } };
 }
 
+/** 按项目 id 取根路径并扫描；项目不存在按未找到拒绝。 */
+function projectScan(deps: ServiceDeps, request: RequestEnvelope): unknown {
+  const projectId = requireText(request.params.projectId, 64);
+  const item = listProjects(deps.database, deps.dataDirectory)
+    .find(/** 定位目标项目。 */ (entry) => entry.id === projectId);
+  if (item === undefined) fail("NOT_FOUND");
+  return scanProject(item.rootPath);
+}
+
 const handlers: Readonly<Record<Method, Handler>> = {
   "system.getStatus": getStatus,
   "system.chooseProjectDirectory": write(chooseDirectory),
@@ -109,11 +118,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "project.read": /** 转交项目关系快照读取。 */ (deps, request) => readOnly(request, projectRead(deps)),
   "project.list": /** 列出项目并标出当前项目。 */ (deps, request) => readOnly(request, { items: listProjects(deps.database, deps.dataDirectory) }),
   "project.register": write(/** 登记新项目与首个周期。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, context.entry) })),
-  "project.scan": /** 扫描项目根内 .c01 与证据目录并返回问题。 */ (deps, request) => readOnly(request, (() => {
-    const item = listProjects(deps.database, deps.dataDirectory).find(/** 定位目标项目。 */ (entry) => entry.id === requireText(request.params.projectId, 64));
-    if (item === undefined) fail("NOT_FOUND");
-    return scanProject(item.rootPath);
-  })()),
+  "project.scan": /** 扫描项目根内 .c01 与证据目录并返回问题。 */ (deps, request) => readOnly(request, projectScan(deps, request)),
   "project.setCurrent": write(/** 切换当前项目。 */ (deps, request, context) => { setCurrentProject(deps.database, deps.dataDirectory, requireText(request.params.projectId, 64), context.entry); return { objectId: request.params.projectId as string, revision: null, data: { isCurrent: true } }; }),
   "task.save": write(/** 保存任务及其依赖。 */ (deps, request, context) => saveTask(deps.database, request, context.entry)),
   "task.list": /** 转交任务列表读取。 */ (deps, request) => readOnly(request, taskList(deps, request)),
