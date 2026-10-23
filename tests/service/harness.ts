@@ -148,6 +148,6 @@ export function reopenHarness(harness: Harness): Harness {
     // 连接已经关闭时继续重开，便于验证关闭后再写入的失败路径。
   }
   const database = openDatabase(harness.dataDirectory);
-  return { deps: { database, collector: harness.deps.collector, runtime: harness.deps.runtime },
+  return { deps: { database, collector: harness.deps.collector, dataDirectory: process.cwd(), runtime: harness.deps.runtime },
     workspace: harness.workspace, dataDirectory: harness.dataDirectory };
 }

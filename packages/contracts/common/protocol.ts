@@ -2,7 +2,7 @@ export const PROTOCOL_VERSION = "C01/1" as const;
 
 export const METHODS = [
   "system.getStatus", "system.chooseProjectDirectory", "operation.getResult",
-  "project.save", "project.read", "task.save", "task.list",
+  "project.save", "project.read", "project.list", "project.register", "project.setCurrent", "task.save", "task.list",
   "plan.saveRevision", "plan.read", "role.save", "role.list",
   "assignment.save", "assignment.end", "assignment.list",
   "source.register", "source.read", "source.setEnabled", "run.bind", "run.read",

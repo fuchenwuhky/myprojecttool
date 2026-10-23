@@ -59,7 +59,7 @@ async function start(): Promise<void> {
     writeStartupProbe(database);
     const collector = await prepareCollector(database, process.argv[3]);
     restoreEnabledSources(database, collector);
-    deps = { database, collector, runtime: { servicePid: process.pid, nodeVersion: process.versions.node,
+    deps = { database, collector, dataDirectory: directory, runtime: { servicePid: process.pid, nodeVersion: process.versions.node,
       electronVersion: process.versions.electron ?? "未取得" } };
     process.parentPort.on("message", handleMessage);
     process.parentPort.postMessage({ kind: "ready", ingressPort: collector?.ingressPort ?? 0 });

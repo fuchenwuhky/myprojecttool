@@ -15,6 +15,7 @@ import type { TrustedContext } from "../permissions/context.js";
 import { requireProject } from "../permissions/scope.js";
 import { readPlan, savePlanRevision } from "../projects/plans/plan.js";
 import { registerDirectoryGrant, saveProject } from "../projects/project.js";
+import { listProjects, registerProject, setCurrentProject } from "../projects/register.js";
 import { readProjectSnapshot } from "../projects/snapshot.js";
 import { listTasks, saveTask } from "../projects/tasks/task.js";
 import { bindRun, readRun } from "../runs/run.js";
@@ -26,6 +27,8 @@ import { readProbeSummary } from "../storage/probe.js";
 /** 服务依赖：真实数据库、采集侧上下文与运行环境信息，由业务进程入口提供。 */
 export interface ServiceDeps {
   readonly database: ServiceDatabase;
+  /** 数据目录：当前项目指针与运行状态落在这里。 */
+  readonly dataDirectory: string;
   readonly collector: CollectorContext | null;
   readonly runtime: { readonly servicePid: number; readonly nodeVersion: string; readonly electronVersion: string };
 }
@@ -103,6 +106,9 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "operation.getResult": operationRead,
   "project.save": write(/** 保存唯一项目与周期。 */ (deps, request, context) => saveProject(deps.database, request, context.entry)),
   "project.read": /** 转交项目关系快照读取。 */ (deps, request) => readOnly(request, projectRead(deps)),
+  "project.list": /** 列出项目并标出当前项目。 */ (deps, request) => readOnly(request, { items: listProjects(deps.database, deps.dataDirectory) }),
+  "project.register": write(/** 登记新项目与首个周期。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, context.entry) })),
+  "project.setCurrent": write(/** 切换当前项目。 */ (deps, request, context) => { setCurrentProject(deps.database, deps.dataDirectory, requireText(request.params.projectId, 64), context.entry); return { objectId: request.params.projectId as string, revision: null, data: { isCurrent: true } }; }),
   "task.save": write(/** 保存任务及其依赖。 */ (deps, request, context) => saveTask(deps.database, request, context.entry)),
   "task.list": /** 转交任务列表读取。 */ (deps, request) => readOnly(request, taskList(deps, request)),
   "plan.saveRevision": write(/** 追加计划新版本。 */ (deps, request, context) => savePlanRevision(deps.database, request, context.entry)),
