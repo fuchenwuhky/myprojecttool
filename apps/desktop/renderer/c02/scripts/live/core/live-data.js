@@ -47,7 +47,27 @@ function c02ToProjectRow(project, extras) {
     members: { activeRoles: [], history: [] },
     plans: [],
     rawRecords: [],
-    settings: {},
+    settings: {
+      project: {
+        name: project.name,
+        cycleStructure: '当前周期',
+        currentCycle: '当前周期',
+        directory: project.rootPath || '',
+        gitRepo: ''
+      },
+      collector: {
+        dshPlugin: '未安装', port: 0, serverPid: 0, mode: '未配置', autoRetry: '否'
+      },
+      directoryTemplate: {
+        standardTree: [
+          { path: '.c01/project.json', desc: '项目定义', status: 'valid' },
+          { path: '.c01/roles.json', desc: '角色与任职', status: 'valid' },
+          { path: '.c01/nodes.json', desc: '工序节点', status: 'valid' },
+          { path: 'evidence/', desc: '证据文件', status: 'valid' }
+        ],
+        configurableNote: '按 .c01 目录规范登记'
+      }
+    },
     stages: [],
     nodes: [],
     records: [],

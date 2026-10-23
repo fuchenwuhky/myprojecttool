@@ -157,3 +157,13 @@
 - 证据页：显示“仓库文档（交付与证据）”分类清单 69 行（delivery/acceptance/plan 各限 30），点开正文 1,355 字符。
 
 下一步：Git 92 分支分组、记录页筛选、成员/设置/采集页收尾，然后逐页审计。
+
+## 10. 进度（2026-10-23 22:5x，第 2 轮）
+
+- Git 页：分支下拉改为分组（实测 92 个分支 → main 1 / backend 2 / frontend 1 / c02 设计 1 / codex 87），当前分支高亮；
+- 设置页：接 project.overview + eadSources + listAgentRoots，显示服务进程/PID、协议、Node/Electron、SQLite/模式版本、探针数、记录/待核对、任务·阶段、角色·任职、来源启用数，以及来源表与采集根表；
+- 修复草案设置页崩溃：项目行补齐 settings.project/collector/directoryTemplate 默认结构（缺失时 
+avigateTo('settings') 抛 standardTree 未定义）；
+- 新增文件：scripts/live/ui/git/live-git.js（Git 渲染）、scripts/live/ui/docs/live-docs.js（文档清单+正文），目录均带 README。
+
+实测（运行中应用）：设置页首行 服务进程 8160 | 协议 C01/1 | Node 24.21.0 / Electron 44.7.0 | SQLite 3.53.4 / 模式 v10 | 探针 265 | 记录 2923。

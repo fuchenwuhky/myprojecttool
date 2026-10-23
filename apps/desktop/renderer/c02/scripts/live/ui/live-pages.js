@@ -202,67 +202,6 @@ function c02ArtifactsPageHtml(data) {
 }
 
 /** 生成 Git 页真实区块；非仓库或空提交给空态。 */
-function c02GitPageHtml(data) {
-  if (!data || data.isRepo !== true) {
-    return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
-      + '<strong>真实提交</strong><div style="color:#6b7280">该项目根不是 Git 仓库</div></div>';
-  }
-  var commits = (data.commits || []).slice(0, 10).map(/** 渲染一条提交。 */ function row(commit) {
-    return '<tr><td>' + (commit.hash || '').slice(0, 8) + '</td><td>' + commit.subject + '</td><td>' + commit.author
-      + '</td><td>' + commit.committedAt + '</td></tr>';
-  }).join('');
-  var table = commits.length > 0
-    ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
-      + '<th>提交</th><th>标题</th><th>作者</th><th>时间</th></tr></thead><tbody>' + commits + '</tbody></table>'
-    : '<div style="color:#6b7280">该分支还没有提交</div>';
-  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
-    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
-    + '<strong>真实提交 · ' + data.current + '</strong>'
-    + '<select data-c02-git-branch style="margin-left:8px;border:1px solid #e5e7eb;border-radius:6px;padding:2px 4px">'
-    + (data.branches || []).map(/** 分支选项。 */ function option(name) {
-      return '<option value="' + name + '"' + (name === data.current ? ' selected' : '') + '>' + name + '</option>';
-    }).join('') + '</select>'
-    + '<button data-c02-git-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
-    + 'cursor:pointer">刷新</button></div>' + table + '</div>';
-}
-
-
-/** 把区块插到指定锚点之前；锚点不存在则跳过。 */
-function c02InsertBlock(id, anchor, html) {
-  var existing = document.getElementById(id);
-  if (existing) existing.remove();
-  if (!anchor || !anchor.parentElement) return null;
-  var block = document.createElement('div');
-  block.id = id;
-  block.innerHTML = html;
-  anchor.parentElement.insertBefore(block, anchor);
-  c02HideDraftEmpty(block);
-  return block;
-}
-
-/** 读取证据并插入证据页。 */
-async function c02RenderArtifactsPage() {
-  var bridge = window.myprojecttool;
-  var projectId = c02ProjectId();
-  if (!bridge || projectId === null) return;
-  var anchor = [...document.querySelectorAll('h2')].find(/** 找证据页锚点。 */ function find(element) {
-    return element.textContent.trim().startsWith('成品与证据');
-  });
-  if (!anchor) return;
-  try {
-    var evidence = (await bridge.listEvidence({ projectId: projectId })).data;
-    var items = (evidence && evidence.items) || [];
-    if (items.length === 0) {
-      await c02RenderDocIndex(anchor, 'c02-artifacts-page', ['delivery', 'acceptance', 'plan'], '仓库文档（交付与证据）');
-      return;
-    }
-    var html = c02ArtifactsPageHtml(evidence);
-    var block = c02InsertBlock('c02-artifacts-page', anchor, html);
-    var refresh = block && block.querySelector('[data-c02-artifacts-refresh]');
-    if (refresh) refresh.onclick = /** 重新拉取证据。 */ function refreshClick() { void c02RenderArtifactsPage(); };
-  } catch { /* 证据读取失败保留原页面 */ }
-}
-
 /** 读取仓库并插入 Git 页。 */
 async function c02RenderGitPage(branchName) {
   var bridge = window.myprojecttool;
