@@ -224,7 +224,7 @@ async function c02Bootstrap() {
   window.__c02Data = result;
   await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
   if (result.live) c02RelabelLive();
-  if (result.live) { void c02LoadStats(); c02WatchRoute(); c02HookNavigate(); }
+  if (result.live) { void c02LoadStats(); c02WatchRoute(); c02HookNavigate(); c02WatchDom(); }
   if (!result.live) c02MockBanner();
 }
 
