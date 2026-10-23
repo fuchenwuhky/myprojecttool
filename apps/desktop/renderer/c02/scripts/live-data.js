@@ -127,24 +127,22 @@ function c02RenderStats(summary) {
       return '<div style="display:flex;justify-content:space-between;gap:12px"><span>' + row[0] + '</span><span>'
         + String(row[1]) + '</span></div>';
     }).join('')
-    + '<button id="c02-live-refresh" style="margin-top:8px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">刷新</button>'
-    + '<button id="c02-live-records" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实记录</button>'
-    + '<button id="c02-live-nodes" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实节点</button>'
-    + '<button id="c02-live-members" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实成员</button>'
-    + '<button id="c02-live-evidence" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实证据</button>'
-    + '<button id="c02-live-git" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实提交</button>'
-    + '<button id="c02-live-new-assignment" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">新建任职</button>'
-    + '<button id="c02-live-plan" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
-    + 'border-radius:6px;background:#f9fafb;cursor:pointer">真实计划</button>';
+    + c02StatsButtonsHtml();
   document.body.appendChild(panel);
   c02WireStatsButtons(panel);
+}
+
+/** 小卡上的按钮组；保持顺序稳定，事件在 c02WireStatsButtons 里绑定。 */
+function c02StatsButtonsHtml() {
+  var items = [
+    ['c02-live-refresh', '刷新'], ['c02-live-records', '真实记录'], ['c02-live-nodes', '真实节点'],
+    ['c02-live-members', '真实成员'], ['c02-live-evidence', '真实证据'], ['c02-live-git', '真实提交'],
+    ['c02-live-new-assignment', '新建任职'], ['c02-live-plan', '真实计划']
+  ];
+  return items.map(/** 生成一个按钮。 */ function button(item) {
+    return '<button id="' + item[0] + '" style="margin-top:6px;width:100%;padding:4px;border:1px solid #e5e7eb;'
+      + 'border-radius:6px;background:#f9fafb;cursor:pointer">' + item[1] + '</button>';
+  }).join('');
 }
 
 /** 给按钮绑定点击；元素不存在时跳过。 */
