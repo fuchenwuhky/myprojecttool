@@ -105,63 +105,128 @@ function c02PageTitleIs(title) {
   });
 }
 
-/** 轮询当前页面并补齐真实数据区块；页面不在目标页时什么都不做。 */
+/** 当前是否有指定标题的二级标题。 */
+function c02HasH2(prefix) {
+  return [...document.querySelectorAll('h2')].some(/** 逐标题比较。 */ function compare(element) {
+    return element.textContent.trim().startsWith(prefix);
+  });
+}
+
+/** 记录页：空态卡片存在且未处理时替换为真实表格。 */
+function c02EnsureRecords() {
+  if (!c02PageTitleIs('原始事实记录')) return;
+  var card = document.querySelector('.empty-state-card');
+  if (!card || card.id === 'c02-records-page-done') return;
+  card.id = 'c02-records-page-done';
+  void c02RenderRecordsPage();
+}
+
+/** 节点页：出现折线图区块时补真实节点。 */
+function c02EnsureNodes() {
+  if (c02HasH2('工序折线图') && !document.getElementById('c02-nodes-page')) void c02RenderNodesPage();
+}
+
+/** 成员页：出现在岗人员标题时补真实成员。 */
+function c02EnsureTeam() {
+  if (c02HasH2('当前在岗人员') && !document.getElementById('c02-team-page')) void c02RenderTeamPage();
+}
+
+/** 证据页与 Git 页：按标题补齐各自区块。 */
+function c02EnsureArtifactsGit() {
+  if (c02HasH2('成品与证据') && !document.getElementById('c02-artifacts-page')) void c02RenderArtifactsPage();
+  if (c02HasH2('暂无 Git 提交记录') && !document.getElementById('c02-git-page')) void c02RenderGitPage();
+}
+
+/** 轮询当前页面并补齐真实数据区块。 */
 function c02WatchDom() {
   setInterval(/** 每 800ms 检查一次页面。 */ function tick() {
-    if (c02PageTitleIs('原始事实记录') && !document.getElementById('c02-records-page-done')) {
-      var card = document.querySelector('.empty-state-card');
-      if (card) { card.id = 'c02-records-page-done'; void c02RenderRecordsPage(); }
-    }
-    var onNodes = [...document.querySelectorAll('h2')].some(/** 判断是否在节点页。 */ function has(element) {
-      return element.textContent.trim().startsWith('工序折线图');
-    });
-    if (onNodes && !document.getElementById('c02-nodes-page')) void c02RenderNodesPage();
-    var onTeam = [...document.querySelectorAll('h2')].some(/** 判断是否在成员页。 */ function has(element) {
-      return element.textContent.trim().startsWith('当前在岗人员');
-    });
-    if (onTeam && !document.getElementById('c02-team-page')) void c02RenderTeamPage();
+    c02EnsureRecords();
+    c02EnsureNodes();
+    c02EnsureTeam();
+    c02EnsureArtifactsGit();
   }, 800);
 }
 
 
-/** 生成成员页真实区块：角色、启用状态与在职情况。 */
-function c02TeamPageHtml(roles, active) {
-  var rows = roles.map(/** 渲染一行角色。 */ function row(role) {
-    var state = active[role.id] ? '在职' : '未任职';
-    var enabled = role.enabled ? '启用' : '停用';
-    return '<tr><td>' + role.name + '</td><td>' + enabled + '</td><td>' + state + '</td><td>'
-      + (role.description || '') + '</td></tr>';
+/** 生成证据页真实区块；无证据时给出空态。 */
+function c02ArtifactsPageHtml(data) {
+  var items = (data && data.items) || [];
+  var rows = items.map(/** 渲染一行证据。 */ function row(item) {
+    var short = (item.sha256 || '').slice(0, 12);
+    return '<tr><td>' + item.path + '</td><td>' + item.bytes + '</td><td>' + (short || '未计算') + '</td></tr>';
   }).join('');
-  var table = roles.length > 0
+  var table = items.length > 0
     ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
-      + '<th>角色</th><th>启用</th><th>任职</th><th>说明</th></tr></thead><tbody>' + rows + '</tbody></table>'
-    : '<div style="color:#6b7280">该项目还没有登记角色</div>';
+      + '<th>路径</th><th>字节</th><th>SHA-256</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    : '<div style="color:#6b7280">该项目还没有证据文件（evidence/ 为空或不存在）</div>';
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
-    + '<strong>真实成员 · ' + roles.length + ' 个角色</strong>'
-    + '<button data-c02-team-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
+    + '<strong>真实证据 · ' + items.length + ' 个文件' + (data && data.truncated ? '（已截断）' : '') + '</strong>'
+    + '<button data-c02-artifacts-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
     + 'cursor:pointer">刷新</button></div>' + table + '</div>';
 }
 
-/** 把真实成员区块插到成员页“当前在岗人员”之前；页面不在成员页时跳过。 */
-async function c02RenderTeamPage() {
+/** 生成 Git 页真实区块；非仓库或空提交给空态。 */
+function c02GitPageHtml(data) {
+  if (!data || data.isRepo !== true) {
+    return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+      + '<strong>真实提交</strong><div style="color:#6b7280">该项目根不是 Git 仓库</div></div>';
+  }
+  var commits = (data.commits || []).slice(0, 10).map(/** 渲染一条提交。 */ function row(commit) {
+    return '<tr><td>' + (commit.hash || '').slice(0, 8) + '</td><td>' + commit.subject + '</td><td>' + commit.author
+      + '</td><td>' + commit.committedAt + '</td></tr>';
+  }).join('');
+  var table = commits.length > 0
+    ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#6b7280">'
+      + '<th>提交</th><th>标题</th><th>作者</th><th>时间</th></tr></thead><tbody>' + commits + '</tbody></table>'
+    : '<div style="color:#6b7280">该分支还没有提交</div>';
+  return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    + '<strong>真实提交 · ' + data.current + '</strong>'
+    + '<button data-c02-git-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
+    + 'cursor:pointer">刷新</button></div>' + table + '</div>';
+}
+
+/** 把区块插到指定锚点之前；锚点不存在则跳过。 */
+function c02InsertBlock(id, anchor, html) {
+  var existing = document.getElementById(id);
+  if (existing) existing.remove();
+  if (!anchor || !anchor.parentElement) return null;
+  var block = document.createElement('div');
+  block.id = id;
+  block.innerHTML = html;
+  anchor.parentElement.insertBefore(block, anchor);
+  return block;
+}
+
+/** 读取证据并插入证据页。 */
+async function c02RenderArtifactsPage() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
-  var anchor = [...document.querySelectorAll('h2')].find(/** 找成员页锚点。 */ function find(element) {
-    return element.textContent.trim().startsWith('当前在岗人员');
+  var anchor = [...document.querySelectorAll('h2')].find(/** 找证据页锚点。 */ function find(element) {
+    return element.textContent.trim().startsWith('成品与证据');
   });
-  if (!anchor || !anchor.parentElement) return;
-  var existing = document.getElementById('c02-team-page');
-  if (existing) existing.remove();
-  var block = document.createElement('div');
-  block.id = 'c02-team-page';
+  if (!anchor) return;
   try {
-    var roles = c02ItemsOf(await bridge.listRoles({ projectId: projectId }));
-    var assignments = c02ItemsOf(await bridge.listAssignments({ projectId: projectId }));
-    block.innerHTML = c02TeamPageHtml(roles, c02ActiveRoleIds(assignments));
-  } catch { /* 成员读取失败保留原页面 */ }
-  anchor.parentElement.insertBefore(block, anchor);
-  var refresh = block.querySelector('[data-c02-team-refresh]');
-  if (refresh) refresh.onclick = /** 重新拉取成员。 */ function refreshClick() { void c02RenderTeamPage(); };
+    var block = c02InsertBlock('c02-artifacts-page', anchor, c02ArtifactsPageHtml((await bridge.listEvidence({ projectId: projectId })).data));
+    var refresh = block && block.querySelector('[data-c02-artifacts-refresh]');
+    if (refresh) refresh.onclick = /** 重新拉取证据。 */ function refreshClick() { void c02RenderArtifactsPage(); };
+  } catch { /* 证据读取失败保留原页面 */ }
+}
+
+/** 读取仓库并插入 Git 页。 */
+async function c02RenderGitPage() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
+  var anchor = [...document.querySelectorAll('h2')].find(/** 找 Git 页锚点。 */ function find(element) {
+    return element.textContent.trim().startsWith('暂无 Git 提交记录');
+  });
+  if (!anchor) return;
+  try {
+    var block = c02InsertBlock('c02-git-page', anchor, c02GitPageHtml((await bridge.readGit({ projectId: projectId })).data));
+    var refresh = block && block.querySelector('[data-c02-git-refresh]');
+    if (refresh) refresh.onclick = /** 重新拉取仓库。 */ function refreshClick() { void c02RenderGitPage(); };
+  } catch { /* 仓库读取失败保留原页面 */ }
 }
