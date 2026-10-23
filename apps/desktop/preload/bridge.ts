@@ -31,6 +31,16 @@ const bridge: DiagnosticBridge = {
   getOperationResult: /** 用原请求编号查询已保存结果。 */ (params) => typed(send("operation.getResult", { requestId: params.requestId })),
   saveProject: /** 保存唯一项目与周期。 */ (params, expectedRevision) => typed(send("project.save", params, expectedRevision)),
   readProject: /** 读取项目关系快照。 */ () => typed(send("project.read", {})),
+  /** 列出项目并标出当前项目。 */
+  listProjects: () => send("project.list", {}),
+  /** 登记新项目。 */
+  registerProject: (params, expectedRevision) => send("project.register", params, expectedRevision),
+  /** 切换当前项目。 */
+  setCurrentProject: (params, expectedRevision) => send("project.setCurrent", params, expectedRevision),
+  /** 扫描项目根规范。 */
+  scanProject: (params) => send("project.scan", params),
+  /** 工作台看板聚合。 */
+  workbenchSummary: (params) => send("workbench.summary", params),
   saveTask: /** 保存任务及其依赖。 */ (params, expectedRevision) => typed(send("task.save", params, expectedRevision)),
   listTasks: /** 读取任务列表。 */ (params) => typed(send("task.list", { ...params })),
   savePlanRevision: /** 追加计划版本。 */ (params) => typed(send("plan.saveRevision", params)),
