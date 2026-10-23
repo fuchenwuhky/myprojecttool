@@ -1,0 +1,186 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>开发过程面板 · C02 前端页面草案 (可点击原型)</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/views.css">
+  <link rel="stylesheet" href="styles/git-view.css">
+  <script src="scripts/data/mock-data.js"></script>
+  <script src="scripts/app.js"></script>
+  <script src="scripts/markdown.js"></script>
+  <script src="scripts/content-view.js"></script>
+  <script src="scripts/git-view.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 左侧主导航侧边栏 -->
+    <aside class="app-sidebar" aria-label="主导航">
+      <div class="sidebar-header">
+        <div class="app-brand">
+          <div class="app-brand-icon">C2</div>
+          <span>开发过程面板</span>
+        </div>
+      </div>
+
+      <!-- 当前项目快捷卡 -->
+      <div class="sidebar-project-card" onclick="switchProjectPrompt()" title="点击切换当前项目">
+        <div class="project-card-meta">
+          <span class="project-card-name" id="sidebar-project-name">myprojecttool</span>
+          <span class="project-card-cycle" id="sidebar-project-cycle">第二周期 (C02)</span>
+        </div>
+        <span style="font-size:12px; color:var(--text-muted);">⇄</span>
+      </div>
+
+      <!-- 导航项目清单 (按 DES §2.2 四大分组) -->
+      <div class="nav-scrollable">
+        <div class="nav-group-title">启动与空间</div>
+        <button class="nav-item active" data-page="project-select">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+              <path d="M3 10h18" />
+            </svg>
+            <span>项目选择</span>
+          </div>
+        </button>
+
+        <div class="nav-group-title">过程监控</div>
+        <button class="nav-item" data-page="workbench">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>工作台看板</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="nodetree">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="9" y="3" width="6" height="5" rx="1" />
+              <rect x="3" y="16" width="6" height="5" rx="1" />
+              <rect x="15" y="16" width="6" height="5" rx="1" />
+              <path d="M12 8v4M6 16v-4h12v4" />
+            </svg>
+            <span>工序节点树</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="raw-records">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <path d="M8 8h1m3 0h4M8 12h1m3 0h4M8 16h1m3 0h4" />
+            </svg>
+            <span>原始事实记录</span>
+          </div>
+          <span class="nav-badge-count" id="sidebar-pending-count" style="display:none;">0</span>
+        </button>
+
+        <div class="nav-group-title">资料与证据</div>
+        <button class="nav-item" data-page="plans">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="8" y="2" width="8" height="4" rx="1" />
+              <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 11h8M8 16h5" />
+            </svg>
+            <span>工作计划书</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="artifacts">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m12 3 9 5v9l-9 5-9-5V8l9-5Zm-9 5 9 5 9-5M12 13v9M7.5 5.5l9 5" />
+            </svg>
+            <span>成品与证据</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="git">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="6" cy="5" r="3" />
+              <circle cx="6" cy="19" r="3" />
+              <circle cx="18" cy="6" r="3" />
+              <path d="M6 8v8M18 9a10 10 0 0 1-9 10" />
+            </svg>
+            <span>Git 提交记录</span>
+          </div>
+        </button>
+
+        <div class="nav-group-title">规范与管理</div>
+        <button class="nav-item" data-page="team">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="9" cy="7" r="3" />
+              <path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3" />
+            </svg>
+            <span>成员与分工</span>
+          </div>
+        </button>
+        <button class="nav-item" data-page="settings">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 3v4m0 6v8M12 3v10m0 6v2M20 3v4m0 6v8" />
+              <circle cx="4" cy="10" r="3" />
+              <circle cx="12" cy="16" r="3" />
+              <circle cx="20" cy="10" r="3" />
+            </svg>
+            <span>系统设置</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 侧栏底部水印 -->
+      <div class="sidebar-footer">
+        <div class="draft-watermark">
+          <span class="watermark-dot"></span>
+          <span>前端页面草案 · 示例数据</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主内容区域 -->
+    <div class="app-main">
+      <!-- 顶部信息栏 -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <nav class="breadcrumb" id="app-breadcrumb" aria-label="面包屑导航">
+            <!-- 动态生成面包屑 -->
+          </nav>
+        </div>
+        <div class="topbar-right">
+          <span id="collector-status-pill" class="badge badge-status-success">采集正常</span>
+          <span class="sample-data-tag">示例数据 · 草案原型</span>
+          <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);" id="system-clock">Asia/Shanghai</span>
+        </div>
+      </header>
+
+      <!-- 动态渲染视口容器 -->
+      <main class="app-content-viewport" id="viewport-container" tabindex="-1">
+        <!-- 由 app.js 动态填充具体页面视图 -->
+      </main>
+    </div>
+  </div>
+
+  <!-- 全局演练切换器 (右下角悬浮) -->
+  <div class="scenario-floating-bar">
+    <span>演示场景模拟:</span>
+    <select class="scenario-select" onchange="setScenario(this.value)">
+      <option value="normal">标准正常状态</option>
+      <option value="empty">空态 (无节点/无计划)</option>
+      <option value="offline">采集通路断开 (离线缓存)</option>
+      <option value="invalid_dir">目录不合规 (待核对告警)</option>
+      <option value="identity_mismatch">成员身份未上报异常</option>
+      <option value="stale">数据状态过时提醒</option>
+      <option value="no_permission">权限受限 / 只读保护</option>
+    </select>
+  </div>
+
+  <!-- 全局模态弹窗挂载点 -->
+  <div id="modal-container"></div>
+</body>
+</html>
