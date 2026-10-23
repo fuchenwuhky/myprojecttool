@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { closeHarness, openHarness, prepareProject, prepareSource } from "../harness.js";
-import { ingestQoderLog } from "../../../packages/collectors/adapters/qoder/ingest.js";
+import { closeHarness, openHarness, prepareProject, prepareSource } from "../../harness.js";
+import { ingestQoderLog } from "../../../../packages/collectors/adapters/qoder/ingest.js";
 
 /** 统计 observation 行数；用于断言增量与去重。 */
 function countRows(harness: { deps: { database: { get: (sql: string, params: unknown[]) => unknown } } }): number {

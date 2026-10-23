@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { closeHarness, openHarness, prepareProject, prepareSource } from "../harness.js";
-import { scanQoderRoot } from "../../../packages/collectors/adapters/qoder/scan.js";
+import { closeHarness, openHarness, prepareProject, prepareSource } from "../../harness.js";
+import { scanQoderRoot } from "../../../../packages/collectors/adapters/qoder/scan.js";
 
 /** 一行合法日志。 */
 function line(seq: number): string {

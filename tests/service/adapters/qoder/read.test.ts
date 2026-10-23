@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readQoderLog, toQoderEvent } from "../../../packages/collectors/adapters/qoder/read.js";
+import { readQoderLog, toQoderEvent } from "../../../../packages/collectors/adapters/qoder/read.js";
 
 test("合法行归一化为时间、类型与摘要", /** 验证字段映射。 */ () => {
   const event = toQoderEvent(JSON.stringify({ ts: "2026-10-22T21:50:37.381+08:00", seq: 911, type: "session.phase.started", data: { phase: "mcp_context.refresh" } }));

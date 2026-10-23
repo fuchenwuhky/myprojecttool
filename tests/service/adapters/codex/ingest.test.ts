@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { closeHarness, openHarness, prepareProject, prepareSource } from "../harness.js";
-import { ingestCodexLog } from "../../../packages/collectors/adapters/codex/ingest.js";
+import { closeHarness, openHarness, prepareProject, prepareSource } from "../../harness.js";
+import { ingestCodexLog } from "../../../../packages/collectors/adapters/codex/ingest.js";
 
 /** 一行 rollout 记录。 */
 function line(ordinal: number, type: string): string {
