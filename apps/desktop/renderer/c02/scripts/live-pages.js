@@ -67,7 +67,7 @@ function c02NodesPageHtml(nodes) {
   var table = nodes.length > 0
     ? '<table class="data-table"><thead><tr style="text-align:left;color:#6b7280">'
       + '<th>编号</th><th>名称</th><th>状态</th><th>证据</th></tr></thead><tbody>' + rows + '</tbody></table>'
-    : '<div style="color:#6b7280">该项目还没有登记节点（.c01/nodes.json 为空或不存在）；上方示意图为草案示例</div>';
+    : '<div style="color:#6b7280">该项目还没有登记节点（.c01/nodes.json 为空或不存在），可点上方按钮从计划生成</div>';
   return '<div style="margin:12px 0;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
     + '<strong>真实节点 · ' + nodes.length + ' 个</strong>'
@@ -436,9 +436,9 @@ async function c02SyncDraftNodes() {
       row.nodesSample = false;
       return row.nodes.length;
     }
-    row.nodes = window.__c02SampleNodes || [];
-    row.graphLines = window.__c02SampleLines || [];
-    row.nodesSample = row.nodes.length > 0;
+    row.nodes = [];
+    row.graphLines = [];
+    row.nodesSample = false;
     return 0;
   } catch {
     return 0;
