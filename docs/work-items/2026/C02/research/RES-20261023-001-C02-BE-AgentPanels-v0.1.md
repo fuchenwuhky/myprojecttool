@@ -41,3 +41,23 @@
 1. 网络恢复后拉取 shortlist（vibe-kanban、mission-control、crystal、jinn）README/LICENSE，逐条核实上表描述；
 2. 产出《可复用机制清单 v1.1》：每条注明“借鉴/复制/不可用”与许可证结论；
 3. 交计划方决定是否纳入下一轮（本轮不改 C02 范围）。
+
+## 5. 许可证与活跃度核实（2026-10-23，GitHub API）
+
+| 仓库 | Stars | License | 最近推送 | 复用判断 |
+|---|---|---|---|---|
+| BloopAI/vibe-kanban | 28,438 | **Apache-2.0** | 2026-09-19 | 可借鉴结构；复制代码需保留 NOTICE/许可声明 |
+| builderz-labs/mission-control | 6,388 | **MIT** | 2026-10-23 | 可借鉴，代码复用成本低（保留版权声明） |
+| stravu/crystal | 3,131 | **MIT** | 2026-02-26 | 可借鉴 worktree 隔离思路；近半年无更新，注意陈旧 |
+| Mng-dev-ai/agentrove | 340 | **Apache-2.0** | 2026-10-23 | 可借鉴多人格/沙箱边界 |
+| hristo2612/jinn | 325 | **MIT** | 2026-09-27 | 可借鉴轻量网关形态 |
+| langgenius/dify | 159,315 | NOASSERTION（自定义，含多租户限制） | 2026-10-23 | **不复制代码**，只参考面板信息密度 |
+| langfuse/langfuse | 36,241 | NOASSERTION（MIT 内核 + EE 目录） | 2026-10-23 | 只参考 trace/花费模型，复制前需逐目录核对 |
+| CherryHQ/cherry-studio | 52,904 | **AGPL-3.0** | 2026-10-23 | **禁止复制代码**（copyleft 传染）；只借鉴信息组织 |
+| omnight-ai/omnigent | — | — | — | API 404，仓库名待核实 |
+
+结论：
+1. 结构/交互借鉴范围：vibe-kanban、mission-control、crystal、agentrove、jinn；
+2. 可复制代码的白名单（需带版权声明）：Apache-2.0 与 MIT 五项；
+3. dify/langfuse 的自定义许可与 cherry 的 AGPL 一律不复制实现，只参考交互；
+4. 后续如复制，须在 COD 记录仓库、提交 SHA、许可证与改动范围。
