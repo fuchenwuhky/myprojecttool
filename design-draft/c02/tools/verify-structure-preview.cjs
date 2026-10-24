@@ -9,6 +9,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
+const { runPlanEditorChecks } = require('./checks/plan-editor-checks.cjs');
 
 const root = path.resolve(__dirname, '..');
 const delivery = path.resolve(root, '../../docs/work-items/2026/C02/delivery');
@@ -139,10 +140,11 @@ async function check(name, expression) {
   console.log(`${result.pass ? 'PASS' : 'FAIL'} ${name}: ${JSON.stringify(result)}`);
 }
 
-async function capture(name) {
+async function capture(name, exactName = false) {
+  if (!exactName) return;
   await new Promise(r => setTimeout(r, 200));
   const res = await send('Page.captureScreenshot', { format: 'png' });
-  const filename = `S11-${name}.png`;
+  const filename = name;
   const buf = Buffer.from(res.data, 'base64');
   const p1 = path.join(root, 'screenshots', filename);
   const p2 = path.join(delivery, 'screenshots', filename);
@@ -367,12 +369,7 @@ async function runStructureChainAndScreenshots() {
     return { pass: rows === 2 && vpText.includes('更早的成品 · 2 项'), rows };
   })()`);
 
-  await load('plans', 1280);
-  await check('Plans view: current in front & 更早版本 · 2 份 collapsed', `(()=>{
-    const items = document.querySelectorAll('.plans-sidebar .plan-list-item').length;
-    const vpText = document.querySelector('#viewport-container').innerText;
-    return { pass: items === 1 && vpText.includes('更早版本 · 2 份'), items };
-  })()`);
+  await runPlanEditorChecks({ load, evaluate, check, capture });
 
   await load('git', 1280);
   await check('Git view: shows recent commits first & 还有 3 条 button', `(()=>{
@@ -447,13 +444,15 @@ async function main() {
       'scripts/markdown.js',
       'scripts/mock-data.js',
       'scripts/questions-view.js',
+      'scripts/plans/plan-editor.js',
       'scripts/structure-preview.js',
       'scripts/collapse/list-collapse.js',
       'styles/base.css',
       'styles/views.css',
       'styles/git-view.css',
       'styles/structure-preview.css',
-      'tools/verify-structure-preview.cjs'
+      'tools/verify-structure-preview.cjs',
+      'tools/checks/plan-editor-checks.cjs'
     ];
     for (const f of trackedFiles) {
       const full = path.join(root, f);
@@ -473,7 +472,7 @@ async function main() {
     report.errors.push(String(err.stack || err));
     report.passed = false;
   } finally {
-    fs.writeFileSync(path.join(delivery, 'S11-questions-clean-checks.json'), JSON.stringify(report, null, 2));
+    fs.writeFileSync(path.join(delivery, 'S12-plans-wysiwyg-checks.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, layouts: report.layouts.length, screenshots: report.screenshots.length, errors: report.errors }, null, 2));
     if (send) { try { await send('Browser.close'); } catch {} }
     socket?.close();

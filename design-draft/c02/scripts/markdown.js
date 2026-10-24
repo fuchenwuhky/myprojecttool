@@ -1,4 +1,4 @@
-/* 轻量 Markdown 子集：只生成受控标签，不接受原始 HTML；代码内容只转义。 */
+/* 轻量 Markdown 子集：只生成受控标签，不接受原始 HTML；支持排版 DOM 反序列化回 Markdown。 */
 const C02Markdown = (() => {
   const MAX_DEPTH = 16;
 
@@ -90,13 +90,27 @@ const C02Markdown = (() => {
     }
     if (text[0] === '[' && allowLinks) return linkToken(text, depth) || nodeToken(text);
     const strong = /^(\*\*|__)(?=\S)/.exec(text);
-    if (!strong) return null;
-    const end = strongEnd(text, strong[0]);
-    if (end < 0) return null;
-    return {
-      length: end + strong[0].length,
-      html: `<strong>${inline(text.slice(strong[0].length, end), depth + 1, allowLinks)}</strong>`
-    };
+    if (strong) {
+      const end = strongEnd(text, strong[0]);
+      if (end >= 0) {
+        return {
+          length: end + strong[0].length,
+          html: `<strong>${inline(text.slice(strong[0].length, end), depth + 1, allowLinks)}</strong>`
+        };
+      }
+    }
+    if (text[0] === '*' && text[1] && text[1] !== '*' && /\S/.test(text[1])) {
+      for (let i = 1; i < text.length; i++) {
+        if (text[i] === '\\') { i++; continue; }
+        const code = text[i] === '`' ? codeToken(text.slice(i)) : null;
+        if (code) { i += code.length - 1; continue; }
+        if (text.startsWith('**', i)) { i++; continue; }
+        if (text[i] === '*' && /\S/.test(text[i - 1])) {
+          return { length: i + 1, html: `<em>${inline(text.slice(1, i), depth + 1, allowLinks)}</em>` };
+        }
+      }
+    }
+    return null;
   }
 
   // 扫描行内文本并转义所有非结构字符；深度上限防止恶意嵌套耗尽栈。
@@ -285,7 +299,143 @@ const C02Markdown = (() => {
     return blocks(String(md).replace(/\r\n?/g, '\n').split('\n'));
   }
 
-  return { render, inline };
+  // 将排版编辑区内的行内 DOM 节点反序列化为受支持 Markdown 语法。
+  function serializeInlineNode(node) {
+    if (!node) return '';
+    if (node.nodeType === 3) return (node.nodeValue || '').replace(/\u00a0/g, ' ');
+    if (node.nodeType !== 1) return '';
+    const tag = node.tagName.toUpperCase();
+    if (tag === 'BR') return '\n';
+    if (tag === 'STRONG' || tag === 'B') {
+      const inner = serializeInlineChildren(node).trim();
+      return inner ? `**${inner}**` : '';
+    }
+    if (tag === 'EM' || tag === 'I') {
+      const inner = serializeInlineChildren(node).trim();
+      return inner ? `*${inner}*` : '';
+    }
+    if (tag === 'CODE') {
+      const raw = (node.textContent || '').replace(/\r?\n/g, ' ').trim();
+      if (!raw) return '';
+      return raw.includes('`') ? `\`\` ${raw} \`\`` : `\`${raw}\``;
+    }
+    if (tag === 'A') {
+      const label = serializeInlineChildren(node).trim();
+      if (node.classList.contains('markdown-node-link')) return (node.textContent || '').trim();
+      const href = (node.getAttribute('href') || '').trim();
+      if (href === '#node-detail' && /^\[(?:C\d{2}(?:-[A-Z0-9]+)+|ECOMM-\d+|CSP-\d+)\]$/.test(label)) return label;
+      return href ? `[${label || href}](${href})` : label;
+    }
+    return serializeInlineChildren(node);
+  }
+
+  function serializeInlineChildren(parent) {
+    return Array.from(parent.childNodes || []).map(serializeInlineNode).join('');
+  }
+
+  function serializeTable(tableEl) {
+    const rows = Array.from(tableEl.querySelectorAll('tr'));
+    if (!rows.length) return '';
+    const cellsByRow = rows.map(tr => Array.from(tr.children).map(c =>
+      serializeInlineChildren(c).replace(/\r?\n/g, ' ').trim().replace(/\|/g, '\\|')
+    ));
+    const width = Math.max(1, ...cellsByRow.map(r => r.length));
+    const pad = r => Array.from({ length: width }, (_, i) => r[i] ?? '');
+    const header = pad(cellsByRow[0]);
+    const lines = [`| ${header.join(' | ')} |`, `| ${header.map(() => '---').join(' | ')} |`];
+    for (let i = 1; i < cellsByRow.length; i++) lines.push(`| ${pad(cellsByRow[i]).join(' | ')} |`);
+    return lines.join('\n');
+  }
+
+  function serializeList(listEl, depth = 0) {
+    const ordered = listEl.tagName.toUpperCase() === 'OL';
+    const startNum = ordered ? (Number.parseInt(listEl.getAttribute('start') || '1', 10) || 1) : 1;
+    const items = Array.from(listEl.children).filter(c => c.tagName && c.tagName.toUpperCase() === 'LI');
+    const lines = [];
+    items.forEach((li, idx) => {
+      const prefix = `${'  '.repeat(depth)}${ordered ? `${startNum + idx}. ` : '- '}`;
+      const textParts = [];
+      const subLists = [];
+      Array.from(li.childNodes).forEach(child => {
+        if (child.nodeType === 1 && (child.tagName.toUpperCase() === 'UL' || child.tagName.toUpperCase() === 'OL')) {
+          subLists.push(serializeList(child, depth + 1));
+        } else if (child.nodeType === 1 && (child.tagName.toUpperCase() === 'P' || child.tagName.toUpperCase() === 'DIV')) {
+          const t = serializeInlineChildren(child).trim();
+          if (t) textParts.push(t);
+        } else {
+          const t = serializeInlineNode(child);
+          if (t) textParts.push(t);
+        }
+      });
+      const mainText = textParts.join(' ').replace(/\s*\n\s*/g, ' ').trim();
+      lines.push(`${prefix}${mainText}`);
+      subLists.filter(Boolean).forEach(sub => lines.push(sub));
+    });
+    return lines.join('\n');
+  }
+
+  function serializeBlocks(container) {
+    const out = [];
+    Array.from(container.childNodes || []).forEach(node => {
+      if (node.nodeType === 3) {
+        const t = (node.nodeValue || '').replace(/\u00a0/g, ' ').trim();
+        if (t) out.push(t);
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      const tag = node.tagName.toUpperCase();
+      if (/^H[1-6]$/.test(tag)) {
+        const text = serializeInlineChildren(node).replace(/\r?\n/g, ' ').trim();
+        if (text) out.push(`${'#'.repeat(Number(tag[1]))} ${text}`);
+      } else if (tag === 'P') {
+        const text = serializeInlineChildren(node).trim();
+        if (text) out.push(text);
+      } else if (tag === 'PRE') {
+        const codeEl = node.querySelector('code') || node;
+        const langMatch = /language-([A-Za-z0-9_-]+)/.exec(codeEl.className || '');
+        const lang = langMatch ? langMatch[1] : '';
+        const raw = (codeEl.textContent || '').replace(/\r\n?/g, '\n').replace(/\n$/, '');
+        out.push(`\`\`\`${lang}\n${raw}\n\`\`\``);
+      } else if (tag === 'BLOCKQUOTE') {
+        const inner = serializeBlocks(node);
+        if (inner) out.push(inner.split('\n').map(l => (l ? `> ${l}` : '>')).join('\n'));
+      } else if (tag === 'UL' || tag === 'OL') {
+        const listMd = serializeList(node, 0);
+        if (listMd) out.push(listMd);
+      } else if (tag === 'TABLE') {
+        const tbl = serializeTable(node);
+        if (tbl) out.push(tbl);
+      } else if (tag === 'DIV' || tag === 'SECTION' || tag === 'ARTICLE') {
+        const innerTable = node.classList.contains('table-responsive') ? node.querySelector('table') : null;
+        if (innerTable) {
+          const tbl = serializeTable(innerTable);
+          if (tbl) out.push(tbl);
+        } else if (node.querySelector('h1,h2,h3,h4,h5,h6,p,ul,ol,table,blockquote,pre')) {
+          const inner = serializeBlocks(node);
+          if (inner) out.push(inner);
+        } else {
+          const text = serializeInlineChildren(node).trim();
+          if (text) out.push(text);
+        }
+      } else {
+        const text = serializeInlineNode(node).trim();
+        if (text) out.push(text);
+      }
+    });
+    return out.join('\n\n').trim();
+  }
+
+  function toMarkdown(rootOrHtml) {
+    if (!rootOrHtml) return '';
+    if (typeof rootOrHtml === 'string') {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = rootOrHtml;
+      return serializeBlocks(tmp);
+    }
+    return serializeBlocks(rootOrHtml);
+  }
+
+  return { render, inline, toMarkdown };
 })();
 
 // P04/P05/P06 共用的全局入口；escapeHtml 由现有 app.js 提供。
@@ -296,4 +446,9 @@ function renderMarkdownToHtml(md) {
 // 保留旧行内解析入口，供既有调用方复用安全文本与节点链接处理。
 function parseInlineMarkdown(text) {
   return C02Markdown.inline(text);
+}
+
+// 将排版后的工作计划编辑 DOM 转回 Markdown 文本。
+function htmlToMarkdown(rootOrHtml) {
+  return C02Markdown.toMarkdown(rootOrHtml);
 }
