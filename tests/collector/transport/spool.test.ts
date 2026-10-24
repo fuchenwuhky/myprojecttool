@@ -88,6 +88,32 @@ test("接收端恢复后队列补送落盘条目且不重复落盘", /** 验证�
   }
 });
 
+test("关闭队列后停止重试与入队，落盘条目保留", /** 验证取消不留下持续重试，待发内容仍可下次补送。 */ async () => {
+  const dir = mkdtempSync(join(tmpdir(), "c01-spool-"));
+  try {
+    const spool = createSpool(dir);
+    let calls = 0;
+    const queue = new ObservationQueue(/** 始终返回可重试失败。 */ async (): Promise<SendOutcome> => {
+      calls += 1;
+      return "retry";
+    }, { spool, backoffMs: 1000, windowMs: 60_000,
+      sleep: /** 永不自行结束，只由关闭信号唤醒。 */ () => new Promise<void>(/** 不主动完成。 */ () => undefined) });
+    queue.enqueue(entry(1));
+    const draining = queue.drain();
+    await new Promise(/** 让首条发送先发生。 */ (resolve) => setTimeout(resolve, 10));
+    queue.close();
+    await draining;
+    const settled = calls;
+    await new Promise(/** 观察一段退避时间。 */ (resolve) => setTimeout(resolve, 30));
+    assert.equal(calls, settled);
+    assert.equal(queue.enqueue(entry(2)), false);
+    assert.equal(queue.state.gaps, 1);
+    assert.deepEqual(spool.load().map(/** 取出事件身份用于断言。 */ (item) => item.eventIdentity), ["事件-1"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("离线超过重试窗口仍保留落盘条目，重开后补送", /** 验证超窗不丢条目、下次启动继续补送。 */ async () => {
   const dir = mkdtempSync(join(tmpdir(), "c01-spool-"));
   try {
