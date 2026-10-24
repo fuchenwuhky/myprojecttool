@@ -1,21 +1,17 @@
 /**
- * C02 空态隐藏：注入真实数据后，只收起“暂无/尚未”的标题与紧邻说明，不动页面容器。
+ * C02 草案空态收起：仅在真实区块确实替换该空态时收起对应卡片，不隐藏其它页面的真实空态。
  */
 
-/** 收起承载真实数据后仍然存在的草案空态；只处理标题本身与紧邻说明。 */
-function c02HideDraftEmpty() {
-  var cards = document.querySelectorAll('.empty-state-card');
-  for (var i = 0; i < cards.length; i += 1) {
-    if (cards[i].id === 'c02-records-page-done' || cards[i].querySelector('[id^="c02-"]')) continue;
-    cards[i].style.display = 'none';
+/** 收起注入区块所在的那一个草案空态卡片；没有该卡片时不做任何隐藏。 */
+function c02HideDraftEmpty(block) {
+  if (!block) return;
+  var card = block.closest ? block.closest('.empty-state-card') : null;
+  if (card && card !== block) {
+    card.style.display = 'none';
+    return;
   }
-  var headings = document.querySelectorAll('h2');
-  for (var j = 0; j < headings.length; j += 1) {
-    var heading = headings[j];
-    if (!/暂无数据|尚未/.test(heading.textContent)) continue;
-    heading.style.display = 'none';
-    var next = heading.nextElementSibling;
-    if (!next || next.querySelector('[id^="c02-"]')) continue;
-    if (next.textContent.length <= 200) next.style.display = 'none';
+  var previous = block.previousElementSibling;
+  if (previous && previous.classList && previous.classList.contains('empty-state-card')) {
+    previous.style.display = 'none';
   }
 }

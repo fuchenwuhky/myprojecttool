@@ -42,7 +42,7 @@ function c02HookNavigate() {
 }
 
 
-/** 生成节点页内真实区块；无节点时说明草案示例与真实空态。 */
+/** 生成节点页内真实区块；无节点时如实说明节点文件为空。 */
 function c02NodesPageHtml(nodes) {
   var rows = nodes.map(/** 渲染一行节点。 */ function row(node) {
     var evidence = node.hasEvidence ? '已有证据' : '缺证据';
@@ -184,8 +184,7 @@ function c02ArtifactsPageHtml(data) {
     + 'cursor:pointer">刷新</button></div>' + table + '</div>';
 }
 
-/** 生成 Git 页真实区块；非仓库或空提交给空态。 */
-/** 读取仓库并插入 Git 页。 */
+/** 读取仓库并插入 Git 页真实区块；非仓库或空提交由区块自身给出空态。 */
 async function c02RenderGitPage(branchName) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
@@ -222,8 +221,7 @@ function c02WorkbenchPageHtml(overview) {
     + '<strong>真实汇总</strong>'
     + '<button data-c02-workbench-refresh style="border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;'
     + 'cursor:pointer">刷新</button></div>'
-    + '<table class="data-table"><tbody>' + rows + '</tbody></table>'
-    + '<div style="margin-top:6px;color:#92400e">说明：下方角色色看板与时间分区仍为草案示例，真实数字以本表为准</div></div>';
+    + '<table class="data-table"><tbody>' + rows + '</tbody></table></div>';
 }
 
 /** 工作台锚点：优先标题行，其次页面内容区首位。 */
@@ -340,7 +338,8 @@ async function c02RenderPlanPage() {
 
 
 /** 把真实节点映射成草案节点形状，供折线图/节点树渲染；字段缺失用中性默认值。 */
-function c02DraftNodes(nodes) {
+function c02DraftNodes(nodes, roleNames) {
+  var names = roleNames || {};
   return nodes.map(/** 逐节点映射。 */ function map(node, index) {
     var period = node.updatedAt ? node.updatedAt.slice(0, 10) : '';
     return {
@@ -350,11 +349,11 @@ function c02DraftNodes(nodes) {
       period: period,
       stageId: node.id,
       stageName: node.name,
-      role: 'backend',
-      roleName: '后端施工',
-      roleColor: 'backend',
-      assignee: 'dsh',
-      model: 'deepseekv4.1flash',
+      role: node.ownerRoleId || '',
+      roleName: names[node.ownerRoleId] || node.ownerRoleId || '未登记',
+      roleColor: 'neutral',
+      assignee: '未登记',
+      model: '未登记',
       appointmentId: '',
       timeline: { planStart: period, planEnd: period, actualStart: period, actualEnd: period, progressPercent: 0 },
       status: index === 0 ? 'in_progress' : 'pending',
@@ -370,19 +369,30 @@ function c02DraftNodes(nodes) {
   });
 }
 
-/** 拉取真实节点并写入草案项目（当前项目 id 与别名各写一份），使节点页能正常渲染。 */
+/** 角色编号到名称的映射；读取失败时返回空表，节点按编号原样显示。 */
+async function c02RoleNames(bridge, projectId) {
+  try {
+    var items = c02ItemsOf(await bridge.projectRoles({ projectId: projectId }));
+    var names = {};
+    items.forEach(/** 写入角色名称。 */ function write(role) { names[role.id] = role.name; });
+    return names;
+  } catch {
+    return {};
+  }
+}
+
+/** 拉取真实节点并写入当前项目行，使节点页能正常渲染。 */
 async function c02SyncDraftNodes() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return 0;
-  var rows = [MOCK_PROJECTS[projectId], MOCK_PROJECTS['proj-alpha']].filter(/** 去重去空。 */ function pick(row, index, list) {
-    return row && list.indexOf(row) === index;
-  });
+  var rows = c02DraftRows(projectId);
   if (rows.length === 0) return 0;
   try {
     var data = (await bridge.nodeTree({ projectId: projectId })).data || {};
     var real = data.nodes || [];
-    var mapped = real.length > 0 ? c02DraftNodes(real) : [];
+    var names = real.length > 0 ? await c02RoleNames(bridge, projectId) : {};
+    var mapped = real.length > 0 ? c02DraftNodes(real, names) : [];
     var lines = real.length > 0 ? c02NodeLines(mapped) : [];
     rows.forEach(/** 写入每一份草案项目。 */ function write(row) {
       row.nodes = mapped;
@@ -395,14 +405,43 @@ async function c02SyncDraftNodes() {
   }
 }
 
-/** 当前项目与别名两份草案行，去重去空。 */
+/** 当前项目行；没有任何真实项目时返回空数组，不再使用示例或别名。 */
 function c02DraftRows(projectId) {
-  var candidates = [MOCK_PROJECTS[projectId], MOCK_PROJECTS['proj-alpha']];
-  var rows = [];
-  for (var i = 0; i < candidates.length; i += 1) {
-    if (candidates[i] && rows.indexOf(candidates[i]) < 0) rows.push(candidates[i]);
+  var row = projectId ? c02StoredProject(projectId) : null;
+  return row ? [row] : [];
+}
+
+/** 把真实提交映射成 P07 页面使用的形状；父关系服务未提供时留空，不猜测。 */
+function c02DraftCommits(data) {
+  if (!data || data.isRepo !== true) return [];
+  return (data.commits || []).map(/** 逐条映射。 */ function map(commit) {
+    return {
+      hash: (commit.hash || '').slice(0, 8), fullHash: commit.hash || '',
+      message: commit.subject || '', author: commit.author || '未提供',
+      date: commit.committedAt || '', branch: data.current || '未提供分支',
+      parents: null, parentRelation: 'unknown'
+    };
+  });
+}
+
+/** 读取当前分支最近提交并写入当前项目行，让 P07 页面显示真实提交。 */
+async function c02SyncDraftGit() {
+  var bridge = window.myprojecttool;
+  var projectId = c02ProjectId();
+  if (!bridge || projectId === null) return 0;
+  var rows = c02DraftRows(projectId);
+  if (rows.length === 0) return 0;
+  try {
+    var data = (await bridge.readGit({ projectId: projectId })).data || {};
+    var list = c02DraftCommits(data);
+    rows.forEach(/** 写入当前项目行。 */ function write(row) {
+      row.defaultBranch = data.current || '';
+      row.gitCommits = list;
+    });
+    return list.length;
+  } catch {
+    return 0;
   }
-  return rows;
 }
 
 /** 真实计划转成草案计划条目。 */
@@ -412,7 +451,7 @@ function c02PlanToDraft(plan) {
   return {
     id: plan.id, number: plan.documentId, title: plan.documentId, version: plan.versionLabel,
     date: (plan.createdAt || '').slice(0, 10), status: 'approved', statusLabel: '已登记',
-    coveredStages: names, nodeCount: stages.length, author: 'dsh', contentMarkdown: plan.content || ''
+    coveredStages: names, nodeCount: stages.length, author: plan.authorName || '未登记', contentMarkdown: plan.content || ''
   };
 }
 

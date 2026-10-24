@@ -19,48 +19,6 @@
   "generatedFiles": [
     "package-lock.json"
   ],
-  "prototypeDebt": {
-    "apps/desktop/renderer/c02/scripts/app.js": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案正文，逐字节复制",
-      "owner": "反重力（前端视觉），按 U2 迁入 React+TS",
-      "reason": "R0 只固定入口与责任表，不整套重做；迁移前按手工原型计，不冒充生成文件"
-    },
-    "apps/desktop/renderer/c02/scripts/content-view.js": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案正文，逐字节复制",
-      "owner": "反重力（前端视觉），按 U2 迁入 React+TS",
-      "reason": "同上；本文件已低于 500 行，仍登记来源以免与产品代码混淆"
-    },
-    "apps/desktop/renderer/c02/scripts/git-view.js": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案正文，逐字节复制",
-      "owner": "反重力（前端视觉），按 U2 迁入 React+TS",
-      "reason": "同上；本文件已低于 500 行，仍登记来源以免与产品代码混淆"
-    },
-    "apps/desktop/renderer/c02/scripts/markdown.js": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案正文，逐字节复制",
-      "owner": "反重力（前端视觉），按 U2 迁入 React+TS",
-      "reason": "同上；本文件已低于 500 行，仍登记来源以免与产品代码混淆"
-    },
-    "apps/desktop/renderer/c02/scripts/data/mock-data.js": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案示例数据，逐字节复制",
-      "owner": "反重力（前端视觉），按 R2 替换为真实读取与空态",
-      "reason": "草案示例数据仍被页面读取；R0 不删数据也不冒充生成文件"
-    },
-    "apps/desktop/renderer/c02/styles/base.css": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案样式，逐字节复制",
-      "owner": "反重力（前端视觉），按 U2 迁入组件样式",
-      "reason": "草案样式仍是已确认视觉；R0 不改视觉，只登记来源"
-    },
-    "apps/desktop/renderer/c02/styles/views.css": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案样式，逐字节复制",
-      "owner": "反重力（前端视觉），按 U2 迁入组件样式",
-      "reason": "同上"
-    },
-    "apps/desktop/renderer/c02/styles/git-view.css": {
-      "source": "frontend/C01 c02-design-draft @ e225baa 设计草案样式，逐字节复制",
-      "owner": "反重力（前端视觉），按 U2 迁入组件样式",
-      "reason": "同上；本文件已低于 500 行"
-    }
-  },
   "authoredExtensions": [
     ".ts",
     ".tsx",

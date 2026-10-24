@@ -18,11 +18,17 @@ function c02ProjectListHtml(projects) {
 async function c02ReloadProjectData() {
   var result = await c02Boot();
   window.__c02Data = result;
+  if (typeof AppState !== 'undefined') {
+    AppState.scenario = result.live ? 'normal' : 'offline';
+    if (c02StoreCurrentId()) AppState.currentProjectId = c02StoreCurrentId();
+  }
   var blocks = document.querySelectorAll('[id^="c02-"]');
   for (var i = 0; i < blocks.length; i += 1) blocks[i].remove();
   await c02SyncDraftNodes();
+  await c02SyncDraftGit();
   await c02SyncDraftPlan();
   await c02SyncDraftMembers();
+  await c02SyncDraftRecords();
   var page = (window.AppState && AppState.currentPage) || 'workbench';
   navigateTo('workbench');
   if (page !== 'workbench') navigateTo(page);

@@ -73,7 +73,7 @@ async function c02LoadPageFilters(bridge, projectId, state) {
   if (overview && overview.data) state.total = overview.data.records;
 }
 
-/** 拉取并渲染记录页；mode 为空时沿用当前模式。 */
+/** 拉取并渲染记录页；记录页已由页面模块渲染真实表格或真实空态时不再覆盖。 */
 async function c02LoadRecordsPage(mode) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
@@ -87,6 +87,7 @@ async function c02LoadRecordsPage(mode) {
     var page = await bridge.listObservations(c02PageRecordParams(projectId, state));
     state.items = c02ItemsOf(page);
     state.cursor = page && page.data ? page.data.nextCursor : null;
+    if (state.items.length === 0) return;
     card.innerHTML = c02RecordsPageHtml(state, state.items);
     c02WirePageFilters(card, state);
   } catch { /* 读取失败保留原空态 */ }

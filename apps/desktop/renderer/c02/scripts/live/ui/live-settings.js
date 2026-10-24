@@ -66,7 +66,7 @@ function c02SettingsPageHtml(status, overview, sources, roots) {
     + 'cursor:pointer">刷新</button></div>' + c02EnvRowsHtml(status, overview)
     + '<div style="margin-top:10px"><strong>采集来源</strong></div>' + c02SourcesHtml(sources)
     + '<div style="margin-top:10px"><strong>采集根目录</strong></div>' + c02RootsHtml(roots)
-    + '<div style="margin-top:6px;color:#92400e">说明：草案设置页的示例开关未接入，真实环境信息以本表为准</div></div>';
+    + '<div style="margin-top:6px;color:#92400e">说明：本表只展示本地服务当前提供的信息；未接入的开关不在此处改写服务配置</div></div>';
 }
 
 /** 把真实环境信息插到设置页顶部；不在设置页时跳过。 */

@@ -1,6 +1,6 @@
 /**
- * C02 渲染层数据引导：有 Electron 桥时用真实数据替换示例数据，再加载页面脚本；
- * 服务尚未就绪时短暂重试，始终失败才回退示例并标注。
+ * C02 渲染层数据引导：从本地服务读取真实项目后加载页面脚本；
+ * 没有项目显示空态，服务不可达显示未连接，不回退任何示例数据。
  */
 
 /** 依次加载脚本，保证页面脚本在数据就绪后执行。 */
@@ -21,13 +21,9 @@ function c02LoadOne(src) {
   });
 }
 
-/** 清空示例项目。 */
-function c02ClearMock() {
-  for (const key of Object.keys(MOCK_PROJECTS)) delete MOCK_PROJECTS[key];
-}
-
-/** 把一条真实项目写成页面需要的形状；未知字段给空值，页面按空态显示。 */
+/** 把一条真实项目写成页面需要的形状；未知字段留空，页面按空态或未提供显示。 */
 function c02ToProjectRow(project, extras) {
+  const scan = extras.compliance[project.id] || null;
   return {
     id: project.id,
     name: project.name,
@@ -40,68 +36,91 @@ function c02ToProjectRow(project, extras) {
     currentStage: '',
     lastOpened: project.createdAt || '',
     status: project.isCurrent ? 'active' : 'idle',
-    collectorStatus: extras.collector,
-    directoryCompliance: extras.compliance[project.id]
-      || { status: 'unknown', scannedPaths: 0, validPaths: 0, pendingPaths: 0, noticeMessage: '尚未扫描' },
+    collectorStatus: { connected: null, lastHeartbeat: null },
+    directoryCompliance: c02ComplianceFromScan(scan),
     cycles: [],
-    members: { activeRoles: [], history: [] },
-    plans: [],
-    rawRecords: [],
-    settings: {
-      project: {
-        name: project.name,
-        cycleStructure: '当前周期',
-        currentCycle: '当前周期',
-        directory: project.rootPath || '',
-        gitRepo: ''
-      },
-      collector: {
-        dshPlugin: '未安装', port: 0, serverPid: 0, mode: '未配置', autoRetry: '否'
-      },
-      directoryTemplate: {
-        standardTree: [
-          { path: '.c01/project.json', desc: '项目定义', status: 'valid' },
-          { path: '.c01/roles.json', desc: '角色与任职', status: 'valid' },
-          { path: '.c01/nodes.json', desc: '工序节点', status: 'valid' },
-          { path: 'evidence/', desc: '证据文件', status: 'valid' }
-        ],
-        configurableNote: '按 .c01 目录规范登记'
-      }
-    },
     stages: [],
     nodes: [],
-    records: [],
+    graphLines: [],
+    plans: [],
     artifacts: [],
-    git: { branches: [], commits: [] }
+    rawRecords: [],
+    gitCommits: [],
+    members: { activeRoles: [], history: [] },
+    settings: c02SettingsOf(project, scan)
   };
 }
 
-/** 项目 id 排序：当前项目放第一位，其余保持原顺序。 */
+/** 设置页所需的项目、采集与目录字段；没有来源的字段留空或写未提供。 */
+function c02SettingsOf(project, scan) {
+  return {
+    project: {
+      name: project.name,
+      cycleStructure: '未登记周期',
+      currentCycle: '未登记周期',
+      directory: project.rootPath || '',
+      gitRepo: ''
+    },
+    collector: {
+      dshPlugin: '未提供', port: 0, serverPid: 0, mode: '未提供', autoRetry: '未提供'
+    },
+    directoryTemplate: {
+      standardTree: c02DirectoryRows(scan),
+      configurableNote: '按 .c01 目录规范登记'
+    }
+  };
+}
+
+/** 扫描结果转目录检查摘要；尚未扫描时不把未知写成正常。 */
+function c02ComplianceFromScan(scan) {
+  if (!scan) return { status: 'unknown', pendingPaths: 0, noticeMessage: '尚未扫描' };
+  const issues = scan.issues || [];
+  const message = issues.length === 0
+    ? `已扫描 ${scan.root}：未发现问题`
+    : `已扫描 ${scan.root}：${issues.length} 项待核对`;
+  return { status: issues.length === 0 ? 'valid' : 'pending', pendingPaths: issues.length, noticeMessage: message };
+}
+
+/** 规范目录清单：状态取扫描问题，不预先写成正常。 */
+function c02DirectoryRows(scan) {
+  const spec = [
+    { path: '.c01/project.json', desc: '项目定义' },
+    { path: '.c01/roles.json', desc: '角色与任职' },
+    { path: '.c01/nodes.json', desc: '工序节点' },
+    { path: 'evidence/', desc: '证据文件' }
+  ];
+  const issues = (scan && scan.issues) || [];
+  return spec.map(/** 按扫描问题给单行定状态。 */ (row) => {
+    const hit = issues.filter(/** 找出与该路径相关的问题。 */ (issue) => issue.indexOf(row.path) !== -1);
+    return { path: row.path, desc: row.desc, status: scan ? (hit.length === 0 ? 'valid' : 'pending') : 'unknown', notice: hit[0] || '' };
+  });
+}
+
+/** 项目 id 排序：当前项目放第一位，其余保持原顺序；空列表返回空。 */
 function c02OrderIds(items) {
-  var current = items.find(/** 找当前项目。 */ function find(item) { return item.isCurrent === true; }) || items[0];
-  var rest = items.filter(/** 排除当前项目。 */ function other(item) { return item.id !== current.id; })
-    .map(/** 取 id。 */ function id(item) { return item.id; });
+  if (items.length === 0) return [];
+  const current = items.find(/** 找当前项目。 */ (item) => item.isCurrent === true) || items[0];
+  const rest = items.filter(/** 排除当前项目。 */ (item) => item.id !== current.id)
+    .map(/** 取 id。 */ (item) => item.id);
   return [current.id].concat(rest);
 }
 
-/** 用真实项目替换示例项目；先把草案示例节点留作“无真实数据”时的展示回退。 */
+/** 用真实项目重建视图存储；不再保留任何示例项目或别名。 */
 function c02ApplyProjects(projects, extras) {
-  var sample = MOCK_PROJECTS['proj-alpha'];
-  window.__c02SampleNodes = sample && sample.nodes ? sample.nodes : [];
-  window.__c02SampleLines = sample && sample.graphLines ? sample.graphLines : [];
-  c02ClearMock();
-  for (const project of projects) MOCK_PROJECTS[project.id] = c02ToProjectRow(project, extras);
-  // 草案默认当前项目为 proj-alpha，把别名指向“当前项目”，避免首屏显示旧项目。
-  var current = projects.find(/** 找当前项目。 */ function find(item) { return item.isCurrent === true; }) || projects[0];
-  if (current) MOCK_PROJECTS['proj-alpha'] = MOCK_PROJECTS[current.id];
+  c02ResetProjectStore();
+  for (const project of projects) c02PutProject(c02ToProjectRow(project, extras), project.isCurrent === true);
 }
 
 /** 逐项目读取扫描结果；单个失败不影响其他项目。 */
 async function c02ReadCompliance(bridge, items) {
   const compliance = {};
   for (const item of items) {
-    const scanned = await bridge.scanProject({ projectId: item.id });
-    compliance[item.id] = (scanned && scanned.data) || null;
+    try {
+      const scanned = await bridge.scanProject({ projectId: item.id });
+      compliance[item.id] = (scanned && scanned.data) || null;
+    } catch {
+      compliance[item.id] = null;
+    }
   }
   return compliance;
 }
@@ -111,43 +130,42 @@ function c02Wait(ms) {
   return new Promise(/** 定时结算。 */ (resolve) => setTimeout(resolve, ms));
 }
 
-/** 单次尝试读取真实项目；服务未就绪时返回空列表。 */
+/** 单次尝试读取项目列表；服务未就绪时抛出异常由调用方重试。 */
 async function c02ListOnce(bridge) {
   const list = await bridge.listProjects();
   return (list && list.data && list.data.items) || [];
 }
 
-/** 读真实数据：最多重试约 6 秒，仍未拿到项目则回退示例。 */
+/** 读真实数据：服务未连接时返回 offline，没有项目时返回 empty，均不回退示例。 */
 async function c02Boot() {
   const bridge = window.myprojecttool;
-  if (!bridge) return { live: false, error: 'NO_BRIDGE' };
+  if (!bridge) return { live: false, offline: true, reason: 'NO_BRIDGE', ids: [] };
   let lastError = '';
   for (let attempt = 0; attempt < 12; attempt += 1) {
     try {
       const items = await c02ListOnce(bridge);
-      if (items.length > 0) {
-        const status = await bridge.getStatus();
-        const compliance = await c02ReadCompliance(bridge, items);
-        c02ApplyProjects(items, { collector: (status && status.data) || null, compliance });
-        return { live: true, projects: items.length, ids: c02OrderIds(items) };
-      }
+      if (items.length === 0) return { live: true, empty: true, projects: 0, ids: [] };
+      const status = await bridge.getStatus();
+      const compliance = await c02ReadCompliance(bridge, items);
+      c02ApplyProjects(items, { collector: (status && status.data) || null, compliance });
+      return { live: true, projects: items.length, ids: c02OrderIds(items) };
     } catch (error) {
       lastError = String(error && error.message ? error.message : error);
     }
     await c02Wait(500);
   }
-  return { live: false, error: lastError || 'NO_PROJECT' };
+  return { live: false, offline: true, reason: lastError || 'SERVICE_UNAVAILABLE', ids: [] };
 }
 
 /** 渲染真实数据小卡：记录、待核对、来源、今日与最近一条。 */
 function c02RenderStats(summary) {
-  var existed = document.getElementById('c02-live-stats');
+  const existed = document.getElementById('c02-live-stats');
   if (existed) existed.remove();
-  var panel = document.createElement('div');
+  const panel = document.createElement('div');
   panel.id = 'c02-live-stats';
   panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#fff;border:1px solid #e5e7eb;'
     + 'border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;box-shadow:0 4px 16px rgba(0,0,0,.08);min-width:180px';
-  var rows = [
+  const rows = [
     ['记录总数', summary.records],
     ['待核对', summary.pending],
     ['启用来源', summary.sourcesEnabled],
@@ -157,14 +175,12 @@ function c02RenderStats(summary) {
   panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
     + '<span style="font-weight:600">真实数据</span>'
     + '<button id="c02-stats-close" style="border:none;background:transparent;cursor:pointer;color:#6b7280">×</button></div>'
-    + rows.map(/** 渲染一行。 */ function line(row) {
-      return '<div style="display:flex;justify-content:space-between;gap:12px"><span>' + row[0] + '</span><span>'
-        + String(row[1]) + '</span></div>';
-    }).join('')
+    + rows.map(/** 渲染一行。 */ (row) => '<div style="display:flex;justify-content:space-between;gap:12px"><span>' + row[0]
+      + '</span><span>' + String(row[1]) + '</span></div>').join('')
     + c02StatsButtonsHtml();
   document.body.appendChild(panel);
-  var closeStats = panel.querySelector('#c02-stats-close');
-  if (closeStats) closeStats.onclick = /** 收起小卡并留一个恢复标签。 */ function closePanel() {
+  const closeStats = panel.querySelector('#c02-stats-close');
+  if (closeStats) closeStats.onclick = /** 收起小卡并留一个恢复标签。 */ () => {
     window.__c02StatsOpen = false;
     panel.remove();
     c02ShowStatsTab();
@@ -174,22 +190,22 @@ function c02RenderStats(summary) {
 
 /** 小卡上的按钮组；两列紧凑排布，事件在 c02WireStatsButtons 里绑定。 */
 function c02StatsButtonsHtml() {
-  var items = [
+  const items = [
     ['c02-live-refresh', '刷新'], ['c02-live-records', '真实记录'], ['c02-live-nodes', '真实节点'],
     ['c02-live-members', '真实成员'], ['c02-live-evidence', '真实证据'], ['c02-live-git', '真实提交'],
-    ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-register', '登记项目'], ['c02-live-newproject', '新建项目'], ['c02-live-autoconnect', '接入智能体'], ['c02-live-plan', '真实计划'], ['c02-live-gallery', '文档馆'], ['c02-live-notify', '消息中心'], ['c02-live-sign', '智能体签名']
+    ['c02-live-new-assignment', '新建任职'], ['c02-live-projects', '项目切换'], ['c02-live-register', '登记项目'],
+    ['c02-live-newproject', '新建项目'], ['c02-live-autoconnect', '接入智能体'], ['c02-live-plan', '真实计划'],
+    ['c02-live-gallery', '文档馆'], ['c02-live-notify', '消息中心'], ['c02-live-sign', '智能体签名']
   ];
   return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">'
-    + items.map(/** 生成一个按钮。 */ function button(item) {
-      return '<button id="' + item[0] + '" style="padding:4px 6px;border:1px solid #e5e7eb;'
-        + 'border-radius:6px;background:#f9fafb;cursor:pointer;font-size:12px">' + item[1] + '</button>';
-    }).join('') + '</div>';
+    + items.map(/** 生成一个按钮。 */ (item) => '<button id="' + item[0] + '" style="padding:4px 6px;border:1px solid #e5e7eb;'
+      + 'border-radius:6px;background:#f9fafb;cursor:pointer;font-size:12px">' + item[1] + '</button>').join('') + '</div>';
 }
 
 /** 给按钮绑定点击；元素不存在时跳过。 */
 function c02Bind(panel, selector, action) {
-  var element = panel.querySelector(selector);
-  if (element) element.onclick = /** 触发对应面板。 */ function click() { void action(); };
+  const element = panel.querySelector(selector);
+  if (element) element.onclick = /** 触发对应面板。 */ () => { void action(); };
 }
 
 /** 绑定小卡上的所有面板按钮。 */
@@ -213,121 +229,109 @@ function c02WireStatsButtons(panel) {
 
 /** 读取当前项目看板并刷新小卡；默认收起为小标签，点开后才拉取。 */
 async function c02LoadStats() {
-  var bridge = window.myprojecttool;
-  var ids = window.__c02Data && window.__c02Data.ids;
-  if (!bridge || !ids || ids.length === 0) return;
+  const bridge = window.myprojecttool;
+  const projectId = c02ProjectId();
+  if (!bridge || projectId === null) return;
   if (window.__c02StatsOpen !== true) {
     c02ShowStatsTab();
     return;
   }
   try {
-    var result = await bridge.workbenchSummary({ projectId: ids[0] });
+    const result = await bridge.workbenchSummary({ projectId });
     if (result && result.data) c02RenderStats(result.data);
   } catch { /* 看板读取失败保留旧数字 */ }
 }
 
 /** 取当前项目 id；无桥或无项目返回 null。 */
 function c02ProjectId() {
-  var data = window.__c02Data;
+  if (typeof AppState !== 'undefined' && AppState.currentProjectId) return AppState.currentProjectId;
+  const data = window.__c02Data;
   if (!data || !data.ids || data.ids.length === 0) return null;
   return data.ids[0];
 }
 
 /** 生成记录查询参数；pending 只看待核对，today 只看今天。 */
 function c02RecordParams(projectId, mode) {
-  var pageSize = (window.__c02RecordState && window.__c02RecordState.pageSize) || 100;
-  var params = { projectId: projectId, limit: pageSize };
+  const pageSize = (window.__c02RecordState && window.__c02RecordState.pageSize) || 100;
+  const params = { projectId, limit: pageSize };
   if (mode === 'pending') params.pendingOnly = true;
   if (mode === 'today') params.since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
-  var kind = window.__c02RecordState && window.__c02RecordState.kind;
+  const kind = window.__c02RecordState && window.__c02RecordState.kind;
   if (kind) params.kind = kind;
-  var sessionRef = window.__c02RecordState && window.__c02RecordState.sessionRef;
+  const sessionRef = window.__c02RecordState && window.__c02RecordState.sessionRef;
   if (sessionRef) params.sessionRef = sessionRef;
   return params;
 }
 
 /** 过滤模式的中文名；未知模式按全部处理。 */
 function c02ModeLabel(mode) {
-  var labels = { all: '全部', pending: '只看待核对', today: '今天' };
+  const labels = { all: '全部', pending: '只看待核对', today: '今天' };
   return labels[mode] || '全部';
 }
 
 /** 更新侧栏周期文案：没有周期数据时显示“未登记周期”，不留示例文字。 */
 function c02UpdateHeader() {
-  var element = document.getElementById('sidebar-project-cycle');
-  var row = MOCK_PROJECTS['proj-alpha'];
-  var label = row && row.currentCycle ? row.currentCycle : '未登记周期';
-  if (element) element.textContent = label;
+  const element = document.getElementById('sidebar-project-cycle');
+  const row = c02StoreCurrentId() ? c02StoredProject(c02StoreCurrentId()) : null;
+  if (element) element.textContent = (row && row.currentCycle) || '未登记周期';
 }
 
-/** 示例数据时在顶部标注。 */
-function c02MockBanner() {
-  const bar = document.createElement('div');
-  bar.setAttribute('data-c02-banner', 'mock');
-  bar.textContent = '当前为示例数据（未连接服务或没有项目）';
-  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#fef3c7;color:#92400e;padding:4px 12px;font-size:12px;text-align:center';
-  document.body.appendChild(bar);
-}
-
-
-/** 把页面上“示例数据”字样改成“真实数据”；仅文本节点，不动结构。 */
-function c02RelabelLive() {
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-  const hits = [];
-  while (walker.nextNode()) {
-    const node = walker.currentNode;
-    if (node.nodeValue && node.nodeValue.includes('示例数据')) hits.push(node);
-  }
-  for (const node of hits) node.nodeValue = node.nodeValue.replace(/示例数据/g, '真实数据');
+/** 服务未连接时把页面切到离线态；提示由页面统一渲染，不伪造项目。 */
+function c02MarkOffline() {
+  if (typeof AppState !== 'undefined') AppState.scenario = 'offline';
 }
 
 /** 脚本是动态加载的，不会触发草案的 DOMContentLoaded；这里补一次首屏渲染。 */
-function c02FirstRender() {
-  if (typeof renderCurrentView !== 'function' || typeof AppState === 'undefined') return;
+function c02FirstRender(result) {
+  if (typeof startC02App !== 'function') return;
+  if (typeof AppState !== 'undefined' && c02StoreCurrentId()) AppState.currentProjectId = c02StoreCurrentId();
+  if (result && result.offline) c02MarkOffline();
   try {
-    if (typeof updateSidebarProjectCard === 'function') updateSidebarProjectCard();
-    if (typeof updateSidebarSelection === 'function') updateSidebarSelection();
-    if (typeof updateTopBar === 'function') updateTopBar();
-    AppState.currentPage = window.location.hash ? window.location.hash.slice(1) : 'project-select';
-    renderCurrentView();
+    startC02App();
   } catch { /* 首屏渲染失败时保持空壳，等待后续导航重绘 */ }
 }
 
-/** 引导入口：数据就绪后挂载页面脚本。 */
+/** 引导入口：数据就绪后挂载页面脚本，再按服务状态渲染空态或离线态。 */
 async function c02Bootstrap() {
   const result = await c02Boot();
   window.__c02Data = result;
-  await c02LoadScripts(['scripts/app.js', 'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js']);
-  if (result.live) c02RelabelLive();
-  c02FirstRender();
-  if (result.live) {
-    c02UpdateHeader();
-    await c02SyncDraftNodes();
-    await c02SyncDraftPlan();
+  await c02LoadScripts([
+    'scripts/app/core/state.js', 'scripts/app/core/navigation.js',
+    'scripts/app/pages/setup/project-select.js', 'scripts/app/pages/monitor/workbench.js',
+    'scripts/app/pages/monitor/node-tree.js', 'scripts/app/pages/monitor/node-detail.js',
+    'scripts/app/pages/records/plans.js', 'scripts/app/pages/records/artifacts.js',
+    'scripts/app/pages/records/raw-records.js', 'scripts/app/pages/team/team.js',
+    'scripts/app/pages/team/settings.js', 'scripts/app/core/boot.js',
+    'scripts/markdown.js', 'scripts/content-view.js', 'scripts/git-view.js'
+  ]);
+  c02FirstRender(result);
+  if (!result.live) return;
+  c02UpdateHeader();
+  await c02SyncDraftNodes();
+  await c02SyncDraftGit();
+  await c02SyncDraftPlan();
   await c02SyncDraftMembers();
-    if (typeof renderCurrentView === 'function') {
-      try { renderCurrentView(); } catch { /* 重绘失败不影响后续注入 */ }
-    }
-    void c02LoadStats();
-    c02WatchRoute();
-    c02HookNavigate();
-    c02WatchDom();
+  await c02SyncDraftRecords();
+  if (typeof renderCurrentView === 'function') {
+    try { renderCurrentView(); } catch { /* 重绘失败不影响后续注入 */ }
   }
-  if (!result.live) c02MockBanner();
+  void c02LoadStats();
+  c02WatchRoute();
+  c02HookNavigate();
+  c02WatchDom();
 }
 
 void c02Bootstrap();
 
-
 /** 收起后的小标签；点一下恢复小卡。 */
 function c02ShowStatsTab() {
   if (document.getElementById('c02-stats-tab')) return;
-  var tab = document.createElement('button');
+  const tab = document.createElement('button');
   tab.id = 'c02-stats-tab';
   tab.textContent = '真实数据';
   tab.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;border:1px solid #e5e7eb;border-radius:999px;'
     + 'background:#fff;padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.08)';
-  tab.onclick = /** 恢复小卡。 */ function reopen() {
+  tab.onclick = /** 恢复小卡。 */ () => {
     tab.remove();
     window.__c02StatsOpen = true;
     void c02LoadStats();

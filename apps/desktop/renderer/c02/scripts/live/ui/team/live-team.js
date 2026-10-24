@@ -15,10 +15,10 @@ async function c02SyncDraftMembers() {
     roles.forEach(/** 每个角色的在岗人员展开成一行。 */ function role(role) {
       (role.assignees || []).forEach(/** 生成一行在岗记录。 */ function person(person) {
         active.push({
-          id: role.id, roleName: role.name, roleType: 'backend', assignee: person.displayName,
+          id: role.id, roleName: role.name, roleType: '', assignee: person.displayName,
           model: person.model, scope: role.description || '', lastHeartbeat: person.startsAt || '',
           currentNode: '', currentNodeTitle: '', status: 'online', statusText: '在岗',
-          reportStatus: 'reported', reportStatusText: '已上报', startDate: (person.startsAt || '').slice(0, 10)
+          reportStatus: 'reported', reportStatusText: '已登记在岗', startDate: (person.startsAt || '').slice(0, 10)
         });
       });
     });

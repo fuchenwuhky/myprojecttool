@@ -4,13 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>开发过程面板 · C02 前端页面草案 (可点击原型)</title>
-  <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/views.css">
+  <title>开发过程面板 · 项目工作台</title>
+  <link rel="stylesheet" href="styles/base/tokens.css">
+  <link rel="stylesheet" href="styles/base/shell.css">
+  <link rel="stylesheet" href="styles/base/chrome.css">
+  <link rel="stylesheet" href="styles/views/select-workbench.css">
+  <link rel="stylesheet" href="styles/views/node-tree.css">
+  <link rel="stylesheet" href="styles/views/plans-records.css">
+  <link rel="stylesheet" href="styles/views/team-settings.css">
+  <link rel="stylesheet" href="styles/views/tree-empty.css">
   <link rel="stylesheet" href="styles/git-view.css">
-  <script src="scripts/data/mock-data.js"></script>
+  <script src="scripts/data/project-store.js"></script>
   <script src="scripts/live/ui/records/live-records.js"></script>
   <script src="scripts/live/ui/records/live-records-page.js"></script>
+  <script src="scripts/live/ui/records/live-records-sync.js"></script>
   <script src="scripts/live/ui/live-panels.js"></script>
   <script src="scripts/live/ui/live-nodes.js"></script>
   <script src="scripts/live/ui/team/live-team.js"></script>
@@ -40,7 +47,7 @@
       <!-- 当前项目快捷卡 -->
       <div class="sidebar-project-card" onclick="switchProjectPrompt()" title="点击切换当前项目">
         <div class="project-card-meta">
-          <span class="project-card-name" id="sidebar-project-name">myprojecttool</span>
+          <span class="project-card-name" id="sidebar-project-name">未选择项目</span>
           <span class="project-card-cycle" id="sidebar-project-cycle">未登记周期</span>
         </div>
         <span style="font-size:12px; color:var(--text-muted);">⇄</span>
@@ -146,13 +153,8 @@
         </button>
       </div>
 
-      <!-- 侧栏底部水印 -->
-      <div class="sidebar-footer">
-        <div class="draft-watermark">
-          <span class="watermark-dot"></span>
-          <span>前端页面草案 · 示例数据</span>
-        </div>
-      </div>
+      <!-- 侧栏底部：连接状态由顶部状态条呈现，不再保留草案水印 -->
+      <div class="sidebar-footer"></div>
     </aside>
 
     <!-- 右侧主内容区域 -->
@@ -165,31 +167,16 @@
           </nav>
         </div>
         <div class="topbar-right">
-          <span id="collector-status-pill" class="badge badge-status-success">采集正常</span>
-          <span class="sample-data-tag">示例数据 · 草案原型</span>
+          <span id="collector-status-pill" class="badge badge-status-error">● 未连接本地服务</span>
           <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);" id="system-clock">Asia/Shanghai</span>
         </div>
       </header>
 
       <!-- 动态渲染视口容器 -->
       <main class="app-content-viewport" id="viewport-container" tabindex="-1">
-        <!-- 由 app.js 动态填充具体页面视图 -->
+        <!-- 由渲染层动态填充具体页面视图 -->
       </main>
     </div>
-  </div>
-
-  <!-- 全局演练切换器 (右下角悬浮) -->
-  <div class="scenario-floating-bar">
-    <span>演示场景模拟:</span>
-    <select class="scenario-select" onchange="setScenario(this.value)">
-      <option value="normal">标准正常状态</option>
-      <option value="empty">空态 (无节点/无计划)</option>
-      <option value="offline">采集通路断开 (离线缓存)</option>
-      <option value="invalid_dir">目录不合规 (待核对告警)</option>
-      <option value="identity_mismatch">成员身份未上报异常</option>
-      <option value="stale">数据状态过时提醒</option>
-      <option value="no_permission">权限受限 / 只读保护</option>
-    </select>
   </div>
 
   <!-- 全局模态弹窗挂载点 -->
