@@ -28,7 +28,7 @@ test("旧格式生成迁移计划并在隔离副本执行，原件有备份且�
   const root = fixture(legacyFiles());
   try {
     const before = readDotC01(root);
-    const plan = planDotC01Migration(before);
+    const plan = planDotC01Migration(before, root);
     assert.equal(plan.needed, true);
     assert.equal(plan.blocked, false);
     const result = applyDotC01Migration(root, plan, "req-1");
@@ -54,9 +54,9 @@ test("未知版本、缺文件与未知归属都阻止迁移，不猜测内容",
   const missing = fixture({ "project.json": legacyFiles()["project.json"] ?? "" });
   const orphan = fixture({ ...legacyFiles(), "nodes.json": JSON.stringify({ nodes: [{ id: "n0", name: "S0", status: "完成", ownerRoleId: "r9", updatedAt: "2026-10-20T08:00:00.000Z" }] }) });
   try {
-    assert.equal(planDotC01Migration(readDotC01(unknown)).blocked, true);
-    assert.equal(planDotC01Migration(readDotC01(missing)).blocked, true);
-    const orphanPlan = planDotC01Migration(readDotC01(orphan));
+    assert.equal(planDotC01Migration(readDotC01(unknown), unknown).blocked, true);
+    assert.equal(planDotC01Migration(readDotC01(missing), missing).blocked, true);
+    const orphanPlan = planDotC01Migration(readDotC01(orphan), orphan);
     assert.equal(orphanPlan.blocked, true);
     assert.equal(orphanPlan.reason, "UNKNOWN_OWNER");
   } finally {
@@ -73,7 +73,7 @@ test("已为 v2 时不生成迁移，也不重复备份", /** 验证幂等边界
     "nodes.json": JSON.stringify({ specVersion: 2, nodes: [] })
   });
   try {
-    const plan = planDotC01Migration(readDotC01(root));
+    const plan = planDotC01Migration(readDotC01(root), root);
     assert.equal(plan.needed, false);
     assert.equal(plan.reason, "NO_MIGRATION_NEEDED");
     const result = applyDotC01Migration(root, plan, "req-2");

@@ -1,7 +1,10 @@
-import { existsSync, lstatSync, realpathSync } from "node:fs";
+﻿import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fail } from "../../contracts/common/result.js";
 import type { ServiceDatabase } from "../storage/database.js";
+/** 项目级目录授权的合法用途：原生选择登记与项目根登记使用同一语义，不取消授权门。 */
+const PROJECT_GRANT_PURPOSES: readonly string[] = ["project-directory", "project-root"];
+
 import type { ActorRow, AssignmentRow, DirectoryGrantRow, PlanRevisionRow, PlanStageRow, ProjectRow, RoleRow,
   SourceRow, TaskRow } from "./rows.js";
 
@@ -101,7 +104,7 @@ export function requireGrant(database: ServiceDatabase, grantId: string): Direct
  *  撤销的授权行不得因为“行还在”而继续产生采集许可。 */
 export function requireProjectGrant(database: ServiceDatabase, project: ProjectRow): DirectoryGrantRow {
   const grant = requireGrant(database, project.directory_grant_id);
-  if (grant.purpose !== "project-directory") fail("SCOPE_DENIED");
+  if (!PROJECT_GRANT_PURPOSES.includes(grant.purpose)) fail("SCOPE_DENIED");
   return grant;
 }
 

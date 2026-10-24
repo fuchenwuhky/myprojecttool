@@ -1,4 +1,4 @@
-/** 存储层实际列形状；只在服务内部使用，不直接回传页面。 */
+﻿/** 存储层实际列形状；只在服务内部使用，不直接回传页面。 */
 
 export interface DirectoryGrantRow {
   readonly id: string;
@@ -207,6 +207,7 @@ export interface FileOperationRow {
   readonly kind: string;
   readonly method: string;
   readonly params_hash: string;
+  readonly subject: string;
   readonly target_path: string;
   readonly intent: string;
   readonly stage: string;

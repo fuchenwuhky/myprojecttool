@@ -41,9 +41,8 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  // 只读测试完成后强制退出：插件测试会留下未关闭的真实句柄，不能让套件因此不返回；
-  // 这不跳过任何测试，单个测试的失败仍由退出码表达。
-  const result = spawnSync(process.execPath, ['--test', '--test-force-exit', ...files], { cwd: root, stdio: 'inherit', windowsHide: true });
+  // 不使用强制退出：真实进程与监听句柄须正常收尾，否则由失败或超时暴露，不掩盖生命周期问题。
+  const result = spawnSync(process.execPath, ['--test', ...files], { cwd: root, stdio: 'inherit', windowsHide: true });
   process.exitCode = result.status ?? 1;
 }
 

@@ -100,10 +100,16 @@ function versionFact(input: DotC01FileInput): VersionFact {
   return { kind: "unknown", value: raw as number };
 }
 
+/** 读取项目标识：旧格式允许 id 别名；v2 必须显式 projectId。 */
+function readProjectId(value: Record<string, unknown>, legacy: boolean): unknown {
+  if (!legacy && !("projectId" in value)) return undefined;
+  return legacy ? value.projectId ?? value.id : value.projectId;
+}
+
 /** 解析 project.json；旧格式允许 id 别名，但仍返回可显示的只读条目。 */
 function parseProject(value: unknown, legacy: boolean): DotC01Project | null {
   if (!isRecord(value)) return null;
-  const projectId = legacy ? value.projectId ?? value.id : value.projectId;
+  const projectId = readProjectId(value, legacy);
   if (!isText(projectId) || !isText(value.name) || !isIsoTime(value.createdAt)) return null;
   return { specVersion: DOT_C01_SPEC_VERSION, projectId, name: value.name, createdAt: value.createdAt };
 }
@@ -124,21 +130,31 @@ function readEndedAt(value: unknown): string | null | undefined {
 /** 解析单条任职；model 只接受字符串或 null，旧格式缺 model 按 null 读出。 */
 function parseRole(value: unknown, legacy: boolean): DotC01Role | null {
   if (!isRecord(value)) return null;
-  if (!isText(value.id) || !isText(value.role) || !isText(value.agent)) return null;
+  if (!legacy && !("model" in value && "endedAt" in value)) return null;
   const model = readModel(value.model, legacy);
   const endedAt = readEndedAt(value.endedAt);
-  if (model === undefined || endedAt === undefined || !isIsoTime(value.startedAt)) return null;
-  return { id: value.id, role: value.role, agent: value.agent, model, startedAt: value.startedAt, endedAt };
+  const baseOk = ["id", "role", "agent"].every(/** 逐字段要求非空文本。 */ (key) => isText(value[key]))
+    && isIsoTime(value.startedAt);
+  if (!baseOk || model === undefined || endedAt === undefined) return null;
+  return { id: value.id as string, role: value.role as string, agent: value.agent as string, model,
+    startedAt: value.startedAt as string, endedAt };
+}
+/** 读取归属：null 或非空文本合法；其他返回 undefined 由调用方判失败。 */
+function readOwner(value: unknown): string | null | undefined {
+  if (value === null || value === undefined) return null;
+  return isText(value) ? value : undefined;
 }
 
-/** 解析单条节点；ownerRoleId 只接受字符串或 null，不把缺失值猜成当前角色。 */
-function parseNode(value: unknown): DotC01Node | null {
+/** 解析单条节点；v2 必须显式给出 ownerRoleId（可为 null），旧格式才允许缺省。 */
+function parseNode(value: unknown, legacy: boolean): DotC01Node | null {
   if (!isRecord(value)) return null;
-  if (!isText(value.id) || !isText(value.name) || !isText(value.status)) return null;
-  const owner = value.ownerRoleId ?? null;
-  if (!(owner === null || isText(owner))) return null;
+  if (!legacy && !("ownerRoleId" in value)) return null;
+  if (!["id", "name", "status"].every(/** 逐字段要求非空文本。 */ (key) => isText(value[key]))) return null;
+  const owner = readOwner(value.ownerRoleId);
+  if (owner === undefined) return null;
   if (!isIsoTime(value.updatedAt)) return null;
-  return { id: value.id, name: value.name, status: value.status, ownerRoleId: owner, updatedAt: value.updatedAt };
+  return { id: value.id as string, name: value.name as string, status: value.status as string, ownerRoleId: owner,
+    updatedAt: value.updatedAt as string };
 }
 
 /** 读取列表数组；不是数组返回 null，元素逐条交给解析函数，任一失败整文件记为不合规。 */
@@ -202,11 +218,15 @@ interface ParsedEntries {
 }
 
 /** 按文件状态解析条目；只在 present 时解析，缺失按空集合处理。 */
-function parseEntries(input: DotC01Input, legacy: boolean): ParsedEntries {
-  const project = input.project.state === "present" ? parseProject(input.project.value, legacy) : null;
+function parseEntries(input: DotC01Input): ParsedEntries {
+  const projectLegacy = versionFact(input.project).kind === "legacy";
+  const rolesLegacy = versionFact(input.roles).kind === "legacy";
+  const nodesLegacy = versionFact(input.nodes).kind === "legacy";
+  const project = input.project.state === "present" ? parseProject(input.project.value, projectLegacy) : null;
   const roles = input.roles.state === "present"
-    ? parseList(input.roles.value, "roles", /** 逐条解析任职。 */ (item) => parseRole(item, legacy)) : [];
-  const nodes = input.nodes.state === "present" ? parseList(input.nodes.value, "nodes", parseNode) : [];
+    ? parseList(input.roles.value, "roles", /** 逐条解析任职。 */ (item) => parseRole(item, rolesLegacy)) : [];
+  const nodes = input.nodes.state === "present"
+    ? parseList(input.nodes.value, "nodes", /** 逐条解析节点。 */ (item) => parseNode(item, nodesLegacy)) : [];
   return { project, roles, nodes };
 }
 
@@ -249,7 +269,7 @@ export function inspectDotC01(input: DotC01Input): DotC01Snapshot {
   const values = Object.values(facts);
   const legacy = values.some(/** 任一文件为旧格式即整体按旧格式只读。 */ (fact) => fact.kind === "legacy");
   const unknownVersion = values.some(/** 任一文件版本未知即禁止改写。 */ (fact) => fact.kind === "unknown" || fact.kind === "invalid");
-  const parsed = parseEntries(input, legacy);
+  const parsed = parseEntries(input);
   recordInvalid(input, parsed, issues);
   recordReferences(parsed, issues);
   return { specVersion: readSpecVersion(input, facts), project: parsed.project, roles: parsed.roles ?? [],

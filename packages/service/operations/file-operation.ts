@@ -1,18 +1,19 @@
 ﻿/**
  * @file file-operation.ts
- * @description 单文件写入的持久阶段：先落库意图与预期结果，再按「唯一备份 → 临时写 → 替换 → 磁盘核对 → 结果提交」
- *  推进；每步单独提交，断点后按真实磁盘 hash 与阶段判定未写、已写待补记、已完成或需人工核对。
- *  本模块不解析业务路径；调用方必须先完成项目范围、权限与链接边界校验，并传入项目根内相对路径。
+ * @description 单文件写入的持久阶段与恢复：意图/主体/指纹先落库，再按「唯一备份 → 临时写 → 替换 → 磁盘核对
+ *  → 结果/索引/审计同事务」推进；恢复以磁盘实际 hash 与意图判定，不按旧阶段猜未写、不用旧备份覆盖后来内容。
+ *  所有路径由 safe-path 校验；未通过授权时查询与恢复都不产生文件或数据库副作用。
  */
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import type { ErrorCode } from "../../contracts/common/errors.js";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
 import { failure, OperationError, success, type OperationResult } from "../../contracts/common/result.js";
 import type { FileOperationRow } from "../permissions/rows.js";
 import type { ServiceDatabase } from "../storage/database.js";
-import { hashRequest, insertResultRow, persistFailureResult, readResultByRequestId, readSavedResult, storeResult } from "./result.js";
+import { ensureDirectory, ensureParents, relativeSegments, resolveChecked } from "./safe-path.js";
+import { hashRequest, insertResultRow, readResultByRequestId, readSavedResult, storeResult } from "./result.js";
 
 /** 已落盘阶段；intent 由写入前的意图记录表示，failed 与 committed 由终态函数处理。 */
 export type FileStage = "backed_up" | "staged" | "replaced" | "verified";
@@ -29,7 +30,7 @@ export interface FileWritePlan {
   readonly expectedSha256: string | null;
 }
 
-/** 写入结果；只在磁盘 hash 与预期一致并已保存结果时返回。 */
+/** 写入结果；备份引用与前后 hash 必须完整返回，恢复结果同形。 */
 export interface FileWriteData {
   readonly path: string;
   readonly bytes: number;
@@ -42,10 +43,23 @@ export interface FileWriteData {
 /** 故障注入点：测试在指定阶段模拟进程中断，不写失败结果，留下真实断点现场。 */
 export interface FileWriteHooks {
   readonly afterStage?: (stage: FileStage) => void;
+  /** 真实替换成功、但阶段尚未写入库的窗口；用于验证恢复按磁盘判定。 */
+  readonly afterRename?: () => void;
 }
 
 /** 测试用的模拟崩溃；必须越过普通失败处理，才能验证重开后的真实状态。 */
 export class SimulatedCrash extends Error {}
+
+/** 一次文件写入调用；authorize 在替换前后与恢复前复核当前项目授权。 */
+export interface FileOperationCall {
+  readonly database: ServiceDatabase;
+  readonly request: RequestEnvelope;
+  readonly plan: FileWritePlan;
+  readonly entry: string;
+  readonly subject: string;
+  readonly authorize?: (() => void) | undefined;
+  readonly hooks?: FileWriteHooks;
+}
 
 /** 文件边界错误：调用方按稳定编号返回失败，不把底层异常交给页面。 */
 class FileBoundaryError extends Error {
@@ -68,38 +82,38 @@ function now(): string {
   return new Date().toISOString();
 }
 
-/** 当前目标文件内容；不存在返回 null，存在但不是普通文件按边界问题拒绝。 */
-function readTarget(plan: FileWritePlan): string | null {
-  const target = join(plan.root, plan.targetRelative);
+/** 读取目标内容；文件不存在返回 null，存在但不是普通文件按边界冲突拒绝。 */
+function readDisk(root: string, targetRelative: string): string | null {
+  const target = resolveChecked(root, relativeSegments(targetRelative));
   if (!existsSync(target)) return null;
-  if (!lstatSync(target).isFile()) throw new FileBoundaryError("SCOPE_DENIED");
   return readFileSync(target, "utf8");
 }
 
-/** 判断 target 是否仍在项目根内；根与父目录都用真实路径比较，不接受字符串前缀。 */
-function insideRoot(root: string, target: string): boolean {
-  const rel = relative(root, target);
-  return rel.length > 0 && !rel.startsWith("..") && !rel.startsWith("/") && !rel.includes(":\\");
+/** 要求当前内容与调用方基线一致；新稿不得覆盖已有文件。 */
+function requireUnchanged(plan: FileWritePlan, current: string | null): void {
+  if (plan.intent === "newDraft" && current !== null) throw new FileBoundaryError("CONFLICT_VERSION");
+  if (plan.intent === "update" && (current === null || sha256Text(current) !== plan.expectedSha256)) {
+    throw new FileBoundaryError("CONFLICT_VERSION");
+  }
 }
 
-/** 替换前后核对父目录没有越界或变成链接；不跟随未经核准的链接。 */
-function recheckBoundary(plan: FileWritePlan): void {
-  const root = realpathSync(plan.root);
-  const parent = realpathSync(dirname(join(plan.root, plan.targetRelative)));
-  if (!insideRoot(root, parent) && parent !== root) throw new FileBoundaryError("SCOPE_DENIED");
-  const target = join(plan.root, plan.targetRelative);
-  if (existsSync(target) && lstatSync(target).isSymbolicLink()) throw new FileBoundaryError("SCOPE_DENIED");
+/** 该请求的唯一备份相对路径；按请求编号命名，不复用固定 `.bak`。 */
+function backupRefOf(plan: FileWritePlan, requestId: string): string {
+  return `${plan.backupDir}/${requestId}.bak`;
 }
 
-/** 写入意图记录并提交；同一请求编号已存在时返回 false，由调用方按恢复路径处理。 */
-function writeIntent(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan, data: FileWriteData): boolean {
+/** 写入意图记录（含主体与指纹）；同一请求已存在时返回 false 由调用方比较指纹。 */
+function writeIntent(database: ServiceDatabase, input: { request: RequestEnvelope; plan: FileWritePlan; data: FileWriteData;
+  subject: string }): boolean {
+  const { request, plan, data, subject } = input;
   try {
     database.run(`INSERT INTO file_operation
-      (id, request_id, project_id, kind, method, params_hash, target_path, intent, stage, expected_sha256,
+      (id, request_id, project_id, kind, method, params_hash, subject, target_path, intent, stage, expected_sha256,
        written_sha256, backup_ref, backup_sha256, temp_ref, result_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'intent', ?, ?, NULL, NULL, NULL, ?, ?, ?)`,
-      [request.requestId, request.requestId, plan.projectId, plan.kind, request.method, hashRequest(request),
-        plan.targetRelative, plan.intent, plan.expectedSha256, data.sha256, JSON.stringify(data), now(), now()]);
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'intent', ?, ?, ?, NULL, NULL, ?, ?, ?)`,
+      [request.requestId, request.requestId, plan.projectId, plan.kind, request.method, hashRequest(request), subject,
+        plan.targetRelative, plan.intent, plan.expectedSha256, data.sha256, data.backupRef,
+        JSON.stringify({ objectId: data.path, revision: null, data }), now(), now()]);
     return true;
   } catch {
     return false;
@@ -118,90 +132,168 @@ export function updateStage(database: ServiceDatabase, requestId: string, stage:
   database.run(`UPDATE file_operation SET ${sets.join(", ")} WHERE request_id = ?`, values);
 }
 
-/** 保存前版到本请求唯一备份文件；同名备份已存在时不覆盖，按冲突拒绝。 */
-function backupPrevious(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan, previous: string): string {
-  mkdirSync(join(plan.root, plan.backupDir), { recursive: true });
-  const ref = `${plan.backupDir}/${request.requestId}.bak`;
-  const path = join(plan.root, ref);
+/** 读取该请求的持久阶段记录；不存在返回 null。 */
+export function readJournal(database: ServiceDatabase, requestId: string): FileOperationRow | null {
+  return database.get<FileOperationRow>("SELECT * FROM file_operation WHERE request_id = ?", [requestId]) ?? null;
+}
+
+/** 保存前版到唯一备份文件；已存在同名备份不覆盖，按冲突拒绝。 */
+function writeBackup(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan, previous: string): string {
+  ensureDirectory(plan.root, plan.backupDir);
+  const ref = backupRefOf(plan, request.requestId);
+  const path = resolveChecked(plan.root, relativeSegments(ref));
   if (existsSync(path)) throw new FileBoundaryError("CONFLICT_REQUEST");
-  writeFileSync(path, previous, "utf8");
-  updateStage(database, request.requestId, "backed_up", { backup_ref: ref, backup_sha256: sha256Text(readFileSync(path, "utf8")) });
+  writeFileSync(path, previous, { encoding: "utf8", flag: "wx" });
+  const backupSha = sha256Text(readFileSync(path, "utf8"));
+  if (backupSha !== sha256Text(previous)) throw new FileBoundaryError("STORAGE_UNAVAILABLE");
+  updateStage(database, request.requestId, "backed_up", { backup_sha256: backupSha });
   return ref;
 }
 
-/** 写临时文件；临时名带请求编号，避免并发覆盖。 */
-function stageContent(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan): string {
-  const temporary = `${join(plan.root, plan.targetRelative)}.${request.requestId}.tmp`;
-  writeFileSync(temporary, plan.content, "utf8");
+/** 写临时文件；先创建/核对父目录，再以 wx 写入唯一临时名。 */
+function writeTemporary(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan): string {
+  const target = ensureParents(plan.root, relativeSegments(plan.targetRelative));
+  const temporary = `${target}.${request.requestId}.tmp`;
+  if (existsSync(temporary)) throw new FileBoundaryError("CONFLICT_REQUEST");
+  writeFileSync(temporary, plan.content, { encoding: "utf8", flag: "wx" });
   updateStage(database, request.requestId, "staged", { temp_ref: relative(plan.root, temporary) });
   return temporary;
 }
 
-/** 替换前再核基线：当前文件 hash 与调用方看到的一致才允许覆盖；新稿不得覆盖已有文件。 */
-function requireUnchanged(plan: FileWritePlan, current: string | null): void {
-  if (plan.intent === "newDraft" && current !== null) throw new FileBoundaryError("CONFLICT_VERSION");
-  if (plan.intent === "update" && (current === null || sha256Text(current) !== plan.expectedSha256)) {
-    throw new FileBoundaryError("CONFLICT_VERSION");
-  }
+/** 替换前复核：授权、链接/祖先、目标仍然是本操作的前版内容。 */
+function recheckBeforeReplace(call: FileOperationCall, previous: string | null): void {
+  call.authorize?.();
+  const current = readDisk(call.plan.root, call.plan.targetRelative);
+  const currentSha = current === null ? null : sha256Text(current);
+  const previousSha = previous === null ? null : sha256Text(previous);
+  if (currentSha !== previousSha) throw new FileBoundaryError("CONFLICT_VERSION");
 }
 
-/** 把临时文件替换为目标文件；重命名在同一目录内完成。 */
-function replaceTarget(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan, temporary: string): void {
-  recheckBoundary(plan);
-  renameSync(temporary, join(plan.root, plan.targetRelative));
-  updateStage(database, request.requestId, "replaced");
+/** 审计行与操作结果同事务写入；重放不再执行 audit，避免重复副作用。 */
+function writeAudit(database: ServiceDatabase, plan: FileWritePlan, entry: string, previousSha: string | null): void {
+  database.run(`INSERT INTO audit_record
+    (project_id, entry, action, object_type, object_id, from_revision, to_revision, result, reason, created_at)
+    VALUES (?, ?, ?, 'doc', ?, NULL, 1, 'succeeded', ?, ?)`,
+    [plan.projectId, entry, plan.kind, plan.targetRelative, previousSha, now()]);
 }
 
-/** 替换后核对磁盘实际内容；不一致返回 false，由调用方按备份恢复或结果未知处理。 */
-function verifyWritten(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan): boolean {
-  const actual = readFileSync(join(plan.root, plan.targetRelative), "utf8");
-  if (sha256Text(actual) !== sha256Text(plan.content)) return false;
-  updateStage(database, request.requestId, "verified");
-  return true;
-}
-
-/** 用备份恢复原内容；备份不存在或 hash 不符时返回 false，不猜测原内容。 */
-export function restoreFromBackup(root: string, row: FileOperationRow): boolean {
-  if (row.backup_ref === null) return false;
-  try {
-    const content = readFileSync(join(root, row.backup_ref), "utf8");
-    if (sha256Text(content) !== row.backup_sha256) return false;
-    writeFileSync(join(root, row.target_path), content, "utf8");
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** 在最终事务内保存结果并把阶段标为已提交；事务失败时磁盘结论保持待核对。 */
-function commitResult(database: ServiceDatabase, request: RequestEnvelope, entry: string, data: FileWriteData): OperationResult<FileWriteData> {
-  return database.transact(/** 结果行与阶段同事务提交，避免结果存在而阶段仍是旧值。 */ () => {
+/** 结果行、阶段与审计在同一事务提交；任一失败整体回滚，不返回成功。 */
+function commitSuccess(database: ServiceDatabase, input: { request: RequestEnvelope; plan: FileWritePlan; entry: string;
+  data: FileWriteData }): OperationResult<FileWriteData> {
+  const { request, plan, entry, data } = input;
+  return database.transact(/** 结果/索引/审计同事务。 */ () => {
     storeResult(database, request, { entry, paramsHash: hashRequest(request), state: "succeeded",
-      resultJson: JSON.stringify({ objectId: data.path, revision: null, data }),
-      errorCode: null, objectId: data.path, revision: null });
+      resultJson: JSON.stringify({ objectId: data.path, revision: null, data }), errorCode: null,
+      objectId: data.path, revision: null });
     updateStage(database, request.requestId, "committed");
+    writeAudit(database, plan, entry, data.previousSha256);
     return success(request.requestId, data.path, null, data);
   });
 }
 
-/** 标记失败并保存稳定编号；找不到记录时不新建，避免掩盖断点现场。 */
-export function markFailed(database: ServiceDatabase, requestId: string, entry: string, code: ErrorCode): void {
+/** 标记失败并保存稳定编号；已有阶段时更新阶段，未落盘前失败也保存可重放的失败结果。 */
+export function markFailed(database: ServiceDatabase, request: RequestEnvelope, entry: string, code: ErrorCode): void {
   try {
-    const row = readJournal(database, requestId);
-    if (row === null) return;
+    const row = readJournal(database, request.requestId);
+    const identity = { requestId: request.requestId, method: row?.method ?? request.method,
+      paramsHash: row?.params_hash ?? hashRequest(request) };
     database.transact(/** 失败结果与阶段同事务提交。 */ () => {
-      updateStage(database, requestId, "failed", { detail: code });
-      insertResultRow(database, { requestId, method: row.method, paramsHash: row.params_hash, entry,
-        state: "failed", resultJson: null, errorCode: code, objectId: null, revision: null });
+      if (row !== null) updateStage(database, request.requestId, "failed", { detail: code });
+      insertResultRow(database, { ...identity, entry, state: "failed", resultJson: null, errorCode: code,
+        objectId: null, revision: null });
     });
   } catch {
     // 失败结果保存不了时保留现场；调用方已收到稳定编号。
   }
 }
 
-/** 读取该请求的持久阶段记录；不存在返回 null。 */
-export function readJournal(database: ServiceDatabase, requestId: string): FileOperationRow | null {
-  return database.get<FileOperationRow>("SELECT * FROM file_operation WHERE request_id = ?", [requestId]) ?? null;
+/** 已替换后核对不符：磁盘仍是前版→未写；其他内容→保留并以结果未知结束，绝不回滚覆盖。 */
+function classifyMismatch(call: FileOperationCall, previous: string | null): OperationResult<FileWriteData> {
+  const { database, request, plan, entry } = call;
+  const current = readDisk(plan.root, plan.targetRelative);
+  const currentSha = current === null ? null : sha256Text(current);
+  const previousSha = previous === null ? null : sha256Text(previous);
+  if (currentSha === previousSha) {
+    markFailed(database, request, entry, "STORAGE_UNAVAILABLE");
+    return failure(request.requestId, "STORAGE_UNAVAILABLE");
+  }
+  markFailed(database, request, entry, "RESULT_UNKNOWN");
+  return failure(request.requestId, "RESULT_UNKNOWN");
+}
+
+/** 从意图开始执行一次写入；每个文件副作用前都复核路径与授权。 */
+function startWrite(call: FileOperationCall): OperationResult<FileWriteData> {
+  const { database, request, plan, entry, subject, hooks = {} } = call;
+  const current = readDisk(plan.root, plan.targetRelative);
+  requireUnchanged(plan, current);
+  const data: FileWriteData = { path: plan.targetRelative, bytes: Buffer.byteLength(plan.content, "utf8"),
+    sha256: sha256Text(plan.content), previousSha256: current === null ? null : sha256Text(current),
+    backupRef: current === null ? null : backupRefOf(plan, request.requestId), operationState: "saved" };
+  if (!writeIntent(database, { request, plan, data, subject })) return handleDuplicate(call);
+  if (current !== null) {
+    writeBackup(database, request, plan, current);
+    hooks.afterStage?.("backed_up");
+  }
+  const temporary = writeTemporary(database, request, plan);
+  hooks.afterStage?.("staged");
+  recheckBeforeReplace(call, current);
+  const target = resolveChecked(plan.root, relativeSegments(plan.targetRelative));
+  renameSync(temporary, target);
+  hooks.afterRename?.();
+  updateStage(database, request.requestId, "replaced");
+  hooks.afterStage?.("replaced");
+  const written = readDisk(plan.root, plan.targetRelative);
+  if (written === null || sha256Text(written) !== data.sha256) return classifyMismatch(call, current);
+  updateStage(database, request.requestId, "verified");
+  hooks.afterStage?.("verified");
+  return commitSuccess(database, { request, plan, entry, data });
+}
+
+/** 同一编号已有意图：指纹或主体不同只报冲突，不结算原操作；相同则进入恢复。 */
+function handleDuplicate(call: FileOperationCall): OperationResult<FileWriteData> {
+  const { database, request } = call;
+  const row = readJournal(database, request.requestId);
+  if (row === null) return failure(request.requestId, "STORAGE_UNAVAILABLE");
+  if (row.params_hash !== hashRequest(request) || row.subject !== call.subject) {
+    return failure(request.requestId, "CONFLICT_REQUEST");
+  }
+  const recovered = recoverFileOperation(database, request.requestId, call.entry, {
+    root: call.plan.root, subject: call.subject, authorize: call.authorize });
+  return recovered === null ? failure(request.requestId, "RESULT_UNKNOWN") : recovered as OperationResult<FileWriteData>;
+}
+
+/** 执行一次文件写入：同一请求重放返回原结果，新请求按持久阶段推进。 */
+export function saveFile(call: FileOperationCall): OperationResult<FileWriteData> {
+  const saved = readSavedResult<FileWriteData>(call.database, call.request);
+  if (saved) return saved;
+  const existing = readJournal(call.database, call.request.requestId);
+  if (existing !== null) return handleDuplicate(call);
+  try {
+    return startWrite(call);
+  } catch (error) {
+    if (error instanceof SimulatedCrash) throw error;
+    const code: ErrorCode = error instanceof FileBoundaryError || error instanceof OperationError ? error.code : "STORAGE_UNAVAILABLE";
+    if (readJournal(call.database, call.request.requestId) === null) return persistEarlyFailure(call, code);
+    markFailed(call.database, call.request, call.entry, code);
+    return failure(call.request.requestId, code);
+  }
+}
+
+/** 尚未写意图就失败：只保存失败结果，没有任何文件副作用。 */
+function persistEarlyFailure(call: FileOperationCall, code: ErrorCode): OperationResult<FileWriteData> {
+  const { database, request, entry } = call;
+  database.transact(/** 失败结果单独提交。 */ () => {
+    insertResultRow(database, { requestId: request.requestId, method: request.method, paramsHash: hashRequest(request),
+      entry, state: "failed", resultJson: null, errorCode: code, objectId: null, revision: null });
+  });
+  return failure(request.requestId, code);
+}
+
+/** 恢复选项：项目根、当前主体与授权复核；未授权时不产生任何副作用。 */
+export interface RecoverOptions {
+  readonly root?: string;
+  readonly subject: string;
+  readonly authorize?: (() => void) | undefined;
 }
 
 /** 按项目登记的授权目录解析请求所属根；找不到返回 null。 */
@@ -212,130 +304,73 @@ function resolveRoot(database: ServiceDatabase, projectId: string): string | nul
   return row?.normalized_path ?? null;
 }
 
-/** 从持久结果或磁盘实况补全一个已有请求；已完成为成功、未写为失败、无法判定为结果未知。 */
+/** 恢复一个已有请求：先核主体/授权，再以磁盘实际 hash 判定已完成、未写或未知。 */
 export function recoverFileOperation(database: ServiceDatabase, requestId: string, entry: string,
-  root?: string): OperationResult<unknown> | null {
+  options: RecoverOptions): OperationResult<unknown> | null {
   const row = readJournal(database, requestId);
   if (row === null) return null;
   const saved = readResultByRequestId(database, requestId);
   if (saved) return saved;
-  const projectRoot = root ?? resolveRoot(database, row.project_id);
-  if (projectRoot === null) return failure(requestId, "RESULT_UNKNOWN");
-  if (row.stage === "committed") return settled(database, row, entry);
-  if (row.stage === "replaced" || row.stage === "verified") return settleWritten(database, row, entry, projectRoot);
-  return abandon(database, row, entry, projectRoot);
+  if (row.subject !== options.subject) return failure(requestId, "PERMISSION_DENIED");
+  try {
+    options.authorize?.();
+  } catch {
+    return failure(requestId, "RESULT_UNKNOWN");
+  }
+  const root = options.root ?? resolveRoot(database, row.project_id);
+  if (root === null) return failure(requestId, "RESULT_UNKNOWN");
+  return settleFromDisk(database, row, entry, root);
 }
 
-/** 已提交但结果行缺失时按持久数据补写结果；数据不一致则按结果未知处理。 */
-function settled(database: ServiceDatabase, row: FileOperationRow, entry: string): OperationResult<unknown> {
+/** 以真实磁盘内容对比意图 hash：已写→补记成功；仍是前版→失败；其他→结果未知。 */
+function settleFromDisk(database: ServiceDatabase, row: FileOperationRow, entry: string,
+  root: string): OperationResult<unknown> {
+  let disk: string | null;
+  try {
+    disk = readDisk(root, row.target_path);
+  } catch {
+    return failure(row.request_id, "RESULT_UNKNOWN");
+  }
+  const diskSha = disk === null ? null : sha256Text(disk);
+  if (diskSha === row.written_sha256) return completeFromJournal(database, row, entry, root);
+  const unchanged = row.expected_sha256 === null ? diskSha === null : diskSha === row.expected_sha256;
+  if (unchanged) {
+    markFailedById(database, row, entry, "STORAGE_UNAVAILABLE");
+    return failure(row.request_id, "STORAGE_UNAVAILABLE");
+  }
+  markFailedById(database, row, entry, "RESULT_UNKNOWN");
+  return failure(row.request_id, "RESULT_UNKNOWN");
+}
+
+/** 磁盘已写：结果、阶段与审计同事务补记，返回完整数据（含真实备份引用）。 */
+function completeFromJournal(database: ServiceDatabase, row: FileOperationRow, entry: string,
+  root: string): OperationResult<unknown> {
   try {
     const parsed = JSON.parse(row.result_json) as { data: FileWriteData };
-    insertResultRow(database, { requestId: row.request_id, method: row.method, paramsHash: row.params_hash, entry,
-      state: "succeeded", resultJson: row.result_json, errorCode: null, objectId: row.target_path, revision: null });
+    database.transact(/** 补记结果与阶段、审计同事务。 */ () => {
+      insertResultRow(database, { requestId: row.request_id, method: row.method, paramsHash: row.params_hash, entry,
+        state: "succeeded", resultJson: row.result_json, errorCode: null, objectId: row.target_path, revision: null });
+      updateStage(database, row.request_id, "committed");
+      const plan: FileWritePlan = { projectId: row.project_id, kind: row.kind, root, targetRelative: row.target_path,
+        backupDir: ".c02/file-backup", intent: row.intent === "newDraft" ? "newDraft" : "update", content: "",
+        expectedSha256: row.expected_sha256 };
+      writeAudit(database, plan, entry, parsed.data.previousSha256);
+    });
     return success(row.request_id, row.target_path, null, parsed.data);
   } catch {
     return failure(row.request_id, "RESULT_UNKNOWN");
   }
 }
 
-/** 替换后断点：磁盘等于预期内容补记为成功；等于前版记为未写；其余保留待核对。 */
-function settleWritten(database: ServiceDatabase, row: FileOperationRow, entry: string, root: string): OperationResult<unknown> {
-  const target = join(root, row.target_path);
+/** 按已有阶段行标记失败；保存失败编号，供原号查询。 */
+function markFailedById(database: ServiceDatabase, row: FileOperationRow, entry: string, code: ErrorCode): void {
   try {
-    const actual = sha256Text(readFileSync(target, "utf8"));
-    if (actual === row.written_sha256) {
-      const parsed = JSON.parse(row.result_json) as { data: FileWriteData };
-      database.transact(/** 磁盘已写与结果补记同事务提交。 */ () => {
-        insertResultRow(database, { requestId: row.request_id, method: row.method, paramsHash: row.params_hash, entry,
-          state: "succeeded", resultJson: row.result_json, errorCode: null, objectId: row.target_path, revision: null });
-        updateStage(database, row.request_id, "committed");
-      });
-      return success(row.request_id, row.target_path, null, parsed.data);
-    }
-    if (row.expected_sha256 !== null && actual === row.expected_sha256) {
-      markFailed(database, row.request_id, entry, "STORAGE_UNAVAILABLE");
-      return failure(row.request_id, "STORAGE_UNAVAILABLE");
-    }
+    database.transact(/** 失败结果与阶段同事务。 */ () => {
+      updateStage(database, row.request_id, "failed", { detail: code });
+      insertResultRow(database, { requestId: row.request_id, method: row.method, paramsHash: row.params_hash,
+        entry, state: "failed", resultJson: null, errorCode: code, objectId: null, revision: null });
+    });
   } catch {
-    // 目标不可读时保持现场，按结果未知返回。
+    // 保存不了失败结果时保留现场，调用方已收到稳定编号。
   }
-  markFailed(database, row.request_id, entry, "RESULT_UNKNOWN");
-  return failure(row.request_id, "RESULT_UNKNOWN");
-}
-
-/** 替换前断点：清理临时文件并记为未写；前版仍在或目标尚未创建时用户可以安全重试。 */
-function abandon(database: ServiceDatabase, row: FileOperationRow, entry: string, root: string): OperationResult<unknown> {
-  if (row.temp_ref !== null) {
-    try {
-      rmSync(join(root, row.temp_ref), { force: true });
-    } catch {
-      // 临时文件清理失败不影响结论；下次恢复继续尝试。
-    }
-  }
-  markFailed(database, row.request_id, entry, "STORAGE_UNAVAILABLE");
-  return failure(row.request_id, "STORAGE_UNAVAILABLE");
-}
-
-/** 一次文件写入调用：依赖、请求、已核范围的计划、可信入口与可选故障注入点。 */
-export interface FileOperationCall {
-  readonly database: ServiceDatabase;
-  readonly request: RequestEnvelope;
-  readonly plan: FileWritePlan;
-  readonly entry: string;
-  readonly hooks?: FileWriteHooks;
-}
-
-/** 逐阶段推进：意图已落库后按备份、临时写、替换、核对、提交顺序执行。 */
-function runStages(call: FileOperationCall): OperationResult<FileWriteData> {
-  const { database, request, plan, entry, hooks = {} } = call;
-  const current = readTarget(plan);
-  requireUnchanged(plan, current);
-  const data: FileWriteData = { path: plan.targetRelative, bytes: Buffer.byteLength(plan.content, "utf8"),
-    sha256: sha256Text(plan.content), previousSha256: current === null ? null : sha256Text(current),
-    backupRef: null, operationState: "saved" };
-  if (!writeIntent(database, request, plan, data)) return recoverOrUnknown(database, request, entry, plan.root);
-  const withBackup = current === null ? data : { ...data, backupRef: backupPrevious(database, request, plan, current) };
-  if (current !== null) hooks.afterStage?.("backed_up");
-  const temporary = stageContent(database, request, plan);
-  hooks.afterStage?.("staged");
-  replaceTarget(database, request, plan, temporary);
-  hooks.afterStage?.("replaced");
-  if (!verifyWritten(database, request, plan)) return revertWritten(database, request, plan, entry);
-  hooks.afterStage?.("verified");
-  return commitResult(database, request, entry, withBackup);
-}
-
-/** 替换后核对不符：能用备份恢复就恢复并报失败，恢复不了保留待核对。 */
-function revertWritten(database: ServiceDatabase, request: RequestEnvelope, plan: FileWritePlan,
-  entry: string): OperationResult<FileWriteData> {
-  const row = readJournal(database, request.requestId);
-  const restored = row !== null && restoreFromBackup(plan.root, row);
-  markFailed(database, request.requestId, entry, restored ? "STORAGE_UNAVAILABLE" : "RESULT_UNKNOWN");
-  return failure(request.requestId, restored ? "STORAGE_UNAVAILABLE" : "RESULT_UNKNOWN");
-}
-
-/** 执行一次文件写入：同一请求重放返回原结果，新请求按持久阶段推进；异常不越过进程边界。 */
-export function saveFile(call: FileOperationCall): OperationResult<FileWriteData> {
-  const { database, request, plan, entry, hooks = {} } = call;
-  const saved = readSavedResult<FileWriteData>(database, request);
-  if (saved) return saved;
-  try {
-    return runStages(call);
-  } catch (error) {
-    if (error instanceof SimulatedCrash) throw error;
-    const code: ErrorCode = error instanceof FileBoundaryError ? error.code : "STORAGE_UNAVAILABLE";
-    if (readJournal(database, request.requestId) === null) {
-      return persistFailureResult<FileWriteData>(database, request, entry, new OperationError(code));
-    }
-    markFailed(database, request.requestId, entry, code);
-    return failure(request.requestId, code);
-  }
-}
-
-/** 同一编号已有记录时按恢复路径处理：已完成返回原结果，未完成不得重复写入。 */
-function recoverOrUnknown(database: ServiceDatabase, request: RequestEnvelope, entry: string,
-  root: string): OperationResult<FileWriteData> {
-  const recovered = recoverFileOperation(database, request.requestId, entry, root);
-  if (recovered !== null) return recovered as OperationResult<FileWriteData>;
-  return failure(request.requestId, "RESULT_UNKNOWN");
 }

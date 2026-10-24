@@ -133,14 +133,14 @@ test("替换后断点重开按磁盘实况补记成功，不重复写入", /** �
     const params = { projectId, path: "docs/d.md", content: "v2", intent: "update" as const, baseSha256: sha256Text("v1") };
     assert.throws(/** 模拟替换完成后进程中断。 */ () => {
       saveDocOperation({ database: harness.deps.database, request: envelope("docs.save", params, { requestId }),
-        root: rootOf(harness), entry: "diagnostic-window", hooks: { afterStage: /** 模拟替换完成后中断。 */ (stage) => {
+        root: rootOf(harness), entry: "diagnostic-window", subject: "diagnostic-window", hooks: { afterStage: /** 模拟替换完成后中断。 */ (stage) => {
           if (stage === "replaced") throw new SimulatedCrash("替换后中断"); } } });
     }, SimulatedCrash);
     reopened = reopenHarness(harness);
     const viaBridge = call(reopened.deps, "operation.getResult", { requestId });
     assert.equal(viaBridge.ok, true, "原请求编号应补记已完成结果");
     assert.equal(readFileSync(join(rootOf(harness), "docs/d.md"), "utf8"), "v2");
-    const again = recoverFileOperation(reopened.deps.database, requestId, "diagnostic-window");
+    const again = recoverFileOperation(reopened.deps.database, requestId, "diagnostic-window", { subject: "diagnostic-window" });
     assert.ok(again !== null && again.ok);
   } finally {
     if (reopened) closeHarness(reopened); else closeHarness(harness);
@@ -157,7 +157,7 @@ test("临时写后断点重开判未写并清理临时文件", /** 验证 §5 �
     const params = { projectId, path: "docs/e.md", content: "v2", intent: "update" as const, baseSha256: sha256Text("v1") };
     assert.throws(/** 模拟临时文件写入后进程中断。 */ () => {
       saveDocOperation({ database: harness.deps.database, request: envelope("docs.save", params, { requestId }),
-        root: rootOf(harness), entry: "diagnostic-window", hooks: { afterStage: /** 模拟临时写完成后中断。 */ (stage) => {
+        root: rootOf(harness), entry: "diagnostic-window", subject: "diagnostic-window", hooks: { afterStage: /** 模拟临时写完成后中断。 */ (stage) => {
           if (stage === "staged") throw new SimulatedCrash("临时写后中断"); } } });
     }, SimulatedCrash);
     reopened = reopenHarness(harness);

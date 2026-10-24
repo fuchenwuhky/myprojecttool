@@ -11,7 +11,8 @@ import { readRoles, saveRole } from "../identity/roles/role.js";
 import { listObservations, observationKinds, observationSessions } from "../observations/observation.js";
 import type { CollectorContext } from "../observations/config.js";
 import { executeOperation, readOperationResult, type OperationOutcome } from "../operations/result.js";
-import { recoverFileOperation } from "../operations/file-operation.js";
+import { readJournal, recoverFileOperation } from "../operations/file-operation.js";
+import { readDotC01 } from "../dotc01/spec.js";
 import type { Capability } from "../../contracts/identity/capabilities.js";
 import type { TrustedContext } from "../permissions/context.js";
 import { hasCapability } from "../permissions/context.js";
@@ -40,6 +41,7 @@ import { scanGeminiRoot } from "../../collectors/adapters/gemini/scan.js";
 import { readAgentRoots } from "../agents/autoscan.js";
 import { removeAgentRoot, upsertAgentRoot } from "../agents/roots.js";
 import { autoConnectAgents } from "../agents/autoconnect.js";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readProjectSnapshot } from "../projects/snapshot.js";
 import { listTasks, saveTask } from "../projects/tasks/task.js";
@@ -99,7 +101,17 @@ function operationRead(deps: ServiceDeps, request: RequestEnvelope, context: Tru
   const requestId = requireText(request.params.requestId, 64);
   const saved = readOperationResult(deps.database, requestId);
   if (saved.ok || saved.error !== "NOT_FOUND") return saved;
-  const recovered = recoverFileOperation(deps.database, requestId, context.entry);
+  const row = readJournal(deps.database, requestId);
+  if (row === null) return saved;
+  let authorize: (() => void) | undefined;
+  try {
+    const project = requireProject(deps.database, row.project_id);
+    requireProjectGrant(deps.database, project);
+    authorize = /** 恢复前复核当前授权。 */ () => { requireProjectGrant(deps.database, requireProject(deps.database, row.project_id)); };
+  } catch {
+    return failure(requestId, "RESULT_UNKNOWN");
+  }
+  const recovered = recoverFileOperation(deps.database, requestId, context.entry, { subject: context.entry, authorize });
   return recovered ?? saved;
 }
 
@@ -252,16 +264,22 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const data = removeProject(deps.database, deps.dataDirectory, projectId, context.entry);
     return { objectId: projectId, revision: null, data };
   }, "init"),
-  "project.initExisting": write(/** 对已登记项目补初始化。 */ (deps, request) => {
+  "project.initExisting": write(/** 对已登记项目补初始化；先核当前授权，已有但半初始化/旧格式/未知版本不覆盖。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
-    const row = deps.database.get<{ name: string }>("SELECT name FROM project WHERE id = ?", [projectId]);
-    if (!row) fail("NOT_FOUND");
-    const data = initExisting(projectRootOf(deps, projectId), projectId, row.name);
+    const project = requireProject(deps.database, projectId);
+    requireProjectGrant(deps.database, project);
+    const root = projectRootOf(deps, projectId);
+    if (existsSync(join(root, ".c01"))) {
+      const spec = readDotC01(root);
+      if (spec.legacy || spec.unknownVersion || spec.issues.length > 0) fail("CONFLICT_VERSION");
+    }
+    const data = initExisting(root, projectId, project.name);
     return { objectId: projectId, revision: null, data };
   }, "init"),
   "templates.list": /** 内置模板清单。 */ (deps, request) => readOnly(request, { items: listTemplates() }),
-  "templates.apply": write(/** 应用模板到项目。 */ (deps, request) => {
+  "templates.apply": write(/** 应用模板到项目；先核当前目录授权。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
+    requireProjectGrant(deps.database, requireProject(deps.database, projectId));
     const root = projectRootOf(deps, projectId);
     const created = applyTemplate(root, requireText(request.params.templateId, 40));
     return { objectId: projectId, revision: null, data: { created } };
@@ -322,22 +340,20 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "docs.search": /** 文档馆搜索（文件名+正文）。 */ (deps, request) => readOnly(request, { items: docsSearch(projectRootOf(deps, requireText(request.params.projectId, 64)), requireText(request.params.query, 200), 50) }),
   "docs.save": /** 保存仓库文档正文：核编辑能力、项目范围、内容基线与链接边界后持久写入。 */ (deps, request, context) => {
     if (!hasCapability(context, "edit")) return failure(request.requestId, "PERMISSION_DENIED");
+    if (request.expectedRevision !== undefined) return failure(request.requestId, "INVALID_INPUT");
     const projectId = requireText(request.params.projectId, 64);
     const project = requireProject(deps.database, projectId);
-    requireProjectGrant(deps.database, project);
-    const result = saveDocOperation({ database: deps.database, request, root: projectRootOf(deps, projectId),
-      entry: context.entry });
-    if (result.ok) {
-      recordChange(deps.database, { projectId, entry: context.entry, action: "docs.save", objectType: "doc",
-        objectId: result.data.path, fromRevision: null, toRevision: 1, result: "succeeded", reason: result.data.previousSha256 });
-    }
-    return result;
+    const authorize = /** 替换前与恢复前复核当前授权。 */ () => { requireProjectGrant(deps.database, requireProject(deps.database, projectId)); };
+    authorize();
+    return saveDocOperation({ database: deps.database, request, root: projectRootOf(deps, projectId),
+      entry: context.entry, subject: context.entry, authorize });
   },
   "docs.plans": /** 仓库内计划书清单。 */ (deps, request) => readOnly(request, { items: listPlanDocs(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.deliveries": /** 仓库内交付产物清单。 */ (deps, request) => readOnly(request, { items: listDeliveryFiles(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),
-  "node.seed": write(/** 从计划阶段生成 .c01 节点（已有则不覆盖）。 */ (deps, request) => {
+  "node.seed": write(/** 从计划阶段生成 .c01 节点；先核当前授权，未知版本不覆盖。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
+    requireProjectGrant(deps.database, requireProject(deps.database, projectId));
     const data = seedNodesFromPlan(deps.database, projectId, projectRootOf(deps, projectId));
     return { objectId: projectId, revision: null, data };
   }),

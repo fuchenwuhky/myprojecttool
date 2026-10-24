@@ -1,9 +1,9 @@
-/**
+﻿/**
  * @file seed.ts
  * @description 从数据库中的计划阶段生成 `.c01/nodes.json`：只在节点为空时生成，
  *  节点 id 直接复用阶段 id、名称复用阶段名，状态为“待开始”，不编造归属。
  */
-import { existsSync, readFileSync } from "node:fs";
+import { fail } from "../../contracts/common/result.js";
 import { join } from "node:path";
 import type { ServiceDatabase } from "../storage/database.js";
 import { readDotC01, writeNodes, type NodeEntry } from "../dotc01/spec.js";
@@ -25,21 +25,18 @@ function latestStages(database: ServiceDatabase, projectId: string): readonly { 
     "SELECT id, name FROM plan_stage WHERE plan_revision_id = ? ORDER BY ordinal", [revision.id]);
 }
 
-/** 判断现有节点文件是否已有节点；已有则不覆盖。 */
-function hasNodes(root: string): boolean {
-  const path = join(root, ".c01", "nodes.json");
-  if (!existsSync(path)) return false;
-  try {
-    const parsed = JSON.parse(readFileSync(path, "utf8")) as { nodes?: unknown };
-    return Array.isArray(parsed.nodes) && parsed.nodes.length > 0;
-  } catch {
-    return false;
-  }
+/** 读取并严格校验现有 `.c01`；未知版本、旧格式、半初始化与坏字段一律拒绝写入。 */
+function readSafeSpec(root: string): ReturnType<typeof readDotC01> {
+  const snapshot = readDotC01(root);
+  if (snapshot.unknownVersion) fail("UNSUPPORTED_VERSION");
+  if (snapshot.legacy || snapshot.project === null) fail("CONFLICT_VERSION");
+  if (snapshot.issues.length > 0) fail("CONFLICT_VERSION");
+  return snapshot;
 }
-
 /** 从计划阶段生成节点；已有节点或没有计划时不写文件。 */
 export function seedNodesFromPlan(database: ServiceDatabase, projectId: string, root: string): SeedResult {
-  if (hasNodes(root)) return { written: 0, skipped: true, reason: '已有节点，未覆盖' };
+  const spec = readSafeSpec(root);
+  if (spec.nodes.length > 0) return { written: 0, skipped: true, reason: "已有节点，未覆盖" };
   const stages = latestStages(database, projectId);
   if (stages.length === 0) return { written: 0, skipped: true, reason: '该项目还没有计划阶段' };
   const now = new Date().toISOString();

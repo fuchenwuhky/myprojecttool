@@ -285,5 +285,9 @@ export const MIGRATIONS: readonly Migration[] = [
       updated_at TEXT NOT NULL
     )`,
     "CREATE INDEX file_operation_stage ON file_operation (stage, updated_at)"
+  ] },
+  { version: 13, statements: [
+    // 请求主体（可信入口标识）用于恢复与同号比较，避免不同来源互认。
+    "ALTER TABLE file_operation ADD COLUMN subject TEXT NOT NULL DEFAULT ''"
   ] }
 ];

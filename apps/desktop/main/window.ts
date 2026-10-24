@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification, type IpcMainInvokeEvent } from "electron";
+﻿import { app, BrowserWindow, ipcMain, Notification, type IpcMainInvokeEvent } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chooseDirectory } from "./bridge/directory-grant.js";
@@ -34,7 +34,8 @@ export function createWindow(): BrowserWindow {
   window = new BrowserWindow({ width: 1440, height: 900, minWidth: 1180, minHeight: 720, title: "MyProjectTool C02 开发过程面板",
     webPreferences: { preload: join(__dirname, "bridge.cjs"), nodeIntegration: false,
       contextIsolation: true, sandbox: true } });
-  ipcMain.handle("c02:notify", /** 渲染层请求桌面通知：只取标题与正文，不打开外部内容。 */ (_event, payload: { title?: unknown; body?: unknown }) => {
+  ipcMain.handle("c02:notify", /** 渲染层请求桌面通知：只接受本窗口主框架、包内 URL 的可信调用，只取标题与正文。 */ (event, payload: { title?: unknown; body?: unknown }) => {
+    if (!isTrustedCaller(callerEvidence(event))) return false;
     if (!Notification.isSupported()) return false;
     new Notification({ title: String(payload?.title ?? "C02 面板"), body: String(payload?.body ?? "") }).show();
     return true;

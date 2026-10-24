@@ -1,17 +1,18 @@
 ﻿/**
  * @file save.ts
  * @description 保存仓库内文本文档：只接受项目根内 `docs/` 与 `templates/` 的相对路径，
- *  校验类型、规模、目标/父目录链接与内容基线后，交给持久文件阶段写入；
+ *  校验类型、规模、当前内容基线与目标/祖先链接后，交给持久文件阶段写入；
  *  `update` 必带当前内容 hash 作基线，`newDraft` 只写新路径、不覆盖已有文件；不自动提交 Git。
  */
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
 import { fail, type OperationResult } from "../../contracts/common/result.js";
 import type { ServiceDatabase } from "../storage/database.js";
 import type { FileWriteData, FileWriteHooks, FileWritePlan } from "../operations/file-operation.js";
-import { sha256Text, saveFile } from "../operations/file-operation.js";
+import { saveFile, sha256Text } from "../operations/file-operation.js";
 import { readSavedResult } from "../operations/result.js";
+import { relativeSegments, resolveChecked } from "../operations/safe-path.js";
 
 /** 允许编辑的扩展名；其他类型明确不支持，不做隐式转换。 */
 const ALLOWED = /\.(md|json|txt|log)$/i;
@@ -40,7 +41,14 @@ export interface DocSaveInput {
   readonly baseSha256: string | null;
 }
 
-/** 规范化相对路径：拒绝绝对路径、盘符、空段与 `..`，只允许受支持目录与文本类型。 */
+/** 校验内容类型与规模；超限明确拒绝，不截断保存。 */
+function checkContent(value: unknown): string {
+  if (typeof value !== "string") fail("INVALID_INPUT");
+  if (Buffer.byteLength(value, "utf8") > MAX_BYTES) fail("TOO_LARGE");
+  return value;
+}
+
+/** 规范化并校验相对路径：拒绝绝对路径、盘符、空段、`..`、`.c02` 与不支持类型。 */
 function normalizePath(value: string): string {
   const normalized = value.replace(/\\/g, "/");
   if (isAbsolute(normalized) || /^[a-zA-Z]:/.test(normalized)) fail("INVALID_INPUT");
@@ -50,45 +58,6 @@ function normalizePath(value: string): string {
   if (!ALLOWED.test(normalized)) fail("UNSUPPORTED_TYPE");
   if (!ALLOWED_DIRS.some(/** 只允许 docs 与 templates。 */ (dir) => normalized.startsWith(dir))) fail("SCOPE_DENIED");
   return normalized;
-}
-
-/** 从目标父目录向上找到最近的已存在目录；任一已存在段落是链接即拒绝。 */
-function nearestExistingParent(root: string, target: string): string {
-  let current = dirname(target);
-  while (!existsSync(current)) {
-    const next = dirname(current);
-    if (next === current) fail("SCOPE_DENIED");
-    current = next;
-  }
-  return current;
-}
-
-/** 核对真实根与目标父目录边界；不接受字符串前缀或未经核准的链接。 */
-function checkBoundary(root: string, target: string): void {
-  const realRoot = realpathSync(root);
-  const existing = nearestExistingParent(root, target);
-  if (lstatSync(existing).isSymbolicLink()) fail("SCOPE_DENIED");
-  const realExisting = realpathSync(existing);
-  const rel = relative(realRoot, realExisting);
-  if (rel.startsWith("..") || isAbsolute(rel)) fail("SCOPE_DENIED");
-  if (existsSync(target) && lstatSync(target).isSymbolicLink()) fail("SCOPE_DENIED");
-}
-
-/** 读取当前文本内容；不存在返回 null，存在但不可读按保存不可用处理。 */
-function readCurrent(target: string): string | null {
-  if (!existsSync(target)) return null;
-  try {
-    return readFileSync(target, "utf8");
-  } catch {
-    fail("STORAGE_UNAVAILABLE");
-  }
-}
-
-/** 校验内容类型与规模；超限明确拒绝，不截断保存。 */
-function checkContent(value: unknown): string {
-  if (typeof value !== "string") fail("INVALID_INPUT");
-  if (Buffer.byteLength(value, "utf8") > MAX_BYTES) fail("TOO_LARGE");
-  return value;
 }
 
 /** 按意图选择目标相对路径；新稿必须给 newPath，更新沿用原路径。 */
@@ -107,15 +76,22 @@ function requireBaseline(input: DocSaveInput, current: string | null): void {
   if (input.baseSha256 === null || sha256Text(current) !== input.baseSha256) fail("CONFLICT_VERSION");
 }
 
-/** 校验输入并生成写入计划；先完成全部校验再建必要目录，不改目标文件。 */
+/** 读取当前内容；路径/祖先链接由 safe-path 拒绝，存在但不可读按保存不可用处理。 */
+function readCurrent(root: string, targetRelative: string): string | null {
+  const target = resolveChecked(root, relativeSegments(targetRelative));
+  if (!existsSync(target)) return null;
+  try {
+    return readFileSync(target, "utf8");
+  } catch {
+    fail("STORAGE_UNAVAILABLE");
+  }
+}
+
+/** 校验输入并生成写入计划；只读校验，不创建目录、不改文件。 */
 export function planDocSave(root: string, input: DocSaveInput): FileWritePlan {
   const content = checkContent(input.content);
   const targetRelative = targetRelativeOf(input);
-  const target = join(root, targetRelative);
-  checkBoundary(root, target);
-  requireBaseline(input, readCurrent(target));
-  mkdirSync(dirname(target), { recursive: true });
-  checkBoundary(root, target);
+  requireBaseline(input, readCurrent(root, targetRelative));
   return { projectId: "", kind: "docs.save", root, targetRelative, backupDir: BACKUP_DIR,
     intent: input.intent, content, expectedSha256: input.baseSha256 };
 }
@@ -162,23 +138,25 @@ export function readDocSaveInput(params: Readonly<Record<string, unknown>>): Doc
   return { path, content, intent, newPath, baseSha256 };
 }
 
-/** 一次保存调用：依赖、请求、项目根、可信入口与可选故障注入点。 */
+/** 一次保存调用：依赖、请求、项目根、可信入口/主体、授权复核与可选故障注入点。 */
 export interface DocSaveCall {
   readonly database: ServiceDatabase;
   readonly request: RequestEnvelope;
   readonly root: string;
   readonly entry: string;
+  readonly subject: string;
+  readonly authorize?: (() => void) | undefined;
   readonly hooks?: FileWriteHooks;
 }
 
 /** 保存文档：同一请求重放返回原结果；磁盘与记录不一致时不返回成功。 */
 export function saveDocOperation(call: DocSaveCall): OperationResult<DocSaveData> {
-  const { database, request, root, entry, hooks } = call;
+  const { database, request, root, entry, subject, authorize, hooks } = call;
   const saved = readSavedResult<DocSaveData>(database, request);
   if (saved) return saved;
   const plan = { ...planDocSave(root, readDocSaveInput(request.params)), projectId: readProjectId(request) };
-  return hooks === undefined ? saveFile({ database, request, plan, entry })
-    : saveFile({ database, request, plan, entry, hooks });
+  const base = { database, request, plan, entry, subject, authorize };
+  return hooks === undefined ? saveFile(base) : saveFile({ ...base, hooks });
 }
 
 /** 读取请求里的项目编号；范围由调用方在取根之前核对。 */

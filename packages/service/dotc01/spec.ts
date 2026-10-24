@@ -1,11 +1,12 @@
-﻿/**
+/**
  * @file spec.ts
  * @description `.c01` 三文件（project.json / roles.json / nodes.json）的读取与受控写入。
  *  校验规则来自 `packages/contracts/project/dotc01`；本文件只负责读盘、解析归类与原子写，
  *  路径固定为项目根内 `.c01`，不接受调用方指定文件名或越界路径。
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ensureParents, relativeSegments, resolveChecked } from "../operations/safe-path.js";
 import {
   DOT_C01_FILE_NAMES, DOT_C01_SPEC_VERSION, inspectDotC01,
   type DotC01FileInput, type DotC01Node, type DotC01Project, type DotC01Role, type DotC01Snapshot
@@ -47,20 +48,19 @@ export function readDotC01(root: string): DotC01Snapshot {
   });
 }
 
-/** 原子写 JSON：先写临时文件再改名，保持无半写文件；目标已是链接时拒绝。 */
-function writeJson(path: string, value: unknown): void {
-  const directory = dirname(path);
-  if (!existsSync(directory)) mkdirSync(directory, { recursive: true });
-  if (existsSync(path) && statSync(path).isSymbolicLink()) throw new Error("UNSAFE_LINK");
-  const temporary = `${path}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-  renameSync(temporary, path);
+/** 原子写 JSON：路径先经安全校验（祖先不得为链接），再写唯一临时文件并改名。 */
+function writeJson(root: string, name: string, value: unknown): void {
+  const segments = relativeSegments(join(".c01", name));
+  const target = ensureParents(root, segments);
+  const temporary = `${target}.tmp`;
+  if (existsSync(temporary)) unlinkSync(temporary);
+  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
+  renameSync(temporary, resolveChecked(root, segments));
 }
-
 /** 统一写三文件之一；写入内容固定带 specVersion 2 与白名单字段。 */
 function writeOne(root: string, name: typeof DOT_C01_FILE_NAMES[number], body: Record<string, unknown>): WriteResult {
   try {
-    writeJson(filePath(root, name), { specVersion: DOT_C01_SPEC_VERSION, ...body });
+    writeJson(root, name, { specVersion: DOT_C01_SPEC_VERSION, ...body });
     return { ok: true };
   } catch {
     return { ok: false, error: "WRITE_FAILED" };
