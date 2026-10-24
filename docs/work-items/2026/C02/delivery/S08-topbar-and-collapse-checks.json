@@ -1,0 +1,330 @@
+{
+  "checks": [
+    {
+      "name": "No header.app-topbar and page title preserved",
+      "pass": true,
+      "h1": "首页"
+    },
+    {
+      "name": "Nodetree list: no project box, loosened spacing, completed stage & earlier cycles collapsed",
+      "pass": true,
+      "noProjBox": true,
+      "spacingOk": true,
+      "hasCompletedCollapsed": true,
+      "hasCurrentExpanded": true,
+      "hasEarlierCyclesBar": true
+    },
+    {
+      "name": "Switched project (proj-beta) graph & list only show proj-beta content",
+      "pass": true,
+      "graphDots": [
+        "line-dot-ECOMM-001",
+        "line-dot-ECOMM-002"
+      ]
+    },
+    {
+      "name": "Switched project (proj-beta) tree list clean",
+      "pass": true
+    },
+    {
+      "name": "Raw records: 20 items shown first + 还有 5 项 + 更早的记录 · 6 条",
+      "pass": true,
+      "rows": 20,
+      "hasMore5": true,
+      "hasEarlier6": true
+    },
+    {
+      "name": "Raw records after clicking 还有 5 项 shows all 25 current records",
+      "pass": true,
+      "rows": 25
+    },
+    {
+      "name": "Search auto-expands matched earlier group in raw-records",
+      "pass": true,
+      "rows": 2
+    },
+    {
+      "name": "Nodetree earlier cycle C01 stage has 20 items + 还有 5 项, and click expands to 25",
+      "pass": true,
+      "beforeItems": 22,
+      "afterItems": 27
+    },
+    {
+      "name": "Node-detail in-page return button preserves expansion and scroll without topbar",
+      "pass": true,
+      "before": 1667,
+      "after": 1667,
+      "items": 27
+    },
+    {
+      "name": "Questions view: pending in front & 已答复 · 2 条 collapsed",
+      "pass": true,
+      "items": 2
+    },
+    {
+      "name": "Artifacts view: current cycle in front & 更早的成品 · 2 项 collapsed",
+      "pass": true,
+      "rows": 2
+    },
+    {
+      "name": "Plans view: current in front & 更早版本 · 2 份 collapsed",
+      "pass": true,
+      "items": 1
+    },
+    {
+      "name": "Git view: shows recent commits first & 还有 3 条 button",
+      "pass": true
+    },
+    {
+      "name": "Team view: active roles expanded & 任职历史 · 2 条 collapsed",
+      "pass": true,
+      "summary": "任职历史 · 2 条",
+      "open": false
+    },
+    {
+      "name": "P03 label non-overlap at 1280px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "P03 label non-overlap at 854px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "P03 label non-overlap at 640px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "Sidebar 8 menu items aligned & single column + home-entry monochrome icon",
+      "pass": true,
+      "count": 8,
+      "clipped": false
+    }
+  ],
+  "layouts": [
+    {
+      "width": 1280,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    {
+      "filename": "S08-01-nodetree-list-collapsed-1280.png",
+      "bytes": 57004,
+      "sha256": "36a73ed2e9861dfe8cd53125e1fc62da5a5ee4a772a9f6274ce48425769208d3"
+    },
+    {
+      "filename": "S08-02-nodetree-switched-graph-1280.png",
+      "bytes": 44953,
+      "sha256": "49a452decf68ca8fc9bf5d3a2965e998bd9c1b040d0d48041614cc248855ab2e"
+    },
+    {
+      "filename": "S08-03-nodetree-switched-list-1280.png",
+      "bytes": 45515,
+      "sha256": "1370c7e3d17458b749177fa8b0969d87b8177c7309888cddc3fb3fe5ac017649"
+    },
+    {
+      "filename": "S08-04-raw-records-before-more-1280.png",
+      "bytes": 69239,
+      "sha256": "d0993d8957b6d4b3ffd0992277af08ad02561d7b27af72b9520f0b16b08597f1"
+    },
+    {
+      "filename": "S08-05-raw-records-after-more-1280.png",
+      "bytes": 69062,
+      "sha256": "49ee07a149e4ce3b8c667131be5c3195d5a69e80095546f9b99e722d4e63583d"
+    },
+    {
+      "filename": "S08-06-questions-collapsed-1280.png",
+      "bytes": 121522,
+      "sha256": "4962baa32a39eb61047d18086f70e28bf069192d56da9f72ffa07813efc5b19b"
+    },
+    {
+      "filename": "S08-07-artifacts-collapsed-1280.png",
+      "bytes": 68293,
+      "sha256": "d16d762b6bc1080abe294cccab394ee5cfc66bb4814534d1aad4ec2d72af64e6"
+    }
+  ],
+  "sources": {
+    "index.html": {
+      "bytes": 6529,
+      "lines": 148,
+      "sha256": "5d3d47022596f3e8d0a99b12d5b41b45c620b870b279cdb9b9794d8557f2bcb3"
+    },
+    "scripts/app.js": {
+      "bytes": 97055,
+      "lines": 2003,
+      "sha256": "ffc6dcd57b61f9b3b82a3f039729654a69e5bbc4885e81486e91c17972ca4f33"
+    },
+    "scripts/content-view.js": {
+      "bytes": 11127,
+      "lines": 179,
+      "sha256": "585a0389e20e4723e0520d1961e47a195b322b361bb3678e29024163ca542af7"
+    },
+    "scripts/git-view.js": {
+      "bytes": 16911,
+      "lines": 302,
+      "sha256": "baca4b475ab3a6da1df9232c369b5222cb43e502a2962c4171ea5acfba10f917"
+    },
+    "scripts/markdown.js": {
+      "bytes": 13118,
+      "lines": 300,
+      "sha256": "1dad223c6ac660425182531556c8dc460770cd8026f20d59fe2d6cc54cc909da"
+    },
+    "scripts/mock-data.js": {
+      "bytes": 45251,
+      "lines": 1038,
+      "sha256": "81c10477a819dd296576c14b970efcab873ee0ac8b02ff6b20f7894fe1c66570"
+    },
+    "scripts/questions-view.js": {
+      "bytes": 17539,
+      "lines": 288,
+      "sha256": "9c01673ad992fc124ac2adde816d78ebaec3d850db301a545e062b86e38d7f34"
+    },
+    "scripts/structure-preview.js": {
+      "bytes": 29250,
+      "lines": 493,
+      "sha256": "9938878d748cf82a78dfb83bb2be3e3d192bc6ffd4b774837296b72506ff5d85"
+    },
+    "scripts/collapse/list-collapse.js": {
+      "bytes": 28975,
+      "lines": 434,
+      "sha256": "5b033b02124fcd0fe5bad345951f4e5b48973bebf274aa33750ee7b2eb89ba22"
+    },
+    "styles/base.css": {
+      "bytes": 13125,
+      "lines": 584,
+      "sha256": "52a466048edd2435c32064c62796e542e01aff287796815463aa5f4c79bf6cb8"
+    },
+    "styles/views.css": {
+      "bytes": 27689,
+      "lines": 1359,
+      "sha256": "8d2842c44a27899fd69e5368e377177efaf06bb0e613faed08d5d658326d367e"
+    },
+    "styles/git-view.css": {
+      "bytes": 7304,
+      "lines": 412,
+      "sha256": "9e82a98439cb2f91fc24e9a98d03c851cd25484d7091ea313cb7802669383621"
+    },
+    "styles/structure-preview.css": {
+      "bytes": 5913,
+      "lines": 308,
+      "sha256": "279b7c3e30d0b70051fa251091dce4a66b9f4f9899393e456bffa423bb8f7616"
+    },
+    "tools/verify-structure-preview.cjs": {
+      "bytes": 19963,
+      "lines": 394,
+      "sha256": "d0bf67d70f0ab6eda93bd92f1b356764bcbf4e7527f4a648f011e9f6fa420752"
+    }
+  },
+  "passed": true
+}

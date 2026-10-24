@@ -25,3 +25,9 @@
 - [COD-20261024-004-C02-UI首页入口与项目选择调整交付报告-v0.1.md](COD-20261024-004-C02-UI首页入口与项目选择调整交付报告-v0.1.md)：左上角「项目工作台」名称与单色线条图标、项目切换入口、左侧 8 项菜单及项目选择页清理交付报告（保留 `COD-20261024-003` 计划方首页改动与署名原样一同提交）。
 - [EVD-20261024-004-C02-UI首页入口与项目选择调整证据清单-v0.1.md](EVD-20261024-004-C02-UI首页入口与项目选择调整证据清单-v0.1.md)：源码 SHA-256、`S06-01`～`S06-06` 截图哈希与自动化自检输出转录。
 - [S06-home-project-select-checks.json](S06-home-project-select-checks.json)：`design-draft/c02/tools/verify-structure-preview.cjs` 产出的 11 项检查与 18 组视口几何实测结果。
+
+## C02 顶栏移除与列表收起交付物（2026-10-24，响应 STA-20261024-008）
+
+- [COD-20261024-005-C02-UI顶栏移除与列表收起交付报告-v0.1.md](COD-20261024-005-C02-UI顶栏移除与列表收起交付报告-v0.1.md)：移除 `header.app-topbar`、移除工序节点树项目名外框、松开树列表间距、7 个变长页面默认只展开当前与 20 项分批展开交付报告。
+- [EVD-20261024-005-C02-UI顶栏移除与列表收起证据清单-v0.1.md](EVD-20261024-005-C02-UI顶栏移除与列表收起证据清单-v0.1.md)：源码 SHA-256、`S08-01`～`S08-07` 截图哈希与自动化自检输出转录。
+- [S08-topbar-and-collapse-checks.json](S08-topbar-and-collapse-checks.json)：`design-draft/c02/tools/verify-structure-preview.cjs` 产出的 18 项检查与 18 组视口几何实测结果。

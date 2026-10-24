@@ -238,15 +238,63 @@ button.app-brand[aria-current="page"] {
   font-weight: 600;
 }
 
-.sp-template-box {
-  margin-top: 20px;
-  padding: 16px 18px;
-  background-color: #FFFFFF;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: column;
+.tree-project-header {
+  padding: 12px 16px;
+}
+
+.tree-cycle-group {
+  margin: 12px 0;
+}
+
+.tree-cycle-header {
+  padding: 10px 14px;
+}
+
+.tree-stage-group {
+  margin: 10px 12px 10px 16px;
+}
+
+.tree-stage-header {
+  padding: 10px 12px;
+}
+
+.tree-stage-nodes {
+  padding: 10px 12px;
   gap: 10px;
+}
+
+.tree-node-item {
+  padding: 12px 14px;
+}
+
+.collapse-group-bar,
+.more-items-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  margin-top: 8px;
+  background-color: var(--bg-card-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.collapse-group-bar:hover,
+.more-items-bar:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--border-subtle);
+}
+
+.more-items-bar {
+  justify-content: center;
+  font-weight: 500;
+  color: var(--text-body);
 }
 
 @media (max-width: 1000px) {

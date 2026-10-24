@@ -146,7 +146,7 @@ async function check(name, expression) {
 async function capture(name) {
   await new Promise(r => setTimeout(r, 200));
   const res = await send('Page.captureScreenshot', { format: 'png' });
-  const filename = `S06-${name}.png`;
+  const filename = `S08-${name}.png`;
   const buf = Buffer.from(res.data, 'base64');
   const p1 = path.join(root, 'screenshots', filename);
   const p2 = path.join(delivery, 'screenshots', filename);
@@ -157,102 +157,142 @@ async function capture(name) {
 }
 
 async function runStructureChainAndScreenshots() {
-  // 1. 打开软件默认进入项目选择页；选可读项目进入首页
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-  await navigate('about:blank');
-  await navigate(`http://127.0.0.1:${port}/`);
-  await evaluate('(async()=>{await document.fonts.ready; return document.readyState;})()');
-  await check('Startup enters project-select & no demo/preview words', `(()=>{
-    const vpText = document.querySelector('#viewport-container').innerText;
-    const cards = document.querySelectorAll('.project-select-card').length;
-    const hasForbidden = /演示|恢复示例|结构预览|模板初始化预演|手动登记项目|开发过程面板/.test(document.body.innerText);
-    const activeCard = document.querySelector('.project-select-card.active-project');
-    const cs = getComputedStyle(activeCard);
-    const thinBorder = cs.borderTopWidth === '1px' && cs.borderLeftWidth === '1px';
-    const topBtn = document.querySelector('.view-project-select .page-title-row button')?.textContent.trim();
-    return {
-      pass: AppState.currentPage === 'project-select' && cards === 4 && !hasForbidden && thinBorder && topBtn === '登记新项目',
-      currentPage: AppState.currentPage, cards, hasForbidden, thinBorder, topBtn
-    };
-  })()`);
-  await capture('01-project-select-1280');
-
-  // 2. 项目选择页不可读目录弹窗与登记新项目弹窗（含选文件夹）
-  await evaluate(`switchProject('proj-broken')`);
-  await check('Broken directory card modal has no demo word', `(()=>{
-    const m = document.querySelector('.modal-dialog')?.innerText || '';
-    const ok = m.includes('项目读取失败') && m.includes('E:/non-existent-drive/project') && !/演示|结构预览/.test(m);
-    closeModal();
-    return { pass: ok };
+  // 1. 验证主预览已移除 header.app-topbar，且不把时区/采集状态挪到别的角落
+  await load('workbench', 1280);
+  await check('No header.app-topbar and page title preserved', `(()=>{
+    const topbar = document.querySelector('header.app-topbar');
+    const clock = document.querySelector('#system-clock');
+    const pill = document.querySelector('#collector-status-pill');
+    const h1 = document.querySelector('#viewport-container h1.page-title')?.textContent.trim();
+    return { pass: !topbar && !clock && !pill && h1 === '首页', h1 };
   })()`);
 
-  await evaluate(`showRegisterProjectModal()`);
-  await capture('02-register-project-modal-1280');
-  await check('Register project modal includes folder picker & no demo word', `(()=>{
-    const m = document.querySelector('.modal-dialog')?.innerText || '';
-    const hasFolderBtn = m.includes('选择文件夹');
-    const noDemo = !/演示|结构预览|A12/.test(m);
-    simulateOpenFolder();
-    const fModal = document.querySelector('.modal-dialog')?.innerText || '';
-    const folderOk = fModal.includes('选择本地文件夹') && !/演示|结构预览/.test(fModal);
-    closeModal();
-    return { pass: hasFolderBtn && noDemo && folderOk, hasFolderBtn, noDemo, folderOk };
-  })()`);
-
-  // 3. 空态检查：还没有项目 + 登记新项目按钮
-  await evaluate(`setScenario('empty')`);
-  await capture('03-project-select-empty-1280');
-  await check('Project select empty state text and button', `(()=>{
-    const vpText = document.querySelector('#viewport-container').innerText;
-    const h2 = document.querySelector('.empty-state-card h2')?.textContent.trim();
-    const btn = document.querySelector('.empty-state-card button')?.textContent.trim();
-    const noDemo = !/演示|恢复示例|结构预览/.test(vpText);
-    setScenario('normal');
-    return { pass: h2 === '还没有项目' && btn === '登记新项目' && noDemo, h2, btn, noDemo };
-  })()`);
-
-  // 4. 点击可读项目进入该项目首页；验证左上角「项目工作台」与单色线条图标及选中态
-  await evaluate(`document.querySelectorAll('.project-select-card')[0].click()`);
-  await check('Click readable project enters workbench & top-left home-entry active', `(()=>{
-    const homeBtn = document.getElementById('home-entry');
-    const titleOk = document.title === '项目工作台' && homeBtn.textContent.trim() === '项目工作台';
-    const hasSvg = !!homeBtn.querySelector('svg.nav-icon') && !homeBtn.querySelector('.app-brand-icon');
-    const isActive = homeBtn.getAttribute('aria-current') === 'page';
-    const vpText = document.querySelector('#viewport-container').innerText;
-    const homeContentOk = vpText.includes('要你处理') && vpText.includes('各处进展') && !document.querySelector('.kanban-lane');
-    return {
-      pass: AppState.currentPage === 'workbench' && titleOk && hasSvg && isActive && homeContentOk,
-      currentPage: AppState.currentPage, titleOk, hasSvg, isActive, homeContentOk
-    };
-  })()`);
-  await capture('04-home-workbench-1280');
-
-  // 5. 验证左侧项目卡片切换项目入口、左侧菜单从「过程监控」开始且只留 8 个页面
-  await check('Sidebar project switcher card & 8 menu items from 过程监控', `(()=>{
-    const groups = [...document.querySelectorAll('.nav-group-title')].map(e => e.textContent.trim());
-    const items = [...document.querySelectorAll('.nav-item')].map(e => e.getAttribute('data-page'));
-    const expected = ['nodetree', 'raw-records', 'questions', 'plans', 'artifacts', 'git', 'team', 'settings'];
-    const exact8 = items.length === 8 && items.every((id, i) => id === expected[i]);
-    const startsWithMonitor = groups[0] === '过程监控' && !groups.includes('启动与空间');
-    document.querySelector('.sidebar-project-card').click();
-    const enteredSelect = AppState.currentPage === 'project-select';
-    document.getElementById('home-entry').click();
-    const backHome = AppState.currentPage === 'workbench';
-    return { pass: exact8 && startsWithMonitor && enteredSelect && backHome, groups, items, enteredSelect, backHome };
-  })()`);
-
-  // 6. 其它页面保持原样可正常访问：P03 工序节点树、P04 详情返回、P08 原始事实记录、消息与业务问答
+  // 2. 工序节点树（树列表）：无顶栏、无项目名框、间隔加大、当前周期/当前阶段展开、已结束阶段收成一行、更早周期收成「更早的周期 · 2 个」
   await load('nodetree', 1280);
-  await check('P03 process graph rendered & home-entry not active on nodetree', `(()=>{
-    const svgPolylines = document.querySelectorAll('.linegraph-svg polyline').length;
-    const dots = document.querySelectorAll('.line-node-dot').length;
-    const homeActive = document.getElementById('home-entry').getAttribute('aria-current');
-    return { pass: svgPolylines >= 3 && dots === 5 && !homeActive, svgPolylines, dots, homeActive };
+  await evaluate(`setNodeTreeViewMode('list')`);
+  await check('Nodetree list: no project box, loosened spacing, completed stage & earlier cycles collapsed', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const noProjBox = !document.querySelector('.tree-project-root') && !document.querySelector('.tree-project-header') && !vpText.includes('活跃工程');
+    const cycleH = getComputedStyle(document.querySelector('.tree-cycle-header'));
+    const stageH = getComputedStyle(document.querySelector('.tree-stage-header'));
+    const nodeItem = getComputedStyle(document.querySelector('.tree-node-item'));
+    const stageNodes = getComputedStyle(document.querySelector('.tree-stage-nodes'));
+    const spacingOk = cycleH.paddingTop === '10px' && cycleH.paddingLeft === '14px'
+      && stageH.paddingTop === '10px' && stageH.paddingLeft === '12px'
+      && nodeItem.paddingTop === '12px' && nodeItem.paddingLeft === '14px'
+      && stageNodes.rowGap === '10px';
+    const hasCompletedCollapsed = vpText.includes('阶段 S00: 需求主体与页面信息架构定稿') && vpText.includes('已结束 · 1 项') && !vpText.includes('编制 C02 需求与逐页信息架构');
+    const hasCurrentExpanded = vpText.includes('制作 9+1 页面完整可点击草案与视觉验收');
+    const hasEarlierCyclesBar = vpText.includes('更早的周期 · 2 个');
+    return { pass: noProjBox && spacingOk && hasCompletedCollapsed && hasCurrentExpanded && hasEarlierCyclesBar, noProjBox, spacingOk, hasCompletedCollapsed, hasCurrentExpanded, hasEarlierCyclesBar };
   })()`);
-  await capture('05-nodetree-graph-1280');
+  await capture('01-nodetree-list-collapsed-1280');
 
-  await load('workbench', 854);
-  await capture('06-home-workbench-854');
+  // 3. 换一个项目后，折线图与树列表都换成该项目自己的内容，不留上一项目残留
+  await evaluate(`switchProject('proj-beta'); setNodeTreeViewMode('linegraph');`);
+  await check('Switched project (proj-beta) graph & list only show proj-beta content', `(()=>{
+    const graphDots = [...document.querySelectorAll('.line-node-dot')].map(e => e.id);
+    const graphOk = graphDots.length === 2 && graphDots.includes('line-dot-ECOMM-001') && graphDots.includes('line-dot-ECOMM-002');
+    return { pass: graphOk, graphDots };
+  })()`);
+  await capture('02-nodetree-switched-graph-1280');
+
+  await evaluate(`setNodeTreeViewMode('list')`);
+  await check('Switched project (proj-beta) tree list clean', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const listOk = vpText.includes('第四季度周期 (Q4-Sprint)') && vpText.includes('前端购物车卡片与结算页面组件') && !vpText.includes('C02: 架构与草案');
+    return { pass: listOk };
+  })()`);
+  await capture('03-nodetree-switched-list-1280');
+
+  // 4. 切回 proj-alpha，验证原始事实记录：先显示当前周期前 20 条 +「还有 5 项」+「更早的记录 · 6 条」，点击「还有 5 项」后展开
+  await evaluate(`switchProject('proj-alpha'); navigateTo('raw-records');`);
+  await check('Raw records: 20 items shown first + 还有 5 项 + 更早的记录 · 6 条', `(()=>{
+    const rows = document.querySelectorAll('.records-table tbody tr').length;
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const hasMore5 = vpText.includes('还有 5 项');
+    const hasEarlier6 = vpText.includes('更早的记录 · 6 条');
+    return { pass: rows === 20 && hasMore5 && hasEarlier6, rows, hasMore5, hasEarlier6 };
+  })()`);
+  await evaluate(`document.querySelector('#viewport-container').scrollTop = 9999`);
+  await new Promise(r => setTimeout(r, 80));
+  await capture('04-raw-records-before-more-1280');
+
+  await evaluate(`loadMoreListChunk('raw-current'); document.querySelector('#viewport-container').scrollTop = 9999;`);
+  await new Promise(r => setTimeout(r, 80));
+  await check('Raw records after clicking 还有 5 项 shows all 25 current records', `(()=>{
+    const rows = document.querySelectorAll('.records-table tbody tr').length;
+    const vpText = document.querySelector('#viewport-container').innerText;
+    return { pass: rows === 25 && !vpText.includes('还有 5 项') && vpText.includes('更早的记录 · 6 条'), rows };
+  })()`);
+  await capture('05-raw-records-after-more-1280');
+
+  // 5. 验证搜索命中更早条目时自动展开所在组，以及节点详情页内返回保留现场
+  await evaluate(`handleRawRecordsSearch('第一周期 C01 历史验证记录 #01')`);
+  await check('Search auto-expands matched earlier group in raw-records', `(()=>{
+    const rows = document.querySelectorAll('.records-table tbody tr').length;
+    const vpText = document.querySelector('#viewport-container').innerText;
+    handleRawRecordsSearch('');
+    return { pass: vpText.includes('第一周期 C01 历史验证记录 #01') && rows >= 1, rows };
+  })()`);
+
+  await load('nodetree', 1280, '', 560);
+  await evaluate(`(()=>{setNodeTreeViewMode('list'); toggleCollapseGroup('earlierCycles'); toggleCycleExpand('cycle-c01'); toggleStageExpand('stage-c01-s1');})()`);
+  await check('Nodetree earlier cycle C01 stage has 20 items + 还有 5 项, and click expands to 25', `(()=>{
+    const beforeItems = document.querySelectorAll('.tree-node-item').length;
+    const hasMore = document.querySelector('#viewport-container').innerText.includes('还有 5 项');
+    loadMoreListChunk('stage-stage-c01-s1');
+    const afterItems = document.querySelectorAll('.tree-node-item').length;
+    return { pass: beforeItems === 22 && hasMore && afterItems === 27, beforeItems, afterItems };
+  })()`);
+  await evaluate(`(()=>{document.querySelector('#tree-list-scroll-container').scrollTop = 1450; const items=document.querySelectorAll('.tree-node-item'); items[items.length-1].click();})()`);
+  await new Promise(r => setTimeout(r, 300));
+  const scrollBefore = await evaluate(`document.querySelector('#tree-list-scroll-container').scrollTop`);
+  await evaluate(`navigateTo('node-detail', { nodeId: AppState.currentNodeId })`);
+  await evaluate(`returnToPreviousPage()`);
+  await new Promise(r => setTimeout(r, 120));
+  await check('Node-detail in-page return button preserves expansion and scroll without topbar', `(()=>{
+    const after = document.querySelector('#tree-list-scroll-container').scrollTop;
+    const items = document.querySelectorAll('.tree-node-item').length;
+    return { pass: ${scrollBefore} > 0 && after === ${scrollBefore} && items === 27, before: ${scrollBefore}, after, items };
+  })()`);
+
+  // 6. 其余变长页面默认收起状态核验与截图：消息与业务问答、成品与证据、工作计划书、Git 提交记录、成员与分工
+  await load('questions', 1280);
+  await check('Questions view: pending in front & 已答复 · 2 条 collapsed', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const items = document.querySelectorAll('.plans-sidebar .plan-list-item').length;
+    return { pass: items === 2 && vpText.includes('已答复 · 2 条'), items };
+  })()`);
+  await capture('06-questions-collapsed-1280');
+
+  await load('artifacts', 1280);
+  await check('Artifacts view: current cycle in front & 更早的成品 · 2 项 collapsed', `(()=>{
+    const rows = document.querySelectorAll('.evidence-table tbody tr').length;
+    const vpText = document.querySelector('#viewport-container').innerText;
+    return { pass: rows === 2 && vpText.includes('更早的成品 · 2 项'), rows };
+  })()`);
+  await capture('07-artifacts-collapsed-1280');
+
+  await load('plans', 1280);
+  await check('Plans view: current in front & 更早版本 · 2 份 collapsed', `(()=>{
+    const items = document.querySelectorAll('.plans-sidebar .plan-list-item').length;
+    const vpText = document.querySelector('#viewport-container').innerText;
+    return { pass: items === 1 && vpText.includes('更早版本 · 2 份'), items };
+  })()`);
+
+  await load('git', 1280);
+  await check('Git view: shows recent commits first & 还有 3 条 button', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    return { pass: vpText.includes('还有 3 条') };
+  })()`);
+
+  await load('team', 1280);
+  await check('Team view: active roles expanded & 任职历史 · 2 条 collapsed', `(()=>{
+    const details = document.querySelector('details.member-history');
+    const summary = details?.querySelector('summary')?.textContent.trim();
+    return { pass: !!details && !details.open && summary === '任职历史 · 2 条', summary, open: details?.open };
+  })()`);
 }
 
 async function runResponsiveAndGeometryChecks() {
@@ -315,10 +355,12 @@ async function main() {
       'scripts/mock-data.js',
       'scripts/questions-view.js',
       'scripts/structure-preview.js',
+      'scripts/collapse/list-collapse.js',
       'styles/base.css',
       'styles/views.css',
       'styles/git-view.css',
-      'styles/structure-preview.css'
+      'styles/structure-preview.css',
+      'tools/verify-structure-preview.cjs'
     ];
     for (const f of trackedFiles) {
       const full = path.join(root, f);
@@ -338,7 +380,7 @@ async function main() {
     report.errors.push(String(err.stack || err));
     report.passed = false;
   } finally {
-    fs.writeFileSync(path.join(delivery, 'S06-home-project-select-checks.json'), JSON.stringify(report, null, 2));
+    fs.writeFileSync(path.join(delivery, 'S08-topbar-and-collapse-checks.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, layouts: report.layouts.length, screenshots: report.screenshots.length, errors: report.errors }, null, 2));
     if (send) { try { await send('Browser.close'); } catch {} }
     socket?.close();

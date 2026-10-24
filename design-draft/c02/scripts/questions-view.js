@@ -38,6 +38,36 @@
         impact: '收到您的结构调整意见前，不进入 U3 或真实产品接线。',
         suggestion: '可从工作台看板点击进入工序节点树、节点详情、工作计划书及本问答页体验完整跳转闭环。',
         channelNote: '本地静态预览提醒（平台已显示 displayed ≠ 用户已读）'
+      },
+      {
+        id: 'Q-20261022-001',
+        kind: '业务问题',
+        status: 'answered',
+        statusLabel: '✓ 已答复',
+        role: 'planner',
+        roleName: '计划方 · Codex',
+        nodeId: 'C02-PLN-001',
+        title: '工作台看板指示是否并入 C02 需求并归后端实现？',
+        what: '确认 2026-10-21 关于工作台与页面生产级精修指示的归属范围。',
+        whyUser: '涉及 C01 收口与 C02 需求边界划分。',
+        impact: '确认后纳入 C02 后端计划，不阻塞 C01 复跑。',
+        suggestion: '并入 C02 需求，实现归 backend/C02。',
+        channelNote: '已由 DEC-20261022-005 确认归档'
+      },
+      {
+        id: 'Q-20261019-001',
+        kind: '业务问题',
+        status: 'answered',
+        statusLabel: '✓ 已答复',
+        role: 'backend',
+        roleName: '后端施工 · dsh',
+        nodeId: 'C01-BE-LINK-002',
+        title: '历史 32 条 occurred_at 为空的旧采集记录是否回溯补写？',
+        what: '0.2.5 旧插件产生的 32 条历史记录缺少 occurred_at 字段。',
+        whyUser: '涉及真实历史库只读不可篡改原则。',
+        impact: '不回溯修改历史行，仅在新版本修复采集并如实披露。',
+        suggestion: '按 DEC-20261019-004 披露保留原样，不回溯改写。',
+        channelNote: '已由 DEC-20261019-004 确认归档'
       }
     ],
     'proj-beta': [
@@ -98,15 +128,34 @@
           </div>
         </div>`;
     }
-    const selected = list.find(item => item.id === AppState.selectedQuestionId) || list[0];
+    const q = (AppState.questionSearch || '').toLowerCase().trim();
+    const matched = list.filter(item => !q || item.title.toLowerCase().includes(q) || item.id.toLowerCase().includes(q) || item.what.toLowerCase().includes(q) || item.roleName.toLowerCase().includes(q));
+    const pendingItems = matched.filter(item => item.status !== 'answered');
+    const answeredItems = matched.filter(item => item.status === 'answered');
+    const selected = matched.find(item => item.id === AppState.selectedQuestionId) || list.find(item => item.id === AppState.selectedQuestionId) || list[0];
     const activeStage = QUESTION_STAGES.find(s => s.id === AppState.questionActiveStage) || QUESTION_STAGES[5];
-    const prevLabel = PAGE_TITLES[AppState.previousPage] || '工作台看板';
+    const prevLabel = PAGE_TITLES[AppState.previousPage] || '首页';
+    const showAnswered = Boolean(q && answeredItems.length > 0) || Boolean(AppState.collapseState?.questionsAnswered) || (pendingItems.length === 0 && answeredItems.some(i => i.id === AppState.selectedQuestionId && AppState.collapseState?.questionsAnswered));
+    const renderQItem = item => `
+      <div class="plan-list-item ${item.id === selected.id ? 'selected' : ''}" onclick="selectQuestionItem('${item.id}')">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(item.id)}</span>
+          <span class="badge ${item.status === 'answered' ? 'badge-status-past' : 'badge-status-present'}">${escapeHtml(item.statusLabel)}</span>
+        </div>
+        <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-top:4px;">${escapeHtml(item.title)}</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between;">
+          <span>${escapeHtml(item.roleName)}</span>
+          <span>节点: ${escapeHtml(item.nodeId)}</span>
+        </div>
+      </div>`;
+    const pendingSliced = window.sliceListWithMore ? window.sliceListWithMore(pendingItems, 'q-pending', renderQItem) : pendingItems.map(renderQItem).join('');
+    const answeredSliced = window.sliceListWithMore ? window.sliceListWithMore(answeredItems, 'q-answered', renderQItem) : answeredItems.map(renderQItem).join('');
 
     return `
       <div style="display:flex; flex-direction:column; gap:16px;">
         <div class="page-title-row">
           <div>
-            <h1 class="page-title">消息与集中业务问答</h1>
+            <h1 class="page-title">消息与业务问答</h1>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-secondary" onclick="navigateTo('${escapeHtml(AppState.previousPage || 'workbench')}')">← 返回 ${escapeHtml(prevLabel)}</button>
@@ -117,21 +166,19 @@
         <div class="plans-layout">
           <div class="plans-sidebar">
             <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-bottom:4px;">
-              当前项目消息与问题队列 (${list.length})
+              待处理 (${pendingItems.length})
             </div>
-            ${list.map(item => `
-              <div class="plan-list-item ${item.id === selected.id ? 'selected' : ''}" onclick="selectQuestionItem('${item.id}')">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(item.id)}</span>
-                  <span class="badge ${item.status === 'answered' ? 'badge-status-past' : 'badge-status-present'}">${escapeHtml(item.statusLabel)}</span>
-                </div>
-                <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-top:4px;">${escapeHtml(item.title)}</div>
-                <div style="font-size:11px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between;">
-                  <span>${escapeHtml(item.roleName)}</span>
-                  <span>节点: ${escapeHtml(item.nodeId)}</span>
-                </div>
-              </div>
-            `).join('')}
+            <input type="search" id="questions-search-input" aria-label="搜索问题" placeholder="搜索问题或编号..."
+              value="${escapeHtml(AppState.questionSearch || '')}" oninput="handleQuestionSearchInput(this.value)" style="width:100%; margin-bottom:6px;">
+            ${matched.length === 0 ? '<div class="secondary-text" style="padding:12px 4px;">暂无匹配的消息或业务问题</div>' : ''}
+            ${pendingItems.length > 0 ? pendingSliced : (matched.length > 0 ? '<div class="secondary-text" style="padding:6px 4px;">当前无待处理项</div>' : '')}
+            ${answeredItems.length > 0 ? `
+              <button type="button" class="collapse-group-bar" onclick="toggleCollapseGroup('questionsAnswered')">
+                <span>${showAnswered ? '▼' : '▶'} 已答复 · ${answeredItems.length} 条</span>
+                <span class="secondary-text">${showAnswered ? '收起' : '展开'}</span>
+              </button>
+              ${showAnswered ? answeredSliced : ''}
+            ` : ''}
           </div>
 
           <div class="plans-reader-pane">

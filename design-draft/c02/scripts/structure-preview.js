@@ -40,6 +40,13 @@
   const origUpdateTopBar = window.updateTopBar;
   window.updateTopBar = function() {
     origUpdateTopBar();
+    const proj = getProject();
+    const pendingCountEl = document.getElementById('sidebar-pending-count');
+    if (pendingCountEl && proj && Array.isArray(proj.rawRecords)) {
+      const pendingCount = proj.rawRecords.filter(r => r.status === 'pending').length;
+      pendingCountEl.textContent = String(pendingCount);
+      pendingCountEl.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+    }
     if (window.syncQuestionBadge) window.syncQuestionBadge();
     syncEntryAriaCurrent();
   };
@@ -276,28 +283,44 @@
     const isReadonlyPerm = AppState.scenario === 'no_permission';
     const draftContent = AppState.planDraftBuffers[selectedPlan.id] ?? selectedPlan.contentMarkdown;
 
-    return `
-      <div class="plans-layout">
-        <div class="plans-sidebar">
-          <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-bottom:4px;">
-            计划书与项目文档库 (${filteredPlans.length}/${proj.plans.length})
-          </div>
-          <input type="search" id="plans-search-input" aria-label="检索计划或文档" placeholder="检索文档标题、编号或正文..."
-            value="${escapeHtml(AppState.planSearch)}" oninput="handlePlanSearchInput(this.value)" style="width:100%; margin-bottom:6px;">
-          ${filteredPlans.length > 0 ? filteredPlans.map(p => `
-            <div class="plan-list-item ${p.id === selectedPlan.id ? 'selected' : ''}" onclick="selectPlan('${p.id}')">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(p.number)}</span>
-                <span class="badge ${p.status === 'draft' ? 'badge-status-present' : 'badge-status-past'}">${escapeHtml(p.statusLabel)}</span>
-              </div>
-              <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-top:4px;">${escapeHtml(p.title)}</div>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between;">
-                <span>版本: ${escapeHtml(p.version)}</span>
-                <span>${escapeHtml(p.date)}</span>
-              </div>
-            </div>
-          `).join('') : '<div class="secondary-text" style="padding:12px 4px;">无匹配的计划或文档</div>'}
+    const currentPlans = filteredPlans.filter(p => !p.isEarlierVersion);
+    const earlierPlans = filteredPlans.filter(p => p.isEarlierVersion);
+    const showEarlierPlans = Boolean(q && earlierPlans.length > 0) || Boolean(AppState.collapseState?.plansEarlier) || earlierPlans.some(p => p.id === selectedPlan.id && AppState.collapseState?.plansEarlier);
+    const renderPlanItem = p => `
+      <div class="plan-list-item ${p.id === selectedPlan.id ? 'selected' : ''}" onclick="selectPlan('${p.id}')">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(p.number)}</span>
+          <span class="badge ${p.status === 'draft' ? 'badge-status-present' : 'badge-status-past'}">${escapeHtml(p.statusLabel)}</span>
         </div>
+        <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-top:4px;">${escapeHtml(p.title)}</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between;">
+          <span>版本: ${escapeHtml(p.version)}</span>
+          <span>${escapeHtml(p.date)}</span>
+        </div>
+      </div>`;
+    const currentPlansHtml = window.sliceListWithMore ? window.sliceListWithMore(currentPlans, 'plans-current', renderPlanItem) : currentPlans.map(renderPlanItem).join('');
+    const earlierPlansHtml = window.sliceListWithMore ? window.sliceListWithMore(earlierPlans, 'plans-earlier', renderPlanItem) : earlierPlans.map(renderPlanItem).join('');
+
+    return `
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="page-title-row"><h1 class="page-title">工作计划书</h1></div>
+        <div class="plans-layout">
+          <div class="plans-sidebar">
+            <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-bottom:4px;">
+              当前在用 (${currentPlans.length})
+            </div>
+            <input type="search" id="plans-search-input" aria-label="检索计划或文档" placeholder="检索文档标题、编号或正文..."
+              value="${escapeHtml(AppState.planSearch)}" oninput="handlePlanSearchInput(this.value)" style="width:100%; margin-bottom:6px;">
+            ${filteredPlans.length === 0 ? '<div class="secondary-text" style="padding:12px 4px;">无匹配的计划或文档</div>' : ''}
+            ${currentPlansHtml}
+            ${earlierPlans.length > 0 ? `
+              <button type="button" class="collapse-group-bar" onclick="toggleCollapseGroup('plansEarlier')">
+                <span>${showEarlierPlans ? '▼' : '▶'} 更早版本 · ${earlierPlans.length} 份</span>
+                <span class="secondary-text">${showEarlierPlans ? '收起' : '展开'}</span>
+              </button>
+              ${showEarlierPlans ? earlierPlansHtml : ''}
+            ` : ''}
+          </div>
 
         <div class="plans-reader-pane">
           <div style="border-bottom:1px solid var(--border-light); padding-bottom:16px; margin-bottom:14px;">
@@ -358,33 +381,19 @@
           <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border-light);">
             <div style="font-weight:600; font-size:13px; margin-bottom:8px;">快捷跳转至本计划关联工序:</div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              ${proj.nodes.slice(0, 3).map(n => `
-                <button type="button" class="btn-secondary" onclick="navigateTo('node-detail', { nodeId: '${n.id}' })">
-                  [${escapeHtml(n.id)}] ${escapeHtml(n.title)} →
-                </button>
-              `).join('')}
+              ${proj.nodes.slice(0, 3).map(n => `<button type="button" class="btn-secondary" onclick="navigateTo('node-detail', { nodeId: '${n.id}' })">[${escapeHtml(n.id)}] ${escapeHtml(n.title)} →</button>`).join('')}
             </div>
           </div>
         </div>
-      </div>`;
+      </div></div>`;
   };
 
-  window.handlePlanSearchInput = function(val) {
-    AppState.planSearch = val;
-    renderCurrentView();
-  };
-
-  window.setPlanEditMode = function(mode) {
-    AppState.planEditMode = mode;
-    renderCurrentView();
-  };
-
+  window.handlePlanSearchInput = function(val) { AppState.planSearch = val; renderCurrentView(); };
+  window.setPlanEditMode = function(mode) { AppState.planEditMode = mode; renderCurrentView(); };
   window.handlePlanMarkdownEdit = function(planId, val) {
     AppState.planDraftBuffers[planId] = val;
     const previewEl = document.getElementById('plan-live-preview');
-    if (previewEl) {
-      previewEl.innerHTML = renderMarkdownToHtml(val);
-    }
+    if (previewEl) previewEl.innerHTML = renderMarkdownToHtml(val);
   };
 
   window.savePlanDraftInMemory = function(planId) {

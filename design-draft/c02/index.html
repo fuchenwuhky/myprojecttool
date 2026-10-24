@@ -16,6 +16,7 @@
   <script src="scripts/git-view.js"></script>
   <script src="scripts/questions-view.js"></script>
   <script src="scripts/structure-preview.js"></script>
+  <script src="scripts/collapse/list-collapse.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -133,22 +134,9 @@
 
     <!-- 右侧主内容区域 -->
     <div class="app-main">
-      <!-- 顶部信息栏 -->
-      <header class="app-topbar">
-        <div class="topbar-left">
-          <nav class="breadcrumb" id="app-breadcrumb" aria-label="面包屑导航">
-            <!-- 动态生成面包屑 -->
-          </nav>
-        </div>
-        <div class="topbar-right">
-          <span id="collector-status-pill" class="badge badge-status-success">采集正常</span>
-          <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);" id="system-clock">Asia/Shanghai</span>
-        </div>
-      </header>
-
       <!-- 动态渲染视口容器 -->
       <main class="app-content-viewport" id="viewport-container" tabindex="-1">
-        <!-- 由 app.js 与 structure-preview.js 动态填充具体页面视图 -->
+        <!-- 由 app.js 与扩展脚本动态填充具体页面视图 -->
       </main>
     </div>
   </div>
