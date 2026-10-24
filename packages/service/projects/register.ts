@@ -57,14 +57,16 @@ export function setCurrentProject(database: ServiceDatabase, dataDirectory: stri
     objectId: projectId, fromRevision: row.revision, toRevision: row.revision, result: "succeeded", reason: null });
 }
 
-/** 登记新项目：名称与根路径必填，根路径登记为目录授权；首个项目自动成为当前项目。 */
+/** 登记新项目：名称与根路径必填，根路径登记为目录授权；首个项目自动成为当前项目。
+ *  `projectId` 由初始化预演给出时必须原样使用，保证预演与创建是同一身份。 */
 export function registerProject(database: ServiceDatabase, dataDirectory: string, request: RequestEnvelope,
-  entry: string): RegisterResult {
+  options: { readonly entry: string; readonly projectId?: string }): RegisterResult {
+  const { entry } = options;
   const name = requireText(request.params.name, 200);
   const rootPath = optionalText(request.params.rootPath, 512);
   if (rootPath === null) fail("INVALID_INPUT");
   const grant = registerDirectoryGrant(database, "project-root", rootPath, entry);
-  const id = randomUUID();
+  const id = options.projectId ?? randomUUID();
   const now = new Date().toISOString();
   database.run(`INSERT INTO project (id, name, remote_kind, remote_url, enterprise_state, directory_grant_id,
     created_at, revision) VALUES (?, ?, 'none', NULL, 'not_applicable', ?, ?, 1)`, [id, name, grant.id, now]);

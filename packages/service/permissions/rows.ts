@@ -273,6 +273,7 @@ export interface FileOperationRow {
   readonly backup_sha256: string | null;
   readonly temp_ref: string | null;
   readonly result_json: string;
+  readonly version_json: string | null;
   readonly detail: string | null;
   readonly created_at: string;
   readonly updated_at: string;

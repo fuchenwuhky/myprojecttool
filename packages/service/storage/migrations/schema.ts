@@ -355,5 +355,48 @@ export const MIGRATIONS: readonly Migration[] = [
       created_at TEXT NOT NULL
     )`,
     "CREATE INDEX observation_attribution_observation ON observation_attribution (observation_id, created_at DESC)"
+  ] },
+  { version: 15, statements: [
+    // 文档版本：磁盘正文之外的修订与批准事实；恢复仍以磁盘真实 hash 为准。
+    `CREATE TABLE doc_version (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      path TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      sha256 TEXT NOT NULL,
+      bytes INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('draft', 'approved')),
+      origin TEXT NOT NULL,
+      approval_ref TEXT,
+      previous_version_id TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE (project_id, path, revision)
+    )`,
+    "CREATE INDEX doc_version_path ON doc_version (project_id, path, revision DESC)",
+    "CREATE INDEX doc_version_sha ON doc_version (project_id, sha256)",
+    // 初始化运行：预演哈希、逐项分类与失败现场；重复执行按磁盘实况重分类，不覆盖已有文件。
+    `CREATE TABLE init_run (
+      id TEXT PRIMARY KEY,
+      project_id TEXT,
+      root_path TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      name TEXT NOT NULL,
+      params_hash TEXT NOT NULL,
+      preview_hash TEXT NOT NULL,
+      state TEXT NOT NULL CHECK (state IN ('running', 'succeeded', 'failed')),
+      created_json TEXT NOT NULL DEFAULT '[]',
+      skipped_json TEXT NOT NULL DEFAULT '[]',
+      conflicts_json TEXT NOT NULL DEFAULT '[]',
+      warnings_json TEXT NOT NULL DEFAULT '[]',
+      failure_path TEXT,
+      error_code TEXT,
+      result_json TEXT,
+      started_at TEXT NOT NULL,
+      finished_at TEXT
+    )`,
+    "CREATE INDEX init_run_root_time ON init_run (root_path, started_at DESC)",
+    // 文件写入阶段携带版本意图；恢复时按同一记录补写版本行。
+    "ALTER TABLE file_operation ADD COLUMN version_json TEXT"
   ] }
 ];

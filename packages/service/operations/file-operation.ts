@@ -18,6 +18,16 @@ import { hashRequest, insertResultRow, readResultByRequestId, readSavedResult, s
 /** 已落盘阶段；intent 由写入前的意图记录表示，failed 与 committed 由终态函数处理。 */
 export type FileStage = "backed_up" | "staged" | "replaced" | "verified";
 
+/** 本次写入要生成的文档版本；批准状态只由已登记版本决定，保存本身只生成草稿。 */
+export interface VersionPlan {
+  readonly id: string;
+  readonly revision: number;
+  readonly status: "draft" | "approved";
+  readonly origin: string;
+  readonly approvalRef: string | null;
+  readonly previousVersionId: string | null;
+}
+
 /** 一次文件写入的输入；root 与相对路径已由调用方核过范围。 */
 export interface FileWritePlan {
   readonly projectId: string;
@@ -28,6 +38,7 @@ export interface FileWritePlan {
   readonly intent: "update" | "newDraft";
   readonly content: string;
   readonly expectedSha256: string | null;
+  readonly version: VersionPlan | null;
 }
 
 /** 写入结果；备份引用与前后 hash 必须完整返回，恢复结果同形。 */
@@ -38,7 +49,11 @@ export interface FileWriteData {
   readonly previousSha256: string | null;
   readonly backupRef: string | null;
   readonly operationState: "saved";
+  readonly versionId: string | null;
+  readonly revision: number | null;
+  readonly versionStatus: "draft" | "approved" | null;
 }
+
 
 /** 故障注入点：测试在指定阶段模拟进程中断，不写失败结果，留下真实断点现场。 */
 export interface FileWriteHooks {
@@ -102,22 +117,34 @@ function backupRefOf(plan: FileWritePlan, requestId: string): string {
   return `${plan.backupDir}/${requestId}.bak`;
 }
 
-/** 写入意图记录（含主体与指纹）；同一请求已存在时返回 false 由调用方比较指纹。 */
+/** 写入意图记录（含主体、指纹与版本意图）；同一请求已存在时返回 false 由调用方比较指纹。 */
 function writeIntent(database: ServiceDatabase, input: { request: RequestEnvelope; plan: FileWritePlan; data: FileWriteData;
   subject: string }): boolean {
   const { request, plan, data, subject } = input;
   try {
     database.run(`INSERT INTO file_operation
       (id, request_id, project_id, kind, method, params_hash, subject, target_path, intent, stage, expected_sha256,
-       written_sha256, backup_ref, backup_sha256, temp_ref, result_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'intent', ?, ?, ?, NULL, NULL, ?, ?, ?)`,
+       written_sha256, backup_ref, backup_sha256, temp_ref, result_json, version_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'intent', ?, ?, ?, NULL, NULL, ?, ?, ?, ?)`,
       [request.requestId, request.requestId, plan.projectId, plan.kind, request.method, hashRequest(request), subject,
         plan.targetRelative, plan.intent, plan.expectedSha256, data.sha256, data.backupRef,
-        JSON.stringify({ objectId: data.path, revision: null, data }), now(), now()]);
+        JSON.stringify({ objectId: data.path, revision: null, data }), JSON.stringify(plan.version), now(), now()]);
     return true;
   } catch {
     return false;
   }
+}
+
+/** 写入一条文档版本；与结果/审计同事务，修订重复说明索引不一致，整体不提交。 */
+function insertDocumentVersion(database: ServiceDatabase, input: { projectId: string; path: string;
+  version: VersionPlan | null; sha256: string; bytes: number; content: string }): void {
+  const { version } = input;
+  if (version === null) return;
+  database.run(`INSERT INTO doc_version
+    (id, project_id, path, revision, sha256, bytes, content, status, origin, approval_ref, previous_version_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [version.id, input.projectId, input.path, version.revision, input.sha256, input.bytes, input.content,
+      version.status, version.origin, version.approvalRef, version.previousVersionId, now()]);
 }
 
 /** 更新阶段与附加字段；只更新存在的请求，不新建记录。 */
@@ -170,24 +197,28 @@ function recheckBeforeReplace(call: FileOperationCall, previous: string | null):
 }
 
 /** 审计行与操作结果同事务写入；重放不再执行 audit，避免重复副作用。 */
-function writeAudit(database: ServiceDatabase, plan: FileWritePlan, entry: string, previousSha: string | null): void {
+function writeAudit(database: ServiceDatabase, input: { readonly plan: FileWritePlan; readonly entry: string;
+  readonly previousSha: string | null; readonly toRevision: number | null }): void {
+  const { plan, entry, previousSha, toRevision } = input;
   database.run(`INSERT INTO audit_record
     (project_id, entry, action, object_type, object_id, from_revision, to_revision, result, reason, created_at)
-    VALUES (?, ?, ?, 'doc', ?, NULL, 1, 'succeeded', ?, ?)`,
-    [plan.projectId, entry, plan.kind, plan.targetRelative, previousSha, now()]);
+    VALUES (?, ?, ?, 'doc', ?, NULL, ?, 'succeeded', ?, ?)`,
+    [plan.projectId, entry, plan.kind, plan.targetRelative, toRevision, previousSha, now()]);
 }
 
-/** 结果行、阶段与审计在同一事务提交；任一失败整体回滚，不返回成功。 */
+/** 结果行、版本、阶段与审计在同一事务提交；任一失败整体回滚，不返回成功。 */
 function commitSuccess(database: ServiceDatabase, input: { request: RequestEnvelope; plan: FileWritePlan; entry: string;
   data: FileWriteData }): OperationResult<FileWriteData> {
   const { request, plan, entry, data } = input;
-  return database.transact(/** 结果/索引/审计同事务。 */ () => {
+  return database.transact(/** 结果/版本/审计同事务。 */ () => {
     storeResult(database, request, { entry, paramsHash: hashRequest(request), state: "succeeded",
-      resultJson: JSON.stringify({ objectId: data.path, revision: null, data }), errorCode: null,
-      objectId: data.path, revision: null });
+      resultJson: JSON.stringify({ objectId: data.path, revision: data.revision, data }), errorCode: null,
+      objectId: data.path, revision: data.revision });
     updateStage(database, request.requestId, "committed");
-    writeAudit(database, plan, entry, data.previousSha256);
-    return success(request.requestId, data.path, null, data);
+    insertDocumentVersion(database, { projectId: plan.projectId, path: plan.targetRelative, version: plan.version,
+      sha256: data.sha256, bytes: data.bytes, content: plan.content });
+    writeAudit(database, { plan, entry, previousSha: data.previousSha256, toRevision: data.revision });
+    return success(request.requestId, data.path, data.revision, data);
   });
 }
 
@@ -228,7 +259,9 @@ function startWrite(call: FileOperationCall): OperationResult<FileWriteData> {
   requireUnchanged(plan, current);
   const data: FileWriteData = { path: plan.targetRelative, bytes: Buffer.byteLength(plan.content, "utf8"),
     sha256: sha256Text(plan.content), previousSha256: current === null ? null : sha256Text(current),
-    backupRef: current === null ? null : backupRefOf(plan, request.requestId), operationState: "saved" };
+    backupRef: current === null ? null : backupRefOf(plan, request.requestId), operationState: "saved",
+    versionId: plan.version?.id ?? null, revision: plan.version?.revision ?? null,
+    versionStatus: plan.version?.status ?? null };
   if (!writeIntent(database, { request, plan, data, subject })) return handleDuplicate(call);
   if (current !== null) {
     writeBackup(database, request, plan, current);
@@ -342,21 +375,26 @@ function settleFromDisk(database: ServiceDatabase, row: FileOperationRow, entry:
   return failure(row.request_id, "RESULT_UNKNOWN");
 }
 
-/** 磁盘已写：结果、阶段与审计同事务补记，返回完整数据（含真实备份引用）。 */
+/** 磁盘已写：结果、版本、阶段与审计同事务补记，返回完整数据（含真实备份引用）。 */
 function completeFromJournal(database: ServiceDatabase, row: FileOperationRow, entry: string,
   root: string): OperationResult<unknown> {
   try {
     const parsed = JSON.parse(row.result_json) as { data: FileWriteData };
-    database.transact(/** 补记结果与阶段、审计同事务。 */ () => {
+    const version = row.version_json === null ? null : JSON.parse(row.version_json) as VersionPlan | null;
+    const content = readDisk(root, row.target_path) ?? "";
+    database.transact(/** 补记结果与阶段、版本、审计同事务。 */ () => {
       insertResultRow(database, { requestId: row.request_id, method: row.method, paramsHash: row.params_hash, entry,
-        state: "succeeded", resultJson: row.result_json, errorCode: null, objectId: row.target_path, revision: null });
+        state: "succeeded", resultJson: row.result_json, errorCode: null, objectId: row.target_path,
+        revision: version?.revision ?? null });
       updateStage(database, row.request_id, "committed");
       const plan: FileWritePlan = { projectId: row.project_id, kind: row.kind, root, targetRelative: row.target_path,
         backupDir: ".c02/file-backup", intent: row.intent === "newDraft" ? "newDraft" : "update", content: "",
-        expectedSha256: row.expected_sha256 };
-      writeAudit(database, plan, entry, parsed.data.previousSha256);
+        expectedSha256: row.expected_sha256, version };
+      insertDocumentVersion(database, { projectId: row.project_id, path: row.target_path, version,
+        sha256: row.written_sha256 ?? sha256Text(content), bytes: Buffer.byteLength(content, "utf8"), content });
+      writeAudit(database, { plan, entry, previousSha: parsed.data.previousSha256, toRevision: version?.revision ?? null });
     });
-    return success(row.request_id, row.target_path, null, parsed.data);
+    return success(row.request_id, row.target_path, version?.revision ?? null, parsed.data);
   } catch {
     return failure(row.request_id, "RESULT_UNKNOWN");
   }

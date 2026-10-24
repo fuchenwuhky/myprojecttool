@@ -28,10 +28,12 @@ import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
 import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
 import { docsList, docsSearch, docsTree, indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
-import { readDoc } from "../docs/read.js";
-import { saveDocOperation } from "../docs/save.js";
+import { saveDocOperation, restoreDocOperation } from "../docs/save.js";
+import { attachVersionLinks, readDocument } from "../docs/version.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
-import { applyTemplate, createAndInit, initExisting, listTemplates } from "../init/create.js";
+import { applyTemplate, createAndInit, initExisting, previewInit } from "../init/create.js";
+import { listTemplates, readVariables } from "../init/templates.js";
+import { buildTemplatePreview } from "../init/preview.js";
 import { removeProject } from "../projects/remove.js";
 import { listNotifications, markRead, syncCompletions } from "../notifications/notify.js";
 import { createSignature, listSignatures } from "../signature/sign.js";
@@ -177,7 +179,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "project.save": write(/** 保存唯一项目与周期；属于初始化权限。 */ (deps, request, context) => saveProject(deps.database, request, context.entry), "init"),
   "project.read": /** 转交项目关系快照读取。 */ (deps, request) => readOnly(request, projectRead(deps)),
   "project.list": /** 列出项目并标出当前项目。 */ (deps, request) => readOnly(request, { items: listProjects(deps.database, deps.dataDirectory) }),
-  "project.register": write(/** 登记新项目与首个周期；属于初始化权限。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, context.entry) }), "init"),
+  "project.register": write(/** 登记新项目与首个周期；属于初始化权限。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, { entry: context.entry }) }), "init"),
   "agent.autoConnect": write(/** 探测并接入最近使用的智能体。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const sourceId = requireText(request.params.sourceId, 64);
@@ -253,25 +255,32 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const data = assignObservation(deps.database, projectId, request, context.entry);
     return { objectId: data.observationId, revision: null, data };
   }, "attribute"),
-  "git.read": /** 只读仓库分支与最近提交。 */ (deps, request) => readOnly(request, readGitLog(
-    projectRootOf(deps, requireText(request.params.projectId, 64)),
-    optionalText(request.params.branch, 120) ?? null, 50)),
+  "git.read": /** 只读仓库分支与提交；分页游标绑定项目与分支，不做任何写或 diff。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, readGitLog(projectRootOf(deps, projectId),
+      optionalText(request.params.branch, 120) ?? null, readLimit(request.params.limit),
+      { cursor: optionalText(request.params.cursor, 512), scope: `git.read|${projectId}` }));
+  },
   "project.overview": /** 项目总览：任务/阶段/角色/记录/来源/最近活动。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const data = projectOverview(deps.database, projectId);
     if (data === null) fail("NOT_FOUND");
     return readOnly(request, data);
   },
-  "project.createAndInit": write(/** 创建并初始化项目（.c01/约定/模板）。 */ (deps, request, context) => {
-    const data = createAndInit(deps.database, deps.dataDirectory, request, context.entry);
-    return { objectId: data.project.id, revision: data.project.revision, data };
-  }, "init"),
+  "project.createAndInit": /** 创建并初始化项目：核目录授权与预演哈希后写文件并登记。 */ (deps, request, context) => {
+    if (!hasCapability(context, "init")) return failure(request.requestId, "PERMISSION_DENIED");
+    return createAndInit(deps.database, deps.dataDirectory, request, context.entry);
+  },
+  "project.previewInit": /** 初始化只读预演：新项目给候选编号，已有项目读库内名称与授权目录。 */ (deps, request) =>
+    readOnly(request, previewInit(deps.database, request)),
   "project.remove": write(/** 移除空项目登记。 */ (deps, request, context) => {
     const projectId = requireText(request.params.projectId, 64);
     const data = removeProject(deps.database, deps.dataDirectory, projectId, context.entry);
     return { objectId: projectId, revision: null, data };
   }, "init"),
-  "project.initExisting": write(/** 对已登记项目补初始化；先核当前授权，已有但半初始化/旧格式/未知版本不覆盖。 */ (deps, request) => {
+  "project.initExisting": /** 对已登记项目补初始化；先核当前授权，已有但半初始化/旧格式/未知版本不覆盖。 */ (deps, request, context) => {
+    if (!hasCapability(context, "init")) return failure(request.requestId, "PERMISSION_DENIED");
     const projectId = requireText(request.params.projectId, 64);
     const project = requireProject(deps.database, projectId);
     requireProjectGrant(deps.database, project);
@@ -280,17 +289,24 @@ const handlers: Readonly<Record<Method, Handler>> = {
       const spec = readDotC01(root);
       if (spec.legacy || spec.unknownVersion || spec.issues.length > 0) fail("CONFLICT_VERSION");
     }
-    const data = initExisting(root, projectId, project.name);
-    return { objectId: projectId, revision: null, data };
-  }, "init"),
-  "templates.list": /** 内置模板清单。 */ (deps, request) => readOnly(request, { items: listTemplates() }),
-  "templates.apply": write(/** 应用模板到项目；先核当前目录授权。 */ (deps, request) => {
+    return initExisting(deps.database, request, context.entry, { root, projectId, name: project.name });
+  },
+  "templates.list": /** 内置模板固定清单：来源、许可、版本、哈希与变量。 */ (deps, request) =>
+    readOnly(request, { items: listTemplates() }),
+  "templates.preview": /** 模板应用只读预演：按当前磁盘给出创建/跳过/冲突。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProjectGrant(deps.database, requireProject(deps.database, projectId));
-    const root = projectRootOf(deps, projectId);
-    const created = applyTemplate(root, requireText(request.params.templateId, 40));
-    return { objectId: projectId, revision: null, data: { created } };
-  }, "init"),
+    return readOnly(request, buildTemplatePreview(requireText(request.params.templateId, 40),
+      projectRootOf(deps, projectId), readVariables(request.params.variables),
+      optionalText(request.params.preparedAt, 40) ?? new Date().toISOString()));
+  },
+  "templates.apply": /** 应用模板到项目：核预演哈希与目录授权后逐文件创建或跳过。 */ (deps, request, context) => {
+    if (!hasCapability(context, "init")) return failure(request.requestId, "PERMISSION_DENIED");
+    const projectId = requireText(request.params.projectId, 64);
+    requireProjectGrant(deps.database, requireProject(deps.database, projectId));
+    return applyTemplate(deps.database, request, context.entry,
+      { root: projectRootOf(deps, projectId), projectId });
+  },
   "notifications.list": /** 通知列表（未读优先）。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
@@ -338,26 +354,65 @@ const handlers: Readonly<Record<Method, Handler>> = {
     requireProject(deps.database, projectId);
     return readOnly(request, { items: projectRoles(deps.database, projectId) });
   },
-  "docs.index": /** 仓库文档索引（分类清单）。 */ (deps, request) => readOnly(request, indexDocs(projectRootOf(deps, requireText(request.params.projectId, 64)))),
-  "docs.read": /** 读取仓库内文本文档正文；越界/类型/超限按稳定编号拒绝，由派发统一转换。 */ (deps, request) =>
-    readOnly(request, readDoc(projectRootOf(deps, requireText(request.params.projectId, 64)),
-      requireText(request.params.path, 512))),
-  "docs.tree": /** 文档馆分类树。 */ (deps, request) => readOnly(request, { items: docsTree(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
-  "docs.list": /** 文档馆列表（可按分类/文件名过滤）。 */ (deps, request) => readOnly(request, { items: docsList(projectRootOf(deps, requireText(request.params.projectId, 64)), optionalText(request.params.category, 40) ?? null, optionalText(request.params.query, 200) ?? null) }),
-  "docs.search": /** 文档馆搜索（文件名+正文）。 */ (deps, request) => readOnly(request, { items: docsSearch(projectRootOf(deps, requireText(request.params.projectId, 64)), requireText(request.params.query, 200), 50) }),
-  "docs.save": /** 保存仓库文档正文：核编辑能力、项目范围、内容基线与链接边界后持久写入。 */ (deps, request, context) => {
+  "docs.index": /** 仓库文档索引（全部分类与数量，不按类截断）。 */ (deps, request) => readOnly(request,
+    indexDocs(projectRootOf(deps, requireText(request.params.projectId, 64)))),
+  "docs.read": /** 读取文档正文或指定版本；越界/类型/超限按稳定编号拒绝。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, readDocument(deps.database, projectRootOf(deps, projectId), projectId,
+      { path: requireText(request.params.path, 512), versionId: optionalText(request.params.versionId, 64) }));
+  },
+  "docs.restore": /** 按同一路径的历史备份恢复；批准版拒绝，只生成新草稿。 */ (deps, request, context) => {
     if (!hasCapability(context, "edit")) return failure(request.requestId, "PERMISSION_DENIED");
-    if (request.expectedRevision !== undefined) return failure(request.requestId, "INVALID_INPUT");
     const projectId = requireText(request.params.projectId, 64);
     const project = requireProject(deps.database, projectId);
+    requireProjectGrant(deps.database, project);
+    const authorize = /** 替换前复核当前授权。 */ () => { requireProjectGrant(deps.database, requireProject(deps.database, projectId)); };
+    return restoreDocOperation({ database: deps.database, request, root: projectRootOf(deps, projectId),
+      entry: context.entry, subject: context.entry, authorize });
+  },
+  "docs.tree": /** 文档馆分类树。 */ (deps, request) => readOnly(request, { items: docsTree(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
+  "docs.list": /** 文档馆列表：分类/关键词过滤后按游标分页。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, docsList(projectRootOf(deps, projectId), { category: optionalText(request.params.category, 40),
+      query: optionalText(request.params.query, 200), limit: readLimit(request.params.limit),
+      cursor: optionalText(request.params.cursor, 512) }));
+  },
+  "docs.search": /** 文档全文检索：文件名、标题与正文命中，按游标分页。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, docsSearch(projectRootOf(deps, projectId), { category: optionalText(request.params.category, 40),
+      query: requireText(request.params.query, 200), limit: readLimit(request.params.limit),
+      cursor: optionalText(request.params.cursor, 512) }));
+  },
+  "docs.save": /** 保存文档：核编辑能力、项目范围、基线哈希与固定修订后持久写入。 */ (deps, request, context) => {
+    if (!hasCapability(context, "edit")) return failure(request.requestId, "PERMISSION_DENIED");
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
     const authorize = /** 替换前与恢复前复核当前授权。 */ () => { requireProjectGrant(deps.database, requireProject(deps.database, projectId)); };
     authorize();
     return saveDocOperation({ database: deps.database, request, root: projectRootOf(deps, projectId),
       entry: context.entry, subject: context.entry, authorize });
   },
-  "docs.plans": /** 仓库内计划书清单。 */ (deps, request) => readOnly(request, { items: listPlanDocs(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
-  "docs.deliveries": /** 仓库内交付产物清单。 */ (deps, request) => readOnly(request, { items: listDeliveryFiles(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
-  "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),
+  "docs.plans": /** 仓库内计划书清单，附真实保存版本。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    const root = projectRootOf(deps, projectId);
+    return readOnly(request, { items: attachVersionLinks(deps.database, projectId, root, listPlanDocs(root)) });
+  },
+  "docs.deliveries": /** 仓库内交付产物清单，附真实保存版本。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    const root = projectRootOf(deps, projectId);
+    return readOnly(request, { items: attachVersionLinks(deps.database, projectId, root, listDeliveryFiles(root)) });
+  },
+  "evidence.list": /** 证据清单：实算 SHA-256，按内容关联版本，游标分页。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    requireProject(deps.database, projectId);
+    return readOnly(request, listEvidence(deps.database, projectRootOf(deps, projectId), { projectId,
+      limit: readLimit(request.params.limit), cursor: optionalText(request.params.cursor, 512) }));
+  },
   "node.seed": write(/** 从计划阶段生成 .c01 节点；先核当前授权，未知版本不覆盖。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProjectGrant(deps.database, requireProject(deps.database, projectId));

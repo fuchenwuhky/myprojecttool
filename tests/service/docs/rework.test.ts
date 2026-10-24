@@ -12,17 +12,29 @@ import { dispatch } from "../../../packages/service/runtime/dispatch.js";
 import { call, closeHarness, context, envelope, expectFailure, expectSuccess, openHarness, prepareProject,
   reopenHarness, type Harness } from "../harness.js";
 
-/** 通过真实派发入口保存文档。 */
-function save(harness: Harness, projectId: string, params: Record<string, unknown>, requestId?: string) {
-  return call(harness.deps, "docs.save", { projectId, ...params }, requestId === undefined ? {} : { requestId });
+/** 读取调用方当前能看到的最新修订；路径从未保存过时为 0。 */
+function latestRevision(harness: Harness, projectId: string, params: Record<string, unknown>): number {
+  const path = typeof params.path === "string" ? params.path : "";
+  const row = harness.deps.database.get<{ revision: number }>(
+    "SELECT revision FROM doc_version WHERE project_id = ? AND path = ? ORDER BY revision DESC LIMIT 1", [projectId, path]);
+  return row?.revision ?? 0;
+}
+
+/** 通过真实派发入口保存文档；重放时必须指定与首次相同的修订。 */
+function save(harness: Harness, projectId: string, params: Record<string, unknown>,
+  options: { readonly requestId?: string; readonly expectedRevision?: number } = {}) {
+  const pinned = { expectedRevision: options.expectedRevision ?? latestRevision(harness, projectId, params) };
+  const full = options.requestId === undefined ? pinned : { ...pinned, requestId: options.requestId };
+  return call(harness.deps, "docs.save", { projectId, ...params }, full);
 }
 
 /** 直接调用服务函数，便于在阶段间注入真实文件变化与中断。 */
 function direct(harness: Harness, projectId: string, ...rest: [Record<string, unknown>, string,
   { afterStage?: (stage: string) => void; afterRename?: () => void }?]) {
   const [params, requestId, hooks] = rest;
+  const expectedRevision = latestRevision(harness, projectId, params);
   return saveDocOperation({ database: harness.deps.database, request: envelope("docs.save",
-    { projectId, ...params }, { requestId }), root: harness.workspace, entry: "diagnostic-window",
+    { projectId, ...params }, { requestId, expectedRevision }), root: harness.workspace, entry: "diagnostic-window",
     subject: "diagnostic-window", hooks: hooks as never });
 }
 
@@ -145,7 +157,7 @@ test("F05 非终态同号异内容只报冲突不改原操作", /** 验证先比
     }, SimulatedCrash);
     reopened = reopenHarness(harness);
     expectFailure(save(reopened, projectId, { path: "docs/a.md", content: "other", intent: "update",
-      baseSha256: sha256Text("v1") }, requestId), "CONFLICT_REQUEST");
+      baseSha256: sha256Text("v1") }, { requestId }), "CONFLICT_REQUEST");
     const row = reopened.deps.database.get<{ stage: string }>("SELECT stage FROM file_operation WHERE request_id = ?", [requestId]);
     assert.equal(row?.stage, "staged");
     assert.equal(readFileSync(join(harness.workspace, "docs/a.md"), "utf8"), "v1");
@@ -218,8 +230,8 @@ test("F09 重放不产生第二次业务变更与审计", /** 验证结果/审�
     seedDoc(harness, projectId);
     const requestId = randomUUID();
     const params = { path: "docs/a.md", content: "v2", intent: "update", baseSha256: sha256Text("v1") };
-    expectSuccess(save(harness, projectId, params, requestId));
-    expectSuccess(save(harness, projectId, params, requestId));
+    expectSuccess(save(harness, projectId, params, { requestId }));
+    expectSuccess(save(harness, projectId, params, { requestId, expectedRevision: 1 }));
     const audits = harness.deps.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM audit_record WHERE object_id = ? AND reason = ?", ["docs/a.md", sha256Text("v1")]);
     assert.equal(audits?.count, 1);

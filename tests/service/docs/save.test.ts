@@ -14,9 +14,20 @@ function rootOf(harness: Harness): string {
   return harness.workspace;
 }
 
-/** 通过真实派发入口保存文档，返回结果。 */
-function save(harness: Harness, projectId: string, params: Record<string, unknown>, requestId?: string) {
-  return call(harness.deps, "docs.save", { projectId, ...params }, requestId === undefined ? {} : { requestId });
+/** 读取调用方当前能看到的最新修订；路径从未保存过时为 0。 */
+function latestRevision(harness: Harness, projectId: string, params: Record<string, unknown>): number {
+  const path = typeof params.path === "string" ? params.path : "";
+  const row = harness.deps.database.get<{ revision: number }>(
+    "SELECT revision FROM doc_version WHERE project_id = ? AND path = ? ORDER BY revision DESC LIMIT 1", [projectId, path]);
+  return row?.revision ?? 0;
+}
+
+/** 通过真实派发入口保存文档，返回结果；重放时必须指定与首次相同的修订。 */
+function save(harness: Harness, projectId: string, params: Record<string, unknown>,
+  options: { readonly requestId?: string; readonly expectedRevision?: number } = {}) {
+  const pinned = { expectedRevision: options.expectedRevision ?? latestRevision(harness, projectId, params) };
+  const full = options.requestId === undefined ? pinned : { ...pinned, requestId: options.requestId };
+  return call(harness.deps, "docs.save", { projectId, ...params }, full);
 }
 
 test("新建与更新文档：唯一备份、基线核对与同号重放", /** 验证写前校验、备份引用与结果重放。 */ () => {
@@ -31,15 +42,16 @@ test("新建与更新文档：唯一备份、基线核对与同号重放", /** �
     assert.equal(readFileSync(target, "utf8"), "# 甲\n");
     const requestId = randomUUID();
     const updated = expectSuccess<{ sha256: string; previousSha256: string; backupRef: string }>(save(harness, projectId,
-      { path: "docs/notes/甲.md", content: "# 甲二版\n", intent: "update", baseSha256: created.sha256 }, requestId));
+      { path: "docs/notes/甲.md", content: "# 甲二版\n", intent: "update", baseSha256: created.sha256 }, { requestId }));
     assert.equal(updated.previousSha256, created.sha256);
     assert.equal(readFileSync(target, "utf8"), "# 甲二版\n");
     assert.ok(updated.backupRef !== null && existsSync(join(rootOf(harness), updated.backupRef)));
     const replayed = expectSuccess<{ sha256: string }>(save(harness, projectId,
-      { path: "docs/notes/甲.md", content: "# 甲二版\n", intent: "update", baseSha256: created.sha256 }, requestId));
+      { path: "docs/notes/甲.md", content: "# 甲二版\n", intent: "update", baseSha256: created.sha256 },
+      { requestId, expectedRevision: 1 }));
     assert.equal(replayed.sha256, updated.sha256);
     expectFailure(save(harness, projectId,
-      { path: "docs/notes/甲.md", content: "# 改动\n", intent: "update", baseSha256: created.sha256 }, requestId), "CONFLICT_REQUEST");
+      { path: "docs/notes/甲.md", content: "# 改动\n", intent: "update", baseSha256: created.sha256 }, { requestId }), "CONFLICT_REQUEST");
   } finally {
     closeHarness(harness);
   }
@@ -132,7 +144,7 @@ test("替换后断点重开按磁盘实况补记成功，不重复写入", /** �
     const requestId = randomUUID();
     const params = { projectId, path: "docs/d.md", content: "v2", intent: "update" as const, baseSha256: sha256Text("v1") };
     assert.throws(/** 模拟替换完成后进程中断。 */ () => {
-      saveDocOperation({ database: harness.deps.database, request: envelope("docs.save", params, { requestId }),
+      saveDocOperation({ database: harness.deps.database, request: envelope("docs.save", params, { requestId, expectedRevision: 1 }),
         root: rootOf(harness), entry: "diagnostic-window", subject: "diagnostic-window", hooks: { afterStage: /** 模拟替换完成后中断。 */ (stage) => {
           if (stage === "replaced") throw new SimulatedCrash("替换后中断"); } } });
     }, SimulatedCrash);
@@ -156,7 +168,7 @@ test("临时写后断点重开判未写并清理临时文件", /** 验证 §5 �
     const requestId = randomUUID();
     const params = { projectId, path: "docs/e.md", content: "v2", intent: "update" as const, baseSha256: sha256Text("v1") };
     assert.throws(/** 模拟临时文件写入后进程中断。 */ () => {
-      saveDocOperation({ database: harness.deps.database, request: envelope("docs.save", params, { requestId }),
+      saveDocOperation({ database: harness.deps.database, request: envelope("docs.save", params, { requestId, expectedRevision: 1 }),
         root: rootOf(harness), entry: "diagnostic-window", subject: "diagnostic-window", hooks: { afterStage: /** 模拟临时写完成后中断。 */ (stage) => {
           if (stage === "staged") throw new SimulatedCrash("临时写后中断"); } } });
     }, SimulatedCrash);
@@ -178,7 +190,7 @@ test("写入过程中目标被外部改动时按备份恢复并报失败", /** �
     expectSuccess(save(harness, projectId, { path: "docs/f.md", content: "v1", intent: "newDraft", newPath: "docs/f.md" }));
     const requestId = randomUUID();
     const result = dispatch(harness.deps, envelope("docs.save", { projectId, path: "docs/f.md", content: "v2",
-      intent: "update", baseSha256: sha256Text("v1") }, { requestId }), { entry: "diagnostic-window",
+      intent: "update", baseSha256: sha256Text("v1") }, { requestId, expectedRevision: 1 }), { entry: "diagnostic-window",
       nativeDirectoryChoice: null, capabilities: ["read", "edit"] });
     if (!result.ok) throw new Error("正常保存不应失败");
     assert.equal(readFileSync(join(rootOf(harness), "docs/f.md"), "utf8"), "v2");

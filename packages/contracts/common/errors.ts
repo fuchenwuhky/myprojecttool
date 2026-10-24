@@ -1,5 +1,5 @@
 export const ERROR_CODES = ["INVALID_INPUT", "LIMIT_EXCEEDED", "NOT_FOUND", "CONFLICT_VERSION", "CONFLICT_REQUEST",
-  "PERMISSION_DENIED", "SCOPE_DENIED", "SOURCE_UNAVAILABLE", "SOURCE_UNVERIFIED", "BINDING_REQUIRED",
+  "PERMISSION_DENIED", "APPROVAL_REQUIRED", "SCOPE_DENIED", "SOURCE_UNAVAILABLE", "SOURCE_UNVERIFIED", "BINDING_REQUIRED",
   "STALE_BINDING", "SERVICE_UNAVAILABLE", "STORAGE_UNAVAILABLE", "UNSUPPORTED_VERSION",
   "UNSUPPORTED_TYPE", "TOO_LARGE", "RESULT_UNKNOWN"] as const;
 
@@ -21,6 +21,7 @@ export const ERROR_FACTS: Readonly<Record<ErrorCode, ErrorFacts>> = {
   CONFLICT_VERSION: { message: "记录已被改动，你看到的修订不是当前修订。", impact: "本次写入被拒绝，新结果没有被覆盖。", retryable: true, nextStep: "重新读取当前修订，核对差异后重新提交。" },
   CONFLICT_REQUEST: { message: "同一请求编号被用于不同内容。", impact: "本次请求被拒绝，已有结果未被改写。", retryable: false, nextStep: "为新内容使用新的请求编号。" },
   PERMISSION_DENIED: { message: "当前调用入口不允许该操作。", impact: "本次操作没有执行。", retryable: false, nextStep: "从随安装包交付的可信窗口重新发起。" },
+  APPROVAL_REQUIRED: { message: "该文档的当前版本已批准，不能原地修改或恢复。", impact: "本次写入没有执行，已批准内容与备份保持不变。", retryable: true, nextStep: "另存为新稿再修改；新稿为草稿，不继承批准。" },
   SCOPE_DENIED: { message: "对象不属于当前项目、任务或已授权目录范围。", impact: "本次操作没有执行，其他任务的数据未被改动。", retryable: false, nextStep: "核对项目、任务与目录授权后再提交。" },
   SOURCE_UNAVAILABLE: { message: "该来源当前不可用或已停用。", impact: "本次操作没有执行，历史记录仍保留。", retryable: true, nextStep: "核对来源状态后重试；停用不会删除历史。" },
   SOURCE_UNVERIFIED: { message: "该来源尚未验证，不能当作已接通。", impact: "本次操作没有执行，来源登记保持未验证。", retryable: false, nextStep: "先按已批准流程完成会话核对，再建立绑定。" },
