@@ -11,4 +11,10 @@
 - [COD-20261024-001-C02-UI-U1复用与差异设计交付报告-v0.1.md](COD-20261024-001-C02-UI-U1复用与差异设计交付报告-v0.1.md)：U1-01～U1-07 施工交付报告、范围边界、自测结果与提交信息。
 - [EVD-20261024-001-C02-UI-U1复用与差异设计证据清单-v0.1.md](EVD-20261024-001-C02-UI-U1复用与差异设计证据清单-v0.1.md)：输入核对哈希、U1 交付物哈希、截图清单与自动化自检输出。
 - [U1-ui-checks.json](U1-ui-checks.json)：`design-draft/c02/u1-compare/verify-u1.cjs` 产出的 13 项 DOM / 布局 / 行数检查与 6 张截图元数据。
-- [screenshots/README.md](screenshots/README.md)：含 `U1-*.png`（6 张三方向比较看板截图）及保留的全部历史截图。
+- [screenshots/README.md](screenshots/README.md)：含 `U1-*.png`、`SP-*.png` 及保留的全部历史截图。
+
+## C02 完整页面结构预览先行交付物（2026-10-24，响应 DEC-20261024-004 / STA-20261024-003）
+
+- [COD-20261024-002-C02-UI完整页面结构预览交付报告-v0.1.md](COD-20261024-002-C02-UI完整页面结构预览交付报告-v0.1.md)：完整入口（`design-draft/c02/index.html`）导航映射表、P01～P10 与集中业务问答结构整合说明、节点图/详情未退化实测记录与未完成事项披露（结构预览已交，待结构反馈；U1 独立复核及 U2 正式验收未完成）。
+- [EVD-20261024-002-C02-UI完整页面结构预览证据清单-v0.1.md](EVD-20261024-002-C02-UI完整页面结构预览证据清单-v0.1.md)：本轮新增与保留源码哈希、`SP-01`～`SP-13` 共 13 张完整结构预览截图哈希与自检转录。
+- [SP-structure-preview-checks.json](SP-structure-preview-checks.json)：`design-draft/c02/tools/verify-structure-preview.cjs` 产出的 10 项全链路交互检查与 18 组视口几何实测结果。

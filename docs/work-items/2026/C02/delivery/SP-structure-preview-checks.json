@@ -1,0 +1,307 @@
+{
+  "checks": [
+    {
+      "name": "P01 project-select & template preview",
+      "pass": true,
+      "cards": 4,
+      "tpl": true
+    },
+    {
+      "name": "P02 workbench top priority + 3 role lanes + zero forms",
+      "pass": true,
+      "top": true,
+      "lanes": 3,
+      "forms": 0
+    },
+    {
+      "name": "P03 process graph rendered & node selectable",
+      "pass": true,
+      "svgPolylines": 3,
+      "dots": 5,
+      "drawerTitle": "制作 9+1 页面完整可点击草案与视觉验收"
+    },
+    {
+      "name": "P03->P04->P03 return preserves tree scroll",
+      "pass": true,
+      "before": 81,
+      "after": 81
+    },
+    {
+      "name": "P05 split editor & live preview & newDraft",
+      "pass": true,
+      "plansAfter": 3
+    },
+    {
+      "name": "Workbench -> Questions -> Answer -> Return chain",
+      "pass": true,
+      "onQuestions": true,
+      "modalShown": true,
+      "badgeAfter": "1"
+    },
+    {
+      "name": "P03 label non-overlap at 1280px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "P03 label non-overlap at 854px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "P03 label non-overlap at 640px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "Sidebar 10 menu items aligned & single column",
+      "pass": true,
+      "count": 10,
+      "clipped": false
+    }
+  ],
+  "layouts": [
+    {
+      "width": 1280,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    {
+      "filename": "SP-01-P01-project-select-1280.png",
+      "bytes": 87987,
+      "sha256": "5f8e4f07a6429a76feaf5c0430ecf3aac6260362212fb239e3a307321b338e31"
+    },
+    {
+      "filename": "SP-02-P02-workbench-1280.png",
+      "bytes": 111733,
+      "sha256": "0ab9f63961fbd983bbc00a887c1dd58a4353b30eed8a142d5723f1d2be18c9ed"
+    },
+    {
+      "filename": "SP-03-P03-nodetree-graph-1280.png",
+      "bytes": 95904,
+      "sha256": "1c7f8b38f4867205ea9faca78d6267904a879a829f61dd6a9866b16bb001d295"
+    },
+    {
+      "filename": "SP-04-P04-node-detail-1280.png",
+      "bytes": 59785,
+      "sha256": "b871107da84d5e092f794ceb81b76debd8720c8cc2a6178d4294eb6dacbe08d9"
+    },
+    {
+      "filename": "SP-05-P05-plans-editor-1280.png",
+      "bytes": 114054,
+      "sha256": "6e95b9aa76e4ae591473d9fb2347a294c529cc4d696938b7150f7ebf58d2df90"
+    },
+    {
+      "filename": "SP-06-P06-artifacts-1280.png",
+      "bytes": 77694,
+      "sha256": "4373c4a6c31558a3a71534a06e6b7489f8bf6ebfc4a40b5d5e523f03fb437174"
+    },
+    {
+      "filename": "SP-07-P07-git-1280.png",
+      "bytes": 106852,
+      "sha256": "9d2a297b926c90ef65f318f0aafc5f980aeb085a51a0040a6c869ca1c5672dbd"
+    },
+    {
+      "filename": "SP-08-P08-raw-records-1280.png",
+      "bytes": 80585,
+      "sha256": "82638bbf9bac2990a210211d9d10ab69f0125c86844fbebda751761cc720fa62"
+    },
+    {
+      "filename": "SP-09-P09-team-1280.png",
+      "bytes": 77003,
+      "sha256": "952a3f9b0571f645078d97e95438eec2d8c9d850613952d7eac6e6c1da291599"
+    },
+    {
+      "filename": "SP-10-P10-settings-1280.png",
+      "bytes": 79509,
+      "sha256": "381981eea0696c6bf637f1acaf0233cf99692ce89ae0d606c10ae3b53db385d7"
+    },
+    {
+      "filename": "SP-11-questions-view-1280.png",
+      "bytes": 126954,
+      "sha256": "02c60fb4cebde24cef615c3f920e1fd49e5a901b2864fa25aedf48d1714f5172"
+    },
+    {
+      "filename": "SP-12-P02-workbench-854-150pct-equiv.png",
+      "bytes": 86812,
+      "sha256": "f6e98e048f63947fa1a523a1aa0a9d8a677134766bd9b413addfcfca97081531"
+    },
+    {
+      "filename": "SP-13-P03-nodetree-640-200pct-equiv.png",
+      "bytes": 61597,
+      "sha256": "63b2a93ef9918fcfc4205d5ac87815461b6e2fbfdb8902bcf3db5edce7298cb0"
+    }
+  ],
+  "sources": {
+    "index.html": {
+      "bytes": 8952,
+      "lines": 200,
+      "sha256": "cac05cd6febba441695c0b5dc1896764f1890b3a3a4119c4a839a4e6c9a04a16"
+    },
+    "scripts/app.js": {
+      "bytes": 97055,
+      "lines": 2003,
+      "sha256": "ffc6dcd57b61f9b3b82a3f039729654a69e5bbc4885e81486e91c17972ca4f33"
+    },
+    "scripts/content-view.js": {
+      "bytes": 11127,
+      "lines": 179,
+      "sha256": "585a0389e20e4723e0520d1961e47a195b322b361bb3678e29024163ca542af7"
+    },
+    "scripts/git-view.js": {
+      "bytes": 16911,
+      "lines": 302,
+      "sha256": "baca4b475ab3a6da1df9232c369b5222cb43e502a2962c4171ea5acfba10f917"
+    },
+    "scripts/markdown.js": {
+      "bytes": 13118,
+      "lines": 300,
+      "sha256": "1dad223c6ac660425182531556c8dc460770cd8026f20d59fe2d6cc54cc909da"
+    },
+    "scripts/mock-data.js": {
+      "bytes": 45251,
+      "lines": 1038,
+      "sha256": "81c10477a819dd296576c14b970efcab873ee0ac8b02ff6b20f7894fe1c66570"
+    },
+    "scripts/questions-view.js": {
+      "bytes": 14144,
+      "lines": 241,
+      "sha256": "6595ff1ea012417c6879d212283eb7de2b743591f4a8895f2881123b76401520"
+    },
+    "scripts/structure-preview.js": {
+      "bytes": 22744,
+      "lines": 375,
+      "sha256": "49ab2b3178c3a5909d30732e5c29b0b2c9983b3304efc5899f60ef95359e6da7"
+    },
+    "styles/base.css": {
+      "bytes": 13125,
+      "lines": 584,
+      "sha256": "52a466048edd2435c32064c62796e542e01aff287796815463aa5f4c79bf6cb8"
+    },
+    "styles/views.css": {
+      "bytes": 27689,
+      "lines": 1359,
+      "sha256": "8d2842c44a27899fd69e5368e377177efaf06bb0e613faed08d5d658326d367e"
+    },
+    "styles/git-view.css": {
+      "bytes": 7304,
+      "lines": 412,
+      "sha256": "9e82a98439cb2f91fc24e9a98d03c851cd25484d7091ea313cb7802669383621"
+    },
+    "styles/structure-preview.css": {
+      "bytes": 3844,
+      "lines": 185,
+      "sha256": "392ef0c8aecfb48143aec07b70e402e9b1b9350c77896175193445e265cd2906"
+    }
+  },
+  "passed": true
+}
