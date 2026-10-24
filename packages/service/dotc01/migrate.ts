@@ -4,12 +4,14 @@
  *  先备份原件到请求专属目录，再写临时文件并逐个替换；失败按备份恢复本操作写入的文件，保留之后用户改动，
  *  同一请求可在原号上继续恢复；未知版本、坏 JSON、缺文件、半初始化与未知归属一律阻断。
  */
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DotC01Node, DotC01Project, DotC01Role, DotC01Snapshot } from "../../contracts/project/dotc01.js";
 import { readDotC01, writeDotC01 } from "./spec.js";
 import { sha256Text } from "../operations/file-operation.js";
 import { ensureDirectory, resolveChecked } from "../operations/safe-path.js";
+import type { ServiceDatabase } from "../storage/database.js";
 
 /** 迁移计划；blocked 为真时不执行写入，reason 给出稳定原因；sourceHashes 固定计划时的源文件。 */
 export interface MigrationPlan {
@@ -171,4 +173,13 @@ export function applyDotC01Migration(root: string, plan: MigrationPlan, migratio
   } catch (error) {
     return { ok: false, error: error instanceof Error && error.message === "CONFLICT_REQUEST" ? "CONFLICT_REQUEST" : "MIGRATION_FAILED" };
   }
+}
+/** 迁移前为数据库做可核对备份；返回文件路径与 SHA-256，供重开核对与证据登记。 */
+export async function backupMigrationDatabase(database: ServiceDatabase, root: string, migrationId: string):
+  Promise<{ readonly path: string; readonly sha256: string }> {
+  const directory = ensureDirectory(root, `${BACKUP_ROOT}/${migrationId}`);
+  const path = join(directory, "db.sqlite");
+  await database.backup(path);
+  const sha256 = createHash("sha256").update(readFileSync(path)).digest("hex");
+  return { path, sha256 };
 }

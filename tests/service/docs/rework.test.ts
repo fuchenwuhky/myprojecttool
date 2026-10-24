@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { saveDocOperation } from "../../../packages/service/docs/save.js";
 import { recoverFileOperation, sha256Text, SimulatedCrash } from "../../../packages/service/operations/file-operation.js";
-import { applyDotC01Migration, planDotC01Migration } from "../../../packages/service/dotc01/migrate.js";
+import { applyDotC01Migration, backupMigrationDatabase, planDotC01Migration } from "../../../packages/service/dotc01/migrate.js";
 import { readDotC01, writeDotC01 } from "../../../packages/service/dotc01/spec.js";
 import { dispatch } from "../../../packages/service/runtime/dispatch.js";
 import { call, closeHarness, context, envelope, expectFailure, expectSuccess, openHarness, prepareProject,
@@ -354,6 +354,19 @@ test("M06 未知版本 nodes 不被子节点生成覆盖", /** 验证 node.seed 
     expectFailure(result, "UNSUPPORTED_VERSION");
     const raw = readFileSync(join(harness.workspace, ".c01", "nodes.json"), "utf8");
     assert.equal((JSON.parse(raw) as { specVersion: number }).specVersion, 9);
+  } finally {
+    closeHarness(harness);
+  }
+});
+
+test("M07 迁移前可生成可核对库备份", /** 验证库侧备份文件真实存在且 hash 可复核。 */ async () => {
+  const harness = openHarness();
+  try {
+    prepareProject(harness.deps, harness.workspace);
+    const backup = await backupMigrationDatabase(harness.deps.database, harness.workspace, "req-db");
+    assert.equal(existsSync(backup.path), true);
+    assert.equal(readFileSync(backup.path).subarray(0, 15).toString("utf8"), "SQLite format 3");
+    assert.match(backup.sha256, /^[0-9a-f]{64}$/);
   } finally {
     closeHarness(harness);
   }
