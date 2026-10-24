@@ -15,9 +15,9 @@ export interface ChunkResult {
   readonly tailStart: number | null;
 }
 
-/** 默认块大小：4 MB；单行上限 32 MB，超过才记为超限。 */
+/** 默认块大小：4 MB；单行上限 128 MB（高于受测的 32 MB 边界），超过才记为超限。 */
 const DEFAULT_CHUNK = 4 * 1024 * 1024;
-export const MAX_LINE_BYTES = 32 * 1024 * 1024;
+export const MAX_LINE_BYTES = 128 * 1024 * 1024;
 export const OVERSIZE_MARKER = "__C02_OVERSIZE_LINE__";
 
 /** 分块读取的可变状态：行、结束偏移、未完成字节、跳过标记与超限计数。 */
@@ -94,6 +94,7 @@ function readChunks(fd: number, buffer: Buffer, bounds: ReadBounds): ReadState {
     position += read;
     if (state.skipping) {
       skipOversize(state, chunk, base);
+      if (!state.skipping && state.carry.length > 0) takeLines(state, state.carry, state.carryStart, maxLineBytes);
       continue;
     }
     const merged = mergeCarry(state, chunk, base);

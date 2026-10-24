@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Source, SourceReadResult } from "../../../packages/contracts/identity/source.js";
@@ -45,6 +46,11 @@ function sourceOf(deps: ReturnType<typeof openHarness>["deps"], projectId: strin
   return source;
 }
 
+/** 取文件字节哈希，用于确认扫描不修改源文件。 */
+function hashOf(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
 test("扫描批次按最终类别计数，凭证目录拒绝且账本不存正文", /** 验证分类计数、格式、拒绝原因与最小化。 */ () => {
   const { harness, root, projectId, sourceId } = fixture();
   try {
@@ -79,6 +85,19 @@ test("扫描批次按最终类别计数，凭证目录拒绝且账本不存正�
     const observations = harness.deps.database.all("SELECT summary FROM observation", []) as { summary: string }[];
     assert.equal(observations.length, 3);
     assert.ok(observations.every(/** 摘要只含结构与阶段。 */ (row) => !row.summary.includes(SECRET_TEXT)));
+  } finally {
+    closeHarness(harness);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("扫描只读源目录，扫描前后文件字节不变", /** 验证不修改原厂源文件，凭证文件也不被改动。 */ () => {
+  const { harness, root, projectId, sourceId } = fixture();
+  try {
+    const files = [join(root, "session-a", "s.jsonl"), join(root, "session-b", "b.jsonl"), join(root, ".ssh", "key.jsonl")];
+    const before = files.map(/** 取扫描前哈希。 */ (path) => hashOf(path));
+    scan(harness.deps, projectId, sourceId, root);
+    assert.deepEqual(files.map(/** 取扫描后哈希。 */ (path) => hashOf(path)), before);
   } finally {
     closeHarness(harness);
     rmSync(root, { recursive: true, force: true });

@@ -4,8 +4,7 @@ import { appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeHarness, openHarness, prepareProject, prepareSource } from "../harness.js";
-import { readLines } from "../../../packages/collectors/adapters/jsonl/read.js";
-import { readQoderLog } from "../../../packages/collectors/adapters/qoder/read.js";
+import { OVERSIZE_MARKER, readLines } from "../../../packages/collectors/adapters/jsonl/read.js";
 import { ingestQoderLog } from "../../../packages/collectors/adapters/qoder/ingest.js";
 
 /** 一行 Qoder 日志；seq 为空时不写序号。 */
@@ -146,16 +145,60 @@ test("超过 64KiB 的合法行只存结构摘要，不存正文", /** 验证大
   }
 });
 
-test("超过 32MiB 的原始行记超限标记且游标照常推进", /** 验证超长行不拖垮整文件，也不阻塞后续读取。 */ () => {
+test("超过 4MiB 的合法行跨块读取后仍入库", /** 验证大行跨默认块边界时不丢项。 */ () => {
+  const { harness, root, sourceId } = fixture();
+  const logPath = join(root, "four.jsonl");
+  const offsetPath = join(root, "four-offset.json");
+  const filler = "z".repeat(4 * 1024 * 1024 + 64 * 1024);
+  try {
+    writeFileSync(logPath, `${JSON.stringify({ ts: "2026-10-22T21:50:37.381+08:00", type: "tool.call", seq: 6,
+      data: { phase: "four", text: filler } })}\n`, "utf8");
+    const result = ingestQoderLog(harness.deps.database, { sourceId, sessionRef: "four", logPath, offsetPath });
+    assert.equal(result.stored, 1);
+    assert.equal(result.errors, 0);
+    assert.equal(result.nextOffset, statSync(logPath).size);
+    const row = harness.deps.database.get("SELECT summary FROM observation", []) as { summary: string };
+    assert.ok(row.summary.length <= 500);
+    assert.ok(!row.summary.includes("zzzz"));
+  } finally {
+    closeHarness(harness);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("超过 32MiB 的合法行仍按结构摘要入库且游标到行尾", /** 验证 32MiB 以上合法记录不因原始大小被丢弃。 */ () => {
+  const { harness, root, sourceId } = fixture();
+  const logPath = join(root, "huge.jsonl");
+  const offsetPath = join(root, "huge-offset.json");
+  const filler = "y".repeat(33 * 1024 * 1024);
+  try {
+    writeFileSync(logPath, `${JSON.stringify({ ts: "2026-10-22T21:50:37.381+08:00", type: "tool.call", seq: 7,
+      data: { phase: "huge", text: filler } })}\n`, "utf8");
+    const result = ingestQoderLog(harness.deps.database, { sourceId, sessionRef: "huge", logPath, offsetPath });
+    assert.equal(result.stored, 1);
+    assert.equal(result.errors, 0);
+    assert.equal(result.nextOffset, statSync(logPath).size);
+    const row = harness.deps.database.get("SELECT summary FROM observation", []) as { summary: string };
+    assert.ok(row.summary.length <= 500);
+    assert.ok(!row.summary.includes("yyyy"));
+  } finally {
+    closeHarness(harness);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("超过单行上限的原始行记超限标记且游标照常推进", /** 验证真正超限时记失败分类而不阻塞后续行。 */ () => {
   const root = mkdtempSync(join(tmpdir(), "c02-oversize-"));
-  const file = join(root, "huge.jsonl");
+  const file = join(root, "over.jsonl");
   try {
     const huge = JSON.stringify({ ts: "2026-10-22T21:50:37.381+08:00", type: "tool.call",
-      data: { text: "y".repeat(33 * 1024 * 1024) } });
-    writeFileSync(file, `${huge}\n`, "utf8");
-    const result = readQoderLog(file);
+      data: { text: "p".repeat(2048) } });
+    const next = qoderLine(1, "after");
+    writeFileSync(file, `${huge}\n${next}\n`, "utf8");
+    const result = readLines(file, 0, 256, 1024);
     assert.equal(result.oversize, 1);
-    assert.equal(result.problems[0]?.reason, "OVERSIZE_LINE");
+    assert.equal(result.lines[0], OVERSIZE_MARKER);
+    assert.equal(result.lines[1], next);
     assert.equal(result.nextOffset, statSync(file).size);
   } finally {
     rmSync(root, { recursive: true, force: true });
