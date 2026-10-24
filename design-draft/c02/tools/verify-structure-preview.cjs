@@ -142,7 +142,7 @@ async function check(name, expression) {
 async function capture(name) {
   await new Promise(r => setTimeout(r, 200));
   const res = await send('Page.captureScreenshot', { format: 'png' });
-  const filename = `S10-${name}.png`;
+  const filename = `S11-${name}.png`;
   const buf = Buffer.from(res.data, 'base64');
   const p1 = path.join(root, 'screenshots', filename);
   const p2 = path.join(delivery, 'screenshots', filename);
@@ -232,7 +232,6 @@ async function runStructureChainAndScreenshots() {
       sameRowOk
     };
   })()`);
-  await capture('01-raw-records-table-1280');
 
   await check('Raw records: 20 items shown first + 还有 5 项 + 更早的记录 · 6 条', `(()=>{
     const rows = document.querySelectorAll('.records-table tbody tr').length;
@@ -258,7 +257,6 @@ async function runStructureChainAndScreenshots() {
       inlineGap: Math.round(btnRect.left - statusRect.right)
     };
   })()`);
-  await capture('02-raw-records-pending-1280');
 
   await evaluate(`setRawRecordsTab('all'); loadMoreListChunk('raw-current');`);
   await check('Raw records after clicking 还有 5 项 shows all 25 current records', `(()=>{
@@ -297,12 +295,69 @@ async function runStructureChainAndScreenshots() {
     return { pass: ${scrollBefore} > 0 && after === ${scrollBefore} && items === 27, before: ${scrollBefore}, after, items };
   })()`);
 
-  // 6. 其余变长页面默认收起状态核验：消息与业务问答、成品与证据、工作计划书、Git 提交记录、成员与分工
+  // 6. STA-20261024-011 消息与业务问答页收干净核验与截图 + 其余变长页面默认收起状态核验
   await load('questions', 1280);
-  await check('Questions view: pending in front & 已答复 · 2 条 collapsed', `(()=>{
-    const vpText = document.querySelector('#viewport-container').innerText;
+  await check('Questions view STA-011: clean layout, collapsed 背景, 保存答复 button, 8 stages on 1 row, no demo words', `(()=>{
+    const vp = document.querySelector('#viewport-container');
+    const vpText = vp.innerText;
     const items = document.querySelectorAll('.plans-sidebar .plan-list-item').length;
-    return { pass: items === 2 && vpText.includes('已答复 · 2 条'), items };
+    const titleBtns = document.querySelectorAll('.page-title-row button').length;
+    const noLeaveBtns = titleBtns === 0 && !vpText.includes('查看关联节点') && !vpText.includes('在工序节点图中定位') && !vpText.includes('← 返回');
+    const metaLine = document.querySelector('.question-meta-line')?.textContent.trim();
+    const noChannelBadge = !vpText.includes('自动回传未验证');
+    const bgDetails = document.querySelector('details.question-bg-details');
+    const bgSummary = bgDetails?.querySelector('summary')?.textContent.trim();
+    const bgCollapsedDefault = !!bgDetails && !bgDetails.open && bgSummary === '背景' && !document.querySelector('.sp-q-box');
+    const secTitles = [...document.querySelectorAll('.plans-reader-pane .detail-section-title')].map(el => el.innerText.trim());
+    const primaryBtns = [...document.querySelectorAll('.plans-reader-pane .btn-primary')].map(b => b.textContent.trim());
+    const chips = [...document.querySelectorAll('.sp-trajectory-bar .sp-stage-chip')];
+    const chipTops = new Set(chips.map(c => Math.round(c.getBoundingClientRect().top)));
+    const stagesOneRow = chips.length === 8 && chipTops.size === 1 && !vpText.includes('当前阶段：');
+    const forbidden = ['演示', '设计示例', '示例内存', '非真实运行数据', '恢复正常示例'];
+    const hasForbidden = forbidden.some(w => vpText.includes(w));
+    return {
+      pass: items === 2 && vpText.includes('已答复 · 2 条') && noLeaveBtns && metaLine === '后端施工 · dsh · 节点 C01-BE-LINK-002' && noChannelBadge && bgCollapsedDefault && JSON.stringify(secTitles) === JSON.stringify(['答复', '进展']) && JSON.stringify(primaryBtns) === JSON.stringify(['保存答复']) && stagesOneRow && !hasForbidden,
+      items,
+      noLeaveBtns,
+      metaLine,
+      bgCollapsedDefault,
+      secTitles,
+      primaryBtns,
+      stagesOneRow,
+      hasForbidden
+    };
+  })()`);
+  await capture('01-questions-clean-1280');
+
+  await evaluate(`(()=>{const d = document.querySelector('details.question-bg-details'); if (d) d.open = true;})()`);
+  await check('Questions view STA-011: expanding 背景 shows 4 short text lines without cards', `(()=>{
+    const lines = [...document.querySelectorAll('.question-bg-lines > div')].map(d => d.textContent.trim());
+    const noCards = document.querySelectorAll('.sp-q-box').length === 0;
+    return { pass: lines.length === 4 && noCards && lines[0].startsWith('是什么：') && lines[3].startsWith('建议方案：'), count: lines.length, noCards };
+  })()`);
+  await capture('02-questions-bg-expanded-1280');
+
+  await evaluate(`(()=>{const d = document.querySelector('details.question-bg-details'); if (d) d.open = false; AppState.questionBgOpen = false; submitQuestionAnswer('Q-20261024-002');})()`);
+  await check('Questions view STA-011: clicking 保存答复 marks item answered, lands on 6. 已回传, and pops no modal', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const modalOpen = !!document.querySelector('#modal-container .modal-backdrop');
+    const activeChip = document.querySelector('.sp-trajectory-bar .sp-stage-chip.active')?.textContent.trim();
+    const pendingItems = document.querySelectorAll('.plans-sidebar .plan-list-item').length;
+    return {
+      pass: !modalOpen && activeChip === '6. 已回传' && pendingItems === 1 && vpText.includes('已答复 · 3 条') && !vpText.includes('演示'),
+      modalOpen,
+      activeChip,
+      pendingItems
+    };
+  })()`);
+  await capture('03-questions-after-save-1280');
+
+  await evaluate(`setScenario('empty')`);
+  await check('Questions view STA-011: empty state has no 恢复正常示例 or 演示 words', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const ok = vpText.includes('当前没有待处理的问题') && vpText.includes('返回工作台') && !vpText.includes('恢复正常示例') && !vpText.includes('演示');
+    setScenario('normal');
+    return { pass: ok };
   })()`);
 
   await load('artifacts', 1280);
@@ -418,7 +473,7 @@ async function main() {
     report.errors.push(String(err.stack || err));
     report.passed = false;
   } finally {
-    fs.writeFileSync(path.join(delivery, 'S10-raw-records-spacing-and-header-checks.json'), JSON.stringify(report, null, 2));
+    fs.writeFileSync(path.join(delivery, 'S11-questions-clean-checks.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, layouts: report.layouts.length, screenshots: report.screenshots.length, errors: report.errors }, null, 2));
     if (send) { try { await send('Browser.close'); } catch {} }
     socket?.close();

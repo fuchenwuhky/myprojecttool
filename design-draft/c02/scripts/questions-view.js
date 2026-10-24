@@ -1,12 +1,11 @@
 /**
- * C02 前端完整页面结构预览 - 消息提醒与集中业务问答视图控制器 (questions-view.js)
- * 纳入原左侧主导航，与工作台首页、项目切换、P03 工序节点图和 P04 节点详情相互关联。
- * 遵循 DEC-20261024-004 与 STA-20261024-003 要求；单文件严格控制在 500 行以内。
+ * C02 前端页面草案 - 消息与业务问答视图控制器 (questions-view.js)
+ * 遵循 DEC-20261024-004、STA-20261024-008 与 STA-20261024-011 要求；单文件严格控制在 500 行以内。
  */
 (function initQuestionsViewModule() {
   'use strict';
 
-  /** 集中业务问答与消息提醒示例数据（按项目隔离） */
+  /** 集中业务问答与消息提醒数据（按项目隔离） */
   const PROJECT_QUESTIONS = {
     'proj-alpha': [
       {
@@ -21,8 +20,7 @@
         what: '隔离样本目录检测到旧版 .c01/project.json 使用 id 字段而非 projectId，需确认是否在隔离库执行显式迁移预演。',
         whyUser: '涉及旧项目目录格式兼容边界；未经用户确认不得静默改写旧格式文件。',
         impact: '仅阻塞旧格式迁移预演子项；其余合同与只读扫描任务照常推进，不制造全局停工。',
-        suggestion: '建议选择“附条件批准”：仅准在隔离测试目录备份后预演，不触碰真实目录。',
-        channelNote: '⚠ 自动回传未验证：通路未就绪 · 人工承接（通过交接单/决定文档回传）'
+        suggestion: '建议选择“附条件批准”：仅准在隔离测试目录备份后预演，不触碰真实目录。'
       },
       {
         id: 'NTF-20261024-018',
@@ -36,8 +34,7 @@
         what: '已将首页置顶区、文档预览编辑、消息与业务问答并入原 P01～P10 完整入口，原 P03 节点图完整保留。',
         whyUser: '按 DEC-20261024-004 先行提供完整结构预览，由您查看导航、区域与跳转关系后决定如何调整。',
         impact: '收到您的结构调整意见前，不进入 U3 或真实产品接线。',
-        suggestion: '可从工作台看板点击进入工序节点树、节点详情、工作计划书及本问答页体验完整跳转闭环。',
-        channelNote: '本地静态预览提醒（平台已显示 displayed ≠ 用户已读）'
+        suggestion: '可从左侧导航切换各页面审阅整体结构与细节。'
       },
       {
         id: 'Q-20261022-001',
@@ -51,8 +48,7 @@
         what: '确认 2026-10-21 关于工作台与页面生产级精修指示的归属范围。',
         whyUser: '涉及 C01 收口与 C02 需求边界划分。',
         impact: '确认后纳入 C02 后端计划，不阻塞 C01 复跑。',
-        suggestion: '并入 C02 需求，实现归 backend/C02。',
-        channelNote: '已由 DEC-20261022-005 确认归档'
+        suggestion: '并入 C02 需求，实现归 backend/C02。'
       },
       {
         id: 'Q-20261019-001',
@@ -66,8 +62,7 @@
         what: '0.2.5 旧插件产生的 32 条历史记录缺少 occurred_at 字段。',
         whyUser: '涉及真实历史库只读不可篡改原则。',
         impact: '不回溯修改历史行，仅在新版本修复采集并如实披露。',
-        suggestion: '按 DEC-20261019-004 披露保留原样，不回溯改写。',
-        channelNote: '已由 DEC-20261019-004 确认归档'
+        suggestion: '按 DEC-20261019-004 披露保留原样，不回溯改写。'
       }
     ],
     'proj-beta': [
@@ -83,22 +78,21 @@
         what: '结算组件存在满减券与折扣券同时勾选场景，需确认默认计算顺序。',
         whyUser: '影响订单应付金额展示规则。',
         impact: '仅影响结算抽屉折算预览行。',
-        suggestion: '建议先计算满减再计算折扣，并在明细行注明。',
-        channelNote: '示例项目历史已答复问题（设计示例，非真实运行数据）'
+        suggestion: '建议先计算满减再计算折扣，并在明细行注明。'
       }
     ],
     'proj-chinese-space': []
   };
 
   const QUESTION_STAGES = [
-    { id: 1, label: '1. 已请求', desc: '施工角色发起结构化业务问题，绑定当前项目、工序节点与任职编号。' },
-    { id: 2, label: '2. 待转交(人工承接)', desc: '自动回传通路未验证就绪前，系统明确标记“通路未就绪 · 人工承接”，不伪造已自动送达。' },
-    { id: 3, label: '3. 已送达面板', desc: '问题与阶段提醒进入本产品面板队列；区分系统显示状态与用户实际已读状态。' },
-    { id: 4, label: '4. 待用户答复', desc: '展示是什么、为什么由你定、不决定的影响、建议方案四要素；无答复仅阻塞相关子项。' },
-    { id: 5, label: '5. 已答复(含范围)', desc: '用户提交决定与适用范围/期限（演示内存保存，版本变更后旧答复不串用）。' },
-    { id: 6, label: '6. 已回传(待确认)', desc: '生成可复制的结构化决定摘要供人工转交对应会话，等待接收方确认回执。' },
-    { id: 7, label: '7. 对方已收到(ACK)', desc: '施工角色确认收到决定回执（仅代表收到，不等于外部已执行完成）。' },
-    { id: 8, label: '8. 执行结果已声明', desc: '施工方提交执行结果与证据引用（来源执行声明不等于计划方独立验收通过）。' }
+    { id: 1, label: '1. 已请求', desc: '施工角色发起业务问题，绑定当前项目、工序节点与任职编号。' },
+    { id: 2, label: '2. 待转交', desc: '回传通路未就绪时不报已送达，由人工按交接或决定文档转交。' },
+    { id: 3, label: '3. 已送达', desc: '问题进入本面板列表；面板已显示不等于用户已读。' },
+    { id: 4, label: '4. 待答复', desc: '等待用户确认决定；未答复前仅阻塞相关子项，不制造全局停工。' },
+    { id: 5, label: '5. 已答复', desc: '已记录决定类型与适用范围，版本变更后旧答复不跨版本串用。' },
+    { id: 6, label: '6. 已回传', desc: '答复已整理为可转交摘要并回传，等待接收方确认收到，不报已自动送达。' },
+    { id: 7, label: '7. 已收到', desc: '施工角色已确认收到决定，收到不等于外部已执行完成。' },
+    { id: 8, label: '8. 已声明', desc: '施工方已提交执行结果与证据引用，执行声明不等于独立验收通过。' }
   ];
 
   window.getProjectQuestions = function(projId) {
@@ -119,12 +113,16 @@
     const list = window.getProjectQuestions(proj.id);
     if (AppState.scenario === 'empty' || list.length === 0) {
       return `
-        <div class="empty-state-card">
-          <h2>暂无消息提醒或业务问题</h2>
-          <p>当前项目（${escapeHtml(proj.name)}）没有待处理的业务问题或阶段提醒。</p>
-          <div style="display:flex; justify-content:center; gap:10px;">
-            <button type="button" class="btn-secondary" onclick="navigateTo('workbench')">返回工作台看板</button>
-            <button type="button" class="btn-primary" onclick="setScenario('normal')">恢复正常示例</button>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="page-title-row">
+            <div><h1 class="page-title">消息与业务问答</h1></div>
+          </div>
+          <div class="empty-state-card">
+            <h2>当前没有待处理的问题</h2>
+            <p>当前项目（${escapeHtml(proj.name)}）没有待处理的业务问题或消息提醒。</p>
+            <div style="display:flex; justify-content:center;">
+              <button type="button" class="btn-secondary" onclick="navigateTo('workbench')">返回工作台</button>
+            </div>
           </div>
         </div>`;
     }
@@ -133,9 +131,10 @@
     const pendingItems = matched.filter(item => item.status !== 'answered');
     const answeredItems = matched.filter(item => item.status === 'answered');
     const selected = matched.find(item => item.id === AppState.selectedQuestionId) || list.find(item => item.id === AppState.selectedQuestionId) || list[0];
-    const activeStage = QUESTION_STAGES.find(s => s.id === AppState.questionActiveStage) || QUESTION_STAGES[5];
-    const prevLabel = PAGE_TITLES[AppState.previousPage] || '首页';
-    const showAnswered = Boolean(q && answeredItems.length > 0) || Boolean(AppState.collapseState?.questionsAnswered) || (pendingItems.length === 0 && answeredItems.some(i => i.id === AppState.selectedQuestionId && AppState.collapseState?.questionsAnswered));
+    const defaultStageId = selected.status === 'answered' ? 6 : 4;
+    const stageId = AppState.questionStageExplicitFor === selected.id ? (AppState.questionActiveStage || defaultStageId) : defaultStageId;
+    const activeStage = QUESTION_STAGES.find(s => s.id === stageId) || QUESTION_STAGES[3];
+    const showAnswered = Boolean(q && answeredItems.length > 0) || Boolean(AppState.collapseState?.questionsAnswered);
     const renderQItem = item => `
       <div class="plan-list-item ${item.id === selected.id ? 'selected' : ''}" onclick="selectQuestionItem('${item.id}')">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -156,10 +155,6 @@
         <div class="page-title-row">
           <div>
             <h1 class="page-title">消息与业务问答</h1>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn-secondary" onclick="navigateTo('${escapeHtml(AppState.previousPage || 'workbench')}')">← 返回 ${escapeHtml(prevLabel)}</button>
-            <button type="button" class="btn-secondary" onclick="navigateTo('node-detail', { nodeId: '${escapeHtml(selected.nodeId)}' })">查看关联节点 (${escapeHtml(selected.nodeId)}) →</button>
           </div>
         </div>
 
@@ -182,28 +177,27 @@
           </div>
 
           <div class="plans-reader-pane">
-            <div style="border-bottom:1px solid var(--border-light); padding-bottom:14px; margin-bottom:14px;">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
-                <div>
-                  <span class="badge badge-role-${escapeHtml(selected.role)}">${escapeHtml(selected.roleName)}</span>
-                  <span class="badge badge-status-pending" style="margin-left:6px;">${escapeHtml(selected.channelNote)}</span>
-                  <h2 style="font-size:18px; font-weight:600; color:var(--text-main); margin-top:8px;">${escapeHtml(selected.title)}</h2>
-                </div>
-                <button type="button" class="btn-subtle" onclick="navigateTo('nodetree', { nodeId: '${escapeHtml(selected.nodeId)}' })">在工序节点图中定位 →</button>
+            <div style="border-bottom:1px solid var(--border-light); padding-bottom:12px; margin-bottom:14px;">
+              <h2 style="font-size:18px; font-weight:600; color:var(--text-main); margin:0;">${escapeHtml(selected.title)}</h2>
+              <div class="secondary-text question-meta-line" style="margin-top:4px; font-size:12px;">
+                ${escapeHtml(selected.roleName)} · 节点 ${escapeHtml(selected.nodeId)}
               </div>
             </div>
 
-            <div class="sp-q-grid">
-              <div class="sp-q-box"><strong>1. 是什么（问题事实）</strong>${escapeHtml(selected.what)}</div>
-              <div class="sp-q-box"><strong>2. 为什么必须由你决定</strong>${escapeHtml(selected.whyUser)}</div>
-              <div class="sp-q-box"><strong>3. 不决定的影响（仅阻塞相关子项）</strong>${escapeHtml(selected.impact)}</div>
-              <div class="sp-q-box"><strong>4. 建议方案</strong>${escapeHtml(selected.suggestion)}</div>
-            </div>
+            <details class="question-bg-details" ${AppState.questionBgOpen ? 'open' : ''} ontoggle="AppState.questionBgOpen = this.open"
+              style="border:1px solid var(--border-light); border-radius:var(--radius-md); padding:10px 14px; margin-bottom:14px; background:var(--bg-card-subtle);">
+              <summary style="font-weight:600; font-size:13px; color:var(--text-main); cursor:pointer;">背景</summary>
+              <div class="question-bg-lines" style="margin-top:8px; display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--text-body); line-height:1.6;">
+                <div><span class="secondary-text">是什么：</span>${escapeHtml(selected.what)}</div>
+                <div><span class="secondary-text">为什么必须由你决定：</span>${escapeHtml(selected.whyUser)}</div>
+                <div><span class="secondary-text">不决定的影响：</span>${escapeHtml(selected.impact)}</div>
+                <div><span class="secondary-text">建议方案：</span>${escapeHtml(selected.suggestion)}</div>
+              </div>
+            </details>
 
             <div class="detail-section-card" style="margin-bottom:14px;">
               <div class="detail-section-title">
-                <span>您的答复与决定（示例内存演示 · 不伪造自动送达）</span>
-                <span class="secondary-text">设计示例，非真实运行数据</span>
+                <span>答复</span>
               </div>
               <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                 <label style="font-size:13px; color:var(--text-muted);">决定类型:</label>
@@ -215,24 +209,23 @@
               </div>
               <textarea id="question-reply-input" rows="3" style="width:100%;" oninput="AppState.questionReplyDraft = this.value" ${AppState.scenario === 'no_permission' ? 'disabled' : ''}>${escapeHtml(AppState.questionReplyDraft)}</textarea>
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                <span class="secondary-text">由于当前工具回传通路未验证就绪，保存后将标记为“待人工转交”，不假报已自动执行。</span>
-                <button type="button" class="btn-primary" onclick="submitQuestionAnswerDemo('${selected.id}')" ${AppState.scenario === 'no_permission' ? 'disabled' : ''}>保存答复并生成人工转交摘要（演示）</button>
+                <span class="secondary-text">回传通路未就绪时不报已送达，收到不等于外部已执行完成。</span>
+                <button type="button" class="btn-primary" onclick="submitQuestionAnswer('${selected.id}')" ${AppState.scenario === 'no_permission' ? 'disabled' : ''}>保存答复</button>
               </div>
             </div>
 
             <div class="detail-section-card">
               <div class="detail-section-title">
-                <span>问题回传与执行状态轨迹（点击阶段查看说明 · 严禁用单个“已完成”混同）</span>
-                <span class="badge badge-status-present">当前阶段：${escapeHtml(activeStage.label)}</span>
+                <span>进展</span>
               </div>
-              <div class="sp-trajectory-bar">
+              <div class="sp-trajectory-bar" style="display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:4px; margin:2px 0;">
                 ${QUESTION_STAGES.map(st => `
-                  <button type="button" class="sp-stage-chip ${st.id === activeStage.id ? 'active' : ''}" onclick="setQuestionStage(${st.id})">
+                  <button type="button" class="sp-stage-chip ${st.id === activeStage.id ? 'active' : ''}" style="white-space:nowrap; padding:4px 2px; font-size:11px; text-align:center;" onclick="setQuestionStage(${st.id})">
                     ${escapeHtml(st.label)}
                   </button>
                 `).join('')}
               </div>
-              <p class="secondary-text">${escapeHtml(activeStage.desc)}</p>
+              <p class="secondary-text" style="margin:0;">${escapeHtml(activeStage.desc)}</p>
             </div>
           </div>
         </div>
@@ -241,36 +234,33 @@
 
   window.selectQuestionItem = function(qId) {
     AppState.selectedQuestionId = qId;
+    AppState.questionBgOpen = false;
+    const list = window.getProjectQuestions(AppState.currentProjectId);
+    const item = list.find(q => q.id === qId);
+    AppState.questionActiveStage = item && item.status === 'answered' ? 6 : 4;
+    AppState.questionStageExplicitFor = qId;
     renderCurrentView();
   };
 
   window.setQuestionStage = function(stageId) {
     AppState.questionActiveStage = stageId;
+    AppState.questionStageExplicitFor = AppState.selectedQuestionId;
     renderCurrentView();
   };
 
-  window.submitQuestionAnswerDemo = function(qId) {
+  window.submitQuestionAnswer = function(qId) {
     const list = window.getProjectQuestions(AppState.currentProjectId);
     const item = list.find(q => q.id === qId);
     if (!item) return;
     item.status = 'answered';
-    item.statusLabel = '✓ 已答复(待人工转交)';
+    item.statusLabel = '✓ 已答复';
+    AppState.selectedQuestionId = qId;
     AppState.questionActiveStage = 6;
+    AppState.questionStageExplicitFor = qId;
     window.syncQuestionBadge();
     renderCurrentView();
-    showModal({
-      title: '【演示】已记录答复并生成人工转交摘要',
-      content: `
-        <div>
-          <p>问题单 <strong>${escapeHtml(item.id)}</strong> 已在页面示例内存中更新为“已答复（待人工转交）”。</p>
-          <pre style="margin-top:8px; padding:10px; background:var(--bg-card-subtle); border:1px solid var(--border-light); white-space:pre-wrap; font-size:12px;">[人工转交摘要] 问题 ${escapeHtml(item.id)} (${escapeHtml(item.nodeId)})
-决定：${escapeHtml(AppState.questionDecisionOption)}
-答复说明：${escapeHtml(AppState.questionReplyDraft)}
-回传状态：通路未就绪 · 请人工粘贴至对应施工会话</pre>
-        </div>`,
-      confirmText: '好的'
-    });
   };
+  window.submitQuestionAnswerDemo = window.submitQuestionAnswer;
 
   const origRenderCurrentView = window.renderCurrentView;
   window.renderCurrentView = function() {
