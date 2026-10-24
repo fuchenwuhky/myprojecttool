@@ -1,7 +1,7 @@
-import { utilityProcess, type UtilityProcess } from "electron";
+﻿import { utilityProcess, type UtilityProcess } from "electron";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { isRecord } from "../../../packages/contracts/common/protocol.js";
+import { isRecord, PROTOCOL_VERSION } from "../../../packages/contracts/common/protocol.js";
 import { failure, type OperationResult } from "../../../packages/contracts/common/result.js";
 import type { ServiceCall, ServiceContext } from "./bridge/service-call.js";
 
@@ -118,7 +118,7 @@ export class ServiceClient {
 
 /** 组装发往业务进程的请求信封；没有修订时不写入该字段。 */
 function envelopeOf(input: ServiceCall): Record<string, unknown> {
-  const request: Record<string, unknown> = { protocolVersion: "C01/1", requestId: input.requestId,
+  const request: Record<string, unknown> = { protocolVersion: PROTOCOL_VERSION, requestId: input.requestId,
     method: input.method, params: input.params };
   if (input.expectedRevision !== null) request.expectedRevision = input.expectedRevision;
   return request;

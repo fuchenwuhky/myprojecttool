@@ -261,5 +261,29 @@ export const MIGRATIONS: readonly Migration[] = [
     "CREATE TABLE agent_signature (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, task_id TEXT, assignment_id TEXT, source_id TEXT, session_ref TEXT, agent TEXT NOT NULL, tool TEXT NOT NULL, model TEXT NOT NULL, started_at TEXT, finished_at TEXT NOT NULL, artifacts_json TEXT NOT NULL, artifacts_hash TEXT NOT NULL, signature_hash TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE TABLE notification (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, source_id TEXT, session_ref TEXT, event_key TEXT NOT NULL, title TEXT NOT NULL, body TEXT, target_page TEXT, created_at TEXT NOT NULL, read_at TEXT)",
     "CREATE UNIQUE INDEX notification_event ON notification (event_key)"
+  ] },
+  { version: 12, statements: [
+    // 文件写入的持久阶段：意图与结果先落库，磁盘操作按阶段留痕；SQL 回滚不能代表文件未变。
+    `CREATE TABLE file_operation (
+      id TEXT PRIMARY KEY,
+      request_id TEXT NOT NULL UNIQUE,
+      project_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      method TEXT NOT NULL,
+      params_hash TEXT NOT NULL,
+      target_path TEXT NOT NULL,
+      intent TEXT NOT NULL CHECK (intent IN ('update', 'newDraft')),
+      stage TEXT NOT NULL CHECK (stage IN ('intent', 'backed_up', 'staged', 'replaced', 'verified', 'committed', 'failed')),
+      expected_sha256 TEXT,
+      written_sha256 TEXT,
+      backup_ref TEXT,
+      backup_sha256 TEXT,
+      temp_ref TEXT,
+      result_json TEXT NOT NULL,
+      detail TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    "CREATE INDEX file_operation_stage ON file_operation (stage, updated_at)"
   ] }
 ];

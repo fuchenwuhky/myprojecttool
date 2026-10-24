@@ -1,4 +1,5 @@
-export const PROTOCOL_VERSION = "C01/1" as const;
+/** 产品桥协议版本；主进程、预加载与业务进程必须同一构建，旧版本明确拒绝。 */
+export const PROTOCOL_VERSION = "C02/1" as const;
 
 export const METHODS = [
   "system.getStatus", "system.chooseProjectDirectory", "operation.getResult",

@@ -5,6 +5,7 @@ import type { OperationResult } from "../../../../packages/contracts/common/resu
 export interface ServiceContext {
   readonly entry: string;
   readonly nativeDirectoryChoice: string | null;
+  readonly capabilities: readonly string[];
 }
 
 /** 一次受限调用的输入；请求编号与参数来自页面信封，上下文来自主进程。 */

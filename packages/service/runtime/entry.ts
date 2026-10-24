@@ -5,6 +5,7 @@ import { prepareConfigRoot } from "../../collectors/windows/config-store.js";
 import type { CollectorContext } from "../observations/config.js";
 import { setActiveCollector } from "./collector-context.js";
 import { startIngress, type Ingress } from "../observations/ingress.js";
+import { MAIN_CAPABILITIES } from "../../contracts/identity/capabilities.js";
 import { readTrustedContext, type TrustedContext } from "../permissions/context.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { openDatabase, type ServiceDatabase } from "../storage/database.js";
@@ -75,7 +76,7 @@ async function start(): Promise<void> {
 function writeScaleReport(current: ServiceDeps, dataDirectory: string, outFile: string): void {
   const sampleRoot = join(dataDirectory, "规模样本");
   mkdirSync(sampleRoot, { recursive: true });
-  const context: TrustedContext = { entry: "main-process", nativeDirectoryChoice: sampleRoot };
+  const context: TrustedContext = { entry: "main-process", nativeDirectoryChoice: sampleRoot, capabilities: MAIN_CAPABILITIES };
   writeFileSync(outFile, JSON.stringify(runScaleMeasurement(current, context, APPROVED_SCALE), null, 2), "utf8");
   process.exit(0);
 }

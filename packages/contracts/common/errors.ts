@@ -1,6 +1,7 @@
 export const ERROR_CODES = ["INVALID_INPUT", "LIMIT_EXCEEDED", "NOT_FOUND", "CONFLICT_VERSION", "CONFLICT_REQUEST",
   "PERMISSION_DENIED", "SCOPE_DENIED", "SOURCE_UNAVAILABLE", "SOURCE_UNVERIFIED", "BINDING_REQUIRED",
-  "STALE_BINDING", "SERVICE_UNAVAILABLE", "STORAGE_UNAVAILABLE", "UNSUPPORTED_VERSION"] as const;
+  "STALE_BINDING", "SERVICE_UNAVAILABLE", "STORAGE_UNAVAILABLE", "UNSUPPORTED_VERSION",
+  "UNSUPPORTED_TYPE", "TOO_LARGE", "RESULT_UNKNOWN"] as const;
 
 export type ErrorCode = typeof ERROR_CODES[number];
 
@@ -27,7 +28,10 @@ export const ERROR_FACTS: Readonly<Record<ErrorCode, ErrorFacts>> = {
   STALE_BINDING: { message: "任职、运行或计划绑定已过期或已结束。", impact: "本次操作没有执行，旧历史保持不变。", retryable: false, nextStep: "为当前有效范围建立新的绑定。" },
   SERVICE_UNAVAILABLE: { message: "本机业务进程当前不可用。", impact: "没有取得任何已确认结果。", retryable: true, nextStep: "先查询原请求编号的结果，再决定是否重试。" },
   STORAGE_UNAVAILABLE: { message: "保存不可用或写入未完成。", impact: "没有回复成功，已确认记录可能保持不变。", retryable: true, nextStep: "保留现场，用原请求编号查询结果后再重试；数据目录与数据库文件保持原样，需要时用最近的一致快照恢复，不要删除或重建。" },
-  UNSUPPORTED_VERSION: { message: "调用方与后端的协议版本不一致。", impact: "本次操作没有执行。", retryable: false, nextStep: "使用与后端同一版本的界面重新发起。" }
+  UNSUPPORTED_VERSION: { message: "调用方与后端的协议版本不一致。", impact: "本次操作没有执行。", retryable: false, nextStep: "使用与后端同一版本的界面重新发起。" },
+  UNSUPPORTED_TYPE: { message: "该文件类型不在允许读写范围内。", impact: "本次操作没有执行，原文件未改变。", retryable: false, nextStep: "只对受支持的文本类型发起编辑或预览。" },
+  TOO_LARGE: { message: "内容或文件超过允许的规模。", impact: "本次操作没有执行，原文件未改变。", retryable: true, nextStep: "缩小内容后重新提交，不要期望系统截断保存。" },
+  RESULT_UNKNOWN: { message: "写入结果尚未取得可核对终态。", impact: "磁盘可能已改变，也可能没有；不能当作成功，也不能直接重做。", retryable: true, nextStep: "保持现场，用同一请求编号查询结果或按操作记录核对磁盘后再决定。" }
 };
 
 /** 判断一个值是否为已登记的稳定错误编号；未知编号一律视为不可用。 */

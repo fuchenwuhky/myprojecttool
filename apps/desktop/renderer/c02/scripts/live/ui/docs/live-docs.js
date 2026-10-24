@@ -78,7 +78,7 @@ async function c02OpenDoc(path) {
     var result = await bridge.readDoc({ projectId: projectId, path: path });
     var text = result && result.data ? result.data.content : '';
     c02DocBody(panel, text);
-    c02DocEditButton(panel, path, text);
+    c02DocEditButton(panel, path, text, result && result.data ? result.data.sha256 : null);
     void c02DocSignatureBadge(panel, projectId, path);
   } catch {
     c02DocBody(panel, '读取失败');
@@ -109,18 +109,18 @@ async function c02DocSignatureBadge(panel, projectId, path) {
 }
 
 /** 在弹层头部加“编辑”按钮；编辑态为源+预览双栏。 */
-function c02DocEditButton(panel, path, text) {
+function c02DocEditButton(panel, path, text, sha256) {
   var header = panel.firstElementChild;
   if (!header) return;
   var button = document.createElement('button');
   button.textContent = '编辑';
   button.style.cssText = 'border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb;cursor:pointer;margin-left:auto';
-  button.onclick = /** 进入编辑。 */ function edit() { c02DocStartEdit(panel, path, text); };
+  button.onclick = /** 进入编辑。 */ function edit() { c02DocStartEdit(panel, path, text, sha256); };
   header.insertBefore(button, header.firstChild.nextSibling);
 }
 
 /** 编辑态：左源右预览，保存走 docs.save。 */
-function c02DocStartEdit(panel, path, text) {
+function c02DocStartEdit(panel, path, text, sha256) {
   var body = panel.querySelector('#c02-doc-body');
   if (!body) return;
   body.innerHTML = '<div style="display:flex;gap:10px;height:100%">'
@@ -139,7 +139,7 @@ function c02DocStartEdit(panel, path, text) {
   source.oninput = render;
   renderPreview();
   var save = document.getElementById('c02-doc-save');
-  if (save) save.onclick = /** 保存正文。 */ function click() { void c02DocSave(path, source.value); };
+  if (save) save.onclick = /** 保存正文。 */ function click() { void c02DocSave(path, source.value, sha256); };
 }
 
 /** 保存结果文案：字节数、前后哈希与备份路径。 */
@@ -147,21 +147,28 @@ function c02SaveStatusText(data) {
   if (!data) return '已保存';
   var before = data.previousSha256 ? data.previousSha256.slice(0, 8) : '新文件';
   var after = String(data.sha256 || '').slice(0, 8);
-  var backup = data.backupPath ? '；备份 ' + data.backupPath : '';
+  var backup = data.backupRef ? '；备份 ' + data.backupRef : '';
   return '已保存 ' + data.bytes + ' 字节；sha ' + before + ' → ' + after + backup;
 }
 
-/** 保存正文：成功后显示前后哈希与备份路径。 */
-async function c02DocSave(path, content) {
+/** 更新保存状态文案；只改状态行，不动已输入正文。 */
+function c02DocStatus(text) {
+  var status = document.getElementById('c02-doc-status');
+  if (status) status.textContent = text;
+}
+
+/** 保存正文：带打开时的内容基线；失败显示稳定编号并保留输入，不显示假成功。 */
+async function c02DocSave(path, content, baseSha256) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
-  var status = document.getElementById('c02-doc-status');
   try {
-    var result = await bridge.saveDoc({ projectId: projectId, path: path, content: content });
-    if (status) status.textContent = c02SaveStatusText(result ? result.data : null);
+    var result = await bridge.saveDoc({ projectId: projectId, path: path, content: content,
+      intent: 'update', baseSha256: baseSha256 });
+    c02DocStatus(result && result.ok === true ? c02SaveStatusText(result.data)
+      : '保存失败：' + (result && result.error ? result.error : 'UNKNOWN') + '；输入保留，可重试');
   } catch {
-    if (status) status.textContent = '保存失败（路径/类型/大小不允许）';
+    c02DocStatus('保存失败（路径/类型/大小不允许）；输入保留');
   }
 }
 

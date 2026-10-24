@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { SystemStatus } from "../../../packages/contracts/common/status.js";
@@ -9,6 +9,7 @@ import type { ObservationPage } from "../../../packages/contracts/observation/ob
 import type { RunView } from "../../../packages/contracts/observation/run.js";
 import type { PlanRevision } from "../../../packages/contracts/project/plan.js";
 import type { ProjectSnapshot, Task, TaskPage } from "../../../packages/contracts/project/project.js";
+import { DIAGNOSTIC_CAPABILITIES } from "../../../packages/contracts/identity/capabilities.js";
 import { dispatch } from "../../../packages/service/runtime/dispatch.js";
 import { call, closeHarness, context, envelope, expectFailure, expectSuccess, openHarness, prepareAssignment,
   preparePlan, prepareProject, prepareRole, prepareSource, prepareTask, type Harness } from "../harness.js";
@@ -21,7 +22,7 @@ function projectParams(grantId: string, name: string): Record<string, unknown> {
 /** 通过真实入口取得目录授权编号；与安装验证使用同一条受信入口。 */
 function grantId(harness: Harness): string {
   const chosen = dispatch(harness.deps, envelope("system.chooseProjectDirectory", { purpose: "project-directory" }),
-    { entry: "diagnostic-window", nativeDirectoryChoice: harness.workspace });
+    { entry: "diagnostic-window", nativeDirectoryChoice: harness.workspace, capabilities: DIAGNOSTIC_CAPABILITIES });
   return expectSuccess<{ grant: { id: string } }>(chosen).grant.id;
 }
 

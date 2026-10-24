@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, type Method, type RequestEnvelope } from "../../contracts/common/protocol.js";
+﻿import { PROTOCOL_VERSION, type Method, type RequestEnvelope } from "../../contracts/common/protocol.js";
 import { failure, OperationError, success, type OperationResult } from "../../contracts/common/result.js";
 import { fail } from "../../contracts/common/result.js";
 import type { SystemStatus } from "../../contracts/common/status.js";
@@ -11,8 +11,11 @@ import { readRoles, saveRole } from "../identity/roles/role.js";
 import { listObservations, observationKinds, observationSessions } from "../observations/observation.js";
 import type { CollectorContext } from "../observations/config.js";
 import { executeOperation, readOperationResult, type OperationOutcome } from "../operations/result.js";
+import { recoverFileOperation } from "../operations/file-operation.js";
+import type { Capability } from "../../contracts/identity/capabilities.js";
 import type { TrustedContext } from "../permissions/context.js";
-import { requireProject } from "../permissions/scope.js";
+import { hasCapability } from "../permissions/context.js";
+import { requireProject, requireProjectGrant } from "../permissions/scope.js";
 import { readPlan, savePlanRevision } from "../projects/plans/plan.js";
 import { registerDirectoryGrant, saveProject } from "../projects/project.js";
 import { listProjects, registerProject, setCurrentProject } from "../projects/register.js";
@@ -23,7 +26,7 @@ import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
 import { docsList, docsSearch, docsTree, indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
 import { readDoc } from "../docs/read.js";
-import { saveDoc } from "../docs/save.js";
+import { saveDocOperation } from "../docs/save.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
 import { applyTemplate, createAndInit, initExisting, listTemplates } from "../init/create.js";
 import { removeProject } from "../projects/remove.js";
@@ -58,10 +61,12 @@ export interface ServiceDeps {
 type Handler = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationResult<unknown>;
 type WriteAction = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationOutcome<unknown>;
 
-/** 把写入动作包装成统一入口：请求去重、事务内保存结果、失败另记稳定编号。 */
-function write(action: WriteAction): Handler {
-  return /** 执行一次写入动作并返回已保存的结果。 */ (deps, request, context) =>
-    executeOperation(deps.database, request, context.entry, /** 调用实际写入动作。 */ () => action(deps, request, context));
+/** 把写入动作包装成统一入口：先核本次入口的能力位，再请求去重、事务内保存结果、失败另记稳定编号。 */
+function write(action: WriteAction, capability: Capability = "edit"): Handler {
+  return /** 执行一次写入动作并返回已保存的结果。 */ (deps, request, context) => {
+    if (!hasCapability(context, capability)) return failure(request.requestId, "PERMISSION_DENIED");
+    return executeOperation(deps.database, request, context.entry, /** 调用实际写入动作。 */ () => action(deps, request, context));
+  };
 }
 
 /** 只读操作直接返回已取得的数据；读取不产生对象，也不写操作结果表。 */
@@ -89,9 +94,13 @@ function auditList(deps: ServiceDeps, request: RequestEnvelope): AuditPage {
   return listChanges(deps.database, { projectId, objectId, limit: readLimit(request.params.limit), cursor: optionalText(request.params.cursor, 512) });
 }
 
-/** 读取已保存的操作结果；未找到不触发任何写入。 */
-function operationRead(deps: ServiceDeps, request: RequestEnvelope): OperationResult<unknown> {
-  return readOperationResult(deps.database, requireText(request.params.requestId, 64));
+/** 读取已保存的操作结果；只登记了文件阶段时按磁盘实况补记，未找到不触发写入。 */
+function operationRead(deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext): OperationResult<unknown> {
+  const requestId = requireText(request.params.requestId, 64);
+  const saved = readOperationResult(deps.database, requestId);
+  if (saved.ok || saved.error !== "NOT_FOUND") return saved;
+  const recovered = recoverFileOperation(deps.database, requestId, context.entry);
+  return recovered ?? saved;
 }
 
 /** 读取固定状态：真实引擎、结构版本与探针统计。 */
@@ -151,10 +160,10 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "system.getStatus": getStatus,
   "system.chooseProjectDirectory": write(chooseDirectory),
   "operation.getResult": operationRead,
-  "project.save": write(/** 保存唯一项目与周期。 */ (deps, request, context) => saveProject(deps.database, request, context.entry)),
+  "project.save": write(/** 保存唯一项目与周期；属于初始化权限。 */ (deps, request, context) => saveProject(deps.database, request, context.entry), "init"),
   "project.read": /** 转交项目关系快照读取。 */ (deps, request) => readOnly(request, projectRead(deps)),
   "project.list": /** 列出项目并标出当前项目。 */ (deps, request) => readOnly(request, { items: listProjects(deps.database, deps.dataDirectory) }),
-  "project.register": write(/** 登记新项目与首个周期。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, context.entry) })),
+  "project.register": write(/** 登记新项目与首个周期；属于初始化权限。 */ (deps, request, context) => ({ objectId: null, revision: 1, data: registerProject(deps.database, deps.dataDirectory, request, context.entry) }), "init"),
   "agent.autoConnect": write(/** 探测并接入最近使用的智能体。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const sourceId = requireText(request.params.sourceId, 64);
@@ -162,7 +171,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
     const data = autoConnectAgents(deps.database, deps.dataDirectory, sourceId);
     return { objectId: sourceId, revision: null, data };
-  }),
+  }, "source"),
   "agent.listRoots": /** 列出已登记的采集根目录。 */ (deps, request) => readOnly(request, { roots: readAgentRoots(deps.dataDirectory) }),
   "agent.setRoot": write(/** 登记或更新采集根目录。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
@@ -174,14 +183,14 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const roots = upsertAgentRoot(deps.dataDirectory, { sourceId, agent: agent as "qoder" | "codex" | "gemini", rootDir });
     if (roots === null) fail("INVALID_INPUT");
     return { objectId: sourceId, revision: null, data: { roots } };
-  }),
+  }, "source"),
   "agent.removeRoot": write(/** 移除采集根目录登记。 */ (deps, request) => {
     const sourceId = requireText(request.params.sourceId, 64);
     const agent = requireText(request.params.agent, 16);
     const roots = removeAgentRoot(deps.dataDirectory, sourceId, agent);
     if (roots === null) fail("STORAGE_UNAVAILABLE");
     return { objectId: sourceId, revision: null, data: { roots } };
-  }),
+  }, "source"),
   "agent.scanGemini": write(/** 扫描 Gemini brain 目录并增量入库。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const sourceId = requireText(request.params.sourceId, 64);
@@ -190,7 +199,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
     const data = scanGeminiRoot(deps.database, { sourceId, rootDir });
     return { objectId: sourceId, revision: null, data };
-  }),
+  }, "source"),
   "agent.scanCodex": write(/** 扫描目录内 Codex 日志并增量入库。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const sourceId = requireText(request.params.sourceId, 64);
@@ -199,7 +208,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
     const data = scanCodexRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "codex-offsets", sourceId) });
     return { objectId: sourceId, revision: null, data };
-  }),
+  }, "source"),
   "agent.scanQoder": write(/** 扫描目录内 Qoder 日志并增量入库。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const sourceId = requireText(request.params.sourceId, 64);
@@ -208,7 +217,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
     const data = scanQoderRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "qoder-offsets", sourceId) });
     return { objectId: sourceId, revision: null, data };
-  }),
+  }, "source"),
   "observation.kinds": /** 按事件类型统计数量，供筛选下拉。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
@@ -224,7 +233,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
     requireProject(deps.database, projectId);
     const data = assignObservation(deps.database, projectId, request, context.entry);
     return { objectId: data.observationId, revision: null, data };
-  }),
+  }, "attribute"),
   "git.read": /** 只读仓库分支与最近提交。 */ (deps, request) => readOnly(request, readGitLog(
     projectRootOf(deps, requireText(request.params.projectId, 64)),
     optionalText(request.params.branch, 120) ?? null, 50)),
@@ -237,26 +246,26 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "project.createAndInit": write(/** 创建并初始化项目（.c01/约定/模板）。 */ (deps, request, context) => {
     const data = createAndInit(deps.database, deps.dataDirectory, request, context.entry);
     return { objectId: data.project.id, revision: data.project.revision, data };
-  }),
+  }, "init"),
   "project.remove": write(/** 移除空项目登记。 */ (deps, request, context) => {
     const projectId = requireText(request.params.projectId, 64);
     const data = removeProject(deps.database, deps.dataDirectory, projectId, context.entry);
     return { objectId: projectId, revision: null, data };
-  }),
+  }, "init"),
   "project.initExisting": write(/** 对已登记项目补初始化。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const row = deps.database.get<{ name: string }>("SELECT name FROM project WHERE id = ?", [projectId]);
     if (!row) fail("NOT_FOUND");
     const data = initExisting(projectRootOf(deps, projectId), projectId, row.name);
     return { objectId: projectId, revision: null, data };
-  }),
+  }, "init"),
   "templates.list": /** 内置模板清单。 */ (deps, request) => readOnly(request, { items: listTemplates() }),
   "templates.apply": write(/** 应用模板到项目。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     const root = projectRootOf(deps, projectId);
     const created = applyTemplate(root, requireText(request.params.templateId, 40));
     return { objectId: projectId, revision: null, data: { created } };
-  }),
+  }, "init"),
   "notifications.list": /** 通知列表（未读优先）。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
@@ -305,32 +314,25 @@ const handlers: Readonly<Record<Method, Handler>> = {
     return readOnly(request, { items: projectRoles(deps.database, projectId) });
   },
   "docs.index": /** 仓库文档索引（分类清单）。 */ (deps, request) => readOnly(request, indexDocs(projectRootOf(deps, requireText(request.params.projectId, 64)))),
-  "docs.read": /** 读取仓库内文本文档正文。 */ (deps, request) => {
-    const root = projectRootOf(deps, requireText(request.params.projectId, 64));
-    const path = requireText(request.params.path, 512);
-    try {
-      return readOnly(request, readDoc(root, path));
-    } catch {
-      fail("INVALID_INPUT");
-    }
-  },
+  "docs.read": /** 读取仓库内文本文档正文；越界/类型/超限按稳定编号拒绝，由派发统一转换。 */ (deps, request) =>
+    readOnly(request, readDoc(projectRootOf(deps, requireText(request.params.projectId, 64)),
+      requireText(request.params.path, 512))),
   "docs.tree": /** 文档馆分类树。 */ (deps, request) => readOnly(request, { items: docsTree(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.list": /** 文档馆列表（可按分类/文件名过滤）。 */ (deps, request) => readOnly(request, { items: docsList(projectRootOf(deps, requireText(request.params.projectId, 64)), optionalText(request.params.category, 40) ?? null, optionalText(request.params.query, 200) ?? null) }),
   "docs.search": /** 文档馆搜索（文件名+正文）。 */ (deps, request) => readOnly(request, { items: docsSearch(projectRootOf(deps, requireText(request.params.projectId, 64)), requireText(request.params.query, 200), 50) }),
-  "docs.save": write(/** 保存仓库文档正文并留备份。 */ (deps, request, context) => {
+  "docs.save": /** 保存仓库文档正文：核编辑能力、项目范围、内容基线与链接边界后持久写入。 */ (deps, request, context) => {
+    if (!hasCapability(context, "edit")) return failure(request.requestId, "PERMISSION_DENIED");
     const projectId = requireText(request.params.projectId, 64);
-    const path = requireText(request.params.path, 512);
-    const content = typeof request.params.content === "string" ? request.params.content : "";
-    const projectRoot = projectRootOf(deps, projectId);
-    try {
-      const data = saveDoc(projectRoot, path, content);
+    const project = requireProject(deps.database, projectId);
+    requireProjectGrant(deps.database, project);
+    const result = saveDocOperation({ database: deps.database, request, root: projectRootOf(deps, projectId),
+      entry: context.entry });
+    if (result.ok) {
       recordChange(deps.database, { projectId, entry: context.entry, action: "docs.save", objectType: "doc",
-        objectId: data.path, fromRevision: null, toRevision: 1, result: "succeeded", reason: data.previousSha256 });
-      return { objectId: data.path, revision: null, data };
-    } catch {
-      fail("INVALID_INPUT");
+        objectId: result.data.path, fromRevision: null, toRevision: 1, result: "succeeded", reason: result.data.previousSha256 });
     }
-  }),
+    return result;
+  },
   "docs.plans": /** 仓库内计划书清单。 */ (deps, request) => readOnly(request, { items: listPlanDocs(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.deliveries": /** 仓库内交付产物清单。 */ (deps, request) => readOnly(request, { items: listDeliveryFiles(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "evidence.list": /** 列出项目证据文件与 SHA-256。 */ (deps, request) => readOnly(request, listEvidence(projectRootOf(deps, requireText(request.params.projectId, 64)))),
@@ -343,7 +345,7 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "node.detail": /** 读取单节点详情与证据清单。 */ (deps, request) => readOnly(request, nodeDetailOf(deps, request)),
   "workbench.summary": /** 工作台看板聚合。 */ (deps, request) => readOnly(request, workbenchSummary(deps.database, requireText(request.params.projectId, 64))),
   "project.scan": /** 扫描项目根内 .c01 与证据目录并返回问题。 */ (deps, request) => readOnly(request, projectScan(deps, request)),
-  "project.setCurrent": write(/** 切换当前项目。 */ (deps, request, context) => { setCurrentProject(deps.database, deps.dataDirectory, requireText(request.params.projectId, 64), context.entry); return { objectId: request.params.projectId as string, revision: null, data: { isCurrent: true } }; }),
+  "project.setCurrent": write(/** 切换当前项目。 */ (deps, request, context) => { setCurrentProject(deps.database, deps.dataDirectory, requireText(request.params.projectId, 64), context.entry); return { objectId: request.params.projectId as string, revision: null, data: { isCurrent: true } }; }, "init"),
   "task.save": write(/** 保存任务及其依赖。 */ (deps, request, context) => saveTask(deps.database, request, context.entry)),
   "task.list": /** 转交任务列表读取。 */ (deps, request) => readOnly(request, taskList(deps, request)),
   "plan.saveRevision": write(/** 追加计划新版本。 */ (deps, request, context) => savePlanRevision(deps.database, request, context.entry)),
@@ -354,12 +356,12 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "assignment.end": write(/** 结束任职。 */ (deps, request, context) => endAssignment(deps.database, request, context.entry)),
   "assignment.list": /** 转交任职列表读取。 */ (deps, request) => readOnly(request, listAssignments(deps.database, request)),
   "source.register": write(/** 登记来源；撤销复核已在业务事务之前完成。 */ (deps, request, context) =>
-    registerSource(deps.database, request, context.entry)),
+    registerSource(deps.database, request, context.entry), "source"),
   "source.read": /** 转交来源读取。 */ (deps, request) => readOnly(request, readSources(deps.database, request)),
   "source.setEnabled": write(/** 启停来源；启用前由业务入口自身核对有效授权。 */ (deps, request, context) =>
-    setSourceEnabled(deps.database, request, context.entry, deps.collector)),
+    setSourceEnabled(deps.database, request, context.entry, deps.collector), "source"),
   "run.bind": write(/** 绑定运行与阶段。 */ (deps, request, context) =>
-    bindRun(deps.database, request, context.entry, deps.collector)),
+    bindRun(deps.database, request, context.entry, deps.collector), "source"),
   "run.read": /** 转交运行与绑定区间读取。 */ (deps, request) => readOnly(request, readRun(deps.database, request)),
   "observation.list": /** 转交观察摘要读取。 */ (deps, request) => readOnly(request, listObservations(deps.database, request)),
   "audit.list": /** 转交更改历史读取。 */ (deps, request) => readOnly(request, auditList(deps, request))
@@ -371,6 +373,7 @@ const grantGuardedMethods: ReadonlySet<Method> = new Set<Method>(["source.regist
 /** 把已批准方法转交对应处理函数；任何稳定错误都转成失败结果，不让异常越过进程边界。 */
 export function dispatch(deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext): OperationResult<unknown> {
   if (request.protocolVersion !== PROTOCOL_VERSION) return failure(request.requestId, "UNSUPPORTED_VERSION");
+  if (!hasCapability(context, "read")) return failure(request.requestId, "PERMISSION_DENIED");
   const handler: Handler | undefined = handlers[request.method];
   if (!handler) return failure(request.requestId, "UNSUPPORTED_VERSION");
   try {

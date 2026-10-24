@@ -1,7 +1,7 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareProject } from "../harness.js";
 import { openDatabase, schemaVersion } from "../../../packages/service/storage/database.js";
@@ -102,7 +102,9 @@ test("业务进程入口在库不可用时只报稳定故障", /** 验证入口�
   let child: ChildProcess | undefined;
   try {
     const marker = join(harness.workspace, "入口消息-不可用.json");
-    child = spawnEntry(join(harness.workspace, "不存在的父目录", "数据"), marker);
+    const blocker = join(harness.workspace, "占用中的父级");
+    writeFileSync(blocker, "不是目录", "utf8");
+    child = spawnEntry(join(blocker, "数据"), marker);
     await waitForFile(marker, 60000);
     const message = JSON.parse(readFileSync(marker, "utf8")) as { kind: string; error?: string };
     assert.equal(message.kind, "unavailable");

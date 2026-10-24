@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file scan.ts
  * @description 项目根内规范扫描：只检查 `.c01` 三文件与
  *  `plans/handoff/delivery/acceptance/evidence/<节点编号>/` 的对应关系，不越出项目根、不做全盘扫描。
@@ -34,7 +34,7 @@ function checkEvidence(root: string, nodeIds: readonly string[]): readonly strin
 /** 扫描项目根：先校验 `.c01`，再核对节点与证据目录的一致性。 */
 export function scanProject(root: string): ScanResult {
   const snapshot = readDotC01(root);
-  const issues = [...snapshot.issues];
+  const issues = snapshot.issues.map(/** 转成可读问题文本，保留文件与稳定原因。 */ (issue) => `${issue.file}: ${issue.detail}`);
   const nodeIds = snapshot.nodes.map(/** 取节点编号。 */ (node) => node.id);
   issues.push(...checkEvidence(root, nodeIds));
   return { root, issues, nodeCount: nodeIds.length };

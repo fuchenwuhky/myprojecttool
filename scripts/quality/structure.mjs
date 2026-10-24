@@ -14,6 +14,12 @@ export function checkStructure(root) {
   for (const file of tree.files) {
     if (!isAuthoredCode(file, policy)) continue;
     result.files += 1;
+    const debt = policy.prototypeDebt?.[file];
+    if (debt) {
+      // 手工原型按草案来源登记为可见欠账；不冒充生成文件，也不静默豁免为通过。
+      result.warnings.push({ file, rule: 'prototype-debt', owner: debt.owner });
+      continue;
+    }
     const source = readText(join(root, file));
     const lines = source.split(/\r?\n/).length - Number(source.endsWith('\n'));
     if (lines > policy.maxFileLines) result.issues.push({ file, rule: 'file-lines', actual: lines, limit: policy.maxFileLines });

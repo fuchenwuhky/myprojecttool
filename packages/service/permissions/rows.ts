@@ -198,3 +198,25 @@ export interface OperationResultRow {
   readonly created_at: string;
   readonly updated_at: string;
 }
+
+/** 文件写入的持久阶段记录；stage 与磁盘 hash 一起判定未写、已写待补记或需人工核对。 */
+export interface FileOperationRow {
+  readonly id: string;
+  readonly request_id: string;
+  readonly project_id: string;
+  readonly kind: string;
+  readonly method: string;
+  readonly params_hash: string;
+  readonly target_path: string;
+  readonly intent: string;
+  readonly stage: string;
+  readonly expected_sha256: string | null;
+  readonly written_sha256: string | null;
+  readonly backup_ref: string | null;
+  readonly backup_sha256: string | null;
+  readonly temp_ref: string | null;
+  readonly result_json: string;
+  readonly detail: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
+}

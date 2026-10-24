@@ -1,7 +1,8 @@
-import { app, BrowserWindow } from "electron";
+﻿import { app, BrowserWindow } from "electron";
 import { spawn, type ChildProcess } from "node:child_process";
 import type { ServiceClient } from "../service-client.js";
 import type { ServiceContext } from "../bridge/service-call.js";
+import { MAIN_CAPABILITIES } from "../../../../packages/contracts/identity/capabilities.js";
 import type { StatusResult, SystemStatus } from "../../../../packages/contracts/common/status.js";
 import { createRunDirectory, isVerificationRun, writeReport } from "./evidence.js";
 import { runObjectFlow } from "./objects.js";
@@ -11,7 +12,7 @@ declare const __BUILD_COMMIT__: string;
 declare const __BUILD_DIRTY__: boolean;
 
 /** 主进程自身发起的调用上下文；页面无法构造该入口，也不携带任何页面路径。 */
-const internalContext: ServiceContext = { entry: "main-process", nativeDirectoryChoice: null };
+const internalContext: ServiceContext = { entry: "main-process", nativeDirectoryChoice: null, capabilities: MAIN_CAPABILITIES };
 
 /** 页面应当且只能看到的已批准入口；数量与名称都必须与共同约定一致。 */
 const bridgeMethods = ["bindRun", "chooseProjectDirectory", "endAssignment", "getOperationResult", "getStatus",

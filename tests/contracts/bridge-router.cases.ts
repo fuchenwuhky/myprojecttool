@@ -1,4 +1,4 @@
-import { isTrustedCaller, routeRequest, type CallerEvidence, type DirectoryChoice } from "../../apps/desktop/main/bridge/router.js";
+﻿import { isTrustedCaller, routeRequest, type CallerEvidence, type DirectoryChoice } from "../../apps/desktop/main/bridge/router.js";
 import type { ServiceCall, ServiceInvoker } from "../../apps/desktop/main/bridge/service-call.js";
 import { PROTOCOL_VERSION } from "../../packages/contracts/common/protocol.js";
 import { failure, success, type OperationResult } from "../../packages/contracts/common/result.js";
@@ -29,6 +29,9 @@ async function forwardsTrustedRequest(): Promise<void> {
   if (call.requestId !== requestId || call.method !== "system.getStatus") throw new Error("请求编号或方法被改写");
   if (call.params.limit !== 5 || call.context.entry !== "diagnostic-window") throw new Error("参数或入口上下文被改写");
   if (call.context.nativeDirectoryChoice !== null) throw new Error("非目录选择操作不应携带目录路径");
+  if (!call.context.capabilities.includes("edit") || call.context.capabilities.includes("manage")) {
+    throw new Error("主进程能力位与入口约定不一致");
+  }
 }
 
 /** 校验目录选择结果只在适用时附带，取消时明确为 null。 */
@@ -60,7 +63,7 @@ async function rejectsForgedCallers(): Promise<void> {
 
 /** 校验未登记方法、错误协议、伪造身份字段和非法修订都被拒绝且不调用业务进程。 */
 async function rejectsUnapprovedRequests(): Promise<void> {
-  const invalid = [envelope({ method: "system.exec" }), envelope({ protocolVersion: "C00/1" }),
+  const invalid = [envelope({ method: "system.exec" }), envelope({ protocolVersion: "C01/1" }),
     envelope({ role: "owner" }), envelope({ params: [] }), envelope({ requestId: "unknown" }),
     envelope({ expectedRevision: -1 })];
   for (const input of invalid) {

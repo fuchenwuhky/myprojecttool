@@ -3,14 +3,15 @@
  * @description 项目创建与初始化：登记项目后生成 .c01、协作约定副本与模板；
  *  只写项目目录内的 docs/templates/.c01，已有文件不覆盖，全部留审计。
  */
-import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { ServiceDatabase } from "../storage/database.js";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
 import { fail } from "../../contracts/common/result.js";
 import { optionalText } from "../../contracts/common/validate.js";
 import { registerProject } from "../projects/register.js";
+import { DOT_C01_SPEC_VERSION } from "../../contracts/project/dotc01.js";
+import { writeDotC01 } from "../dotc01/spec.js";
 
 /** 内置模板：id → 文件名与内容。 */
 const TEMPLATES: Readonly<Record<string, { name: string; files: Record<string, string> }>> = {
@@ -85,10 +86,11 @@ export function initProjectFiles(rootDir: string, projectId: string, name: strin
 }): readonly string[] {
   const created: string[] = [];
   const now = new Date().toISOString();
+  const spec = writeDotC01(rootDir, { project: { specVersion: DOT_C01_SPEC_VERSION, projectId, name, createdAt: now },
+    roles: [], nodes: [] });
+  if (!spec.ok) fail("STORAGE_UNAVAILABLE");
+  created.push(".c01/project.json", ".c01/roles.json", ".c01/nodes.json");
   writeFiles(rootDir, {
-    ".c01/project.json": `${JSON.stringify({ id: projectId, name, directory: rootDir, createdAt: now, cycles: [{ id: randomUUID(), label: "第一周期" }] }, null, 2)}\n`,
-    ".c01/roles.json": `${JSON.stringify({ roles: [] }, null, 2)}\n`,
-    ".c01/nodes.json": `${JSON.stringify({ nodes: [] }, null, 2)}\n`,
     "README.md": `# ${name}\n\n- 协作约定：docs/collaboration/\n- 模板：templates/\n- 项目定义：.c01/\n`
   }, created);
   if (options.agreement) writeAgreement(rootDir, now, created);
@@ -106,10 +108,19 @@ function writeAgreement(rootDir: string, now: string, created: string[]): void {
   if (writeIfAbsent(join(rootDir, target), stamped)) created.push(target);
 }
 
+/** 初始化目录必须来自已登记且未撤销的原生目录选择；页面自填路径不产生授权。 */
+function requireGrantedRoot(database: ServiceDatabase, rootDir: string): void {
+  const normalized = resolve(rootDir).toLowerCase();
+  const row = database.get<{ id: string }>(
+    "SELECT id FROM directory_grant WHERE revoked_at IS NULL AND lower(normalized_path) = ?", [normalized]);
+  if (!row) fail("SCOPE_DENIED");
+}
+
 /** 创建并初始化项目：登记 + 写文件，返回登记结果与文件清单。 */
 export function createAndInit(database: ServiceDatabase, dataDirectory: string, request: RequestEnvelope, entry: string) {
   const rootDir = optionalText(request.params.rootDir, 512);
   if (rootDir === null) fail("INVALID_INPUT");
+  requireGrantedRoot(database, rootDir);
   mkdirSync(rootDir, { recursive: true });
   if (existsSync(join(rootDir, ".c01"))) fail("CONFLICT_VERSION");
   // registerProject 读的是 rootPath；这里把 rootDir 映射过去，避免两套参数名。

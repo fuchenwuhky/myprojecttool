@@ -1,8 +1,8 @@
-import { contextBridge, ipcRenderer } from "electron";
+﻿import { contextBridge, ipcRenderer } from "electron";
 import type { DiagnosticBridge } from "../../../packages/contracts/bridge.js";
 import type { OperationResult } from "../../../packages/contracts/common/result.js";
 import { failure } from "../../../packages/contracts/common/result.js";
-import type { Method } from "../../../packages/contracts/common/protocol.js";
+import { PROTOCOL_VERSION, type Method } from "../../../packages/contracts/common/protocol.js";
 
 /** 固定通道名；页面只能发到这里，其他通道与方法都由主进程拒绝。 */
 const channel = "myprojecttool:request";
@@ -11,8 +11,8 @@ const channel = "myprojecttool:request";
 async function send(method: Method, params: Record<string, unknown>, expectedRevision?: number): Promise<OperationResult<unknown>> {
   const requestId = globalThis.crypto.randomUUID();
   const request = expectedRevision === undefined
-    ? { protocolVersion: "C01/1", requestId, method, params }
-    : { protocolVersion: "C01/1", requestId, method, params, expectedRevision };
+    ? { protocolVersion: PROTOCOL_VERSION, requestId, method, params }
+    : { protocolVersion: PROTOCOL_VERSION, requestId, method, params, expectedRevision };
   try {
     return await ipcRenderer.invoke(channel, request) as OperationResult<unknown>;
   } catch {

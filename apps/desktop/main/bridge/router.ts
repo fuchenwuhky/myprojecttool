@@ -1,3 +1,4 @@
+﻿import { DIAGNOSTIC_CAPABILITIES } from "../../../../packages/contracts/identity/capabilities.js";
 import { validateEnvelope } from "../../../../packages/contracts/common/protocol.js";
 import { failure, type OperationResult } from "../../../../packages/contracts/common/result.js";
 import type { ServiceInvoker } from "./service-call.js";
@@ -27,5 +28,6 @@ export function routeRequest(evidence: CallerEvidence, request: unknown, choice:
   if (!validated.valid) return Promise.resolve(failure("", validated.error));
   return service.call({ requestId: validated.request.requestId, method: validated.request.method,
     params: validated.request.params, expectedRevision: validated.request.expectedRevision ?? null,
-    context: { entry: "diagnostic-window", nativeDirectoryChoice: choice.applicable ? choice.path : null } });
+    context: { entry: "diagnostic-window", nativeDirectoryChoice: choice.applicable ? choice.path : null,
+      capabilities: DIAGNOSTIC_CAPABILITIES } });
 }

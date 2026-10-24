@@ -1,5 +1,6 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
+import { DIAGNOSTIC_CAPABILITIES } from "../../../packages/contracts/identity/capabilities.js";
 import { APPROVED_SCALE, runScaleMeasurement, type ScaleConfig } from "../../../packages/service/verification/scale.js";
 import type { TaskPage } from "../../../packages/contracts/project/project.js";
 import { call, closeHarness, expectSuccess, openHarness } from "../harness.js";
@@ -20,7 +21,7 @@ test("规模测量建立有效样本并给出四类查询的分位结果", /** �
   const harness = openHarness();
   try {
     const report = runScaleMeasurement(harness.deps, { entry: "diagnostic-window",
-      nativeDirectoryChoice: harness.workspace }, smallScale);
+      nativeDirectoryChoice: harness.workspace, capabilities: DIAGNOSTIC_CAPABILITIES }, smallScale);
     assert.equal(report.facts.tasks, 3);
     assert.equal(report.facts.stages, 6);
     assert.equal(report.facts.observations, 61);

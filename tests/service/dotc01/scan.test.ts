@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +9,9 @@ import { scanProject } from "../../../packages/service/dotc01/scan.js";
 function fixture(nodeIds: readonly string[], evidence: readonly string[]): string {
   const root = mkdtempSync(join(tmpdir(), "c02-scan-"));
   mkdirSync(join(root, ".c01"), { recursive: true });
-  writeFileSync(join(root, ".c01", "nodes.json"), JSON.stringify({ nodes: nodeIds.map(/** 组装节点。 */ (id) => ({
+  writeFileSync(join(root, ".c01", "project.json"), JSON.stringify({ specVersion: 2, projectId: "p1", name: "扫描项目", createdAt: "2026-10-23T08:00:00.000Z" }), "utf8");
+  writeFileSync(join(root, ".c01", "roles.json"), JSON.stringify({ specVersion: 2, roles: [] }), "utf8");
+  writeFileSync(join(root, ".c01", "nodes.json"), JSON.stringify({ specVersion: 2, nodes: nodeIds.map(/** 组装节点。 */ (id) => ({
     id, name: id, status: "进行中", ownerRoleId: null, updatedAt: "2026-10-23T08:00:00.000Z" })) }), "utf8");
   for (const id of evidence) mkdirSync(join(root, "evidence", id), { recursive: true });
   return root;

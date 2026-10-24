@@ -8,6 +8,7 @@ import type { AssignmentView } from "../../packages/contracts/identity/identity.
 import type { Source } from "../../packages/contracts/identity/source.js";
 import type { PlanRevision } from "../../packages/contracts/project/plan.js";
 import type { ProjectSnapshot, Task } from "../../packages/contracts/project/project.js";
+import { DIAGNOSTIC_CAPABILITIES } from "../../packages/contracts/identity/capabilities.js";
 import type { TrustedContext } from "../../packages/service/permissions/context.js";
 import { prepareConfigRoot } from "../../packages/collectors/windows/config-store.js";
 import type { CollectorContext } from "../../packages/service/observations/config.js";
@@ -16,7 +17,10 @@ import { dispatch, type ServiceDeps } from "../../packages/service/runtime/dispa
 import { openDatabase } from "../../packages/service/storage/database.js";
 
 /** 测试用可信上下文；形状与真实主进程附带的一致，不含页面自报身份。 */
-export const context: TrustedContext = { entry: "diagnostic-window", nativeDirectoryChoice: null };
+export const context: TrustedContext = { entry: "diagnostic-window", nativeDirectoryChoice: null, capabilities: DIAGNOSTIC_CAPABILITIES };
+
+/** 只读入口上下文：用于验证编辑/初始化/来源等写入被能力位拒绝，而不是靠页面禁用。 */
+export const readOnlyContext: TrustedContext = { entry: "diagnostic-window", nativeDirectoryChoice: null, capabilities: ["read"] };
 
 /** 一次隔离测试的运行环境：真实数据库、隔离工作区与数据目录。 */
 export interface Harness {
@@ -86,7 +90,7 @@ export function expectFailure(result: OperationResult<unknown>, code: string): v
 /** 通过真实入口登记目录授权并保存唯一项目，返回项目与周期编号。 */
 export function prepareProject(deps: ServiceDeps, workspace: string): { projectId: string; cycleId: string } {
   const chosen = dispatch(deps, envelope("system.chooseProjectDirectory", { purpose: "project-directory" }),
-    { entry: "diagnostic-window", nativeDirectoryChoice: workspace });
+    { entry: "diagnostic-window", nativeDirectoryChoice: workspace, capabilities: DIAGNOSTIC_CAPABILITIES });
   const grant = expectSuccess<{ cancelled: boolean; grant: { id: string } }>(chosen);
   const snapshot = expectSuccess<ProjectSnapshot>(call(deps, "project.save", { name: "验证项目", remoteKind: "none",
     remoteUrl: null, directoryGrantId: grant.grant.id, cycleLabel: "第一周期" }));

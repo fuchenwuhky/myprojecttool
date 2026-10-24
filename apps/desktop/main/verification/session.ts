@@ -1,7 +1,8 @@
-import { randomUUID } from "node:crypto";
+﻿import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { MAIN_CAPABILITIES } from "../../../../packages/contracts/identity/capabilities.js";
 import type { Method } from "../../../../packages/contracts/common/protocol.js";
 import type { ServiceInvoker } from "../bridge/service-call.js";
 
@@ -33,7 +34,7 @@ async function must(service: ServiceInvoker, method: Method, params: Record<stri
   options: { readonly expectedRevision?: number; readonly directory?: string }): Promise<Record<string, unknown>> {
   const result = await service.call({ requestId: randomUUID(), method, params,
     expectedRevision: options.expectedRevision ?? null,
-    context: { entry: "main-process", nativeDirectoryChoice: options.directory ?? null } });
+    context: { entry: "main-process", nativeDirectoryChoice: options.directory ?? null, capabilities: MAIN_CAPABILITIES } });
   if (!result.ok) throw new Error(`SESSION_PREP_FAILED:${method}:${result.error}`);
   return result.data as Record<string, unknown>;
 }
@@ -43,7 +44,7 @@ async function waitForService(service: ServiceInvoker): Promise<void> {
   const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
     const status = await service.call({ requestId: randomUUID(), method: "system.getStatus", params: {},
-      expectedRevision: null, context: { entry: "main-process", nativeDirectoryChoice: null } });
+      expectedRevision: null, context: { entry: "main-process", nativeDirectoryChoice: null, capabilities: MAIN_CAPABILITIES } });
     if (status.ok) return;
     await new Promise(/** 短暂等待后重试，避免空转。 */ (resolve) => setTimeout(resolve, 500));
   }
@@ -53,7 +54,7 @@ async function waitForService(service: ServiceInvoker): Promise<void> {
 /** 取得当前项目编号；没有项目时按专用目录建立一个，保证来源有归属。 */
 async function ensureProject(service: ServiceInvoker, directory: string): Promise<string> {
   const existing = await service.call({ requestId: randomUUID(), method: "project.read", params: {},
-    expectedRevision: null, context: { entry: "main-process", nativeDirectoryChoice: null } });
+    expectedRevision: null, context: { entry: "main-process", nativeDirectoryChoice: null, capabilities: MAIN_CAPABILITIES } });
   if (existing.ok) return (existing.data as { project: { id: string } }).project.id;
   const chosen = await must(service, "system.chooseProjectDirectory", { purpose: "project-directory" }, { directory });
   const saved = await must(service, "project.save", { name: "验证项目", remoteKind: "none", remoteUrl: null,

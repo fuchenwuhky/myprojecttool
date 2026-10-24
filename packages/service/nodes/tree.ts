@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file tree.ts
  * @description 节点树与详情：以项目根 `.c01/nodes.json` 为数据源，附证据目录存在性与文件清单；
  *  只读项目根，不越界；节点不存在按未找到拒绝。
@@ -43,7 +43,7 @@ export function readNodeTree(root: string): { nodes: readonly TreeNode[]; issues
     id: node.id, name: node.name, status: node.status, ownerRoleId: node.ownerRoleId,
     updatedAt: node.updatedAt, hasEvidence: evidenceFiles(root, node.id).length > 0
   }));
-  return { nodes, issues: snapshot.issues };
+  return { nodes, issues: snapshot.issues.map(/** 转成可读问题文本。 */ (issue) => `${issue.file}: ${issue.detail}`) };
 }
 
 /** 读取单节点详情；找不到返回 null。 */

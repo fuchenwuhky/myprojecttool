@@ -1,5 +1,5 @@
-export interface SystemStatus {
-  readonly protocolVersion: "C01/1";
+﻿export interface SystemStatus {
+  readonly protocolVersion: string;
   readonly servicePid: number;
   readonly nodeVersion: string;
   readonly electronVersion: string;

@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, validateEnvelope } from "../../packages/contracts/common/protocol.js";
+﻿import { PROTOCOL_VERSION, validateEnvelope } from "../../packages/contracts/common/protocol.js";
 
 const validRequest = {
   protocolVersion: PROTOCOL_VERSION,
@@ -16,7 +16,7 @@ function acceptsValidEnvelope(): void {
 
 /** 校验未批准协议返回版本错误；错误结果不携带原始输入。 */
 function rejectsOldVersion(): void {
-  const result = validateEnvelope({ ...validRequest, protocolVersion: "C00/1" });
+  const result = validateEnvelope({ ...validRequest, protocolVersion: "C01/1" });
   if (result.valid || result.error !== "UNSUPPORTED_VERSION") throw new Error("协议检查错误");
   if (Object.keys(result).length !== 2) throw new Error("错误结果携带额外字段");
 }

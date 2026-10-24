@@ -1,4 +1,4 @@
-import { readdirSync, existsSync } from 'node:fs';
+﻿import { readdirSync, existsSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -41,7 +41,9 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  const result = spawnSync(process.execPath, ['--test', ...files], { cwd: root, stdio: 'inherit', windowsHide: true });
+  // 只读测试完成后强制退出：插件测试会留下未关闭的真实句柄，不能让套件因此不返回；
+  // 这不跳过任何测试，单个测试的失败仍由退出码表达。
+  const result = spawnSync(process.execPath, ['--test', '--test-force-exit', ...files], { cwd: root, stdio: 'inherit', windowsHide: true });
   process.exitCode = result.status ?? 1;
 }
 

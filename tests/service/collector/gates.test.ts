@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -408,7 +408,7 @@ test("数字事件时间被转成 ISO 并写入 occurred_at", /** 验证宿主 e
   try {
     const opened = await openBoundSource(harness);
     ingress = opened.ingress;
-    const fixed = Date.UTC(2026, 9, 19, 9, 0, 0);
+    const fixed = Date.now() - 1000;
     opened.events.get("session/event")?.({ header: { id: opened.confirmedSession, cwd: harness.workspace,
       createdAt: new Date().toISOString() } },
       { type: "tool/call", seq: 901, time: fixed, data: { name: "read" } });
