@@ -31,3 +31,9 @@
 - [COD-20261024-005-C02-UI顶栏移除与列表收起交付报告-v0.1.md](COD-20261024-005-C02-UI顶栏移除与列表收起交付报告-v0.1.md)：移除 `header.app-topbar`、移除工序节点树项目名外框、松开树列表间距、7 个变长页面默认只展开当前与 20 项分批展开交付报告。
 - [EVD-20261024-005-C02-UI顶栏移除与列表收起证据清单-v0.1.md](EVD-20261024-005-C02-UI顶栏移除与列表收起证据清单-v0.1.md)：源码 SHA-256、`S08-01`～`S08-07` 截图哈希与自动化自检输出转录。
 - [S08-topbar-and-collapse-checks.json](S08-topbar-and-collapse-checks.json)：`design-draft/c02/tools/verify-structure-preview.cjs` 产出的 18 项检查与 18 组视口几何实测结果。
+
+## C02 原始记录行距与表头调整交付物（2026-10-24，响应 STA-20261024-010）
+
+- [COD-20261024-006-C02-UI原始记录行距与表头调整交付报告-v0.1.md](COD-20261024-006-C02-UI原始记录行距与表头调整交付报告-v0.1.md)：原始事实记录表头「发生了什么」改为「记录」、12px 行上下内边距与 4px 副行间距、右侧状态与操作同行靠右垂直居中（间距 8px）交付报告。
+- [EVD-20261024-006-C02-UI原始记录行距与表头调整证据清单-v0.1.md](EVD-20261024-006-C02-UI原始记录行距与表头调整证据清单-v0.1.md)：源码 SHA-256、`S10-01`～`S10-02` 截图哈希与自动化自检输出转录。
+- [S10-raw-records-spacing-and-header-checks.json](S10-raw-records-spacing-and-header-checks.json)：`design-draft/c02/tools/verify-structure-preview.cjs` 产出的 20 项检查与 18 组视口几何实测结果。

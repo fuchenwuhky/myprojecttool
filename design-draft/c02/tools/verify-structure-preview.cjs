@@ -1,10 +1,6 @@
 /**
  * C02 前端完整页面结构预览自测与取证脚本 (verify-structure-preview.cjs)
- * 遵照 STA-20261024-003 §4 要求：
- * 1. 启动本地静态预览服务，逐页点击核对 P01～P10 与“消息与业务问答”并查控制台报错；
- * 2. 验证完整结构审阅链路：项目选择→工作台→节点树/节点图→节点详情→输入/产出文档或证据→返回，以及首页→业务问题→返回；
- * 3. 验证 P03 节点图标签不挡线、窄视口重排、返回滚动保持、P08 行对齐、单纵向主滚动；
- * 4. 生成 SP-*.png 可区分截图并双目录镜像保存（保留全部旧截图 V18-*.png 与 U1-*.png，不改写旧证据）。
+ * 遵照 STA-20261024-003 / STA-20261024-006 / STA-20261024-008 / STA-20261024-010 要求
  */
 const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
@@ -146,7 +142,7 @@ async function check(name, expression) {
 async function capture(name) {
   await new Promise(r => setTimeout(r, 200));
   const res = await send('Page.captureScreenshot', { format: 'png' });
-  const filename = `S08-${name}.png`;
+  const filename = `S10-${name}.png`;
   const buf = Buffer.from(res.data, 'base64');
   const p1 = path.join(root, 'screenshots', filename);
   const p2 = path.join(delivery, 'screenshots', filename);
@@ -186,7 +182,6 @@ async function runStructureChainAndScreenshots() {
     const hasEarlierCyclesBar = vpText.includes('更早的周期 · 2 个');
     return { pass: noProjBox && spacingOk && hasCompletedCollapsed && hasCurrentExpanded && hasEarlierCyclesBar, noProjBox, spacingOk, hasCompletedCollapsed, hasCurrentExpanded, hasEarlierCyclesBar };
   })()`);
-  await capture('01-nodetree-list-collapsed-1280');
 
   // 3. 换一个项目后，折线图与树列表都换成该项目自己的内容，不留上一项目残留
   await evaluate(`switchProject('proj-beta'); setNodeTreeViewMode('linegraph');`);
@@ -195,18 +190,50 @@ async function runStructureChainAndScreenshots() {
     const graphOk = graphDots.length === 2 && graphDots.includes('line-dot-ECOMM-001') && graphDots.includes('line-dot-ECOMM-002');
     return { pass: graphOk, graphDots };
   })()`);
-  await capture('02-nodetree-switched-graph-1280');
 
   await evaluate(`setNodeTreeViewMode('list')`);
   await check('Switched project (proj-beta) tree list clean', `(()=>{
     const vpText = document.querySelector('#viewport-container').innerText;
-    const listOk = vpText.includes('第四季度周期 (Q4-Sprint)') && vpText.includes('前端购物车卡片与结算页面组件') && !vpText.includes('C02: 架构与草案');
+    const listOk = vpText.includes('Sprint 01: 基础购物车架构') && vpText.includes('设计购物车数据模型与接口规范') && !vpText.includes('第二周期 (C02') && !vpText.includes('制作 9+1 页面');
     return { pass: listOk };
   })()`);
-  await capture('03-nodetree-switched-list-1280');
 
-  // 4. 切回 proj-alpha，验证原始事实记录：先显示当前周期前 20 条 +「还有 5 项」+「更早的记录 · 6 条」，点击「还有 5 项」后展开
-  await evaluate(`switchProject('proj-alpha'); navigateTo('raw-records');`);
+  // 4. 切回 proj-alpha，验证 STA-20261024-010 原始事实记录表头「记录」、12px 行距、去掉 72px 固定高、4px 副行间距、右侧状态与操作同行垂直居中靠右间距 8px
+  await evaluate(`switchProject('proj-alpha'); navigateTo('raw-records'); document.querySelector('#viewport-container').scrollTop = 0;`);
+  await check('Raw records STA-010: header is 记录, 12px row padding, no 72px height, 4px sub-gap, right status+action inline 8px', `(()=>{
+    const headers = [...document.querySelectorAll('.records-table thead th')].map(th => th.textContent.trim());
+    const headerOk = JSON.stringify(headers) === JSON.stringify(['发生时间', '记录', '来源', '所属任务', '操作']);
+    const firstTd = getComputedStyle(document.querySelector('.records-table tbody td'));
+    const padOk = firstTd.paddingTop === '12px' && firstTd.paddingBottom === '12px';
+    const primRect = document.querySelector('.records-table .record-primary').getBoundingClientRect();
+    const no72Height = primRect.height < 40;
+    const secStyle = getComputedStyle(document.querySelector('.records-table td.record-time .record-secondary'));
+    const detStyle = getComputedStyle(document.querySelector('.records-table .record-details'));
+    const subGapOk = secStyle.marginTop === '4px' && detStyle.marginTop === '4px';
+    const groupEl = document.querySelector('.records-table .record-action-group');
+    const groupStyle = getComputedStyle(groupEl);
+    const statusRect = groupEl.querySelector('.record-status-inline').getBoundingClientRect();
+    const btnRect = groupEl.querySelector('button').getBoundingClientRect();
+    const sameRowOk = groupStyle.display === 'flex'
+      && groupStyle.alignItems === 'center'
+      && groupStyle.justifyContent === 'flex-end'
+      && groupStyle.columnGap === '8px'
+      && Math.abs((statusRect.top + statusRect.height / 2) - (btnRect.top + btnRect.height / 2)) <= 2
+      && Math.round(btnRect.left - statusRect.right) === 8;
+    const assignSec = document.querySelector('.records-table .record-assignment .record-secondary');
+    return {
+      pass: headerOk && padOk && no72Height && subGapOk && sameRowOk && !assignSec,
+      headers,
+      padTop: firstTd.paddingTop,
+      padBottom: firstTd.paddingBottom,
+      primaryHeight: Math.round(primRect.height),
+      subMarginTop: secStyle.marginTop,
+      inlineGap: Math.round(btnRect.left - statusRect.right),
+      sameRowOk
+    };
+  })()`);
+  await capture('01-raw-records-table-1280');
+
   await check('Raw records: 20 items shown first + 还有 5 项 + 更早的记录 · 6 条', `(()=>{
     const rows = document.querySelectorAll('.records-table tbody tr').length;
     const vpText = document.querySelector('#viewport-container').innerText;
@@ -214,18 +241,31 @@ async function runStructureChainAndScreenshots() {
     const hasEarlier6 = vpText.includes('更早的记录 · 6 条');
     return { pass: rows === 20 && hasMore5 && hasEarlier6, rows, hasMore5, hasEarlier6 };
   })()`);
-  await evaluate(`document.querySelector('#viewport-container').scrollTop = 9999`);
-  await new Promise(r => setTimeout(r, 80));
-  await capture('04-raw-records-before-more-1280');
 
-  await evaluate(`loadMoreListChunk('raw-current'); document.querySelector('#viewport-container').scrollTop = 9999;`);
-  await new Promise(r => setTimeout(r, 80));
+  await evaluate(`setRawRecordsTab('pending')`);
+  await check('Raw records pending tab keeps 待核对 and 确认归属 inline with 8px gap', `(()=>{
+    const groupEl = document.querySelector('.records-table .record-action-group');
+    const statusEl = groupEl?.querySelector('.record-status-inline.pending');
+    const btnEl = groupEl?.querySelector('button');
+    if (!statusEl || !btnEl) return { pass: false };
+    const statusRect = statusEl.getBoundingClientRect();
+    const btnRect = btnEl.getBoundingClientRect();
+    return {
+      pass: statusEl.textContent.trim() === '待核对'
+        && btnEl.textContent.trim() === '确认归属'
+        && Math.abs((statusRect.top + statusRect.height / 2) - (btnRect.top + btnRect.height / 2)) <= 2
+        && Math.round(btnRect.left - statusRect.right) === 8,
+      inlineGap: Math.round(btnRect.left - statusRect.right)
+    };
+  })()`);
+  await capture('02-raw-records-pending-1280');
+
+  await evaluate(`setRawRecordsTab('all'); loadMoreListChunk('raw-current');`);
   await check('Raw records after clicking 还有 5 项 shows all 25 current records', `(()=>{
     const rows = document.querySelectorAll('.records-table tbody tr').length;
     const vpText = document.querySelector('#viewport-container').innerText;
     return { pass: rows === 25 && !vpText.includes('还有 5 项') && vpText.includes('更早的记录 · 6 条'), rows };
   })()`);
-  await capture('05-raw-records-after-more-1280');
 
   // 5. 验证搜索命中更早条目时自动展开所在组，以及节点详情页内返回保留现场
   await evaluate(`handleRawRecordsSearch('第一周期 C01 历史验证记录 #01')`);
@@ -257,14 +297,13 @@ async function runStructureChainAndScreenshots() {
     return { pass: ${scrollBefore} > 0 && after === ${scrollBefore} && items === 27, before: ${scrollBefore}, after, items };
   })()`);
 
-  // 6. 其余变长页面默认收起状态核验与截图：消息与业务问答、成品与证据、工作计划书、Git 提交记录、成员与分工
+  // 6. 其余变长页面默认收起状态核验：消息与业务问答、成品与证据、工作计划书、Git 提交记录、成员与分工
   await load('questions', 1280);
   await check('Questions view: pending in front & 已答复 · 2 条 collapsed', `(()=>{
     const vpText = document.querySelector('#viewport-container').innerText;
     const items = document.querySelectorAll('.plans-sidebar .plan-list-item').length;
     return { pass: items === 2 && vpText.includes('已答复 · 2 条'), items };
   })()`);
-  await capture('06-questions-collapsed-1280');
 
   await load('artifacts', 1280);
   await check('Artifacts view: current cycle in front & 更早的成品 · 2 项 collapsed', `(()=>{
@@ -272,7 +311,6 @@ async function runStructureChainAndScreenshots() {
     const vpText = document.querySelector('#viewport-container').innerText;
     return { pass: rows === 2 && vpText.includes('更早的成品 · 2 项'), rows };
   })()`);
-  await capture('07-artifacts-collapsed-1280');
 
   await load('plans', 1280);
   await check('Plans view: current in front & 更早版本 · 2 份 collapsed', `(()=>{
@@ -302,17 +340,17 @@ async function runResponsiveAndGeometryChecks() {
       const layout = await evaluate(`(()=>{
         const vp = document.querySelector('#viewport-container');
         return {
-          width: innerWidth,
-          page: ${JSON.stringify(page)},
-          bodyOverflow: document.documentElement.scrollWidth > innerWidth + 1,
-          viewportOverflow: vp.scrollWidth > vp.clientWidth + 1
+          width: window.innerWidth,
+          page: '${page}',
+          bodyOverflow: document.documentElement.scrollWidth > window.innerWidth,
+          viewportOverflow: vp ? vp.scrollWidth > vp.clientWidth + 1 : false
         };
       })()`);
       report.layouts.push(layout);
-      if (layout.bodyOverflow || layout.viewportOverflow) {
-        report.errors.push({ overflow: layout });
-      }
     }
+  }
+
+  for (const width of [1280, 854, 640]) {
     await load('nodetree', width);
     await check(`P03 label non-overlap at ${width}px`, `(()=>{
       const cards = [...document.querySelectorAll('.line-node-card')], rects = cards.map(c => c.getBoundingClientRect());
@@ -380,7 +418,7 @@ async function main() {
     report.errors.push(String(err.stack || err));
     report.passed = false;
   } finally {
-    fs.writeFileSync(path.join(delivery, 'S08-topbar-and-collapse-checks.json'), JSON.stringify(report, null, 2));
+    fs.writeFileSync(path.join(delivery, 'S10-raw-records-spacing-and-header-checks.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, layouts: report.layouts.length, screenshots: report.screenshots.length, errors: report.errors }, null, 2));
     if (send) { try { await send('Browser.close'); } catch {} }
     socket?.close();

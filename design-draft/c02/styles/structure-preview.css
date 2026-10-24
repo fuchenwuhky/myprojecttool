@@ -297,6 +297,50 @@ button.app-brand[aria-current="page"] {
   color: var(--text-body);
 }
 
+.data-table.records-table th,
+.data-table.records-table td {
+  padding: 12px;
+}
+
+.data-table.records-table th:last-child,
+.data-table.records-table td.record-action {
+  text-align: right;
+}
+
+.data-table.records-table td.record-action {
+  vertical-align: middle;
+}
+
+.data-table.records-table .record-primary {
+  height: auto;
+}
+
+.data-table.records-table .record-secondary,
+.data-table.records-table .record-details {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.data-table.records-table .record-action-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.data-table.records-table .record-status-inline {
+  display: inline-block;
+  margin-top: 0;
+}
+
+.data-table.records-table .record-action-group > button {
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 @media (max-width: 1000px) {
   .sp-priority-grid,
   .sp-same-source-strip,

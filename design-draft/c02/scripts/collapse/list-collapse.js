@@ -286,6 +286,29 @@
     return renderProcessGraph(currentCycleProj, selectedNode, currentStages);
   };
 
+  // 重写 P08 单行渲染：去掉第二列外侧确认状态换行，把「已确认 / 待核对」与「修改归属 / 确认归属」排到右侧同一行、垂直居中、间距 8px
+  window.renderRecordRow = function(rec, proj) {
+    const pending = rec.status === 'pending';
+    const node = proj.nodes.find(n => n.id === rec.associatedNode);
+    const locked = AppState.scenario === 'no_permission';
+    const date = shortDate(rec.occurredAt);
+    return `<tr data-record-id="${escapeHtml(rec.id)}">
+      <td class="record-time"><span class="record-primary">${escapeHtml(date.split(' ')[0])}</span><span class="record-secondary">${escapeHtml(date.split(' ')[1] || '发生时间未知')}</span></td>
+      <td><strong class="record-summary record-primary" title="${escapeHtml(recordSummary(rec))}">${escapeHtml(recordSummary(rec))}</strong>
+        <details class="record-details"><summary>${escapeHtml(rec.type)} · 查看原文</summary>
+          <p>${escapeHtml(rec.content)}</p>
+          <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(rec.tool)}</dd>
+            <dt>会话</dt><dd>${escapeHtml(rec.session)}</dd><dt>发生时间</dt><dd>${escapeHtml(rec.occurredAt)}</dd>
+            <dt>接收时间</dt><dd>${escapeHtml(rec.receivedAt)}</dd><dt>归属</dt><dd>${escapeHtml(rec.associatedNode)}</dd></dl>
+          ${pending ? '' : `<button class="btn-subtle" data-view-action="mark-pending" data-id="${escapeHtml(rec.id)}" ${locked ? 'disabled' : ''}>设为待核对</button>`}
+        </details>
+      </td>
+      <td>${escapeHtml(rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, ''))}</td>
+      <td><div class="record-assignment"><div class="record-primary">${node ? `<button class="text-link record-task" data-view-action="node-detail" data-id="${escapeHtml(node.id)}" title="${escapeHtml(node.title)}">${escapeHtml(node.title)}</button>` : `<span>${pending ? '尚未确认归属' : '历史工序'}</span>`}</div></div></td>
+      <td class="record-action"><div class="record-action-group"><span class="record-secondary record-status-inline ${pending ? 'pending' : ''}">${pending ? '待核对' : '已确认'}</span><button class="btn-subtle" data-view-action="${pending ? 'confirm-record' : 'reassign-record'}" data-id="${escapeHtml(rec.id)}" ${locked ? 'disabled' : ''}>${pending ? '确认归属' : '修改归属'}</button></div></td>
+    </tr>`;
+  };
+
   // 重写 P08 原始事实记录表格：先显示当前周期（超过20条分段「还有 N 项」），更早周期收成「更早的记录 · N 条」
   window.renderRawRecordsTableContent = function(proj) {
     let recordsToShow = proj.rawRecords;
@@ -297,7 +320,7 @@
       recordsToShow = recordsToShow.filter(r => r.content.toLowerCase().includes(q) || recordSummary(r).toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || r.tool.toLowerCase().includes(q));
     }
     if (recordsToShow.length === 0) {
-      return `<div class="table-responsive records-table-wrap"><table class="data-table records-table"><thead><tr><th>发生时间</th><th>发生了什么</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">暂无匹配的原始记录</td></tr></tbody></table></div>`;
+      return `<div class="table-responsive records-table-wrap"><table class="data-table records-table"><thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">暂无匹配的原始记录</td></tr></tbody></table></div>`;
     }
     const currentRecords = recordsToShow.filter(r => !r.isEarlierCycle);
     const earlierRecords = recordsToShow.filter(r => r.isEarlierCycle);
@@ -312,8 +335,8 @@
     return `
       <div class="table-responsive records-table-wrap">
         <table class="data-table records-table">
-          <colgroup><col style="width:14%"><col style="width:34%"><col style="width:16%"><col style="width:25%"><col style="width:11%"></colgroup>
-          <thead><tr><th>发生时间</th><th>发生了什么</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead>
+          <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
+          <thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead>
           <tbody>${curVisible.length ? curVisible.map(rec => renderRecordRow(rec, proj)).join('') : '<tr><td colspan="5" class="table-empty">当前周期暂无匹配记录</td></tr>'}</tbody>
         </table>
       </div>
@@ -326,7 +349,7 @@
         ${showEarlier ? `
           <div class="table-responsive records-table-wrap" style="margin-top:8px;">
             <table class="data-table records-table">
-              <colgroup><col style="width:14%"><col style="width:34%"><col style="width:16%"><col style="width:25%"><col style="width:11%"></colgroup>
+              <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
               <tbody>${earVisible.map(rec => renderRecordRow(rec, proj)).join('')}</tbody>
             </table>
           </div>
