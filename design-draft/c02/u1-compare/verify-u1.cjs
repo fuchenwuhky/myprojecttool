@@ -129,13 +129,16 @@ async function openTabAtViewport(send, tabHash, width, height) {
     deviceScaleFactor: 1,
     mobile: false
   });
-  const targetUrl = `${pageUrl}#${tabHash}`;
-  await send('Page.navigate', { url: targetUrl });
+  await send('Page.navigate', { url: pageUrl });
   await evalInPage(
     send,
     `new Promise(r => {
-      const done = () => document.fonts.ready.then(() => setTimeout(r, 180));
-      if (document.readyState === 'complete') { window.location.hash = '#${tabHash}'; setTimeout(done, 60); }
+      const done = () => {
+        const btn = document.getElementById('tab-btn-${tabHash}');
+        if (btn) btn.click();
+        document.fonts.ready.then(() => setTimeout(r, 180));
+      };
+      if (document.readyState === 'complete') setTimeout(done, 60);
       else window.addEventListener('load', done, { once: true });
     })`
   );
@@ -178,12 +181,13 @@ async function measureCurrentView(send, tabHash, width) {
         const r = c.getBoundingClientRect();
         return { id: c.id, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
       });
-      const watermark = document.getElementById('sample-watermark')?.textContent?.trim() || '';
-      const activeBtn = document.querySelector('.u1-tab-btn.active')?.getAttribute('data-tab') || '';
-      const heading = document.querySelector('.u1-section-header h1')?.textContent?.trim() || '';
+      const watermark = document.getElementById('u1-sample-banner')?.textContent?.trim() || '';
+      const activeBtn = document.querySelector('.nav-item.active[role="tab"]')?.getAttribute('data-tab-btn') || '';
+      const heading = document.getElementById('u1-breadcrumb-current')?.textContent?.trim() || '';
+      const hasOriginalSidebar = Boolean(document.querySelector('.app-sidebar .app-brand'));
       const horizontalOverflow = docEl.scrollWidth > docEl.clientWidth + 1;
-      const stacked = rects.length >= 2 ? rects[1].y > rects[0].y + 40 : true;
-      return { tab: '${tabHash}', width: ${width}, activeBtn, watermark, heading, horizontalOverflow, stacked, cardCount: cards.length, rects };
+      const stacked = rects.length >= 2 ? rects[1].y > rects[0].y + 30 : true;
+      return { tab: '${tabHash}', width: ${width}, activeBtn, hasOriginalSidebar, watermark, heading, horizontalOverflow, stacked, cardCount: cards.length, rects };
     })()`
   );
 }
@@ -241,13 +245,13 @@ async function runTextAssertions(send, report) {
   const qText = await evalInPage(send, 'document.body.innerText');
   report.checks.push({
     name: 'U1-04C:question-segmented-receipt-and-manual-fallback',
-    passed: qText.includes('Q-20261024-002') && qText.includes('通路未就绪(人工承接)') && qText.includes('已回传(ACK)')
+    passed: qText.includes('Q-20261024-002') && qText.includes('通路未就绪') && qText.includes('已回传(待ACK)')
   });
   await openTabAtViewport(send, 'rules-matrix', 1280, 1040);
   const rulesText = await evalInPage(send, 'document.body.innerText');
   report.checks.push({
     name: 'U1-03-06:state-dict-and-tool-capability-matrix',
-    passed: rulesText.includes('独立验收通过') && rulesText.includes('下一阶段 (C03) / 当前未支持') && rulesText.includes('Google Antigravity')
+    passed: rulesText.includes('独立验收通过') && rulesText.includes('2MiB') && rulesText.includes('下一阶段 (C03) / 当前未支持') && rulesText.includes('Google Antigravity')
   });
 }
 
@@ -296,7 +300,7 @@ async function main() {
   const reportPath = path.join(deliveryDir, 'U1-ui-checks.json');
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
   console.log(`U1 verification passed=${report.passed}, checks=${report.checks.length}, screenshots=${report.screenshots.length}`);
-  if (!report.passed) process.exitCode = 1;
+  process.exit(report.passed ? 0 : 1);
 }
 
 main().catch(err => {

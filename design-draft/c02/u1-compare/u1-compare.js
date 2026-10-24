@@ -1,346 +1,322 @@
 /**
- * C02/U1 方向比较看板后两组视图（U1-04C 集中业务问答、U1-03/U1-06 状态词典与能力矩阵）及交互控制器。
- * 依赖 u1-compare-data.js 中的 renderHomeCompareSection 与 renderEditorCompareSection。
+ * C02/U1 原页面局部改稿：P02 工作台看板（H-A / H-B / H-C）、P10 状态词典与工具能力矩阵（U1-03 / U1-06）及交互控制器。
+ * 100% 沿用已确认 C02 原页面壳层与样式，保持与 DES-20261024-001、COD-20261024-001、RMP-20261024-001 完全一致。
  */
+(function initU1CompareApp(globalScope) {
+  'use strict';
 
-/**
- * 构建消息中心与集中业务问答比较（U1-04C）的三个候选方向 HTML。
- * 输入：无；返回：包含 Q-A（推荐）、Q-B（聊天气泡流）、Q-C（独立模态弹窗）的完整 HTML 字符串。
- */
-function renderQuestionCompareSection() {
-  return `
-    <div class="u1-section-header">
-      <div>
-        <h1>U1-04C · 消息提醒与面板集中业务问答比较（3 方向）</h1>
-        <p>对照 REQ-038 / REQ-041（AC-073～074、AC-079～080）与 GOV v1.7 §14.2：各角色在监控面板集中提问、用户答复并绑定项目/节点/任职/对象版本/期限，严格区分“已送达 / 待答复 / 已回传(ACK) / 执行结果 / 人工承接”。</p>
-      </div>
-      <span class="u1-verdict-badge u1-verdict-rec">推荐采用：方向 Q-A（左队列 + 右结构化决策单与分段回传轨迹）</span>
-    </div>
-    <div class="u1-compare-grid">
-      ${renderQuestionOptionA()}
-      ${renderQuestionOptionB()}
-      ${renderQuestionOptionC()}
-    </div>
-  `;
-}
-
-/**
- * 渲染集中问答方向 Q-A（推荐：左侧分类提醒与待答队列 + 右侧结构化业务决策单与分段回传状态轨）。
- * 输入：无；返回：方向 Q-A 的卡片 HTML 字符串。
- */
-function renderQuestionOptionA() {
-  return `
-    <article class="u1-option-card recommended" id="card-question-a">
-      <div class="u1-option-head">
-        <div class="u1-option-title-row">
-          <h2 class="u1-option-title">方向 Q-A：左提醒/问题队列 + 右结构化问答与回传状态单</h2>
-          <span class="u1-verdict-badge u1-verdict-rec">✓ 推荐方向</span>
-        </div>
-        <p class="u1-option-sub">借鉴 OpenCode <code>form.ts</code>（MIT）单次结算语义 + OpenHands（MIT）来源状态分页，贴合 GOV §14.1 大白话四要素。</p>
-      </div>
-      <div class="u1-wireframe-box">
-        <div class="u1-block u1-block-priority">
-          <div class="u1-block-head">
-            <span>问题单 <code>Q-20261024-002</code> · 发起：<span class="u1-role-badge u1-role-be">后端 dsh</span></span>
-            <span class="u1-tense-pill u1-tense-now">▶ 待用户答复</span>
-          </div>
-          <div class="u1-list-row">
-            <span><strong>绑定上下文：</strong>项目 <code>myprojecttool</code> · 节点 <code>C02-BE-R0-02</code> · 任职 <code>ASN-BE-20261024</code> · 对象版本 <code>specVersion:1→2</code></span>
-          </div>
-          <div class="u1-list-row">
-            <span><strong>1. 是什么：</strong>发现隔离样本目录含旧 <code>project.json.id</code> 字段，是否允许在隔离库执行显式迁移预演？</span>
-          </div>
-          <div class="u1-list-row">
-            <span><strong>2. 为什么你定 &amp; 3. 不决定的影响：</strong>涉及旧格式兼容边界；未决前仅阻塞 R0-06 迁移演练，R0-01～05 正常推进。</span>
-          </div>
-          <div class="u1-list-row">
-            <span><strong>4. 建议：</strong>同意仅在隔离测试目录演练，禁止触碰真实运行库（有效期至 R0 结束）。</span>
-          </div>
-        </div>
-        <div class="u1-block">
-          <div class="u1-block-head">
-            <span>用户结构化答复与有界例外（绑定对象版本与期限，防串用）</span>
-          </div>
-          <div class="u1-list-row">
-            <span>决定选项：<code>[● 批准（仅限当前对象版本）] [○ 附条件批准（设期限/范围）] [○ 拒绝]</code></span>
-          </div>
-          <div class="u1-list-row">
-            <span>答复正文（≤16KiB）：<code>同意在隔离测试目录演练 specVersion:2 迁移，不得改真实库。</code></span>
-          </div>
-        </div>
-        <div class="u1-block u1-block-warn">
-          <div class="u1-block-head">
-            <span>分段回传与执行状态轨（绝不混为一个“已完成”）</span>
-          </div>
-          <div class="u1-list-row">
-            <span><code>✓ 1.已请求</code> → <code>⚠ 2.通路未就绪(人工承接)</code> → <code>▶ 3.待答复</code> → <code>○ 4.已回传(ACK)</code> → <code>○ 5.执行声明(待复核)</code></span>
-          </div>
-        </div>
-      </div>
-      <div class="u1-tradeoff-foot">
-        <strong>推荐理由：</strong>清晰呈现 GOV §14.1 四要素、对象版本锁、容量边界（问题≤8KiB/答复≤16KiB/全库1000待办）与六段式回传状态；未接通自动回传的工具直白显示“通路未就绪·人工承接”。
-      </div>
-    </article>
-  `;
-}
-
-/**
- * 渲染集中问答方向 Q-B（候选：仿即时通讯聊天气泡流）。
- * 输入：无；返回：方向 Q-B 的卡片 HTML 字符串。
- */
-function renderQuestionOptionB() {
-  return `
-    <article class="u1-option-card" id="card-question-b">
-      <div class="u1-option-head">
-        <div class="u1-option-title-row">
-          <h2 class="u1-option-title">方向 Q-B：仿即时通讯自由聊天气泡流</h2>
-          <span class="u1-verdict-badge u1-verdict-alt">○ 候选方案（不推荐）</span>
-        </div>
-        <p class="u1-option-sub">将所有角色的通知、提问与用户回复混排为上下滚动的对话气泡窗口。</p>
-      </div>
-      <div class="u1-wireframe-box">
-        <div class="u1-block">
-          <div class="u1-block-head">
-            <span>自由对话流示意</span>
-          </div>
-          <div class="u1-list-row">
-            <span><strong>[dsh 12:30]：</strong>发现旧 id 字段，能迁移吗？</span>
-          </div>
-          <div class="u1-list-row">
-            <span><strong>[系统通知 12:31]：</strong>C02-UI-U1 已提交待验收。</span>
-          </div>
-          <div class="u1-list-row">
-            <span><strong>[用户输入框]：</strong>像普通聊天框一样发一段自由文本……</span>
-          </div>
-        </div>
-        <div class="u1-block u1-block-warn">
-          <div class="u1-block-head">
-            <span>核心缺陷分析（对照 GOV §14.2 / AC-079～080）</span>
-          </div>
-          <div class="u1-list-row">
-            <span>1. 自由聊天气泡极易让用户误以为“发消息=实时控制原厂工具自动执行”，掩盖了“通路未就绪需人工承接”或“ACK≠已执行”的边界。</span>
-          </div>
-          <div class="u1-list-row">
-            <span>2. 缺乏显式的 <code>questionId</code>、对象版本锁、有效期限与撤回按钮，多个问题穿插时易发生“旧答复串到新任务/新任职”。</span>
-          </div>
-        </div>
-      </div>
-      <div class="u1-tradeoff-foot">
-        <strong>取舍结论：</strong>本项目定位是“严谨的受控业务问答与审批留痕”，不是再造一个聊天软件；气泡流不利于版本防串用与独立审计，故不采用。
-      </div>
-    </article>
-  `;
-}
-
-/**
- * 渲染集中问答方向 Q-C（候选：全局阻断式弹窗逐条确认）。
- * 输入：无；返回：方向 Q-C 的卡片 HTML 字符串。
- */
-function renderQuestionOptionC() {
-  return `
-    <article class="u1-option-card" id="card-question-c">
-      <div class="u1-option-head">
-        <div class="u1-option-title-row">
-          <h2 class="u1-option-title">方向 Q-C：全局模态弹窗逐条拦截确认</h2>
-          <span class="u1-verdict-badge u1-verdict-alt">○ 候选方案（不推荐）</span>
-        </div>
-        <p class="u1-option-sub">每当后台收到新业务问题或阶段提醒时，直接在当前页面弹出模态框要求立即处理。</p>
-      </div>
-      <div class="u1-wireframe-box">
-        <div class="u1-block u1-block-warn">
-          <div class="u1-block-head">
-            <span>交互干扰与可追溯性问题（对照 GOV §6.7 / §6.8）</span>
-          </div>
-          <div class="u1-list-row">
-            <span>1. 违反 GOV §6.7“新记录到来时避免无理由跳转、抢焦点或推走阅读位置”：用户正在编辑文档或核对原始记录时被弹窗打断。</span>
-          </div>
-          <div class="u1-list-row">
-            <span>2. 违反 GOV §14.2“无答复仅阻塞相关动作及其依赖，无关的已授权工作可以继续”：模态弹窗制造全局阻塞假象。</span>
-          </div>
-          <div class="u1-list-row">
-            <span>3. 关闭弹窗后缺乏统一的历史分页检索、过期/撤回状态对照与回执审计列表。</span>
-          </div>
-        </div>
-      </div>
-      <div class="u1-tradeoff-foot">
-        <strong>取舍结论：</strong>后台发现事件应通过顶部/侧栏非抢焦未读角标 + 系统托盘温和提醒呈现，点击后再进入统一消息与问答页（方向 Q-A）从容处理。
-      </div>
-    </article>
-  `;
-}
-
-/**
- * 构建 U1-03 统一状态词典与 U1-06 逐工具能力矩阵展示视图 HTML。
- * 输入：无；返回：状态词典表与逐工具能力矩阵表的完整 HTML 字符串。
- */
-function renderRulesAndMatrixSection() {
-  return `
-    <div class="u1-section-header">
-      <div>
-        <h1>U1-03 &amp; U1-06 · 统一状态词典、双通道视觉规则与逐工具能力矩阵</h1>
-        <p>严格区分施工/验收/同步、开工/交付/观察/核对、消息/答复/回传/执行；缺证标“未知”，未验证自动通路标“等待验证（人工承接）”，C03 原厂调用明确标“下一阶段”。</p>
-      </div>
-      <span class="u1-verdict-badge u1-verdict-rec">全页同源 · 零第二套完成率</span>
-    </div>
-    ${renderStateDictionaryTable()}
-    ${renderToolCapabilityMatrixTable()}
-  `;
-}
-
-/**
- * 渲染 U1-03 多维状态词典与明暗+形状双通道视觉对照表。
- * 输入：无；返回：状态词典 HTML 表格字符串。
- */
-function renderStateDictionaryTable() {
-  return `
-    <div class="u1-table-wrap" id="u1-state-dict-table">
-      <table class="u1-matrix-table">
-        <thead>
-          <tr>
-            <th>状态维度</th>
-            <th>允许的标准状态词（大白话）</th>
-            <th>双通道视觉表现（明暗 + 形状/文字）</th>
-            <th>唯一事实依据与禁止混淆红线</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>1. 施工维度</strong><br/>(Execution)</td>
-            <td><code>未开始</code> · <code>执行中</code> · <code>受阻</code> · <code>提交待验收(施工自报)</code></td>
-            <td><span class="u1-tense-pill u1-tense-now">▶ 执行中</span> <span class="u1-tense-pill u1-tense-past">○ 提交待验收(自报)</span></td>
-            <td>依据开工上报与交付自报；<strong>施工自报完成绝不等于正式完成，不增加最终完成率分子</strong>。</td>
-          </tr>
-          <tr>
-            <td><strong>2. 独立验收维度</strong><br/>(Acceptance)</td>
-            <td><code>未提交</code> · <code>提交待验收</code> · <code>验收未通过/待返工</code> · <code>独立验收通过</code> · <code>未验</code></td>
-            <td><span class="u1-tense-pill u1-tense-past">✓ 独立验收通过</span> <span class="u1-verdict-badge u1-verdict-reject">⚠ 验收未通过/待返工</span></td>
-            <td>唯一计入完成率（<code>独立验收通过阶段数 / 适用范围总阶段数</code>）；无验收数据显<code>未验</code>，不造 0%/100%。</td>
-          </tr>
-          <tr>
-            <td><strong>3. 两次批准与视觉确认</strong><br/>(Approvals)</td>
-            <td><code>计划待批/已获第一次批准</code> · <code>路线待批/已获第二次批准(已准开工)</code> · <code>视觉待确认/已确认(固定版本)</code></td>
-            <td><span class="u1-tense-pill u1-tense-past">✓ 第一次批准(DEC-002)</span> <span class="u1-tense-pill u1-tense-past">✓ 第二次批准(DEC-003)</span></td>
-            <td>两次批准分列绑定原始字节 SHA-256；计划/路线批准不代替具体页面用户视觉确认。</td>
-          </tr>
-          <tr>
-            <td><strong>4. 同步与集成维度</strong><br/>(Sync &amp; Merge)</td>
-            <td><code>本地未提交</code> · <code>本地已提交(待同步)</code> · <code>个人GitHub已同步</code> · <code>企业仓:不适用</code> · <code>待集成/已集成</code></td>
-            <td><span class="u1-tense-pill u1-tense-past">✓ 个人GitHub已同步</span> <span class="u1-tense-pill u1-tense-future">○ 企业仓:未启用(不适用)</span></td>
-            <td>凭 <code>git ls-remote</code> 实测远端 SHA 核对；企业仓留空记“不适用”，不算同步失败。</td>
-          </tr>
-          <tr>
-            <td><strong>5. 开工/交付/观察/核对</strong><br/>(Identity &amp; Sign)</td>
-            <td><code>开工已登记</code> · <code>交付已签名</code> · <code>采集已观察</code> · <code>核对:匹配</code> · <code>核对:待核对(模型未知)</code> · <code>核对:冲突</code></td>
-            <td><span class="u1-role-badge u1-role-ui">前端 反重力</span> <span class="u1-sample-tag">⚠ 模型待核对 / 未知</span></td>
-            <td>四类记录分开查询；产物 SHA-256 仅证明文件完整性，<strong>绝不显示为“作者身份已认证”或“验收已通过”</strong>。</td>
-          </tr>
-          <tr>
-            <td><strong>6. 消息与业务问答</strong><br/>(Notify &amp; Q&amp;A)</td>
-            <td><code>已请求</code> · <code>通路未就绪(人工承接)</code> · <code>已送达</code> · <code>待答复</code> · <code>已答复</code> · <code>已撤回/已过期</code> · <code>已回传(ACK)</code> · <code>执行中/结果已声明/失败/结果未知</code></td>
-            <td><span class="u1-tense-pill u1-tense-now">▶ 待答复</span> <span class="u1-sample-tag">⚠ 通路未就绪·人工承接</span> <span class="u1-tense-pill u1-tense-past">✓ 已回传(ACK≠已执行)</span></td>
-            <td>平台 <code>displayed</code> 回执≠用户已读；<code>ACK</code> 仅证明收到决定≠动作已执行；<code>结果未知</code>只准原号回查。</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-/**
- * 渲染 U1-06 逐工具能力矩阵（监控 / 问答 / 控制）与 UI 诚实呈现规范表。
- * 输入：无；返回：逐工具能力矩阵 HTML 表格字符串。
- */
-function renderToolCapabilityMatrixTable() {
-  return `
-    <div class="u1-table-wrap" id="u1-tool-matrix-table">
-      <table class="u1-matrix-table">
-        <thead>
-          <tr>
-            <th>工具与固定版本/来源</th>
-            <th>监控采集能力 (R1)</th>
-            <th>集中业务问答与回传能力 (R4)</th>
-            <th>原厂调起与控制能力 (C03 后置)</th>
-            <th>UI 界面诚实展示要求</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>dsh</strong><br/>本机插件 <code>0.2.7</code> + HTTP 接收端 / JSONL</td>
-            <td><code>已支持(受限白名单)</code><br/>需在 R1 补全部会话遍历、半行/跨块与 5 分钟外持久恢复</td>
-            <td><code>提问入库支持 / 自动回传待验证</code><br/>无已验证原厂回传接口前显<strong>“通路未就绪 · 人工承接”</strong></td>
-            <td><code>下一阶段 (C03) / 当前未支持</code><br/>不提供启停宿主或任意命令按钮</td>
-            <td>展示最后成功时间、发现周期(3s/10m)与 8 类账本计数；健康文件存在不标“实时在线”。</td>
-          </tr>
-          <tr>
-            <td><strong>Qoder Desktop</strong><br/>本机日志扫描适配器</td>
-            <td><code>只读日志扫描支持(待补完整账本)</code><br/>默认每 10 分钟轮询，跨块中文/缺序号在 R1 整改</td>
-            <td><code>通路未就绪 · 人工承接</code><br/>通过面板登记问题与决定，由人工/计划方文档交接留痕</td>
-            <td><code>下一阶段 (C03) / 当前未支持</code></td>
-            <td>明确标注“轮询周期 10 分钟（非实时推送）”，问答区固定显示人工承接回执表单。</td>
-          </tr>
-          <tr>
-            <td><strong>Codex</strong><br/>本机会话 JSONL 扫描</td>
-            <td><code>只读日志扫描支持(待补完整账本)</code><br/>需在 R1 验证多会话与项目归属守卫</td>
-            <td><code>通路未就绪 · 人工承接</code></td>
-            <td><code>下一阶段 (C03) / 当前未支持</code></td>
-            <td>未知归属一律进“待核对”，不按最近时间自动塞入当前项目。</td>
-          </tr>
-          <tr>
-            <td><strong>反重力 (Google Antigravity)</strong><br/>本机会话记录 / 交接模式</td>
-            <td><code>只读扫描适配整改中 (GAP-02/03)</code><br/>需统一 JSON/JSONL 发现与正文最小化守卫，不读未授权原文</td>
-            <td><code>通路未就绪 · 人工承接</code><br/>当前通过 STA/COD/EVD 与会话交接核对</td>
-            <td><code>下一阶段 (C03) / 当前未支持</code></td>
-            <td>模型标识按可核来源显示，缺独立证据时显示<code>会话元数据声明 / 待核对</code>，不沿用历史型号。</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-/**
- * 根据指定的 tabId 切换当前显示的比较视图并同步按钮激活态与 URL Hash。
- * 输入：tabId (string，取值为 home-compare / editor-compare / question-compare / rules-matrix)。
- * 返回：无；副作用：更新 #u1-view-mount 的 innerHTML 与导航按钮样式。
- */
-function activateTab(tabId) {
-  const mount = document.getElementById('u1-view-mount');
-  if (!mount) return;
-  const builders = {
-    'home-compare': renderHomeCompareSection,
-    'editor-compare': renderEditorCompareSection,
-    'question-compare': renderQuestionCompareSection,
-    'rules-matrix': renderRulesAndMatrixSection
+  const Data = globalScope.U1CompareData;
+  const AppState = {
+    activeTab: 'home-compare',
+    homeDir: 'H-A',
+    editorDir: 'E-A',
+    activeQuestionState: 6
   };
-  const targetTab = builders[tabId] ? tabId : 'home-compare';
-  mount.innerHTML = builders[targetTab]();
-  const buttons = document.querySelectorAll('.u1-tab-btn');
-  for (const btn of buttons) {
-    const isCurrent = btn.getAttribute('data-tab') === targetTab;
-    btn.classList.toggle('active', isCurrent);
-    btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+
+  /**
+   * 渲染原工作台看板（P02）中的三角色泳道看板（100% 沿用原页面 .kanban-board-wrapper 与 .kanban-lanes 结构）。
+   * @returns {string} 原页面三角色泳道看板 HTML
+   */
+  function renderOriginalKanbanLanes() {
+    return `
+      <div class="kanban-board-wrapper" id="u1-home-kanban-lanes" style="padding:4px 0 8px;">
+        <div class="kanban-board-header">
+          <div><h2 class="block-title">各角色泳道当前焦点看板（点击卡片跳转 P03 工序节点树 / P04 节点详情）</h2></div>
+          <div class="kanban-legend"><span>✓ 已完成（过去）</span><span>▶ 进行中（现在·加粗深色框）</span><span>○ 未开始（未来·虚线框）</span></div>
+        </div>
+        <div class="kanban-lanes">
+          <div class="kanban-lane">
+            <div class="lane-header"><h3 class="lane-title"><span class="badge badge-role-planner">计划方 (Planner · Qoder)</span></h3></div>
+            <div class="lane-node-list">
+              <button type="button" class="node-card bucket-past" data-switch-tab="editor-compare">
+                <span class="node-card-header"><span class="quiet-status">✓ 已完成</span><span class="focus-label">DEC-002/003</span></span>
+                <span class="node-card-title">[C02-PLN-002] 核心整改计划与 RMP/CHK 第二次批准及 R0/U1 交接签发</span>
+                <span class="node-card-meta"><span>Qoder 桌面智能体</span><span>查看计划 →</span></span>
+              </button>
+              <button type="button" class="node-card bucket-present current-focus" data-switch-tab="rules-matrix">
+                <span class="node-card-header"><span class="quiet-status">▶ 进行中</span><span class="focus-label">当前任务</span></span>
+                <span class="node-card-title">[C02-ACC-U1] 独立复核前端 U1 复用与差异设计及核对 C01 补跑</span>
+                <span class="node-card-meta"><span>Qoder · 独立复核（同源任职提醒已披露）</span><span>查看详情 →</span></span>
+              </button>
+            </div>
+          </div>
+          <div class="kanban-lane">
+            <div class="lane-header"><h3 class="lane-title"><span class="badge badge-role-backend">后端施工 (Backend · dsh)</span></h3></div>
+            <div class="lane-node-list">
+              <button type="button" class="node-card bucket-present current-focus" data-switch-tab="question-compare">
+                <span class="node-card-header"><span class="quiet-status">▶ 进行中</span><span class="focus-label">当前任务</span></span>
+                <span class="node-card-title">[C02-BE-R0] 合同与安全基座（specVersion:2 / 权限分离 / 持久恢复演练）</span>
+                <span class="node-card-meta"><span>dsh + deepseekv4.1flash · 含 1 项待答提问</span><span>查看问题 →</span></span>
+              </button>
+              <button type="button" class="node-card bucket-future" data-switch-tab="rules-matrix">
+                <span class="node-card-header"><span class="quiet-status">○ 未开始</span><span class="focus-label">后续阶段</span></span>
+                <span class="node-card-title">[C02-BE-R1～R5] 多来源扫描账本、文档保存恢复、双记录与后台提醒接线</span>
+                <span class="node-card-meta"><span>待 R0 独立复核通过后准入</span><span>查看路线 →</span></span>
+              </button>
+            </div>
+          </div>
+          <div class="kanban-lane">
+            <div class="lane-header"><h3 class="lane-title"><span class="badge badge-role-frontend">前端施工 (Frontend · 反重力)</span></h3></div>
+            <div class="lane-node-list">
+              <button type="button" class="node-card bucket-past" data-switch-tab="home-compare">
+                <span class="node-card-header"><span class="quiet-status">✓ 已确认基线</span><span class="focus-label">@e225baa</span></span>
+                <span class="node-card-title">[C02-UI-DRAFT] 9+1 页面信息架构与 P08 原始事实记录页已确认基线</span>
+                <span class="node-card-meta"><span>保留成果输入 @f8d5629</span><span>基线保留 →</span></span>
+              </button>
+              <button type="button" class="node-card bucket-present current-focus" data-switch-tab="editor-compare">
+                <span class="node-card-header"><span class="quiet-status">▶ 提交待验收(施工自报)</span><span class="focus-label">当前任务</span></span>
+                <span class="node-card-title">[C02-UI-U1] 复用与差异设计（原页面局部改稿、状态词典与编辑规范）</span>
+                <span class="node-card-meta"><span>反重力 · Google Antigravity</span><span>查看方案 →</span></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>`;
   }
-}
 
-/**
- * 解析当前 window.location.hash 并激活对应的 U1 比较视图，同时绑定点击与 hashchange 事件。
- * 输入：无；返回：无。
- */
-function initU1CompareApp() {
-  const applyHash = () => {
-    const raw = (window.location.hash || '#home-compare').replace(/^#/, '');
-    activateTab(raw);
-  };
-  const buttons = document.querySelectorAll('.u1-tab-btn');
-  for (const btn of buttons) {
-    btn.addEventListener('click', () => {
-      const tab = btn.getAttribute('data-tab') || 'home-compare';
-      window.location.hash = tab;
-      activateTab(tab);
+  /**
+   * 渲染工作台看板置顶的“1. 待你决定与确认 + 2. 受阻/识别缺口与同源验收进度”双栏模块（零写操作表单）。
+   * @returns {string} 置顶优先级摘要区 HTML
+   */
+  function renderWorkbenchTopPriorityGrid() {
+    return `
+      <div class="u1-workbench-priority-grid" id="u1-home-priority-blocks">
+        <section class="u1-priority-card u1-priority-focus" data-priority-block="1">
+          <div class="block-title" style="font-size:16px;">
+            <span>1. 待你决定 / 确认（第一优先级置顶 · 2 项）</span>
+            <span class="badge badge-status-present">▶ 需用户拍板（点击跳转目标专页处理）</span>
+          </div>
+          <div class="u1-priority-row">
+            <div class="u1-priority-row-main">
+              <strong>[业务问题 Q-20261024-002] 后端 dsh 询问旧 <code>.c01/project.json</code> 别名迁移预演窗口</strong>
+              <div class="secondary-text">节点 <code>C02-BE-R0-02</code> · 仅阻塞旧格式迁移演练子项 · 首页不放审批按钮，请跳问答页审阅上下文后决定</div>
+            </div>
+            <button type="button" class="btn-secondary" data-switch-tab="question-compare">去消息/问题页处理 →</button>
+          </div>
+          <div class="u1-priority-row">
+            <div class="u1-priority-row-main">
+              <strong>[待核对归属 2 条] <code>C02-BE-R1-04</code> 跨块中文日志未匹配任职区间</strong>
+              <div class="secondary-text">检测到双项目同名任务，未静默归入当前项目 · 首页不放改归属下拉框，请跳 P08 待核对页签处置</div>
+            </div>
+            <button type="button" class="btn-secondary" data-switch-tab="rules-matrix">去 P08 待核对页签 →</button>
+          </div>
+        </section>
+
+        <section class="u1-priority-card" data-priority-block="2">
+          <div class="block-title" style="font-size:16px;">
+            <span>2. 受阻 / 识别缺口 &amp; 3. 阶段同源完成度（RMP v0.1）</span>
+            <span class="badge badge-status-past">✓ 全页同源查询 (workbench.summary)</span>
+          </div>
+          <div class="u1-same-source-strip" data-priority-block="3">
+            <div class="u1-same-source-cell"><span class="secondary-text">独立验收通过（唯一完成率）</span><strong>1 / 6 (16.7%)</strong></div>
+            <div class="u1-same-source-cell"><span class="secondary-text">施工自报待验（不计完成率）</span><strong>2 项 (R0 / U1)</strong></div>
+            <div class="u1-same-source-cell"><span class="secondary-text">批准与远端同步</span><strong>DEC-002/003 · GitHub 已同步</strong></div>
+          </div>
+          <div class="u1-priority-row">
+            <div class="u1-priority-row-main">
+              <strong>[识别缺口告警] Qoder 会话扫描：1 个半行偏移待下一轮接续</strong>
+              <div class="secondary-text">最后成功：<code>2026-10-24 12:35:00</code>（默认周期 10m） · 问答回传：<code>dsh</code> 自动回传未验证（<strong>通路未就绪·人工承接</strong>）</div>
+            </div>
+            <button type="button" class="btn-subtle" data-switch-tab="rules-matrix">查 P10 来源账本 →</button>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  /**
+   * 渲染 P02 工作台看板原页面局部改稿视图（支持在原页面内切换 H-A / H-B / H-C 并展示底部三方向对照）。
+   * @param {Object} state 全局状态
+   * @returns {string} P02 工作台看板完整 HTML
+   */
+  function renderHomeCompareView(state) {
+    const dir = state.homeDir || 'H-A';
+    const bodyHtml = dir === 'H-B'
+      ? `${renderOriginalKanbanLanes()}${renderWorkbenchTopPriorityGrid()}`
+      : `${renderWorkbenchTopPriorityGrid()}${renderOriginalKanbanLanes()}`;
+    return `
+      <div class="u1-local-switch-bar">
+        <div class="u1-local-switch-title">
+          <span>原页面位置：P02 工作台看板（沿用已确认原页面框架局部改稿 · U1-02 &amp; U1-04A）</span>
+          <span class="u1-local-switch-note">保持原页面顶栏、三角色泳道与卡片风格不变，仅调整“待你决定 / 异常缺口 / 同源完成度”在首屏的上下顺序</span>
+        </div>
+        <div class="u1-local-switch-group">
+          <button type="button" class="u1-dir-btn ${dir === 'H-A' ? 'active' : ''}" data-dir-group="homeDir" data-dir-val="H-A">★ 方向 H-A（推荐：待办与缺口置顶 + 原版三泳道）</button>
+          <button type="button" class="u1-dir-btn ${dir === 'H-B' ? 'active' : ''}" data-dir-group="homeDir" data-dir-val="H-B">○ 方向 H-B（备选：原版泳道置顶 + 底部摘要卡）</button>
+          <button type="button" class="u1-dir-btn ${dir === 'H-C' ? 'active' : ''}" data-dir-group="homeDir" data-dir-val="H-C">⚠ 方向 H-C（反例排除说明）</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:18px;" id="u1-home-inpage-root">
+        <div class="workbench-header-strip" style="padding-bottom:12px;">
+          <div>
+            <h1 class="page-title">工作台看板</h1>
+            <p class="page-desc">当前项目：开发者监控与文档管理工作台（<code>D:/外接磁盘/项目 2026/myprojecttool-worktrees/C02-UI</code>） · 第二周期 C02 核心整改</p>
+          </div>
+          <span class="secondary-text">最后成功接收：2026-10-24 12:35 · 首页写操作表单数：<strong>0 个</strong></span>
+        </div>
+        ${dir === 'H-C' ? `<div class="u1-approved-guard-banner" style="background:var(--status-error-bg);border-color:var(--status-error-border);color:var(--status-error);"><strong>⚠ 方向 H-C（反例已排除）：</strong>若在首页卡片内直接放置“一键批准问题 / 下拉修改归属 / 快速编辑计划”等写控件，会脱离目标页完整上下文并制造两套写状态，直接违反 <code>REQ-039 / AC-076</code> 与 <code>UI CHK U1-02</code>，故在推荐画面 H-A 中严格保持全页零写表单。</div>` : ''}
+        ${bodyHtml}
+        <div class="u1-compare-strip-section" data-priority-block="4">
+          <div class="block-title" style="font-size:15px;"><span>本页局部改稿三方向对照摘要（U1-04A · 与 DES-20261024-001 §4.1 完全一致）</span></div>
+          <div class="u1-compare-grid">
+            <article class="u1-option-card recommended" id="card-home-a">
+              <div class="u1-option-title-row"><span>★ 方向 H-A（推荐）：待办与缺口置顶 + 同源三态摘要 + 紧凑角色泳道</span><span class="badge badge-status-present">推荐</span></div>
+              <p>在原工作台页面内将“1.待你决定 → 2.受阻/识别缺口 → 3.阶段同源完成度(1/6)”置顶到第一屏，下方完整保留原版三角色泳道看板；全页零写操作表单，100%/150%/200% 缩放下首屏直达重点。</p>
+            </article>
+            <article class="u1-option-card" id="card-home-b">
+              <div class="u1-option-title-row"><span>○ 方向 H-B（旧版候选复用）：沿用泳道大图置顶 + 底部三卡并列</span><span class="badge badge-status-past">备选</span></div>
+              <p>维持 <code>@e225baa / @f8d5629</code> 顶部先放三泳道大图、底部放“当前任务/等你确认/异常提醒”的上下顺序；在 150%/200% 缩放下待用户决定的业务问题与缺口会被挤到第 2 屏以下。</p>
+            </article>
+            <article class="u1-option-card" id="card-home-c">
+              <div class="u1-option-title-row"><span>⚠ 方向 H-C（反例排除）：主页内联快速审批/归属/编辑表单</span><span class="badge badge-status-error">排除</span></div>
+              <p>在首页直接内嵌审批按钮或改归属下拉框，脱离目标页版本/哈希上下文且制造双写状态，违反 DEC-20261024-001、违反 AC-076，明确排除。</p>
+            </article>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /**
+   * 渲染 P10 系统设置页内的六维状态词典、RMP 错误码/资源边界与四工具诚实能力矩阵（U1-03 & U1-06）。
+   * @returns {string} 状态词典与工具能力矩阵 HTML
+   */
+  function renderRulesMatrixView() {
+    return `
+      <div class="u1-local-switch-bar">
+        <div class="u1-local-switch-title">
+          <span>原页面位置：P10 系统设置 / 全面板统一状态词典与逐工具能力矩阵（沿用原页面 <code>.detail-section-card</code> 与 <code>.data-table</code> · U1-03 &amp; U1-06）</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="detail-section-card">
+          <div class="detail-section-title"><span>1. 全面板六维正交状态词典与明暗+形状双通道规则（U1-03 · 严禁造第二套完成率）</span><span>唯一完成率 = 独立验收通过阶段数 / 适用范围总阶段数</span></div>
+          <table class="data-table" id="u1-state-dict-table">
+            <thead><tr><th style="width:170px;">状态维度</th><th>标准状态词与双通道符号（✓ / ▶ / ○ / ⚠）</th><th>事实依据与禁止混淆红线（对照 DES-20261024-001 §3.1）</th></tr></thead>
+            <tbody>
+              <tr><td><strong>D1 施工维度</strong></td><td><code>○ 未开始</code> · <code>▶ 执行中</code> · <code>⚠ 受阻</code> · <code>○ 提交待验收(施工自报)</code></td><td>施工自报绝不用 <code>✓</code> 或绿色成功底，绝不计入完成率分子</td></tr>
+              <tr><td><strong>D2 独立验收维度</strong></td><td><code>○ 未提交</code> · <code>▶ 提交待验收</code> · <code>⚠ 验收未通过/待返工</code> · <code>✓ 独立验收通过</code> · <code>○ 未验</code></td><td>唯一决定正式完成与完成率（如 <code>1/6 = 16.7%</code>）；无验收数据显“未验”，不伪造百分比</td></tr>
+              <tr><td><strong>D3 两次批准与视觉确认</strong></td><td><code>✓ 计划已获第一次批准(DEC-002)</code> · <code>✓ 路线已获第二次批准(DEC-003)</code> · <code>○ 页面视觉待用户确认</code></td><td>计划批准、路线开工批准、具体页面视觉确认三者分列，不相互冒充</td></tr>
+              <tr><td><strong>D4 同步与集成维度</strong></td><td><code>○ 本地未提交</code> · <code>▶ 待推送</code> · <code>✓ 个人 GitHub 已同步</code> · <code>○ 企业仓：未启用(不适用)</code></td><td>凭 <code>git ls-remote</code> 实测核对；企业仓未启用标“不适用”，不计故障</td></tr>
+              <tr><td><strong>D5 开工/交付/观察/身份</strong></td><td><code>[开工登记]</code> · <code>[交付签名]</code> · <code>[采集观察]</code> · <code>[身份核对：匹配 / 待核对(模型未知) / 冲突]</code></td><td>四类记录分开存查（<code>report.start / report.deliver / signature.list</code>）；产物 SHA-256 不代表身份认证</td></tr>
+              <tr><td><strong>D6 消息提醒与业务问答</strong></td><td>提醒：<code>未读 / 已读 / 平台已显示(displayed≠已读)</code>；问答八段：<code>1.已请求→2.待转交(人工承接)→3.已送达→4.待答复→5.已答复→6.已回传→7.ACK→8.执行声明</code></td><td>严禁用单个“已完成”吞并回传与执行状态；未验证通路标 <code>⚠ 通路未就绪·人工承接</code></td></tr>
+              <tr><td><strong>角色色徽章规范</strong></td><td>白底 <code>#FFFFFF</code> + 灰边 <code>#E8E8E8</code> + 角色色文字（计划方 <code>#0A6C99</code> / 后端 <code>#234E82</code> / 前端 <code>#166A45</code>）</td><td>延续 <code>@e225baa</code> 与 <code>TPL-0002</code> 简洁工作台风格，不使用炫光或彩色大块底色</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="detail-section-card">
+          <div class="detail-section-title"><span>2. 逐工具监控 · 集中业务问答 · 原厂控制诚实能力矩阵（U1-06 · 对照 RMP §6）</span><span>未接通自动回传标“通路未就绪·人工承接”，C03 控制统一标“下一阶段”</span></div>
+          <table class="data-table" id="u1-tool-capability-table">
+            <thead><tr><th style="width:160px;">工具名称与已知入口</th><th>监控采集能力（R1 · project.scan / scan.list）</th><th>集中业务问答与回传（R4 · question.*）</th><th>原厂调起与控制（C03 后置）</th></tr></thead>
+            <tbody>
+              <tr><td><strong>dsh</strong>（本机插件 0.2.7 + HTTP/JSONL）</td><td>已支持受限白名单采集；R1 补齐流式跨块/半行解析与离线落盘恢复</td><td>提问入库支持；自动回传核实前默认标 <code>⚠ 通路未就绪 · 人工承接</code></td><td><code>下一阶段 (C03) / 当前未支持</code>（不画启停宿主或任意命令按钮）</td></tr>
+              <tr><td><strong>Qoder Desktop</strong>（只读日志扫描）</td><td>只读日志扫描支持（默认 10m 轮询，每工作片 ≤32MiB、缓冲 ≤4MiB）</td><td><code>⚠ 通路未就绪 · 人工承接</code>（通过 STA/DEC 与人工回执登记）</td><td><code>下一阶段 (C03) / 当前未支持</code></td></tr>
+              <tr><td><strong>Codex</strong>（会话 JSONL 只读扫描）</td><td>只读日志扫描支持（R1 补齐缺序号稳定 ID 与双项目同名归属守卫）</td><td><code>⚠ 通路未就绪 · 人工承接</code></td><td><code>下一阶段 (C03) / 当前未支持</code></td></tr>
+              <tr><td><strong>反重力 (Google Antigravity)</strong></td><td>只读扫描适配整改中（GAP-02/03，统一 JSON/JSONL 发现与最小化白名单）</td><td><code>⚠ 通路未就绪 · 人工承接</code>（通过 STA/COD/EVD 与会话核对）</td><td><code>下一阶段 (C03) / 当前未支持</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="detail-section-card">
+          <div class="detail-section-title"><span>3. RMP v0.1 白名单操作签名、错误码与锁定资源边界表（U1-06 · 严禁自行缩减阈值）</span><span>文档文本读写固定 2MiB · 图片预览 20MiB</span></div>
+          <table class="data-table" id="u1-error-contract-table">
+            <thead><tr><th style="width:180px;">错误码 / 资源边界项</th><th>RMP v0.1 锁定阈值与相关白名单操作签名</th><th>原页面 UI 呈现与用户下一步保护动作</th></tr></thead>
+            <tbody>
+              <tr><td><code>TOO_LARGE</code>（文档/图片/模板）</td><td><strong>文档文本读写 <code>≤ 2MiB</code></strong>（<code>docs.read / docs.save / docs.restore</code>）；PNG/JPEG/WebP 预览 <code>≤ 20MiB</code>；模板包 <code>≤ 500 文件 / 64MiB</code>（<code>project.previewInit / templates.apply</code>）</td><td>明确拒绝截断写入并提示实际大小与 <code>2MiB / 20MiB</code> 上限；超限预览保留索引与实算 SHA-256</td></tr>
+              <tr><td><code>TOO_LARGE</code>（观察/问答包）</td><td>观察单事件 <code>≤ 64KiB</code>、摘要 <code>≤ 500 字符</code>；问答单包 <code>≤ 64KiB</code>（问题 <code>≤ 8KiB</code>、影响/建议 <code>≤ 4KiB</code>、用户答复 <code>≤ 16KiB</code>、结果摘要 <code>≤ 8KiB</code>）</td><td>持久修改前拒绝并 <strong>100% 保留面板当前输入</strong>，提示改用受许可证据路径引用，绝不截断成成功</td></tr>
+              <tr><td><code>RESOURCE_LIMIT</code>（容量满）</td><td>全库未终态问题 <code>≤ 1000 个 / 64MiB</code>；发送队列内存 <code>100 条/4MiB</code>、落盘 <code>500 条/4MiB</code>；分页默认 <code>50</code> / 最大 <code>100</code>（5000+ 文档索引、101+ Git 提交游标遍历）</td><td>新问题返回 <code>RESOURCE_LIMIT</code> 时保留输入并支持原请求号重试，<strong>绝不淘汰已接纳的旧待答问题</strong></td></tr>
+              <tr><td><code>CONFLICT_VERSION</code></td><td><code>docs.save(baseSha256)</code> 基线不匹配、<code>project.createAndInit(previewHash)</code> 预演后目录变化、<code>question.answer</code> 对象版本已变</td><td>顶部展开琥珀色横幅，<strong>100% 保留用户输入内容</strong>，提供“另存为新草稿 / 重新预演 / 刷新查看新版”</td></tr>
+              <tr><td><code>CONFLICT_REQUEST</code></td><td>同一 <code>requestId</code> 携带不同业务参数重放</td><td>拒绝执行并提示先核对上一请求结果</td></tr>
+              <tr><td><code>RESULT_UNKNOWN</code></td><td>写入或回传响应丢失/中断，尚未确认磁盘与库终态</td><td>显示“操作结果未知”，禁用换新号重写，<strong>仅允许点击 <code>operation.getResult({ requestId })</code> 原号回查</strong></td></tr>
+              <tr><td><code>PERMISSION_DENIED / UNSUPPORTED_TYPE</code></td><td>读取/编辑/初始化三权分离校验拒绝；非受支持格式或未知 <code>specVersion</code></td><td>页面显示只读锁定原因或列入待核对问题，绝不猜测迁移或静默显示为“0 条成功”</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  /**
+   * 根据当前激活页签渲染主视口内容并更新面包屑与侧栏高亮。
+   */
+  function renderActiveTab() {
+    const container = document.getElementById('u1-main-container');
+    if (!container) return;
+    if (AppState.activeTab === 'home-compare') {
+      container.innerHTML = renderHomeCompareView(AppState);
+    } else if (AppState.activeTab === 'editor-compare') {
+      container.innerHTML = Data.renderEditorCompareView(AppState);
+    } else if (AppState.activeTab === 'question-compare') {
+      container.innerHTML = Data.renderQuestionCompareView(AppState);
+    } else {
+      container.innerHTML = renderRulesMatrixView();
+    }
+    updateNavigationChrome();
+  }
+
+  /**
+   * 同步更新左侧导航栏激活态与顶部面包屑标题。
+   */
+  function updateNavigationChrome() {
+    const titles = {
+      'home-compare': 'P02 工作台看板（原页面局部改稿 · U1-02 / U1-04A）',
+      'editor-compare': 'P05 工作计划书与文档库预览编辑（原页面局部改稿 · U1-04B / U1-05）',
+      'question-compare': '消息提醒与集中业务问答（原页面双栏风格 · U1-04C）',
+      'rules-matrix': 'P10 系统设置：统一状态词典与逐工具能力矩阵（U1-03 / U1-06）'
+    };
+    const bc = document.getElementById('u1-breadcrumb-current');
+    if (bc) bc.textContent = titles[AppState.activeTab] || AppState.activeTab;
+    document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+      const isMatch = btn.getAttribute('data-tab-btn') === AppState.activeTab && btn.hasAttribute('role');
+      btn.classList.toggle('active', isMatch);
+      if (btn.hasAttribute('role')) btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
     });
   }
-  window.addEventListener('hashchange', applyHash);
-  applyHash();
-}
 
-document.addEventListener('DOMContentLoaded', initU1CompareApp);
+  /**
+   * 全局点击事件委托：处理侧栏切页、页内局部方向切换、演练弹窗与问答八段状态切换。
+   * @param {MouseEvent} ev 点击事件
+   */
+  function handleDocumentClick(ev) {
+    const tabBtn = ev.target.closest('[data-tab-btn]');
+    if (tabBtn) {
+      AppState.activeTab = tabBtn.getAttribute('data-tab-btn');
+      renderActiveTab();
+      return;
+    }
+    const jumpBtn = ev.target.closest('[data-switch-tab]');
+    if (jumpBtn) {
+      AppState.activeTab = jumpBtn.getAttribute('data-switch-tab');
+      renderActiveTab();
+      return;
+    }
+    const dirBtn = ev.target.closest('[data-dir-group]');
+    if (dirBtn) {
+      AppState[dirBtn.getAttribute('data-dir-group')] = dirBtn.getAttribute('data-dir-val');
+      renderActiveTab();
+      return;
+    }
+    const modalBtn = ev.target.closest('[data-sim-modal]');
+    const backdrop = document.getElementById('u1-sim-modal-backdrop');
+    if (modalBtn && backdrop) {
+      backdrop.innerHTML = Data.renderSimModalContent(modalBtn.getAttribute('data-sim-modal'));
+      backdrop.hidden = false;
+      return;
+    }
+    if (ev.target.closest('[data-close-modal]') && backdrop) {
+      backdrop.hidden = true;
+      backdrop.innerHTML = '';
+      return;
+    }
+    const qChip = ev.target.closest('[data-q-state]');
+    if (qChip) {
+      AppState.activeQuestionState = Number(qChip.getAttribute('data-q-state')) || 1;
+      renderActiveTab();
+    }
+  }
+
+  document.addEventListener('click', handleDocumentClick);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderActiveTab);
+  } else {
+    renderActiveTab();
+  }
+})(window);

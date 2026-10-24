@@ -1,32 +1,32 @@
 {
   "stage": "C02-UI-U1",
-  "collectedAt": "2026-10-24T05:01:54.769Z",
+  "collectedAt": "2026-10-24T05:43:42.641Z",
   "nodeVersion": "v24.14.0",
   "sources": {
     "design-draft/c02/u1-compare/index.html": {
-      "bytes": 3815,
-      "lines": 60,
-      "sha256": "aa94a34613468f294b42600f24f6e1ad986f2122af14f0e06c7dc5452767194f"
+      "bytes": 6560,
+      "lines": 121,
+      "sha256": "e36d11bea7c8d60ee20e57344529e94bbb64ba617df1aa9748d52380e81dbe41"
     },
     "design-draft/c02/u1-compare/u1-compare.css": {
-      "bytes": 8018,
-      "lines": 382,
-      "sha256": "eeab63200b77ac9a6207d038e53b566f544c4536eb93b38201ecdedab7e4eb75"
+      "bytes": 8552,
+      "lines": 400,
+      "sha256": "aeba2709a111b3fbf5ee116d6744fa2ec56d1634fee65dc829bbe3985271d011"
     },
     "design-draft/c02/u1-compare/u1-compare-data.js": {
-      "bytes": 18529,
-      "lines": 352,
-      "sha256": "bc7b24210b7eaa89d83b1823da217de2f18cc0e804ba5dc04351e9c04f838ace"
+      "bytes": 31293,
+      "lines": 378,
+      "sha256": "7b200ab613cc66939ff1e676fbe337b6f921015bed8a0c1e436b7e1ef18676f4"
     },
     "design-draft/c02/u1-compare/u1-compare.js": {
-      "bytes": 19423,
-      "lines": 347,
-      "sha256": "c2c2875fe3615e4e2d23bb4b3103e1e1b32871f1132b5e3342c42344d4ddeb3c"
+      "bytes": 26284,
+      "lines": 323,
+      "sha256": "033ff2434ae7b12bd3eca0c1c1f587dcc7d90be5deef6c606a9a48b0b85ef43e"
     },
     "design-draft/c02/u1-compare/verify-u1.cjs": {
-      "bytes": 12478,
-      "lines": 306,
-      "sha256": "e9711d5e4f8acba49b567b3bb0c154d4f43a3e5bc02073586b9b7f95e37bd8de"
+      "bytes": 12647,
+      "lines": 310,
+      "sha256": "d188ffecef1539ccef50096f84d59ce8b727c0f6291697a44b27074b23ab383f"
     }
   },
   "checks": [
@@ -88,32 +88,33 @@
       "tab": "home-compare",
       "width": 1280,
       "activeBtn": "home-compare",
-      "watermark": "设计示例 · C02/U1 方向比较原型 · 非真实运行数据",
-      "heading": "U1-04A · P02 工作台首页信息优先级与摘要跳转比较（3 方向）",
+      "hasOriginalSidebar": true,
+      "watermark": "设计示例 · C02/U1 原页面局部改稿原型 · 非真实运行数据",
+      "heading": "P02 工作台看板（原页面局部改稿 · U1-02 / U1-04A）",
       "horizontalOverflow": false,
       "stacked": false,
       "cardCount": 3,
       "rects": [
         {
           "id": "card-home-a",
-          "x": 18,
-          "y": 309,
-          "w": 400,
-          "h": 718
+          "x": 282,
+          "y": 1312,
+          "w": 309,
+          "h": 150
         },
         {
           "id": "card-home-b",
-          "x": 432,
-          "y": 309,
-          "w": 400,
-          "h": 718
+          "x": 603,
+          "y": 1312,
+          "w": 309,
+          "h": 150
         },
         {
           "id": "card-home-c",
-          "x": 847,
-          "y": 309,
-          "w": 400,
-          "h": 718
+          "x": 924,
+          "y": 1312,
+          "w": 309,
+          "h": 150
         }
       ]
     },
@@ -121,32 +122,33 @@
       "tab": "editor-compare",
       "width": 1280,
       "activeBtn": "editor-compare",
-      "watermark": "设计示例 · C02/U1 方向比较原型 · 非真实运行数据",
-      "heading": "U1-04B & U1-05 · 文档库检索与预览中编辑方案比较（3 方向）",
+      "hasOriginalSidebar": true,
+      "watermark": "设计示例 · C02/U1 原页面局部改稿原型 · 非真实运行数据",
+      "heading": "P05 工作计划书与文档库预览编辑（原页面局部改稿 · U1-04B / U1-05）",
       "horizontalOverflow": false,
       "stacked": false,
       "cardCount": 3,
       "rects": [
         {
           "id": "card-editor-a",
-          "x": 18,
-          "y": 309,
-          "w": 400,
-          "h": 697
+          "x": 643,
+          "y": 1171,
+          "w": 180,
+          "h": 228
         },
         {
           "id": "card-editor-b",
-          "x": 432,
-          "y": 309,
-          "w": 400,
-          "h": 697
+          "x": 835,
+          "y": 1171,
+          "w": 180,
+          "h": 228
         },
         {
           "id": "card-editor-c",
-          "x": 847,
-          "y": 309,
-          "w": 400,
-          "h": 697
+          "x": 1028,
+          "y": 1171,
+          "w": 180,
+          "h": 228
         }
       ]
     },
@@ -154,32 +156,33 @@
       "tab": "question-compare",
       "width": 1280,
       "activeBtn": "question-compare",
-      "watermark": "设计示例 · C02/U1 方向比较原型 · 非真实运行数据",
-      "heading": "U1-04C · 消息提醒与面板集中业务问答比较（3 方向）",
+      "hasOriginalSidebar": true,
+      "watermark": "设计示例 · C02/U1 原页面局部改稿原型 · 非真实运行数据",
+      "heading": "消息提醒与集中业务问答（原页面双栏风格 · U1-04C）",
       "horizontalOverflow": false,
       "stacked": false,
       "cardCount": 3,
       "rects": [
         {
           "id": "card-question-a",
-          "x": 18,
-          "y": 309,
-          "w": 400,
-          "h": 631
+          "x": 643,
+          "y": 1138,
+          "w": 180,
+          "h": 244
         },
         {
           "id": "card-question-b",
-          "x": 432,
-          "y": 309,
-          "w": 400,
-          "h": 631
+          "x": 835,
+          "y": 1138,
+          "w": 180,
+          "h": 244
         },
         {
           "id": "card-question-c",
-          "x": 847,
-          "y": 309,
-          "w": 400,
-          "h": 631
+          "x": 1028,
+          "y": 1138,
+          "w": 180,
+          "h": 244
         }
       ]
     },
@@ -187,8 +190,9 @@
       "tab": "rules-matrix",
       "width": 1280,
       "activeBtn": "rules-matrix",
-      "watermark": "设计示例 · C02/U1 方向比较原型 · 非真实运行数据",
-      "heading": "U1-03 & U1-06 · 统一状态词典、双通道视觉规则与逐工具能力矩阵",
+      "hasOriginalSidebar": true,
+      "watermark": "设计示例 · C02/U1 原页面局部改稿原型 · 非真实运行数据",
+      "heading": "P10 系统设置：统一状态词典与逐工具能力矩阵（U1-03 / U1-06）",
       "horizontalOverflow": false,
       "stacked": true,
       "cardCount": 0,
@@ -198,32 +202,33 @@
       "tab": "editor-compare",
       "width": 854,
       "activeBtn": "editor-compare",
-      "watermark": "设计示例 · C02/U1 方向比较原型 · 非真实运行数据",
-      "heading": "U1-04B & U1-05 · 文档库检索与预览中编辑方案比较（3 方向）",
+      "hasOriginalSidebar": true,
+      "watermark": "设计示例 · C02/U1 原页面局部改稿原型 · 非真实运行数据",
+      "heading": "P05 工作计划书与文档库预览编辑（原页面局部改稿 · U1-04B / U1-05）",
       "horizontalOverflow": false,
       "stacked": true,
       "cardCount": 3,
       "rects": [
         {
           "id": "card-editor-a",
-          "x": 18,
-          "y": 415,
-          "w": 803,
-          "h": 557
+          "x": 42,
+          "y": 1753,
+          "w": 739,
+          "h": 94
         },
         {
           "id": "card-editor-b",
-          "x": 18,
-          "y": 986,
-          "w": 803,
-          "h": 355
+          "x": 42,
+          "y": 1860,
+          "w": 739,
+          "h": 74
         },
         {
           "id": "card-editor-c",
-          "x": 18,
-          "y": 1355,
-          "w": 803,
-          "h": 239
+          "x": 42,
+          "y": 1946,
+          "w": 739,
+          "h": 74
         }
       ]
     },
@@ -231,32 +236,33 @@
       "tab": "question-compare",
       "width": 640,
       "activeBtn": "question-compare",
-      "watermark": "设计示例 · C02/U1 方向比较原型 · 非真实运行数据",
-      "heading": "U1-04C · 消息提醒与面板集中业务问答比较（3 方向）",
+      "hasOriginalSidebar": true,
+      "watermark": "设计示例 · C02/U1 原页面局部改稿原型 · 非真实运行数据",
+      "heading": "消息提醒与集中业务问答（原页面双栏风格 · U1-04C）",
       "horizontalOverflow": false,
       "stacked": true,
       "cardCount": 3,
       "rects": [
         {
           "id": "card-question-a",
-          "x": 18,
-          "y": 494,
-          "w": 589,
-          "h": 541
+          "x": 37,
+          "y": 1918,
+          "w": 536,
+          "h": 93
         },
         {
           "id": "card-question-b",
-          "x": 18,
-          "y": 1049,
-          "w": 589,
-          "h": 385
+          "x": 37,
+          "y": 2023,
+          "w": 536,
+          "h": 92
         },
         {
           "id": "card-question-c",
-          "x": 18,
-          "y": 1448,
-          "w": 589,
-          "h": 286
+          "x": 37,
+          "y": 2128,
+          "w": 536,
+          "h": 93
         }
       ]
     }
@@ -266,48 +272,48 @@
       "name": "U1-1280-home-compare.png",
       "width": 1280,
       "height": 1080,
-      "bytes": 228224,
-      "sha256": "3b5d397c5c0cbccd05b19ddb9de70f862cfaf3943908685118584133dbe79a74",
+      "bytes": 158399,
+      "sha256": "ca52c7629b55890cd14810e550e3858ce88e7258d66d085d255ff970f18e62d7",
       "mirrorMatched": true
     },
     {
       "name": "U1-1280-editor-compare.png",
       "width": 1280,
       "height": 1080,
-      "bytes": 240482,
-      "sha256": "0c7cdcfaaa2f66f4592caa15af051718ee8b71752d206026d226bea6e773badd",
+      "bytes": 140794,
+      "sha256": "6a899f217db2cadb8be1ec45bce514302e368ab708211af1a791a0e9853468a6",
       "mirrorMatched": true
     },
     {
       "name": "U1-1280-question-compare.png",
       "width": 1280,
       "height": 1080,
-      "bytes": 229095,
-      "sha256": "42fc1ab9601783c25eedcf4cceadd4035c4bf43afe840f45cf66ea0908fac1b2",
+      "bytes": 156535,
+      "sha256": "549ac9d6099b8a443eeb080b1cf491ca621dc09c0e4bfe0ed74e09821a77ff90",
       "mirrorMatched": true
     },
     {
       "name": "U1-1280-rules-matrix.png",
       "width": 1280,
       "height": 1040,
-      "bytes": 233770,
-      "sha256": "e9849b2e8a4358b1eda61ffea58ce3dfc76ae38e3f54b711b6194f8fd4ed4734",
+      "bytes": 132408,
+      "sha256": "a26ece0d17345feeb201726e299f4a191531e0207cac124527dc9f551c01de3e",
       "mirrorMatched": true
     },
     {
       "name": "U1-854-editor-compare.png",
       "width": 854,
       "height": 1120,
-      "bytes": 167866,
-      "sha256": "e2456a8639e9ae177b6370ee44bc82eb2e54f6e6bf56f99f042e1157bfaacd8e",
+      "bytes": 90486,
+      "sha256": "18b62081417540e6f8cc162cea99861cff5a839a1a79f5622eae0ea32c1558ff",
       "mirrorMatched": true
     },
     {
       "name": "U1-640-question-compare.png",
       "width": 640,
       "height": 1160,
-      "bytes": 155957,
-      "sha256": "4f15119e5af3a4a477b4c81f9f4b8c8babd814d0bed5add021e8986e8ffdc14c",
+      "bytes": 91688,
+      "sha256": "56f25ecd074850cb39df487a0b988f700745fe55ef88ccac7e4b96c9fcdd286e",
       "mirrorMatched": true
     }
   ],

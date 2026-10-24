@@ -1,58 +1,119 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>C02/U1 复用与差异设计 · 关键方案比较与统一规则看板 (设计示例)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>开发过程面板 · C02/U1 沿用原页面局部改稿与方向对照原型</title>
+  <!-- 直接复用已认可 C02 草案原页面的基础样式与视图样式，绝不重造另一套视觉风格 -->
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="../styles/views.css">
   <link rel="stylesheet" href="u1-compare.css">
 </head>
 <body>
-  <header class="u1-top-banner" role="banner">
-    <div class="u1-banner-left">
-      <span class="u1-sample-tag" id="sample-watermark">设计示例 · C02/U1 方向比较原型 · 非真实运行数据</span>
-      <span class="u1-project-context" title="D:/外接磁盘/项目 2026/myprojecttool-worktrees/C02-UI">
-        当前代表项目：<strong>开发者监控与文档管理工作台 (myprojecttool)</strong>
-        <code>D:/外接磁盘/项目 2026/myprojecttool-worktrees/C02-UI</code>
-      </span>
-    </div>
-    <div class="u1-banner-right">
-      <span class="u1-meta-pill">阶段：C02 / U1 复用与差异设计</span>
-      <span class="u1-meta-pill">基线：e225baa 认可方向 + f8d5629 差异核查</span>
-    </div>
-  </header>
-
-  <nav class="u1-nav-bar" aria-label="U1 设计比较分组导航">
-    <button type="button" class="u1-tab-btn active" data-tab="home-compare" id="tab-btn-home-compare">
-      <svg class="u1-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-      <span>U1-04A · P02 首页优先级比较 (3 方向)</span>
-    </button>
-    <button type="button" class="u1-tab-btn" data-tab="editor-compare" id="tab-btn-editor-compare">
-      <svg class="u1-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-      <span>U1-04B &amp; U1-05 · 文档预览编辑比较 (3 方向)</span>
-    </button>
-    <button type="button" class="u1-tab-btn" data-tab="question-compare" id="tab-btn-question-compare">
-      <svg class="u1-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      <span>U1-04C · 消息与集中业务问答比较 (3 方向)</span>
-    </button>
-    <button type="button" class="u1-tab-btn" data-tab="rules-matrix" id="tab-btn-rules-matrix">
-      <svg class="u1-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="9 12 11 14 15 10"/></svg>
-      <span>U1-03 &amp; U1-06 · 统一状态词典与能力矩阵</span>
-    </button>
-  </nav>
-
-  <main class="u1-main-container" id="u1-main-container">
-    <section class="u1-shared-sample-bar" aria-label="公平比较共用代表性样本">
-      <div class="u1-sample-title">公平比较固定代表内容（三方案共用同一组中文长名称、长路径、时间戳与异常状态）：</div>
-      <div class="u1-sample-items">
-        <span><strong>待答问题：</strong><code>Q-20261024-002</code>（后端 dsh 询问旧 `.c01/project.json` 含 `id` 别名目录是否允许预演迁移）</span>
-        <span><strong>受阻/缺口：</strong>Qoder 日志跨块半行待重读 1 项；待核对归属 2 条；<code>dsh</code> 问答自动回传未验证（人工承接）</span>
-        <span><strong>完成度口径：</strong>独立验收通过 <code>1 / 6</code> 阶段（R0～R5 适用版本 <code>RMP-v0.1</code>；施工自报 2 项不计入完成率）</span>
+  <div class="app-container">
+    <!-- 沿用原页面左侧主导航侧边栏 (.app-sidebar) -->
+    <aside class="app-sidebar" aria-label="主导航">
+      <div class="sidebar-header">
+        <div class="app-brand">
+          <div class="app-brand-icon">C2</div>
+          <span>开发过程面板</span>
+        </div>
       </div>
-    </section>
 
-    <div id="u1-view-mount" class="u1-view-mount" role="region" aria-live="polite"></div>
-  </main>
+      <!-- 当前项目快捷卡 -->
+      <div class="sidebar-project-card" title="当前示例项目（长路径与中文空格路径样本）">
+        <div class="project-card-meta">
+          <span class="project-card-name" id="sidebar-project-name">myprojecttool</span>
+          <span class="project-card-cycle" id="sidebar-project-cycle">第二周期 (C02 · U1 局部改稿)</span>
+        </div>
+        <span style="font-size:12px; color:var(--text-muted);">⇄</span>
+      </div>
 
+      <!-- 沿用原页面四大分组与 18px 单色线性 SVG 图标、44px 行高 -->
+      <div class="nav-scrollable" role="tablist" aria-label="U1 原页面局部改稿导航">
+        <div class="nav-group-title">启动与空间</div>
+        <button class="nav-item" type="button" data-tab-btn="home-compare" title="P01 项目选择在 U2 补充模板预演清单">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 10h18"/></svg>
+            <span>项目选择</span>
+          </div>
+        </button>
+
+        <div class="nav-group-title">过程监控</div>
+        <button class="nav-item active" type="button" role="tab" id="tab-btn-home-compare" data-tab-btn="home-compare" aria-selected="true">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span>工作台看板 (U1-04A)</span>
+          </div>
+        </button>
+        <button class="nav-item" type="button" role="tab" id="tab-btn-question-compare" data-tab-btn="question-compare" aria-selected="false">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>消息与业务问答 (U1-04C)</span>
+          </div>
+          <span class="nav-badge-count">1</span>
+        </button>
+        <button class="nav-item" type="button" data-tab-btn="rules-matrix" title="P08 原始事实记录保持已确认设计不变">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h1m3 0h4M8 12h1m3 0h4M8 16h1m3 0h4"/></svg>
+            <span>原始事实记录 (已确认保留)</span>
+          </div>
+          <span class="nav-badge-count">2</span>
+        </button>
+
+        <div class="nav-group-title">资料与证据</div>
+        <button class="nav-item" type="button" role="tab" id="tab-btn-editor-compare" data-tab-btn="editor-compare" aria-selected="false">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 11h8M8 16h5"/></svg>
+            <span>计划与文档编辑 (U1-05)</span>
+          </div>
+        </button>
+
+        <div class="nav-group-title">规范与管理</div>
+        <button class="nav-item" type="button" role="tab" id="tab-btn-rules-matrix" data-tab-btn="rules-matrix" aria-selected="false">
+          <div class="nav-item-left">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v4m0 6v8M12 3v10m0 6v2M20 3v4m0 6v8"/><circle cx="4" cy="10" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="20" cy="10" r="3"/></svg>
+            <span>系统设置与词典 (U1-03/06)</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 侧栏底部水印 -->
+      <div class="sidebar-footer">
+        <div class="draft-watermark">
+          <span class="watermark-dot"></span>
+          <span>沿用原页面 · U1 局部改稿</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 沿用原页面右侧主内容区域 (.app-main) -->
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <nav class="breadcrumb" id="app-breadcrumb" aria-label="面包屑导航">
+            <span class="breadcrumb-item">myprojecttool</span>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-item">第二周期 (C02)</span>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current" id="u1-breadcrumb-current">工作台看板（原页面局部改稿）</span>
+          </nav>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-status-success">采集正常</span>
+          <span class="sample-data-tag" id="u1-sample-banner">设计示例 · C02/U1 原页面局部改稿原型 · 非真实运行数据</span>
+          <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);">D:/外接磁盘/项目 2026/C02-UI</span>
+        </div>
+      </header>
+
+      <!-- 原页面主视口容器 -->
+      <main class="app-content-viewport" id="u1-main-container" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- 交互演练弹窗容器 -->
+  <div id="u1-sim-modal-backdrop" class="u1-modal-backdrop" hidden></div>
   <script src="u1-compare-data.js"></script>
   <script src="u1-compare.js"></script>
 </body>
