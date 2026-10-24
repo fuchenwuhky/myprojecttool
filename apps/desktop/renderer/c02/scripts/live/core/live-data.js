@@ -3,6 +3,24 @@
  * 没有项目显示空态，服务不可达显示未连接，不回退任何示例数据。
  */
 
+/** 当前项目代次；切换或重载时递增，用于丢弃旧项目的迟到响应。 */
+function c02Generation() {
+  return window.__c02Generation || 0;
+}
+
+/** 开始新一代：递增代次并清空按项目缓存的筛选与列表。 */
+function c02BeginGeneration() {
+  window.__c02Generation = c02Generation() + 1;
+  window.__c02PageState = null;
+  window.__c02RecordState = null;
+  return window.__c02Generation;
+}
+
+/** 响应是否已过期；过期时调用方不得写入数据或重绘。 */
+function c02Stale(gen) {
+  return gen !== c02Generation();
+}
+
 /** 依次加载脚本，保证页面脚本在数据就绪后执行。 */
 async function c02LoadScripts(list) {
   for (const src of list) {
@@ -136,23 +154,45 @@ async function c02ListOnce(bridge) {
   return (list && list.data && list.data.items) || [];
 }
 
+/** 取错误消息文本，用于离线原因。 */
+function c02Message(error) {
+  return String(error && error.message ? error.message : error);
+}
+
+/** 单次读取：项目列表、服务状态与目录检查；服务未就绪时抛出由调用方重试。 */
+async function c02LoadOnce(bridge, generation) {
+  const items = await c02ListOnce(bridge);
+  if (c02Stale(generation)) return { stale: true };
+  if (items.length === 0) return { empty: true };
+  const status = await bridge.getStatus();
+  const compliance = await c02ReadCompliance(bridge, items);
+  if (c02Stale(generation)) return { stale: true };
+  return { items, status, compliance };
+}
+
+/** 把一次成功读取写进视图存储，返回启动状态。 */
+function c02BootReady(loaded) {
+  c02ApplyProjects(loaded.items, { collector: (loaded.status && loaded.status.data) || null, compliance: loaded.compliance });
+  return { live: true, projects: loaded.items.length, ids: c02OrderIds(loaded.items) };
+}
+
 /** 读真实数据：服务未连接时返回 offline，没有项目时返回 empty，均不回退示例。 */
 async function c02Boot() {
   const bridge = window.myprojecttool;
+  const generation = c02Generation();
   if (!bridge) return { live: false, offline: true, reason: 'NO_BRIDGE', ids: [] };
   let lastError = '';
   for (let attempt = 0; attempt < 12; attempt += 1) {
     try {
-      const items = await c02ListOnce(bridge);
-      if (items.length === 0) return { live: true, empty: true, projects: 0, ids: [] };
-      const status = await bridge.getStatus();
-      const compliance = await c02ReadCompliance(bridge, items);
-      c02ApplyProjects(items, { collector: (status && status.data) || null, compliance });
-      return { live: true, projects: items.length, ids: c02OrderIds(items) };
+      const loaded = await c02LoadOnce(bridge, generation);
+      if (loaded.stale) return { live: false, stale: true, ids: [] };
+      if (loaded.empty) return { live: true, empty: true, projects: 0, ids: [] };
+      return c02BootReady(loaded);
     } catch (error) {
-      lastError = String(error && error.message ? error.message : error);
+      lastError = c02Message(error);
     }
     await c02Wait(500);
+    if (c02Stale(generation)) return { live: false, stale: true, ids: [] };
   }
   return { live: false, offline: true, reason: lastError || 'SERVICE_UNAVAILABLE', ids: [] };
 }
@@ -236,9 +276,10 @@ async function c02LoadStats() {
     c02ShowStatsTab();
     return;
   }
+  const generation = c02Generation();
   try {
     const result = await bridge.workbenchSummary({ projectId });
-    if (result && result.data) c02RenderStats(result.data);
+    if (result && result.data && !c02Stale(generation)) c02RenderStats(result.data);
   } catch { /* 看板读取失败保留旧数字 */ }
 }
 
@@ -294,6 +335,7 @@ function c02FirstRender(result) {
 /** 引导入口：数据就绪后挂载页面脚本，再按服务状态渲染空态或离线态。 */
 async function c02Bootstrap() {
   const result = await c02Boot();
+  if (result.stale) return;
   window.__c02Data = result;
   await c02LoadScripts([
     'scripts/app/core/state.js', 'scripts/app/core/navigation.js',

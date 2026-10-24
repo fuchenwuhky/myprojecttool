@@ -9,6 +9,43 @@ function c02NodePos(index) {
   return { x: spot[0], y: spot[1], cardX: spot[0], cardY: spot[1] + 22 };
 }
 
+/** 单个真实节点映射成草案节点形状；字段缺失用中性默认值。 */
+function c02DraftNode(node, index, names) {
+  var period = node.updatedAt ? node.updatedAt.slice(0, 10) : '';
+  return {
+    id: node.id,
+    title: node.name,
+    graphPos: c02NodePos(index),
+    period: period,
+    stageId: node.id,
+    stageName: node.name,
+    role: node.ownerRoleId || '',
+    roleName: names[node.ownerRoleId] || node.ownerRoleId || '未登记',
+    roleColor: 'neutral',
+    assignee: '未登记',
+    model: '未登记',
+    appointmentId: '',
+    timeline: { planStart: period, planEnd: period, actualStart: period, actualEnd: period, progressPercent: 0 },
+    status: index === 0 ? 'in_progress' : 'pending',
+    statusLabel: index === 0 ? '进行中' : '未开始',
+    timeBucket: index === 0 ? 'current' : 'future',
+    isCurrent: index === 0,
+    summary: { received: '（未登记）', delivered: '（未登记）', evidenceHash: '' },
+    inputs: [],
+    outputs: [],
+    relatedRecords: [],
+    relatedPlanId: ''
+  };
+}
+
+/** 把真实节点映射成草案节点形状，供折线图/节点树渲染；字段缺失用中性默认值。 */
+function c02DraftNodes(nodes, roleNames) {
+  var names = roleNames || {};
+  return nodes.map(/** 逐节点映射。 */ function map(node, index) {
+    return c02DraftNode(node, index, names);
+  });
+}
+
 /** 按节点顺序生成连线，保证折线图有主干可见。 */
 function c02NodeLines(nodes) {
   var lines = [];

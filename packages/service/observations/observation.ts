@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
 import { decodeCursor, encodeCursor } from "../../contracts/common/paging/cursor.js";
 import { fail } from "../../contracts/common/result.js";
@@ -17,13 +17,16 @@ export interface ObservationInput {
   readonly summary: string;
   readonly sessionRef: string;
   readonly bindingVersion: { readonly runId: string; readonly bindingId: string } | null;
+  /** 内容键：同一序号原地改写或同毫秒不同记录靠它区分；缺省时按摘要生成。 */
+  readonly contentKey?: string | null;
 }
 
-/** 保存结果：新记录编号、是否进入待核对区、是否为重复接收。 */
+/** 保存结果：新记录编号、是否进入待核对区、是否为重复接收或原地更新。 */
 export interface StoreOutcome {
   readonly observationId: string;
   readonly pendingReview: boolean;
   readonly duplicate: boolean;
+  readonly updated: boolean;
 }
 
 /** 绑定归属解析结果；没有运行或绑定版本不一致都按待核对处理。 */
@@ -35,11 +38,35 @@ interface BindingResolution {
 }
 
 /** 把存储行映射成共用观察摘要；不含提示词、回答正文、工具参数或命令文本。 */
-function toSummary(row: ObservationRow): ObservationSummary {
+function toSummary(row: ObservationRow & Partial<AttributionColumns>): ObservationSummary {
   return { id: row.id, projectId: row.project_id, taskId: row.task_id, runId: row.run_id, bindingId: row.binding_id,
     sourceId: row.source_id, sessionRef: row.session_ref, kind: row.kind as ObservationKind,
     eventSequence: row.event_sequence, occurredAt: row.occurred_at, receivedAt: row.received_at, summary: row.summary,
-    pendingReview: row.pending_review === 1, duplicateCount: row.duplicate_count };
+    pendingReview: row.pending_review === 1 && (row.attr_task_id ?? null) === null, duplicateCount: row.duplicate_count,
+    contentRevision: row.content_revision ?? 1, attributedTaskId: row.attr_task_id ?? null,
+    attributedStageName: row.attr_stage_name ?? null, attributedAssignmentId: row.attr_assignment_id ?? null,
+    attributionReason: row.attr_reason ?? null };
+}
+
+/** 最新归属账本的附加列；没有归属时都是 null。 */
+interface AttributionColumns {
+  readonly attr_task_id: string | null;
+  readonly attr_stage_name: string | null;
+  readonly attr_assignment_id: string | null;
+  readonly attr_reason: string | null;
+}
+
+/** 读取观察时带出最新归属账本；原始行本身不被归属动作改写。 */
+const observationQuery = `SELECT o.*, a.task_id AS attr_task_id, a.stage_name AS attr_stage_name,
+  a.assignment_id AS attr_assignment_id, a.reason AS attr_reason
+  FROM observation o LEFT JOIN observation_attribution a ON a.id = (
+    SELECT id FROM observation_attribution WHERE observation_id = o.id ORDER BY created_at DESC LIMIT 1)`;
+
+/** 计算内容键：优先使用调用方给的原始行摘要，否则用已最小化字段。 */
+function contentKeyOf(input: ObservationInput): string {
+  if (typeof input.contentKey === "string" && input.contentKey.length > 0) return input.contentKey;
+  return createHash("sha256").update(`${input.kind}\u0000${input.occurredAt ?? ""}\u0000${input.summary}`)
+    .digest("hex");
 }
 
 /** 列出观察摘要；按接收时间倒序、最多 limit 条，用不透明游标翻页；空列表不代表已接通。 */
@@ -67,17 +94,17 @@ export function listObservations(database: ServiceDatabase, request: RequestEnve
   const cursor = optionalText(request.params.cursor, 512);
   const keys = cursor === null ? null : decodeCursor(cursor, 2);
   if (cursor !== null && keys === null) fail("INVALID_INPUT");
-  const filter = "WHERE project_id = ? AND (? IS NULL OR task_id = ?) AND (? IS NULL OR run_id = ?)"
-    + " AND (? IS NULL OR source_id = ?) AND (? IS NULL OR kind = ?) AND (? IS NULL OR session_ref = ?)"
-    + " AND (? = 0 OR pending_review = 1) AND (? IS NULL OR received_at >= ?)";
+  const filter = "WHERE o.project_id = ? AND (? IS NULL OR o.task_id = ?) AND (? IS NULL OR o.run_id = ?)"
+    + " AND (? IS NULL OR o.source_id = ?) AND (? IS NULL OR o.kind = ?) AND (? IS NULL OR o.session_ref = ?)"
+    + " AND (? = 0 OR (o.pending_review = 1 AND a.id IS NULL)) AND (? IS NULL OR o.received_at >= ?)";
   const args = [projectId, filters.taskId, filters.taskId, filters.runId, filters.runId,
     filters.sourceId, filters.sourceId, filters.kind, filters.kind,
     filters.sessionRef, filters.sessionRef,
     filters.pendingOnly ? 1 : 0, filters.since, filters.since];
   const rows = keys === null
-    ? database.all<ObservationRow>(`SELECT * FROM observation ${filter} ORDER BY received_at DESC, id DESC LIMIT ?`,
+    ? database.all<ObservationRow & AttributionColumns>(`${observationQuery} ${filter} ORDER BY o.received_at DESC, o.id DESC LIMIT ?`,
       [...args, limit + 1])
-    : database.all<ObservationRow>(`SELECT * FROM observation ${filter} AND (received_at, id) < (?, ?) ORDER BY received_at DESC, id DESC LIMIT ?`,
+    : database.all<ObservationRow & AttributionColumns>(`${observationQuery} ${filter} AND (o.received_at, o.id) < (?, ?) ORDER BY o.received_at DESC, o.id DESC LIMIT ?`,
       [...args, keys[0], keys[1], limit + 1]);
   const last = rows.length > limit ? rows[limit - 1] : undefined;
   return { items: rows.slice(0, limit).map(toSummary),
@@ -143,30 +170,51 @@ function resolveBinding(database: ServiceDatabase, input: ObservationInput, sour
   return { runId: run.id, taskId: run.task_id, bindingId: binding.id, matched: true };
 }
 
-/** 查找同一来源、同一会话与同一事件顺序的已有记录；事件顺序缺失时不判重复。 */
-function findDuplicate(database: ServiceDatabase, input: ObservationInput): ObservationRow | undefined {
-  if (input.eventSequence === null) return undefined;
+/** 查找同一来源、同一会话的已有记录：有序号按序号取最近一条，缺序号按内容键取。 */
+function findDuplicate(database: ServiceDatabase, input: ObservationInput, contentKey: string): ObservationRow | undefined {
+  if (input.eventSequence === null) {
+    return database.get<ObservationRow>(
+      "SELECT * FROM observation WHERE source_id = ? AND session_ref = ? AND event_sequence IS NULL AND content_key = ?",
+      [input.sourceId, input.sessionRef, contentKey]);
+  }
+  const exact = database.get<ObservationRow>(
+    "SELECT * FROM observation WHERE source_id = ? AND session_ref = ? AND event_sequence = ? AND content_key = ?",
+    [input.sourceId, input.sessionRef, input.eventSequence, contentKey]);
+  if (exact) return exact;
   return database.get<ObservationRow>(
-    "SELECT * FROM observation WHERE source_id = ? AND session_ref = ? AND event_sequence = ?",
+    "SELECT * FROM observation WHERE source_id = ? AND session_ref = ? AND event_sequence = ? ORDER BY received_at, id LIMIT 1",
     [input.sourceId, input.sessionRef, input.eventSequence]);
 }
 
-/** 保存一条观察摘要：先确定唯一绑定，无法确定时进入待核对区，落盘后才算成功。 */
+/** 同一序号原地改写：只更新派生摘要与内容键，保留原接收时间并记一次内容修订。 */
+function applyContentUpdate(database: ServiceDatabase, existing: ObservationRow, input: ObservationInput,
+  contentKey: string): StoreOutcome {
+  database.run("UPDATE observation SET summary = ?, occurred_at = ?, content_key = ?, content_revision = content_revision + 1 WHERE id = ?",
+    [input.summary, input.occurredAt, contentKey, existing.id]);
+  return { observationId: existing.id, pendingReview: existing.pending_review === 1, duplicate: false, updated: true };
+}
+
+/** 保存一条观察摘要：来源必须存在且启用、授权仍有效，落盘后才算成功；未知归属进待核对区。 */
 export function storeObservation(database: ServiceDatabase, input: ObservationInput): StoreOutcome {
   const source = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [input.sourceId]);
-  if (!source) fail("SOURCE_UNAVAILABLE");
-  const existing = findDuplicate(database, input);
+  if (!source || source.enabled !== 1) fail("SOURCE_UNAVAILABLE");
+  if (!isProjectGrantValid(database, source.project_id)) fail("SOURCE_UNAVAILABLE");
+  const contentKey = contentKeyOf(input);
+  const existing = findDuplicate(database, input, contentKey);
   if (existing) {
+    if (existing.content_key.length > 0 && existing.content_key !== contentKey) {
+      return applyContentUpdate(database, existing, input, contentKey);
+    }
     database.run("UPDATE observation SET duplicate_count = duplicate_count + 1 WHERE id = ?", [existing.id]);
-    return { observationId: existing.id, pendingReview: existing.pending_review === 1, duplicate: true };
+    return { observationId: existing.id, pendingReview: existing.pending_review === 1, duplicate: true, updated: false };
   }
   const resolution = resolveBinding(database, input, source);
   const id = randomUUID();
   database.run(`INSERT INTO observation
-    (id, project_id, task_id, run_id, binding_id, source_id, session_ref, kind, event_sequence, occurred_at, received_at, summary, pending_review, duplicate_count)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+    (id, project_id, task_id, run_id, binding_id, source_id, session_ref, kind, event_sequence, occurred_at, received_at, summary, content_key, content_revision, pending_review, duplicate_count)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0)`,
     [id, source.project_id, resolution.taskId, resolution.runId, resolution.bindingId, input.sourceId, input.sessionRef,
-      input.kind, input.eventSequence, input.occurredAt, new Date().toISOString(), input.summary,
+      input.kind, input.eventSequence, input.occurredAt, new Date().toISOString(), input.summary, contentKey,
       resolution.matched ? 0 : 1]);
-  return { observationId: id, pendingReview: !resolution.matched, duplicate: false };
+  return { observationId: id, pendingReview: !resolution.matched, duplicate: false, updated: false };
 }

@@ -1,19 +1,24 @@
 /**
  * @file assign.ts
- * @description 单条观察的归属确认：把待核对记录绑定到指定计划版本的阶段与任职，
- *  写入 binding 与任务，清掉待核对标记并记审计；不改发生时间与重复计数。
+ * @description 单条观察的归属复核：只追加归属账本与审计，不改写原观察行；
+ *  任务、阶段与任职必须在同一项目同一任务内，阶段名取计划中的合法名称。
  */
-import { requireText } from "../../contracts/common/validate.js";
+import { randomUUID } from "node:crypto";
 import type { RequestEnvelope } from "../../contracts/common/protocol.js";
-import type { ServiceDatabase } from "../storage/database.js";
 import { fail } from "../../contracts/common/result.js";
+import { optionalText, requireText } from "../../contracts/common/validate.js";
 import { recordChange } from "../audit/audit.js";
+import type { ServiceDatabase } from "../storage/database.js";
 
-/** 归属结果。 */
+/** 归属复核结果；原观察行不变，只多一条账本记录。 */
 export interface AssignResult {
   readonly observationId: string;
-  readonly bindingId: string;
-  readonly pendingReview: false;
+  readonly attributionId: string;
+  readonly taskId: string;
+  readonly stageId: string;
+  readonly stageName: string;
+  readonly assignmentId: string;
+  readonly pendingReview: boolean;
 }
 
 /** 读取观察所属项目；不存在按未找到拒绝。 */
@@ -30,10 +35,12 @@ function revisionTask(database: ServiceDatabase, planRevisionId: string): string
   return row.task_id;
 }
 
-/** 校验阶段属于该计划版本。 */
-function requireStage(database: ServiceDatabase, planRevisionId: string, stageId: string): void {
-  const row = database.get<{ plan_revision_id: string }>("SELECT plan_revision_id FROM plan_stage WHERE id = ?", [stageId]);
+/** 取阶段名称并校验阶段属于该计划版本；名称为空按未知处理，不拿编号顶替。 */
+function stageNameOf(database: ServiceDatabase, planRevisionId: string, stageId: string): string | null {
+  const row = database.get<{ plan_revision_id: string; name: string }>(
+    "SELECT plan_revision_id, name FROM plan_stage WHERE id = ?", [stageId]);
   if (!row || row.plan_revision_id !== planRevisionId) fail("INVALID_INPUT");
+  return row.name.trim().length > 0 ? row.name.trim() : null;
 }
 
 /** 校验任职属于该项目与任务。 */
@@ -43,31 +50,26 @@ function requireAssignment(database: ServiceDatabase, projectId: string, taskId:
   if (!row || row.project_id !== projectId || row.task_id !== taskId) fail("INVALID_INPUT");
 }
 
-/** 找到该阶段在该任务下的最新绑定；没有绑定说明该阶段尚未开工，按未找到拒绝。 */
-function latestBinding(database: ServiceDatabase, taskId: string, stageId: string): { id: string; runId: string } {
-  const row = database.get<{ id: string; run_id: string }>(
-    "SELECT rb.id, rb.run_id FROM run_binding rb JOIN run r ON r.id = rb.run_id"
-    + " WHERE r.task_id = ? AND rb.stage_id = ? ORDER BY rb.bound_at DESC LIMIT 1", [taskId, stageId]);
-  if (!row) fail("NOT_FOUND");
-  return { id: row.id, runId: row.run_id };
-}
-
-/** 执行归属：更新观察的任务与绑定、清待核对，并写审计。 */
+/** 执行归属复核：追加账本与审计，原观察行的时间、摘要与重复计数都不变。 */
 export function assignObservation(database: ServiceDatabase, projectId: string, request: RequestEnvelope,
   entry: string): AssignResult {
   const observationId = requireText(request.params.observationId, 64);
   const planRevisionId = requireText(request.params.planRevisionId, 64);
   const stageId = requireText(request.params.stageId, 64);
   const assignmentId = requireText(request.params.assignmentId, 64);
-  const owner = observationProject(database, observationId);
-  if (owner !== projectId) fail("SCOPE_DENIED");
+  const reason = optionalText(request.params.reason, 200) ?? "manual";
+  if (observationProject(database, observationId) !== projectId) fail("SCOPE_DENIED");
   const taskId = revisionTask(database, planRevisionId);
-  requireStage(database, planRevisionId, stageId);
+  const stageName = stageNameOf(database, planRevisionId, stageId);
+  if (stageName === null) fail("INVALID_INPUT");
   requireAssignment(database, projectId, taskId, assignmentId);
-  const binding = latestBinding(database, taskId, stageId);
-  database.run("UPDATE observation SET task_id = ?, run_id = ?, binding_id = ?, pending_review = 0 WHERE id = ?",
-    [taskId, binding.runId, binding.id, observationId]);
+  const attributionId = randomUUID();
+  database.run(`INSERT INTO observation_attribution
+    (id, observation_id, project_id, task_id, stage_id, stage_name, node_id, assignment_id, reason, entry, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
+    [attributionId, observationId, projectId, taskId, stageId, stageName, assignmentId, reason, entry,
+      new Date().toISOString()]);
   recordChange(database, { projectId, entry, action: "observation.assign", objectType: "observation",
     objectId: observationId, fromRevision: null, toRevision: null, result: "succeeded", reason: null });
-  return { observationId, bindingId: binding.id, pendingReview: false };
+  return { observationId, attributionId, taskId, stageId, stageName, assignmentId, pendingReview: false };
 }

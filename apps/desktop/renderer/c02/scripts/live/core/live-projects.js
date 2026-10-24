@@ -14,14 +14,17 @@ function c02ProjectListHtml(projects) {
     + '<th>项目</th><th>根目录</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
 
-/** 重新拉取项目数据并重绘当前页；切换项目后调用。 */
-async function c02ReloadProjectData() {
-  var result = await c02Boot();
+/** 把启动结果写进全局状态与项目指针。 */
+function c02ApplyBootState(result) {
   window.__c02Data = result;
-  if (typeof AppState !== 'undefined') {
-    AppState.scenario = result.live ? 'normal' : 'offline';
-    if (c02StoreCurrentId()) AppState.currentProjectId = c02StoreCurrentId();
-  }
+  if (typeof AppState === 'undefined') return;
+  AppState.scenario = result.live ? 'normal' : 'offline';
+  var current = c02StoreCurrentId();
+  if (current) AppState.currentProjectId = current;
+}
+
+/** 清掉旧的 c02 区块并重取各页数据。 */
+async function c02RefreshBlocks() {
   var blocks = document.querySelectorAll('[id^="c02-"]');
   for (var i = 0; i < blocks.length; i += 1) blocks[i].remove();
   await c02SyncDraftNodes();
@@ -29,17 +32,32 @@ async function c02ReloadProjectData() {
   await c02SyncDraftPlan();
   await c02SyncDraftMembers();
   await c02SyncDraftRecords();
-  var page = (window.AppState && AppState.currentPage) || 'workbench';
+}
+
+/** 回到工作台再跳回原页，保留切换后的落点。 */
+function c02ReturnToPage(page) {
   navigateTo('workbench');
   if (page !== 'workbench') navigateTo(page);
   c02UpdateHeader();
   void c02LoadStats();
 }
 
-/** 切换项目：写当前指针后原地重取数据并重绘（不整页刷新）。 */
+/** 重新拉取项目数据并重绘当前页；切换项目后调用。代次变化后旧响应一律丢弃。 */
+async function c02ReloadProjectData() {
+  var generation = c02BeginGeneration();
+  var result = await c02Boot();
+  if (result.stale || c02Stale(generation)) return;
+  c02ApplyBootState(result);
+  await c02RefreshBlocks();
+  if (c02Stale(generation)) return;
+  c02ReturnToPage((window.AppState && AppState.currentPage) || 'workbench');
+}
+
+/** 切换项目：先结束上一代，再写当前指针并原地重取；旧项目的迟到响应不进新项目。 */
 async function c02SwitchProject(projectId) {
   var bridge = window.myprojecttool;
   if (!bridge) return;
+  c02BeginGeneration();
   try {
     await bridge.setCurrentProject({ projectId: projectId });
     await c02ReloadProjectData();

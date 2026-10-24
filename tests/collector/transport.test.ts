@@ -56,7 +56,7 @@ test("发送成功计入已发送，可重试失败在窗口内重试后成功",
   assert.deepEqual(seen, ["占位一", "占位一"]);
 });
 
-test("持续可重试失败在窗口内重试、超窗记缺口，不可重试失败立即记缺口", /** 验证退避重试不会无限排队，也不在窗口内提前丢弃。 */ async () => {
+test("持续可重试失败在窗口内重试、超窗转为待补送，不可重试失败立即记缺口", /** 验证退避重试不会无限排队，也不在窗口内提前丢弃。 */ async () => {
   let calls = 0;
   const alwaysRetry = new ObservationQueue(/** 始终返回可重试失败。 */ async (): Promise<SendOutcome> => {
     calls += 1;
@@ -65,7 +65,8 @@ test("持续可重试失败在窗口内重试、超窗记缺口，不可重试�
   alwaysRetry.enqueue(item(1, "占位二"));
   await alwaysRetry.drain();
   assert.equal(calls > 2, true);
-  assert.equal(alwaysRetry.state.gaps, 1);
+  assert.equal(alwaysRetry.state.deferred, 1);
+  assert.equal(alwaysRetry.state.gaps, 0);
   assert.equal(alwaysRetry.state.items, 0);
   const hardFail = new ObservationQueue(/** 直接返回不可重试失败。 */ async (): Promise<SendOutcome> => "failed");
   hardFail.enqueue(item(1, "占位三"));

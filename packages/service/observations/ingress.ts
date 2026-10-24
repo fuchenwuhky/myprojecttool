@@ -210,9 +210,10 @@ function acceptObservation(database: ServiceDatabase, parsed: unknown, response:
   try {
     const outcome = database.transact(/** 观察记录与重复计数在同一事务内提交。 */ () => storeObservation(database, submission));
     respond(response, 200, { ok: true, observationId: outcome.observationId, pendingReview: outcome.pendingReview,
-      duplicate: outcome.duplicate });
-  } catch {
-    respond(response, 503, { ok: false, error: "STORAGE_UNAVAILABLE" });
+      duplicate: outcome.duplicate, updated: outcome.updated });
+  } catch (error) {
+    const code = error instanceof OperationError ? error.code : "STORAGE_UNAVAILABLE";
+    respond(response, statusOf(code), { ok: false, error: code });
   }
 }
 
@@ -238,8 +239,9 @@ function acceptSessionCandidate(database: ServiceDatabase, parsed: unknown, resp
  *  返回 null 表示可以继续处理；否则返回本次提交应回复的稳定拒绝。 */
 function checkGrantBoundary(database: ServiceDatabase, sourceId: string,
   collector: CollectorContext | null): Rejection | null {
-  const source = database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
+  const source = database.get<{ project_id: string; enabled: number }>("SELECT project_id, enabled FROM source WHERE id = ?", [sourceId]);
   if (!source) return null;
+  if (source.enabled !== 1) return { status: 403, error: "SOURCE_UNAVAILABLE" };
   if (isProjectGrantValid(database, source.project_id)) return null;
   revokeSourcesWithoutGrant(database, collector, "接收时核对目录授权", { forceConfigCheck: true });
   return { status: 403, error: "SOURCE_UNAVAILABLE" };

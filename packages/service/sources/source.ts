@@ -13,6 +13,7 @@ import type { SourceRow } from "../permissions/rows.js";
 import { isProjectGrantValid, requireProject, requireProjectPath, requireSource } from "../permissions/scope.js";
 import { revokeSourcesWithoutGrant, invalidateStaleConfig } from "./revocation.js";
 import type { ServiceDatabase } from "../storage/database.js";
+import { findToolByToolName } from "../../collectors/registry/tools.js";
 
 /** 启用来源时的默认发现窗口秒数；有界，仅启用动作触发。 */
 const DEFAULT_DISCOVERY_SECONDS = 120;
@@ -35,10 +36,20 @@ function readCapabilities(value: string): SourceCapabilities {
 /** 把存储行映射成共用来源类型；连接状态与发现窗口按实际存储值返回。 */
 export function toSource(row: SourceRow): Source {
   return { id: row.id, projectId: row.project_id, toolName: row.tool_name, toolVersion: row.tool_version,
+    format: row.tool_format ?? "unknown", license: row.tool_license ?? "未登记", licenseStatus:
+    row.tool_license_status === "declared" ? "declared" : "unknown",
     entryKind: row.entry_kind, connectionState: row.connection_state as Source["connectionState"],
     capabilities: readCapabilities(row.capabilities), allowedRoot: row.allowed_root,
     lastVerifiedAt: row.last_verified_at, enabled: row.enabled === 1, createdAt: row.created_at,
-    revision: row.revision, discoveryExpiresAt: row.discovery_expires_at };
+    revision: row.revision, discoveryExpiresAt: row.discovery_expires_at, lastSuccessAt: null };
+}
+
+/** 来源最近一次成功时间：扫描批次与已接收观察取较晚者；两者都没有时为空。 */
+function lastSuccessAt(database: ServiceDatabase, sourceId: string): string | null {
+  const scan = database.get<{ at: string | null }>("SELECT MAX(last_success_at) AS at FROM scan_batch WHERE source_id = ?", [sourceId]);
+  const received = database.get<{ at: string | null }>("SELECT MAX(received_at) AS at FROM observation WHERE source_id = ?", [sourceId]);
+  const values = [scan?.at ?? null, received?.at ?? null].filter(/** 去掉空值。 */ (value): value is string => value !== null);
+  return values.length === 0 ? null : values.sort()[values.length - 1] ?? null;
 }
 
 /** 读取可选发现窗口秒数：缺失为不登记窗口，出现时必须是正整数，上限由发现模块校验。 */
@@ -84,6 +95,10 @@ export function registerSource(database: ServiceDatabase, request: RequestEnvelo
   const toolName = requireText(request.params.toolName, 100);
   const toolVersion = requireText(request.params.toolVersion, 100);
   const entryKind = requireText(request.params.entryKind, 100);
+  const tool = findToolByToolName(toolName);
+  const format = optionalText(request.params.format, 100) ?? tool?.format ?? "unknown";
+  const license = optionalText(request.params.license, 200) ?? tool?.license ?? "未登记";
+  const licenseStatus = tool?.licenseStatus ?? "unknown";
   // F04a：页面传来的目录必须与本项目已授权的可信目录一致，不直接采信文本。
   const requestedRoot = optionalText(request.params.allowedRoot, 512);
   const allowedRoot = requestedRoot === null ? null : requireProjectPath(database, project, requestedRoot);
@@ -91,10 +106,11 @@ export function registerSource(database: ServiceDatabase, request: RequestEnvelo
   const initial = initialSourceState();
   const id = randomUUID();
   database.run(`INSERT INTO source
-    (id, project_id, tool_name, tool_version, entry_kind, connection_state, capabilities, allowed_root, last_verified_at, enabled, created_at, revision)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, 1)`,
-    [id, projectId, toolName, toolVersion, entryKind, initial.connectionState, JSON.stringify(initial.capabilities),
-      allowedRoot, new Date().toISOString()]);
+    (id, project_id, tool_name, tool_version, tool_format, tool_license, tool_license_status, entry_kind,
+      connection_state, capabilities, allowed_root, last_verified_at, enabled, created_at, revision)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, 1)`,
+    [id, projectId, toolName, toolVersion, format, license, licenseStatus, entryKind, initial.connectionState,
+      JSON.stringify(initial.capabilities), allowedRoot, new Date().toISOString()]);
   if (discoverySeconds !== null) openDiscoveryWindow(database, id, discoverySeconds, new Date());
   recordChange(database, { projectId, entry, action: "source.register", objectType: "source", objectId: id,
     fromRevision: null, toRevision: 1, result: "succeeded", reason: null });
@@ -110,11 +126,13 @@ export function readSources(database: ServiceDatabase, request: RequestEnvelope)
   const sourceId = optionalText(request.params.sourceId, 64);
   if (sourceId !== null) {
     const row = requireSource(database, projectId, sourceId);
-    return { sources: [toSource(row)], discovery: discoveryOf(database, row, new Date()) };
+    return { sources: [{ ...toSource(row), lastSuccessAt: lastSuccessAt(database, row.id) }],
+      discovery: discoveryOf(database, row, new Date()) };
   }
   const limit = readLimit(request.params.limit);
   const rows = database.all<SourceRow>("SELECT * FROM source WHERE project_id = ? ORDER BY created_at LIMIT ?", [projectId, limit]);
-  return { sources: rows.map(toSource), discovery: { windowExpiresAt: null, candidates: [] } };
+  return { sources: rows.map(/** 附上最近成功时间。 */ (row) => ({ ...toSource(row),
+    lastSuccessAt: lastSuccessAt(database, row.id) })), discovery: { windowExpiresAt: null, candidates: [] } };
 }
 
 /** 一次启停所需的上下文；打包传递以保持参数个数在约定范围内。 */

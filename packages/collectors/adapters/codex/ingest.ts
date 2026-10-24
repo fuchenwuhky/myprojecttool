@@ -1,45 +1,66 @@
 /**
  * @file ingest.ts
- * @description 把 Codex 会话日志增量写入 observation：偏移复用通用实现，按 `ordinal` 去重，
- *  `session_meta` 记为会话开始，其余记工具活动。
+ * @description 把 Codex 会话日志增量写入 observation：按字节偏移读取、按内容键去重，
+ *  原地改写记修订；游标只在结果落稳后前进，轮转或截断时从头重读。
  */
 import type { ServiceDatabase } from "../../../service/storage/database.js";
-import { storeObservation } from "../../../service/observations/observation.js";
-import { readCodexLog, type CodexEvent } from "./read.js";
-import { readOffset, writeOffset } from "../qoder/ingest.js";
+import { readOffsetState, resolveOffset, writeOffsetState } from "../offset.js";
+import { countOutcome, emptyCounts, itemRefOf, problemOutcome, storeEventItem, type ItemOutcome,
+  type ScanCounts } from "../store.js";
+import { readCodexLog } from "./read.js";
 
-/** 一次入库结果。 */
-export interface CodexIngestResult {
+/** 一次入库结果：新增、重复、更新、坏行、新偏移与逐项结果。 */
+export interface CodexIngestResult extends ScanCounts {
   readonly stored: number;
   readonly errors: number;
+  readonly rejected: number;
+  readonly missing: number;
   readonly nextOffset: number;
+  readonly items: readonly ItemOutcome[];
+  readonly offsetPersisted: boolean;
 }
 
-/** 日志类型映射到允许的观察类型。 */
+/** 日志类型映射到允许的观察类型；`session_meta` 记为会话开始。 */
 function kindOf(type: string): "session_start" | "tool_activity" {
   return type === "session_meta" ? "session_start" : "tool_activity";
 }
 
-/** 落一条事件；缺序号无法去重时跳过。 */
-function storeEvent(database: ServiceDatabase, sourceId: string, sessionRef: string, event: CodexEvent): boolean {
-  if (event.sequence === null) return false;
-  storeObservation(database, { sourceId, sessionRef, kind: kindOf(event.kind), eventSequence: event.sequence,
-    occurredAt: event.occurredAt, summary: event.summary, bindingVersion: null });
-  return true;
+/** 把问题行转成账本项；标签只含会话与行号。 */
+function problemItem(sessionRef: string, problem: { lineNo: number; contentKey: string;
+  category: "failed" | "rejected"; reason: string }): ItemOutcome {
+  return problemOutcome(itemRefOf(sessionRef, null, problem.contentKey), `${sessionRef}#${problem.lineNo}`,
+    problem.category, problem.reason);
 }
 
-/** 增量读取一个 Codex 日志并入 observation。 */
+/** 增量读取一个 Codex 日志并入库；返回新偏移与逐项结果。 */
 export function ingestCodexLog(database: ServiceDatabase, options: {
   readonly sourceId: string; readonly sessionRef: string; readonly logPath: string; readonly offsetPath: string;
 }): CodexIngestResult {
-  const offset = readOffset(options.offsetPath);
-  const result = readCodexLog(options.logPath, offset);
-  let stored = 0;
-  let errors = result.errors;
-  for (const event of result.events) {
-    if (storeEvent(database, options.sourceId, options.sessionRef, event)) stored += 1;
-    else errors += 1;
+  const resolved = resolveOffset(options.logPath, readOffsetState(options.offsetPath));
+  const result = readCodexLog(options.logPath, resolved.offset);
+  const counts = emptyCounts();
+  const items: ItemOutcome[] = [];
+  if (resolved.rotated) {
+    const rotated = problemOutcome(itemRefOf(options.sessionRef, null, "rotated"), `${options.sessionRef}#rotated`,
+      "missing", "LOG_ROTATED");
+    items.push(rotated);
+    countOutcome(counts, rotated);
   }
-  writeOffset(options.offsetPath, result.nextOffset);
-  return { stored, errors, nextOffset: result.nextOffset };
+  for (const problem of result.problems) {
+    const item = problemItem(options.sessionRef, problem);
+    items.push(item);
+    countOutcome(counts, item);
+  }
+  for (const event of result.events) {
+    const item = storeEventItem(database, { sourceId: options.sourceId, sessionRef: options.sessionRef,
+      kind: kindOf(event.kind), eventSequence: event.sequence, occurredAt: event.occurredAt,
+      summary: event.summary, contentKey: event.contentKey, label: `${options.sessionRef}#${event.lineNo}` });
+    items.push(item);
+    countOutcome(counts, item);
+  }
+  counts.discovered = items.length;
+  counts.supported = result.events.length;
+  const offsetPersisted = writeOffsetState(options.offsetPath, result.nextOffset, options.logPath);
+  return { ...counts, stored: counts.succeeded, errors: counts.failed, rejected: counts.rejected,
+    missing: counts.missing, nextOffset: result.nextOffset, items, offsetPersisted };
 }

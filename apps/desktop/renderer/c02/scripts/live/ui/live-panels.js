@@ -17,12 +17,15 @@ async function c02LoadRecords(mode) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
+  var generation = c02Generation();
   try {
     var result = await bridge.listObservations(c02RecordParams(projectId, mode));
+    if (c02Stale(generation)) return;
     window.__c02RecordState = c02NextRecordState(window.__c02RecordState, result, mode);
     await c02LoadRecordTotal(projectId);
     await c02LoadRecordKinds(projectId);
     await c02LoadRecordSessions(projectId);
+    if (c02Stale(generation)) return;
     c02RenderRecords(window.__c02RecordState.items, mode || 'all');
   } catch { /* 记录读取失败不打扰用户 */ }
 }
@@ -77,10 +80,12 @@ async function c02LoadMoreRecords() {
   var projectId = c02ProjectId();
   var state = window.__c02RecordState;
   if (!bridge || projectId === null || !state || !state.cursor) return;
+  var generation = c02Generation();
   try {
     var params = c02RecordParams(projectId, state.mode);
     params.cursor = state.cursor;
     var result = await bridge.listObservations(params);
+    if (c02Stale(generation)) return;
     state.items = state.items.concat(c02ItemsOf(result));
     state.cursor = result.data ? result.data.nextCursor : null;
     c02RenderRecords(state.items, state.mode);
@@ -116,16 +121,31 @@ function c02RenderNodes(nodes, issues) {
   if (close) close.onclick = /** 关闭节点面板。 */ function closePanel() { panel.remove(); };
 }
 
+/** 取当前数据里的首个项目编号；没有时返回 null。 */
+function c02PrimaryId() {
+  var ids = window.__c02Data && window.__c02Data.ids;
+  return ids && ids.length > 0 ? ids[0] : null;
+}
+
+/** 读取节点树；读取失败返回 null，由调用方静默跳过。 */
+async function c02NodeTreeOf(bridge, projectId) {
+  try {
+    var result = await bridge.nodeTree({ projectId: projectId });
+    return (result && result.data) || {};
+  } catch {
+    return null;
+  }
+}
+
 /** 读取真实节点树并渲染。 */
 async function c02LoadNodes() {
   var bridge = window.myprojecttool;
-  var ids = window.__c02Data && window.__c02Data.ids;
-  if (!bridge || !ids || ids.length === 0) return;
-  try {
-    var result = await bridge.nodeTree({ projectId: ids[0] });
-    var data = (result && result.data) || {};
-    c02RenderNodes(data.nodes || [], data.issues || []);
-  } catch { /* 节点读取失败不打扰用户 */ }
+  var projectId = c02PrimaryId();
+  if (!bridge || projectId === null) return;
+  var generation = c02Generation();
+  var data = await c02NodeTreeOf(bridge, projectId);
+  if (data === null || c02Stale(generation)) return;
+  c02RenderNodes(data.nodes || [], data.issues || []);
 }
 
 /** 统计在职角色 id；结束时间非空视为已离任。 */
@@ -176,9 +196,11 @@ async function c02LoadMembers() {
   var bridge = window.myprojecttool;
   var ids = window.__c02Data && window.__c02Data.ids;
   if (!bridge || !ids || ids.length === 0) return;
+  var generation = c02Generation();
   try {
     var roles = c02ItemsOf(await bridge.listRoles({ projectId: ids[0] }));
     var assignments = c02ItemsOf(await bridge.listAssignments({ projectId: ids[0] }));
+    if (c02Stale(generation)) return;
     c02RenderMembers(roles, assignments);
   } catch { /* 成员读取失败不打扰用户 */ }
 }
@@ -235,8 +257,11 @@ async function c02LoadEvidence() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
+  var generation = c02Generation();
   try {
-    c02RenderEvidence(c02ItemsOf(await bridge.listEvidence({ projectId })));
+    var result = await bridge.listEvidence({ projectId });
+    if (c02Stale(generation)) return;
+    c02RenderEvidence(c02ItemsOf(result));
   } catch { /* 证据读取失败不打扰用户 */ }
 }
 
@@ -245,8 +270,10 @@ async function c02LoadGit() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
+  var generation = c02Generation();
   try {
     var result = await bridge.readGit({ projectId });
+    if (c02Stale(generation)) return;
     c02RenderGit((result && result.data) || null);
   } catch { /* 仓库读取失败不打扰用户 */ }
 }
@@ -389,13 +416,16 @@ async function c02LoadPlan() {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null) return;
+  var generation = c02Generation();
   var taskId = await c02FirstTask(bridge, projectId);
+  if (c02Stale(generation)) return;
   if (taskId === null) {
     c02Panel('c02-live-plan-panel', '真实计划', '<div style="padding:8px 0;color:#6b7280">该项目还没有任务</div>');
     return;
   }
   try {
     var plan = (await bridge.readPlan({ taskId })).data;
+    if (c02Stale(generation)) return;
     if (!plan) {
       c02Panel('c02-live-plan-panel', '真实计划', '<div style="padding:8px 0;color:#6b7280">该任务还没有计划版本</div>');
       return;

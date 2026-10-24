@@ -19,13 +19,18 @@ export interface QueuedObservation {
 /** 发送结果：成功、可重试失败或不可重试失败。 */
 export type SendOutcome = "sent" | "retry" | "failed";
 
-/** 队列实际状态：条数、字节数、已发送数、重试数与缺口计数。 */
+/** 队列实际状态：条数、字节数、已发送数、重试数、缺口与超窗保留数。 */
 export interface QueueState {
   readonly items: number;
   readonly bytes: number;
   readonly sent: number;
   readonly retried: number;
   readonly gaps: number;
+  /** 超出重试窗口、已退出内存但保留在落盘队列等待重启补送的条数。 */
+  readonly deferred: number;
+  /** 落盘队列当前条数与因上限丢弃的累计条数。 */
+  readonly spooled: number;
+  readonly dropped: number;
 }
 
 /** 队列可注入的行为：落盘、退避与时间来源；测试用短预算，生产用默认值。 */
@@ -62,8 +67,11 @@ export class ObservationQueue {
   private sent = 0;
   private retried = 0;
   private gaps = 0;
+  private deferred = 0;
   private draining: Promise<void> | undefined;
   private closed = false;
+  private readonly closedSignal: Promise<void>;
+  private releaseClosed!: () => void;
 
   /** 绑定实际发送函数与可选落盘；不落盘时退化为纯内存队列。 */
   constructor(private readonly send: (payload: string, timeoutMs: number) => Promise<SendOutcome>, options: QueueOptions = {}) {
@@ -71,6 +79,9 @@ export class ObservationQueue {
     this.backoffMs = options.backoffMs ?? RETRY_BACKOFF_MS;
     this.windowMs = options.windowMs ?? RETRY_WINDOW_MS;
     this.sleep = options.sleep ?? defaultSleep;
+    this.closedSignal = new Promise(/** 关闭时立即唤醒退避等待。 */ (resolve) => {
+      this.releaseClosed = resolve;
+    });
   }
 
   /** 入队一条观察；单条超限或达到条数／总字节上限时拒绝入队并累加缺口计数。 */
@@ -104,8 +115,15 @@ export class ObservationQueue {
   /** 关闭队列：清空内存待发并停止后续入队与发送；落盘内容保留，供下次启动补送。 */
   close(): void {
     this.closed = true;
+    this.releaseClosed();
     this.pending.length = 0;
     this.bytes = 0;
+  }
+
+  /** 退避等待；关闭时立即结束，不留下无法回收的等待。 */
+  private async pause(ms: number): Promise<void> {
+    if (this.closed) return;
+    await Promise.race([this.sleep(ms), this.closedSignal]);
   }
 
   /** 排空当前队列；可重试失败在退避窗内持续重试，超出窗口才丢弃并记缺口。 */
@@ -131,12 +149,12 @@ export class ObservationQueue {
           continue;
         }
         if (Date.now() - head.startedAt >= this.windowMs) {
-          this.complete(head, "gaps");
+          this.defer(head);
           continue;
         }
         head.attempts += 1;
         this.retried += 1;
-        await this.sleep(this.backoffFor(head.attempts));
+        await this.pause(this.backoffFor(head.attempts));
       }
     } finally {
       this.draining = undefined;
@@ -158,8 +176,18 @@ export class ObservationQueue {
     this.spool?.remove(head.item.eventIdentity);
   }
 
+  /** 超出窗口：退出内存但保留落盘条目，重开插件后继续补送，并记一次延后。 */
+  private defer(head: PendingItem): void {
+    if (this.closed) return;
+    this.pending.shift();
+    this.bytes -= head.bytes;
+    this.deferred += 1;
+  }
+
   /** 读取当前队列状态；用于诊断与证明登记实际计数。 */
   get state(): QueueState {
-    return { items: this.pending.length, bytes: this.bytes, sent: this.sent, retried: this.retried, gaps: this.gaps };
+    return { items: this.pending.length, bytes: this.bytes, sent: this.sent, retried: this.retried,
+      gaps: this.gaps, deferred: this.deferred, spooled: this.spool?.items ?? 0,
+      dropped: this.spool?.dropped ?? 0 };
   }
 }

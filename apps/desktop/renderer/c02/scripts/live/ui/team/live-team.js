@@ -9,8 +9,10 @@ async function c02SyncDraftMembers() {
   if (!bridge || projectId === null) return 0;
   var rows = c02DraftRows(projectId);
   if (rows.length === 0) return 0;
+  var generation = c02Generation();
   try {
     var roles = c02ItemsOf(await bridge.projectRoles({ projectId: projectId }));
+    if (c02Stale(generation)) return 0;
     var active = [];
     roles.forEach(/** 每个角色的在岗人员展开成一行。 */ function role(role) {
       (role.assignees || []).forEach(/** 生成一行在岗记录。 */ function person(person) {

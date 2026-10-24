@@ -2,6 +2,19 @@
  * C02 Git 页：分支分组下拉与提交表渲染。
  */
 
+/** 把真实提交映射成 P07 页面使用的形状；父关系服务未提供时留空，不猜测。 */
+function c02DraftCommits(data) {
+  if (!data || data.isRepo !== true) return [];
+  return (data.commits || []).map(/** 逐条映射。 */ function map(commit) {
+    return {
+      hash: (commit.hash || '').slice(0, 8), fullHash: commit.hash || '',
+      message: commit.subject || '', author: commit.author || '未提供',
+      date: commit.committedAt || '', branch: data.current || '未提供分支',
+      parents: null, parentRelation: 'unknown'
+    };
+  });
+}
+
 /** 分支名归组：按前缀落到 main/backend/frontend/c02 设计/codex/其它。 */
 function c02BranchGroup(name) {
   if (name === 'main') return 'main';
@@ -71,6 +84,18 @@ function c02InsertBlock(id, anchor, html) {
   return block;
 }
 
+/** 证据为空时回退到仓库文档索引。 */
+function c02ArtifactsEmpty(anchor) {
+  return c02RenderDocIndex(anchor, 'c02-artifacts-page', ['delivery', 'acceptance', 'plan'], '仓库文档（交付与证据）');
+}
+
+/** 插入证据区块并绑定刷新按钮。 */
+function c02InsertArtifacts(anchor, evidence) {
+  var block = c02InsertBlock('c02-artifacts-page', anchor, c02ArtifactsPageHtml(evidence));
+  var refresh = block && block.querySelector('[data-c02-artifacts-refresh]');
+  if (refresh) refresh.onclick = /** 重新拉取证据。 */ function refreshClick() { void c02RenderArtifactsPage(); };
+}
+
 /** 读取证据并插入证据页。 */
 async function c02RenderArtifactsPage() {
   var bridge = window.myprojecttool;
@@ -80,16 +105,12 @@ async function c02RenderArtifactsPage() {
     return element.textContent.trim().startsWith('成品与证据');
   });
   if (!anchor) return;
+  var generation = c02Generation();
   try {
     var evidence = (await bridge.listEvidence({ projectId: projectId })).data;
+    if (c02Stale(generation)) return;
     var items = (evidence && evidence.items) || [];
-    if (items.length === 0) {
-      await c02RenderDocIndex(anchor, 'c02-artifacts-page', ['delivery', 'acceptance', 'plan'], '仓库文档（交付与证据）');
-      return;
-    }
-    var html = c02ArtifactsPageHtml(evidence);
-    var block = c02InsertBlock('c02-artifacts-page', anchor, html);
-    var refresh = block && block.querySelector('[data-c02-artifacts-refresh]');
-    if (refresh) refresh.onclick = /** 重新拉取证据。 */ function refreshClick() { void c02RenderArtifactsPage(); };
+    if (items.length === 0) return c02ArtifactsEmpty(anchor);
+    c02InsertArtifacts(anchor, evidence);
   } catch { /* 证据读取失败保留原页面 */ }
 }

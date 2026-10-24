@@ -186,7 +186,9 @@ async function c02RenderDocIndex(anchor, blockId, categories, title) {
   var bridge = window.myprojecttool;
   var projectId = c02ProjectId();
   if (!bridge || projectId === null || anchor === null) return null;
+  var generation = c02Generation();
   var data = (await bridge.indexDocs({ projectId: projectId })).data || { items: [], totals: {} };
+  if (c02Stale(generation)) return null;
   var items = data.items || [];
   var sections = categories.map(/** 生成分类区块。 */ function section(category) {
     var list = items.filter(/** 取该分类。 */ function pick(item) { return item.category === category; });

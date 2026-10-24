@@ -104,6 +104,9 @@ export interface SourceRow {
   readonly project_id: string;
   readonly tool_name: string;
   readonly tool_version: string;
+  readonly tool_format: string | null;
+  readonly tool_license: string | null;
+  readonly tool_license_status: string;
   readonly entry_kind: string;
   readonly connection_state: string;
   readonly capabilities: string;
@@ -167,8 +170,61 @@ export interface ObservationRow {
   readonly occurred_at: string | null;
   readonly received_at: string;
   readonly summary: string;
+  readonly content_key: string;
+  readonly content_revision: number;
   readonly pending_review: number;
   readonly duplicate_count: number;
+}
+
+export interface ScanBatchRow {
+  readonly id: string;
+  readonly project_id: string;
+  readonly source_id: string | null;
+  readonly agent: string;
+  readonly root_dir: string;
+  readonly status: string;
+  readonly reason: string | null;
+  readonly started_at: string;
+  readonly finished_at: string | null;
+  readonly discovered: number;
+  readonly supported: number;
+  readonly succeeded: number;
+  readonly duplicates: number;
+  readonly updated: number;
+  readonly rejected: number;
+  readonly failed: number;
+  readonly missing: number;
+  readonly last_success_at: string | null;
+}
+
+export interface ScanEntryRow {
+  readonly id: string;
+  readonly batch_id: string;
+  readonly project_id: string;
+  readonly source_id: string | null;
+  readonly agent: string;
+  readonly item_ref: string;
+  readonly label: string;
+  readonly category: string;
+  readonly reason: string | null;
+  readonly format: string | null;
+  readonly occurred_at: string | null;
+  readonly recorded_at: string;
+  readonly observation_id: string | null;
+}
+
+export interface ObservationAttributionRow {
+  readonly id: string;
+  readonly observation_id: string;
+  readonly project_id: string;
+  readonly task_id: string;
+  readonly stage_id: string | null;
+  readonly stage_name: string;
+  readonly node_id: string | null;
+  readonly assignment_id: string;
+  readonly reason: string;
+  readonly entry: string;
+  readonly created_at: string;
 }
 
 export interface AuditRow {

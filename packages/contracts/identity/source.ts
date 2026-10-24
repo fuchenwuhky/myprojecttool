@@ -18,6 +18,11 @@ export interface Source {
   readonly projectId: string;
   readonly toolName: string;
   readonly toolVersion: string;
+  /** 日志或入口格式标识；未登记写 unknown。 */
+  readonly format: string;
+  /** 许可文字；未取得文本时写未知说明。 */
+  readonly license: string;
+  readonly licenseStatus: "declared" | "unknown";
   readonly entryKind: string;
   readonly connectionState: ConnectionState;
   readonly capabilities: SourceCapabilities;
@@ -27,6 +32,8 @@ export interface Source {
   readonly createdAt: string;
   readonly revision: number;
   readonly discoveryExpiresAt: string | null;
+  /** 最近一次扫描或接收成功的时间；未知时为 null，不按连接状态推断。 */
+  readonly lastSuccessAt: string | null;
 }
 
 export interface SourceRegisterInput {

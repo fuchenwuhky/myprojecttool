@@ -180,9 +180,10 @@ function renderProcessNode(node, selectedNode, position) {
     </button>`;
 }
 
-/** 记录归属文案：关联到节点显示可点击标题；服务未提供归属时如实说明。 */
+/** 记录归属文案：关联到节点显示可点击标题；没有节点时只写账本步骤名或“未知”。 */
 function renderRecordAssignment(rec, node, pending) {
   if (node) return `<button class="text-link record-task" data-view-action="node-detail" data-id="${escapeHtml(node.id)}" title="${escapeHtml(node.title)}">${escapeHtml(node.title)}</button>`;
+  if (rec.stepName && rec.stepName !== '未知') return `<span>${escapeHtml(rec.stepName)}</span>`;
   return `<span>${pending ? '尚未确认归属' : '未关联工序'}</span>`;
 }
 
@@ -198,8 +199,10 @@ function renderRecordRow(rec, proj) {
       <details class="record-details"><summary>${escapeHtml(rec.type)} · 查看原文</summary>
         <p>${escapeHtml(rec.content)}</p>
         <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(rec.tool)}</dd>
-          <dt>会话</dt><dd>${escapeHtml(rec.session)}</dd><dt>发生时间</dt><dd>${escapeHtml(rec.occurredAt)}</dd>
-          <dt>接收时间</dt><dd>${escapeHtml(rec.receivedAt)}</dd><dt>归属</dt><dd>${escapeHtml(rec.associatedNode)}</dd></dl>
+          <dt>会话</dt><dd>${escapeHtml(rec.session)}</dd><dt>发生时间</dt><dd>${escapeHtml(rec.occurredAt || '未提供')}</dd>
+          <dt>接收时间</dt><dd>${escapeHtml(rec.receivedAt || '未提供')}</dd>
+          <dt>可见时间</dt><dd>${escapeHtml(rec.visibleAt || '未提供')}</dd>
+          <dt>步骤</dt><dd>${escapeHtml(rec.stepName || '未知')}</dd></dl>
       </details>
     </td>
     <td>${escapeHtml(toolName(rec.tool))}</td>

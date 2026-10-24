@@ -88,7 +88,7 @@ test("接收端恢复后队列补送落盘条目且不重复落盘", /** 验证�
   }
 });
 
-test("离线超过重试窗口才丢弃并记缺口", /** 验证持续可重试失败在窗口内保留、超窗后计缺口。 */ async () => {
+test("离线超过重试窗口仍保留落盘条目，重开后补送", /** 验证超窗不丢条目、下次启动继续补送。 */ async () => {
   const dir = mkdtempSync(join(tmpdir(), "c01-spool-"));
   try {
     const spool = createSpool(dir);
@@ -102,8 +102,21 @@ test("离线超过重试窗口才丢弃并记缺口", /** 验证持续可重试�
     await spool.flush();
     assert.equal(calls > 2, true);
     assert.equal(queue.state.sent, 0);
-    assert.equal(queue.state.gaps, 1);
-    assert.deepEqual(spool.load(), []);
+    assert.equal(queue.state.deferred, 1);
+    assert.equal(queue.state.gaps, 0);
+    assert.equal(spool.load().length, 1);
+    const reopened = createSpool(dir);
+    const sent: string[] = [];
+    const next = new ObservationQueue(/** 重开后发送成功。 */ async (payload: string): Promise<SendOutcome> => {
+      sent.push(payload);
+      return "sent";
+    }, { spool: reopened, backoffMs: 1, windowMs: 100, sleep: noWait });
+    next.restore(reopened.load());
+    await next.drain();
+    await reopened.flush();
+    assert.equal(sent.length, 1);
+    assert.equal(next.state.sent, 1);
+    assert.equal(reopened.items, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

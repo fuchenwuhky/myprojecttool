@@ -7,15 +7,17 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ServiceDatabase } from "../storage/database.js";
-import { upsertAgentRoot } from "./roots.js";
+import { addAgentRoots } from "./roots.js";
+import { recordAgentScan } from "../scan/agent.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
 import { scanCodexRoot } from "../../collectors/adapters/codex/scan.js";
 import { scanGeminiRoot } from "../../collectors/adapters/gemini/scan.js";
 
-/** 单个智能体的接入结果。 */
+/** 单个智能体的接入结果；`sessions` 为本次纳入候选的会话数。 */
 export interface ConnectResult {
   readonly agent: string;
   readonly rootDir: string;
+  readonly sessions: number;
   readonly stored: number;
   readonly error: string | null;
 }
@@ -45,7 +47,7 @@ function childDirs(root: string): readonly string[] {
 }
 
 /** 收集候选会话目录：自身含 jsonl 的目录与其子目录候选。 */
-function candidates(root: string, depth: number): readonly { dir: string; time: number }[] {
+function candidates(root: string, depth: number): { dir: string; time: number }[] {
   const found: { dir: string; time: number }[] = [];
   for (const child of childDirs(root)) {
     if (hasJsonl(child)) found.push({ dir: child, time: statSync(child).mtimeMs });
@@ -56,11 +58,18 @@ function candidates(root: string, depth: number): readonly { dir: string; time: 
 
 /** 找最新的会话目录；没有候选返回 null。 */
 export function newestSessionDir(root: string, depth = 0): string | null {
+  const [first] = newestSessionDirs(root, 1, depth);
+  return first ?? null;
+}
+
+/** 按修改时间取最近的若干个会话目录；每个工具至少纳入两个候选，避免只看最新一个。 */
+export function newestSessionDirs(root: string, count = 2, depth = 0): readonly string[] {
   const found = candidates(root, depth);
-  if (found.length === 0) return null;
-  return found.reduce(/** 取 mtime 最大者。 */ function pick(best, item) {
-    return item.time > best.time ? item : best;
-  }).dir;
+  return found.sort(/** 按修改时间倒序。 */ function byTime(a, b) {
+    return b.time - a.time;
+  }).slice(0, count).map(/** 取目录路径。 */ function dir(item) {
+    return item.dir;
+  });
 }
 
 
@@ -91,38 +100,57 @@ function dshConnected(): string | null {
   }
 }
 
-/** 扫描单个智能体的最新会话；参数合并成一个对象以保持接口简单。 */
+/** 取来源所属项目；来源不存在返回 null。 */
+function projectOf(database: ServiceDatabase, sourceId: string): string | null {
+  const row = database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
+  return row?.project_id ?? null;
+}
+
+/** 扫描一个会话目录并记账；来源不存在时返回 0。 */
 function scanOne(database: ServiceDatabase, target: {
   readonly sourceId: string; readonly dataDir: string;
   readonly agent: "qoder" | "codex" | "gemini"; readonly dir: string;
 }): number {
   const { sourceId, dataDir, agent, dir } = target;
-  if (agent === "gemini") return scanGeminiRoot(database, { sourceId, rootDir: dir }).stored;
+  const projectId = projectOf(database, sourceId);
+  if (projectId === null) return 0;
+  const options = { projectId, sourceId, agent, rootDir: dir };
+  if (agent === "gemini") {
+    return recordAgentScan(database, options, /** 扫描 Gemini。 */ () =>
+      scanGeminiRoot(database, { sourceId, rootDir: dir })).stored;
+  }
   const offsetDir = join(dataDir, `${agent}-offsets`, sourceId);
-  if (agent === "qoder") return scanQoderRoot(database, { sourceId, rootDir: dir, offsetDir }).stored;
-  return scanCodexRoot(database, { sourceId, rootDir: dir, offsetDir }).stored;
+  if (agent === "qoder") {
+    return recordAgentScan(database, options, /** 扫描 Qoder。 */ () =>
+      scanQoderRoot(database, { sourceId, rootDir: dir, offsetDir })).stored;
+  }
+  return recordAgentScan(database, options, /** 扫描 Codex。 */ () =>
+    scanCodexRoot(database, { sourceId, rootDir: dir, offsetDir })).stored;
 }
 
-/** 探测并接入最近使用的智能体；返回每个智能体的结果。 */
+/** 探测并接入最近使用的智能体；每个工具取最近两个会话，返回每个工具的结果。 */
 export function autoConnectAgents(database: ServiceDatabase, dataDir: string, sourceId: string): readonly ConnectResult[] {
   const results: ConnectResult[] = [];
   for (const item of agentRoots()) {
     if (item.agent === "dsh") {
       const health = dshConnected();
-      results.push({ agent: "dsh", rootDir: health ?? item.root, stored: 0,
+      results.push({ agent: "dsh", rootDir: health ?? item.root, sessions: 0, stored: 0,
         error: health === null ? '插件健康文件不存在' : null });
       continue;
     }
-    const dir = newestSessionDir(item.root);
-    if (dir === null) {
-      results.push({ agent: item.agent, rootDir: item.root, stored: 0, error: '未找到会话目录' });
+    const agent = item.agent;
+    const dirs = newestSessionDirs(item.root, 2);
+    if (dirs.length === 0) {
+      results.push({ agent, rootDir: item.root, sessions: 0, stored: 0, error: '未找到会话目录' });
       continue;
     }
-    upsertAgentRoot(dataDir, { sourceId, agent: item.agent, rootDir: dir });
+    addAgentRoots(dataDir, dirs.map(/** 每个会话目录一条登记。 */ (dir) => ({ sourceId, agent, rootDir: dir })));
     try {
-      results.push({ agent: item.agent, rootDir: dir, stored: scanOne(database, { sourceId, dataDir, agent: item.agent, dir }), error: null });
+      let stored = 0;
+      for (const dir of dirs) stored += scanOne(database, { sourceId, dataDir, agent, dir });
+      results.push({ agent, rootDir: dirs[0] ?? item.root, sessions: dirs.length, stored, error: null });
     } catch {
-      results.push({ agent: item.agent, rootDir: dir, stored: 0, error: '扫描失败' });
+      results.push({ agent, rootDir: dirs[0] ?? item.root, sessions: dirs.length, stored: 0, error: '扫描失败' });
     }
   }
   return results;

@@ -17,6 +17,12 @@ export interface ObservationSummary {
   readonly summary: string;
   readonly pendingReview: boolean;
   readonly duplicateCount: number;
+  readonly contentRevision: number;
+  /** 最新归属账本的核对结果；未核对时为 null，不由原始行推断。 */
+  readonly attributedTaskId: string | null;
+  readonly attributedStageName: string | null;
+  readonly attributedAssignmentId: string | null;
+  readonly attributionReason: string | null;
 }
 
 export interface ObservationListInput {

@@ -20,7 +20,9 @@ import { requireProject, requireProjectGrant } from "../permissions/scope.js";
 import { readPlan, savePlanRevision } from "../projects/plans/plan.js";
 import { registerDirectoryGrant, saveProject } from "../projects/project.js";
 import { listProjects, registerProject, setCurrentProject } from "../projects/register.js";
-import { scanProject } from "../dotc01/scan.js";
+import { scanProjectWithLedger } from "../scan/project.js";
+import { recordAgentScan } from "../scan/agent.js";
+import { listScanLedger } from "../scan/read.js";
 import { workbenchSummary } from "../workbench/summary.js";
 import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
 import { seedNodesFromPlan } from "../nodes/seed.js";
@@ -149,7 +151,7 @@ function projectScan(deps: ServiceDeps, request: RequestEnvelope): unknown {
   const item = listProjects(deps.database, deps.dataDirectory)
     .find(/** 定位目标项目。 */ (entry) => entry.id === projectId);
   if (item === undefined) fail("NOT_FOUND");
-  return scanProject(item.rootPath);
+  return scanProjectWithLedger(deps.database, projectId, item.rootPath);
 }
 
 /** 取已登记项目的根目录；不存在按未找到拒绝。 */
@@ -209,7 +211,8 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const rootDir = requireText(request.params.rootDir, 512);
     const source = deps.database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
-    const data = scanGeminiRoot(deps.database, { sourceId, rootDir });
+    const data = recordAgentScan(deps.database, { projectId, sourceId, agent: "gemini", rootDir },
+      /** 扫描并记账。 */ () => scanGeminiRoot(deps.database, { sourceId, rootDir }));
     return { objectId: sourceId, revision: null, data };
   }, "source"),
   "agent.scanCodex": write(/** 扫描目录内 Codex 日志并增量入库。 */ (deps, request) => {
@@ -218,7 +221,9 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const rootDir = requireText(request.params.rootDir, 512);
     const source = deps.database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
-    const data = scanCodexRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "codex-offsets", sourceId) });
+    const data = recordAgentScan(deps.database, { projectId, sourceId, agent: "codex", rootDir },
+      /** 扫描并记账。 */ () => scanCodexRoot(deps.database, { sourceId, rootDir,
+        offsetDir: join(deps.dataDirectory, "codex-offsets", sourceId) }));
     return { objectId: sourceId, revision: null, data };
   }, "source"),
   "agent.scanQoder": write(/** 扫描目录内 Qoder 日志并增量入库。 */ (deps, request) => {
@@ -227,7 +232,9 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const rootDir = requireText(request.params.rootDir, 512);
     const source = deps.database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
-    const data = scanQoderRoot(deps.database, { sourceId, rootDir, offsetDir: join(deps.dataDirectory, "qoder-offsets", sourceId) });
+    const data = recordAgentScan(deps.database, { projectId, sourceId, agent: "qoder", rootDir },
+      /** 扫描并记账。 */ () => scanQoderRoot(deps.database, { sourceId, rootDir,
+        offsetDir: join(deps.dataDirectory, "qoder-offsets", sourceId) }));
     return { objectId: sourceId, revision: null, data };
   }, "source"),
   "observation.kinds": /** 按事件类型统计数量，供筛选下拉。 */ (deps, request) => {
@@ -360,7 +367,11 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "node.tree": /** 读取节点树与证据标记。 */ (deps, request) => readOnly(request, readNodeTree(projectRootOf(deps, requireText(request.params.projectId, 64)))),
   "node.detail": /** 读取单节点详情与证据清单。 */ (deps, request) => readOnly(request, nodeDetailOf(deps, request)),
   "workbench.summary": /** 工作台看板聚合。 */ (deps, request) => readOnly(request, workbenchSummary(deps.database, requireText(request.params.projectId, 64))),
-  "project.scan": /** 扫描项目根内 .c01 与证据目录并返回问题。 */ (deps, request) => readOnly(request, projectScan(deps, request)),
+  "project.scan": write(/** 扫描项目根内 .c01 与证据目录，结果按批次入账。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    return { objectId: projectId, revision: null, data: projectScan(deps, request) };
+  }, "read"),
+  "scan.list": /** 读取扫描批次或单批次逐项结果。 */ (deps, request) => readOnly(request, listScanLedger(deps.database, request)),
   "project.setCurrent": write(/** 切换当前项目。 */ (deps, request, context) => { setCurrentProject(deps.database, deps.dataDirectory, requireText(request.params.projectId, 64), context.entry); return { objectId: request.params.projectId as string, revision: null, data: { isCurrent: true } }; }, "init"),
   "task.save": write(/** 保存任务及其依赖。 */ (deps, request, context) => saveTask(deps.database, request, context.entry)),
   "task.list": /** 转交任务列表读取。 */ (deps, request) => readOnly(request, taskList(deps, request)),

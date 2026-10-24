@@ -289,5 +289,71 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 13, statements: [
     // 请求主体（可信入口标识）用于恢复与同号比较，避免不同来源互认。
     "ALTER TABLE file_operation ADD COLUMN subject TEXT NOT NULL DEFAULT ''"
+  ] },
+  { version: 14, statements: [
+    // 来源登记工具格式与许可，未知也落明状态；不把未核验的许可写成已确认。
+    "ALTER TABLE source ADD COLUMN tool_format TEXT",
+    "ALTER TABLE source ADD COLUMN tool_license TEXT",
+    "ALTER TABLE source ADD COLUMN tool_license_status TEXT NOT NULL DEFAULT 'unknown'",
+    // 事件内容键：同一序号在原地改写时按内容区分；缺序号的事件也能按内容去重。
+    "ALTER TABLE observation ADD COLUMN content_key TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE observation ADD COLUMN content_revision INTEGER NOT NULL DEFAULT 1",
+    "DROP INDEX observation_event",
+    "CREATE UNIQUE INDEX observation_event ON observation (source_id, session_ref, event_sequence, content_key) WHERE event_sequence IS NOT NULL",
+    "CREATE UNIQUE INDEX observation_content ON observation (source_id, session_ref, content_key) WHERE event_sequence IS NULL",
+    // 扫描批次与逐项账本：每个发现的源项只落最终类别，批次汇总保存发现/支持数。
+    `CREATE TABLE scan_batch (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES project(id),
+      source_id TEXT REFERENCES source(id),
+      agent TEXT NOT NULL,
+      root_dir TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'partial', 'failed', 'rejected')),
+      reason TEXT,
+      started_at TEXT NOT NULL,
+      finished_at TEXT,
+      discovered INTEGER NOT NULL DEFAULT 0,
+      supported INTEGER NOT NULL DEFAULT 0,
+      succeeded INTEGER NOT NULL DEFAULT 0,
+      duplicates INTEGER NOT NULL DEFAULT 0,
+      updated INTEGER NOT NULL DEFAULT 0,
+      rejected INTEGER NOT NULL DEFAULT 0,
+      failed INTEGER NOT NULL DEFAULT 0,
+      missing INTEGER NOT NULL DEFAULT 0,
+      last_success_at TEXT
+    )`,
+    "CREATE INDEX scan_batch_project_time ON scan_batch (project_id, started_at DESC, id DESC)",
+    `CREATE TABLE scan_entry (
+      id TEXT PRIMARY KEY,
+      batch_id TEXT NOT NULL REFERENCES scan_batch(id),
+      project_id TEXT NOT NULL,
+      source_id TEXT,
+      agent TEXT NOT NULL,
+      item_ref TEXT NOT NULL,
+      label TEXT NOT NULL,
+      category TEXT NOT NULL CHECK (category IN ('succeeded', 'duplicate', 'updated', 'rejected', 'failed', 'missing')),
+      reason TEXT,
+      format TEXT,
+      occurred_at TEXT,
+      recorded_at TEXT NOT NULL,
+      observation_id TEXT
+    )`,
+    "CREATE INDEX scan_entry_batch_time ON scan_entry (batch_id, recorded_at, id)",
+    "CREATE INDEX scan_entry_project_source ON scan_entry (project_id, source_id, recorded_at DESC)",
+    // 归属账本：改归属只追加核对与审计，原始观察行保持不动。
+    `CREATE TABLE observation_attribution (
+      id TEXT PRIMARY KEY,
+      observation_id TEXT NOT NULL REFERENCES observation(id),
+      project_id TEXT NOT NULL REFERENCES project(id),
+      task_id TEXT NOT NULL REFERENCES task(id),
+      stage_id TEXT REFERENCES plan_stage(id),
+      stage_name TEXT NOT NULL,
+      node_id TEXT,
+      assignment_id TEXT NOT NULL REFERENCES assignment(id),
+      reason TEXT NOT NULL,
+      entry TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )`,
+    "CREATE INDEX observation_attribution_observation ON observation_attribution (observation_id, created_at DESC)"
   ] }
 ];

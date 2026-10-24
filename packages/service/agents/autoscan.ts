@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ServiceDatabase } from "../storage/database.js";
+import { recordAgentScan } from "../scan/agent.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
 import { scanCodexRoot } from "../../collectors/adapters/codex/scan.js";
 import { scanGeminiRoot } from "../../collectors/adapters/gemini/scan.js";
@@ -48,12 +49,28 @@ function isEnabled(database: ServiceDatabase, sourceId: string): boolean {
   return row !== undefined && row.enabled === 1;
 }
 
-/** 按类型调用对应扫描器，返回入库数量。 */
+/** 取来源所属项目；来源不存在返回 null。 */
+function projectOf(database: ServiceDatabase, sourceId: string): string | null {
+  const row = database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
+  return row?.project_id ?? null;
+}
+
+/** 按类型调用对应扫描器并记账，返回新增数量。 */
 function scanOne(database: ServiceDatabase, root: AgentRoot, dataDirectory: string): number {
+  const projectId = projectOf(database, root.sourceId);
+  if (projectId === null) return 0;
   const offsetDir = join(dataDirectory, `${root.agent}-offsets`, root.sourceId);
-  if (root.agent === "qoder") return scanQoderRoot(database, { sourceId: root.sourceId, rootDir: root.rootDir, offsetDir }).stored;
-  if (root.agent === "codex") return scanCodexRoot(database, { sourceId: root.sourceId, rootDir: root.rootDir, offsetDir }).stored;
-  return scanGeminiRoot(database, { sourceId: root.sourceId, rootDir: root.rootDir }).stored;
+  const options = { projectId, sourceId: root.sourceId, agent: root.agent, rootDir: root.rootDir };
+  if (root.agent === "qoder") {
+    return recordAgentScan(database, options, /** 扫描 Qoder。 */ () =>
+      scanQoderRoot(database, { sourceId: root.sourceId, rootDir: root.rootDir, offsetDir })).stored;
+  }
+  if (root.agent === "codex") {
+    return recordAgentScan(database, options, /** 扫描 Codex。 */ () =>
+      scanCodexRoot(database, { sourceId: root.sourceId, rootDir: root.rootDir, offsetDir })).stored;
+  }
+  return recordAgentScan(database, options, /** 扫描 Gemini。 */ () =>
+    scanGeminiRoot(database, { sourceId: root.sourceId, rootDir: root.rootDir })).stored;
 }
 
 /** 执行一次自动采集；停用来源跳过，失败登记进 failed。 */

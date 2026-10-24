@@ -1,58 +1,111 @@
 /**
  * @file read.ts
  * @description Qoder 会话日志（JSONL）解析：逐行读取 `ts/type/data`，归一化成统一事件，
- *  只读文件、按偏移增量前进；坏行计入 errors 并跳过，不影响后续行。
+ *  只取结构字段作摘要；坏行与不支持的格式分别计数，不影响后续行。
  */
-import { readLines } from "../jsonl/read.js";
+import { createHash } from "node:crypto";
+import { readLines, OVERSIZE_MARKER } from "../jsonl/read.js";
+import { summaryOf } from "../summary.js";
 
-/** 归一化事件：时间、类型、一句话摘要与日志序号（去重用）。 */
+/** 归一化事件：时间、类型、一句话摘要、日志序号与内容键（去重用）。 */
 export interface AgentEvent {
   readonly occurredAt: string;
   readonly kind: string;
   readonly summary: string;
   readonly sequence: number | null;
+  readonly contentKey: string;
+  readonly lineNo: number;
 }
 
-/** 一次读取结果：事件、新偏移与坏行计数。 */
+/** 一条无法入库的源项；原因只写稳定分类。 */
+export interface ReadProblem {
+  readonly lineNo: number;
+  readonly contentKey: string;
+  readonly category: "failed" | "rejected";
+  readonly reason: string;
+}
+
+/** 一次读取结果：事件、问题项、新偏移与计数。 */
 export interface ReadResult {
   readonly events: readonly AgentEvent[];
+  readonly problems: readonly ReadProblem[];
   readonly nextOffset: number;
   readonly errors: number;
+  readonly rejected: number;
+  readonly oversize: number;
 }
 
-/** 判断是否存在可用的 ISO 时间字符串。 */
+/** 判断 ISO 时间字符串。 */
 function isIso(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 
-/** 把一行记录归一化；字段不全返回 null，由调用方计入坏行。 */
-export function toQoderEvent(line: string): AgentEvent | null {
-  if (line.trim().length === 0) return null;
+/** 行内容键：同一行重复读取得到同键，原地改写得到不同键；行号变化不影响去重。 */
+function contentKeyOf(line: string): string {
+  return createHash("sha256").update(line).digest("hex").slice(0, 32);
+}
+
+/** 判断 JSON 解析结果是不是对象。 */
+function isRow(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+/** 判断对象是否带本格式要求的时间与类型字段。 */
+function hasEnvelope(row: Record<string, unknown>): row is Record<string, unknown> & { ts: string; type: string } {
+  return isIso(row.ts) && typeof row.type === "string";
+}
+
+/** 解析一行；空白行返回 undefined，问题行返回阅读问题。 */
+function parseLine(line: string, lineNo: number): AgentEvent | ReadProblem | undefined {
+  if (line === OVERSIZE_MARKER) {
+    return { lineNo, contentKey: contentKeyOf(line), category: "failed", reason: "OVERSIZE_LINE" };
+  }
+  if (line.trim().length === 0) return undefined;
+  const contentKey = contentKeyOf(line);
   let record: unknown;
   try {
     record = JSON.parse(line);
   } catch {
-    return null;
+    return { lineNo, contentKey, category: "failed", reason: "PARSE_FAILED" };
   }
-  const row = record as Record<string, unknown> | null;
-  if (row === null || typeof row !== "object") return null;
-  if (!isIso(row.ts) || typeof row.type !== "string") return null;
-  const data = (row.data as Record<string, unknown> | undefined) ?? {};
-  const phase = typeof data.phase === "string" ? ` · ${data.phase}` : "";
-  const sequence = typeof row.seq === "number" ? row.seq : null;
-  return { occurredAt: row.ts, kind: row.type, summary: `${row.type}${phase}`, sequence };
+  if (!isRow(record)) return { lineNo, contentKey, category: "rejected", reason: "UNSUPPORTED_FORMAT" };
+  if (!hasEnvelope(record)) return { lineNo, contentKey, category: "rejected", reason: "UNSUPPORTED_FORMAT" };
+  const data = (record.data as Record<string, unknown> | undefined) ?? {};
+  const phase = typeof data.phase === "string" ? data.phase : null;
+  return { occurredAt: record.ts, kind: record.type, summary: summaryOf(record.type, phase),
+    sequence: typeof record.seq === "number" ? record.seq : null, contentKey, lineNo };
 }
 
-/** 从偏移处读取日志；返回新偏移为文件末尾，供下次增量。 */
+/** 把一行 Qoder 日志归一化；坏行或缺字段返回 null（保留给调用方做单行判断）。 */
+export function toQoderEvent(line: string): AgentEvent | null {
+  const parsed = parseLine(line, 1);
+  return parsed !== undefined && !("category" in parsed) ? parsed : null;
+}
+
+/** 从偏移处读取日志；返回事件、问题项与新偏移。 */
 export function readQoderLog(path: string, offset = 0): ReadResult {
-  const { lines, nextOffset } = readLines(path, offset);
+  const chunk = readLines(path, offset);
   const events: AgentEvent[] = [];
+  const problems: ReadProblem[] = [];
   let errors = 0;
-  for (const line of lines) {
-    if (line.trim().length === 0) continue;
-    const event = toQoderEvent(line);
-    if (event === null) errors += 1;
-    else events.push(event);
-  }
-  return { events, nextOffset, errors };
+  let rejected = 0;
+  let nextOffset = chunk.nextOffset;
+  const lastIndex = chunk.lines.length - 1;
+  chunk.lines.forEach(/** 逐行归类。 */ (line, index) => {
+    const parsed = parseLine(line, index + 1);
+    if (parsed === undefined) return;
+    if ("category" in parsed) {
+      if (index === lastIndex && chunk.tailStart !== null) {
+        // 末行没有换行且无法解析，视为写到一半：不计失败，游标退回该行起点等下次补齐。
+        nextOffset = chunk.tailStart ?? nextOffset;
+        return;
+      }
+      if (parsed.category === "failed") errors += 1;
+      else rejected += 1;
+      problems.push(parsed);
+      return;
+    }
+    events.push(parsed);
+  });
+  return { events, problems, nextOffset, errors, rejected, oversize: chunk.oversize };
 }

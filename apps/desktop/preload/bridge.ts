@@ -39,6 +39,8 @@ const bridge: DiagnosticBridge = {
   setCurrentProject: /** 切换当前项目。 */ (params, expectedRevision) => send("project.setCurrent", params, expectedRevision),
   /** 扫描项目根规范。 */
   scanProject: /** 扫描项目根规范。 */ (params) => send("project.scan", params),
+  /** 按批次读取扫描账本。 */
+  scanList: /** 按批次读取扫描账本。 */ (params) => send("scan.list", params),
   /** 工作台看板聚合。 */
   assignObservation: /** 归属待核对记录。 */ (params) => send("observation.assign", params),
   projectOverview: /** 项目总览。 */ (params) => send("project.overview", params),
