@@ -2,10 +2,7 @@
  * C02/U1 原页面局部改稿：P02 工作台看板（H-A / H-B / H-C）、P10 状态词典与工具能力矩阵（U1-03 / U1-06）及交互控制器。
  * 100% 沿用已确认 C02 原页面壳层与样式，保持与 DES-20261024-001、COD-20261024-001、RMP-20261024-001 完全一致。
  */
-(function initU1CompareApp(globalScope) {
-  'use strict';
-
-  const Data = globalScope.U1CompareData;
+const Data = window.U1CompareData;
   const AppState = {
     activeTab: 'home-compare',
     homeDir: 'H-A',
@@ -264,11 +261,11 @@
     };
     const bc = document.getElementById('u1-breadcrumb-current');
     if (bc) bc.textContent = titles[AppState.activeTab] || AppState.activeTab;
-    document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+    for (const btn of document.querySelectorAll('[data-tab-btn]')) {
       const isMatch = btn.getAttribute('data-tab-btn') === AppState.activeTab && btn.hasAttribute('role');
       btn.classList.toggle('active', isMatch);
       if (btn.hasAttribute('role')) btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-    });
+    }
   }
 
   /**
@@ -319,4 +316,3 @@
   } else {
     renderActiveTab();
   }
-})(window);

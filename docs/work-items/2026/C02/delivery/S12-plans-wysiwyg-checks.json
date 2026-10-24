@@ -3,205 +3,283 @@
     {
       "name": "No header.app-topbar and page title preserved",
       "pass": true,
-      "h1": "首页"
+      "detail": {
+        "pass": true,
+        "h1": "首页"
+      }
     },
     {
       "name": "Nodetree list: no project box, loosened spacing, completed stage & earlier cycles collapsed",
       "pass": true,
-      "noProjBox": true,
-      "spacingOk": true,
-      "hasCompletedCollapsed": true,
-      "hasCurrentExpanded": true,
-      "hasEarlierCyclesBar": true
+      "detail": {
+        "pass": true,
+        "noProjBox": true,
+        "spacingOk": true,
+        "hasCompletedCollapsed": true,
+        "hasCurrentExpanded": true,
+        "hasEarlierCyclesBar": true
+      }
     },
     {
       "name": "Switched project (proj-beta) graph & list only show proj-beta content",
       "pass": true,
-      "graphDots": [
-        "line-dot-ECOMM-001",
-        "line-dot-ECOMM-002"
-      ]
+      "detail": {
+        "pass": true,
+        "graphDots": [
+          "line-dot-ECOMM-001",
+          "line-dot-ECOMM-002"
+        ]
+      }
     },
     {
       "name": "Switched project (proj-beta) tree list clean",
-      "pass": true
+      "pass": true,
+      "detail": {
+        "pass": true
+      }
     },
     {
       "name": "Raw records STA-010: header is 记录, 12px row padding, no 72px height, 4px sub-gap, right status+action inline 8px",
       "pass": true,
-      "headers": [
-        "发生时间",
-        "记录",
-        "来源",
-        "所属任务",
-        "操作"
-      ],
-      "padTop": "12px",
-      "padBottom": "12px",
-      "primaryHeight": 24,
-      "subMarginTop": "4px",
-      "inlineGap": 8,
-      "sameRowOk": true
+      "detail": {
+        "pass": true,
+        "headers": [
+          "发生时间",
+          "记录",
+          "来源",
+          "所属任务",
+          "操作"
+        ],
+        "padTop": "12px",
+        "padBottom": "12px",
+        "primaryHeight": 24,
+        "subMarginTop": "4px",
+        "inlineGap": 8,
+        "sameRowOk": true
+      }
     },
     {
       "name": "Raw records: 20 items shown first + 还有 5 项 + 更早的记录 · 6 条",
       "pass": true,
-      "rows": 20,
-      "hasMore5": true,
-      "hasEarlier6": true
+      "detail": {
+        "pass": true,
+        "rows": 20,
+        "hasMore5": true,
+        "hasEarlier6": true
+      }
     },
     {
       "name": "Raw records pending tab keeps 待核对 and 确认归属 inline with 8px gap",
       "pass": true,
-      "inlineGap": 8
+      "detail": {
+        "pass": true,
+        "inlineGap": 8
+      }
     },
     {
       "name": "Raw records after clicking 还有 5 项 shows all 25 current records",
       "pass": true,
-      "rows": 25
+      "detail": {
+        "pass": true,
+        "rows": 25
+      }
     },
     {
       "name": "Search auto-expands matched earlier group in raw-records",
       "pass": true,
-      "rows": 2
+      "detail": {
+        "pass": true,
+        "rows": 2
+      }
     },
     {
       "name": "Nodetree earlier cycle C01 stage has 20 items + 还有 5 项, and click expands to 25",
       "pass": true,
-      "beforeItems": 22,
-      "afterItems": 27
+      "detail": {
+        "pass": true,
+        "beforeItems": 22,
+        "afterItems": 27
+      }
     },
     {
       "name": "Node-detail in-page return button preserves expansion and scroll without topbar",
       "pass": true,
-      "before": 1667,
-      "after": 1667,
-      "items": 27
+      "detail": {
+        "pass": true,
+        "scrollTop": 1667,
+        "c01Open": true,
+        "s1Open": true
+      }
     },
     {
       "name": "Questions view STA-011: clean layout, collapsed 背景, 保存答复 button, 8 stages on 1 row, no demo words",
       "pass": true,
-      "items": 2,
-      "noLeaveBtns": true,
-      "metaLine": "后端施工 · dsh · 节点 C01-BE-LINK-002",
-      "bgCollapsedDefault": true,
-      "secTitles": [
-        "答复",
-        "进展"
-      ],
-      "primaryBtns": [
-        "保存答复"
-      ],
-      "stagesOneRow": true,
-      "hasForbidden": false
+      "detail": {
+        "pass": true,
+        "items": 2,
+        "noLeaveBtns": true,
+        "metaLine": "后端施工 · dsh · 节点 C01-BE-LINK-002",
+        "bgCollapsedDefault": true,
+        "secTitles": [
+          "答复",
+          "进展"
+        ],
+        "primaryBtns": [
+          "保存答复"
+        ],
+        "stagesOneRow": true,
+        "hasForbidden": false
+      }
     },
     {
       "name": "Questions view STA-011: expanding 背景 shows 4 short text lines without cards",
       "pass": true,
-      "count": 4,
-      "noCards": true
+      "detail": {
+        "pass": true,
+        "count": 4,
+        "noCards": true
+      }
     },
     {
       "name": "Questions view STA-011: clicking 保存答复 marks item answered, lands on 6. 已回传, and pops no modal",
       "pass": true,
-      "modalOpen": false,
-      "activeChip": "6. 已回传",
-      "pendingItems": 1
+      "detail": {
+        "pass": true,
+        "modalOpen": false,
+        "activeChip": "6. 已回传",
+        "pendingItems": 1
+      }
     },
     {
       "name": "Questions view STA-011: empty state has no 恢复正常示例 or 演示 words",
-      "pass": true
+      "pass": true,
+      "detail": {
+        "pass": true
+      }
     },
     {
       "name": "Artifacts view: current cycle in front & 更早的成品 · 2 项 collapsed",
       "pass": true,
-      "rows": 2
-    },
-    {
-      "name": "Plans view STA-012: reading page shows formatted preview without textarea, top buttons 编辑 & 返回工作台, and 更早版本 · 2 份 collapsed",
-      "pass": true,
-      "sidebarItems": 1,
-      "hasEarlierBar": true,
-      "hasFormattedHeading": true,
-      "noRawMarkers": true,
-      "noTextarea": true,
-      "topBtns": [
-        "编辑",
-        "返回工作台"
-      ]
-    },
-    {
-      "name": "Plans view STA-012: clicking 编辑 opens near-full-page WYSIWYG modal with formatted headings (no ## source) and 10 toolbar buttons",
-      "pass": true,
-      "modalWidth": 1180,
-      "modalHeight": 810,
-      "editorWidth": 960,
-      "conflictHiddenDefault": true,
-      "toolbarBtns": [
-        "标题",
-        "加粗",
-        "斜体",
-        "无序列表",
-        "有序列表",
-        "引用",
-        "行内代码",
-        "代码块",
-        "链接",
-        "表格"
-      ],
-      "actionBtns": [
-        "版本冲突保护",
-        "不保存退出",
-        "保存并退出"
-      ]
-    },
-    {
-      "name": "Plans view STA-012: clicking 保存并退出 converts formatted DOM to Markdown, closes modal without extra popup, and updates reading preview",
-      "pass": true,
-      "modalStillOpen": false,
-      "hasStrong": true,
-      "hasEm": true,
-      "mdRoundTripOk": true
-    },
-    {
-      "name": "Plans view STA-012: approved plan uses 修订并另存 to create new draft without overwriting original",
-      "pass": true,
-      "newDraftId": "PLN-20261005-001-DRAFT-4",
-      "origPreserved": true
+      "detail": {
+        "pass": true,
+        "rows": 2
+      }
     },
     {
       "name": "Git view: shows recent commits first & 还有 3 条 button",
-      "pass": true
+      "pass": true,
+      "detail": {
+        "pass": true
+      }
     },
     {
       "name": "Team view: active roles expanded & 任职历史 · 2 条 collapsed",
       "pass": true,
-      "summary": "任职历史 · 2 条",
-      "open": false
+      "detail": {
+        "pass": true,
+        "summary": "任职历史 · 2 条",
+        "open": false
+      }
+    },
+    {
+      "name": "Plans view STA-012: reading page shows formatted preview without textarea, top buttons 编辑 & 返回工作台, and 更早版本 · 2 份 collapsed",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "sidebarItems": 1,
+        "hasEarlierBar": true,
+        "hasFormattedHeading": true,
+        "noRawMarkers": true,
+        "noTextarea": true,
+        "topBtns": [
+          "编辑",
+          "返回工作台"
+        ]
+      }
+    },
+    {
+      "name": "Plans view STA-012: clicking 编辑 opens near-full-page WYSIWYG modal with formatted headings (no ## source) and 10 toolbar buttons",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "modalWidth": 1180,
+        "modalHeight": 738,
+        "editorWidth": 960,
+        "conflictHiddenDefault": true,
+        "toolbarBtns": [
+          "标题",
+          "加粗",
+          "斜体",
+          "无序列表",
+          "有序列表",
+          "引用",
+          "行内代码",
+          "代码块",
+          "链接",
+          "表格"
+        ],
+        "actionBtns": [
+          "版本冲突保护",
+          "不保存退出",
+          "保存并退出"
+        ]
+      }
+    },
+    {
+      "name": "Plans view STA-012: clicking 保存并退出 converts formatted DOM to Markdown, closes modal without extra popup, and updates reading preview",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "modalStillOpen": false,
+        "hasStrong": true,
+        "hasEm": true,
+        "mdRoundTripOk": true
+      }
+    },
+    {
+      "name": "Plans view STA-012: approved plan uses 修订并另存 to create new draft without overwriting original",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "newDraftId": "PLN-20261005-001-DRAFT-4",
+        "origPreserved": true
+      }
     },
     {
       "name": "P03 label non-overlap at 1280px",
       "pass": true,
-      "crossings": 0,
-      "overlaps": 0
+      "detail": {
+        "pass": true,
+        "crossings": 0,
+        "overlaps": 0
+      }
     },
     {
       "name": "P03 label non-overlap at 854px",
       "pass": true,
-      "crossings": 0,
-      "overlaps": 0
+      "detail": {
+        "pass": true,
+        "crossings": 0,
+        "overlaps": 0
+      }
     },
     {
       "name": "P03 label non-overlap at 640px",
       "pass": true,
-      "crossings": 0,
-      "overlaps": 0
+      "detail": {
+        "pass": true,
+        "crossings": 0,
+        "overlaps": 0
+      }
     },
     {
       "name": "Sidebar 8 menu items aligned & single column + home-entry monochrome icon",
       "pass": true,
-      "count": 8,
-      "clipped": false
+      "detail": {
+        "pass": true,
+        "count": 8,
+        "clipped": false
+      }
     }
   ],
   "layouts": [
@@ -317,81 +395,156 @@
   "errors": [],
   "screenshots": [
     {
+      "filename": "01-questions-clean-1280.png",
+      "bytes": 78622,
+      "sha256": "19de20288b986f4f5fd7a1fd74df06241ece56a5ff2935280dd0b3fddb844fae"
+    },
+    {
+      "filename": "02-questions-bg-expanded-1280.png",
+      "bytes": 99442,
+      "sha256": "48208ec621efc911eb557525c49697a244d3f07da8bd6adf44539050fbfbf9d5"
+    },
+    {
+      "filename": "03-questions-after-save-1280.png",
+      "bytes": 71385,
+      "sha256": "348c186339f05d38740b7e8ec40a24c0e2f87d823c3b2b468ecf6f06bdd00350"
+    },
+    {
       "filename": "S12-01-plans-reader-1280.png",
-      "bytes": 90395,
-      "sha256": "d7ba58472b23afed6a48c97b484491a0319ce5f82da782bea549530305203d70"
+      "bytes": 83841,
+      "sha256": "9037ac4d86bd7f3c0ef9c7694d73fa5f103a433bbb772ae7ce63fc7efd15f760"
     },
     {
       "filename": "S12-02-plans-editor-modal-1280.png",
-      "bytes": 86779,
-      "sha256": "80136de16e2dcf627fb5e44a1ce1069d88fc84cce86ec91e537daa0a3ca7f8ac"
+      "bytes": 76098,
+      "sha256": "daee86725d77e8b609132c2f8584968db946517b2ce266f99f3392a999f4ee43"
     },
     {
       "filename": "S12-03-plans-after-save-1280.png",
-      "bytes": 91038,
-      "sha256": "dab7c61e8077cf172308f75f969fec886a8a29fbf853fe8c9c35f88e008e083a"
+      "bytes": 87494,
+      "sha256": "b75b2712becb43f8e2fb6ea0df7082bbcbf70547174d17425fd4e1eb45ece7d6"
     }
   ],
   "sources": {
     "index.html": {
-      "bytes": 6584,
-      "lines": 149,
-      "sha256": "4ac78705b028cf794b3536576c4f78d849e73a4b362491d5f21880466e07ac6f"
+      "bytes": 7559,
+      "lines": 165,
+      "sha256": "312cd6139f1b7d60d2ffb9d3dacac6e982295b4808a98bd740b73f597e5f1345"
     },
     "scripts/app.js": {
-      "bytes": 97055,
-      "lines": 2003,
-      "sha256": "ffc6dcd57b61f9b3b82a3f039729654a69e5bbc4885e81486e91c17972ca4f33"
+      "bytes": 15979,
+      "lines": 362,
+      "sha256": "ec3b2a5b23e2a17fd4702abc89d7d9980613bfd78e9bbee34daf827e321d2780"
     },
-    "scripts/content-view.js": {
-      "bytes": 11127,
-      "lines": 179,
-      "sha256": "585a0389e20e4723e0520d1961e47a195b322b361bb3678e29024163ca542af7"
+    "scripts/core/mock-data.js": {
+      "bytes": 318,
+      "lines": 11,
+      "sha256": "98322d7fd754c3336e62277aff0fbdb9ebf962bb808f23f3a5d784216c39f06b"
+    },
+    "scripts/core/markdown.js": {
+      "bytes": 14015,
+      "lines": 363,
+      "sha256": "91930c8f6312fa9dceaece4b8d0302e95d4a71b9785c922490bba73e4e75a6ae"
+    },
+    "scripts/core/markdown-serializer.js": {
+      "bytes": 8014,
+      "lines": 233,
+      "sha256": "ba8c52d780da0a5e2749a57abdb9580b1978353882fadf681a2def8180ba7e6b"
+    },
+    "scripts/core/content-view.js": {
+      "bytes": 15478,
+      "lines": 336,
+      "sha256": "aa0c33845bee2b61a109309bab7b37477c817727197035a22ca0e43efa33f0b4"
+    },
+    "scripts/core/modals.js": {
+      "bytes": 12221,
+      "lines": 246,
+      "sha256": "c18ae8cf24905c0c9c53c8bf30da8b295b468a6b80042c842d97db53cc0e07cf"
+    },
+    "scripts/views/workbench-view.js": {
+      "bytes": 10065,
+      "lines": 220,
+      "sha256": "91a28dbc2e8913dcef6fc9894771ad250b5ac9da204bf3dd4e06a7b2c1366f73"
+    },
+    "scripts/views/nodetree-view.js": {
+      "bytes": 14671,
+      "lines": 323,
+      "sha256": "44be01ce8a6aa2d53d8233fe59ec03eeede97be4ebed9f62bd782ae5a9cafd4a"
+    },
+    "scripts/views/nodedetail-view.js": {
+      "bytes": 11051,
+      "lines": 187,
+      "sha256": "498ea38e15d85d27259a7ec9eaa74372281bdc0f872852388bd8d1a36dc21cb4"
+    },
+    "scripts/views/records-artifacts-view.js": {
+      "bytes": 15117,
+      "lines": 318,
+      "sha256": "a0f7621873917e693691c21aebb04b23efadb5598bc13f48e4abbe12e3f13ac6"
+    },
+    "scripts/views/team-settings-view.js": {
+      "bytes": 13365,
+      "lines": 254,
+      "sha256": "27b60539d2ef864dee4ac58f6885231ed4179f894b5156a33cfe23822d9b10b6"
     },
     "scripts/git-view.js": {
-      "bytes": 16911,
-      "lines": 302,
-      "sha256": "baca4b475ab3a6da1df9232c369b5222cb43e502a2962c4171ea5acfba10f917"
-    },
-    "scripts/markdown.js": {
-      "bytes": 19530,
-      "lines": 455,
-      "sha256": "c073710ad4de76c18212dbeafd283c526ab5c1e42928d5b2b3b4a0c11b0d024d"
-    },
-    "scripts/mock-data.js": {
-      "bytes": 45251,
-      "lines": 1038,
-      "sha256": "81c10477a819dd296576c14b970efcab873ee0ac8b02ff6b20f7894fe1c66570"
+      "bytes": 17320,
+      "lines": 328,
+      "sha256": "3474a323864bd967c3ae05783f412fe6745f78dfbd512316dc2817af65fb95a3"
     },
     "scripts/questions-view.js": {
-      "bytes": 15901,
-      "lines": 278,
-      "sha256": "a8e79bbb3b06bf50639bf7a7fc005f3cff72cfc279240c38f4fc6cbdbee2bb10"
+      "bytes": 17598,
+      "lines": 341,
+      "sha256": "997a2549b7c381df7211d869b1cba255a7075ca73aa2d51809660ae7dc1b3da8"
     },
     "scripts/plans/plan-editor.js": {
-      "bytes": 20330,
-      "lines": 428,
-      "sha256": "d358f51dee1822bb049297dd25b379fa20d9e0e4f502aa0c3611632ca7cfb63c"
+      "bytes": 19836,
+      "lines": 389,
+      "sha256": "8c081d131e4675ea5be5594d9e709d7d11769b2d7bc7170f58b553abacd0fa54"
     },
     "scripts/structure-preview.js": {
-      "bytes": 18257,
-      "lines": 320,
-      "sha256": "94ba8113b5ae270b9500760ff353f7eda9e928eb84c29531c0c670eac4cabca1"
+      "bytes": 18594,
+      "lines": 339,
+      "sha256": "cb7422b3e59ce71ac4d12c8da6d510b6c870c72af8d8655718ba6134c4466141"
+    },
+    "scripts/collapse/collapse-data.js": {
+      "bytes": 10606,
+      "lines": 214,
+      "sha256": "284fb61d51a95a182f2a881fcca41ed4825ff88504ad50d8d9f1e0eb534a03b7"
     },
     "scripts/collapse/list-collapse.js": {
-      "bytes": 33583,
-      "lines": 496,
-      "sha256": "8860954e974a6f8b76079d954323ab1abad6f194d3e798c7fc9fce72ecf6aa60"
+      "bytes": 14389,
+      "lines": 348,
+      "sha256": "45796ed8665809389bb890e83051a0486fe1be638cde2c581466560aa8735d7a"
+    },
+    "scripts/collapse/records-collapse.js": {
+      "bytes": 15076,
+      "lines": 309,
+      "sha256": "d9af19b7fab0dc4f96c2944421ca10513c22a3121f680e28dabae15e10440144"
     },
     "styles/base.css": {
-      "bytes": 13125,
-      "lines": 584,
-      "sha256": "52a466048edd2435c32064c62796e542e01aff287796815463aa5f4c79bf6cb8"
+      "bytes": 7161,
+      "lines": 301,
+      "sha256": "cac6df230b11b2b13331d4f5096c90df48d9f7fa489b0ee8dfd709c8d0b875c2"
     },
-    "styles/views.css": {
-      "bytes": 27689,
-      "lines": 1359,
-      "sha256": "8d2842c44a27899fd69e5368e377177efaf06bb0e613faed08d5d658326d367e"
+    "styles/components.css": {
+      "bytes": 8237,
+      "lines": 387,
+      "sha256": "1e54102aa8a49ff2a2f25b6d473bb42c6eb99c1d508d7df7d395159fd070ed60"
+    },
+    "styles/views/workbench.css": {
+      "bytes": 8918,
+      "lines": 451,
+      "sha256": "a2f2fe9dc36a034c1a4e790cc1048c2dc8755942a2aa0bace0df8652b2ceebef"
+    },
+    "styles/views/nodetree.css": {
+      "bytes": 9477,
+      "lines": 451,
+      "sha256": "08b1c142709db9baa2e8c37a51e5624c873884984289ed0400bfca4d46f53f26"
+    },
+    "styles/views/records-artifacts.css": {
+      "bytes": 9303,
+      "lines": 459,
+      "sha256": "9f681ee2326815fec56c1a9303c0685360862ed8b5d8688fb1ffa4c8bff9b463"
     },
     "styles/git-view.css": {
       "bytes": 7304,
@@ -404,14 +557,19 @@
       "sha256": "c762a8b5ef3f0ffc84e7e31e49a7c47f6c391010c04ece7b932a2214ccfba2d5"
     },
     "tools/verify-structure-preview.cjs": {
-      "bytes": 25829,
-      "lines": 486,
-      "sha256": "401e5d1e80feec93d67bb8b363ce15c08df4239a3333e205bcf4a7306c9bddac"
+      "bytes": 12937,
+      "lines": 344,
+      "sha256": "de54950688cc328d3ecc1107cd16c45c2aecf822cc1fdc2d8cdae49852e9d05b"
     },
     "tools/checks/plan-editor-checks.cjs": {
-      "bytes": 7176,
-      "lines": 127,
-      "sha256": "5e9d372dc257bb14f823e1a2b5b513af81180f23b20bcd06cab9f06e998127e7"
+      "bytes": 8066,
+      "lines": 158,
+      "sha256": "2efd48ef0eb393fced7d552d2ed2677437e075101773e81ae9eabcf515218903"
+    },
+    "tools/checks/structure-chain-checks.cjs": {
+      "bytes": 17402,
+      "lines": 311,
+      "sha256": "093af1751925260507e0c47565d0e18c9692a58bff0b3c9c5cf0a42efeab34b5"
     }
   },
   "passed": true

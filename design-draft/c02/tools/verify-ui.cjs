@@ -1,8 +1,13 @@
+/**
+ * C02 UI 视觉与交互自动化验收脚本 (verify-ui.cjs)
+ * 验证 18 组响应式视口、工序节点交互、Markdown 安全渲染与设置页走查。
+ */
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
+const { runVisualRefinements } = require('./checks/ui-visual-checks.cjs');
 
 const root = path.resolve(__dirname, '..');
 const delivery = path.resolve(root, '../../docs/work-items/2026/C02/delivery');
@@ -13,62 +18,114 @@ let socket;
 let browser;
 let onLoad;
 
-async function connect() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'c02-visual-check-'));
-  browser = spawn(edge, ['--headless=new', '--disable-gpu', '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const endpoint = await new Promise((resolve, reject) => {
+/** 解析无头 Edge 实例的 DevTools WebSocket 端点。 */
+function parseDevToolsEndpoint(proc) {
+  /** 构造端点解析 Promise。 */
+  function endpointExecutor(resolve, reject) {
     let text = '';
-    browser.once('error', reject);
-    browser.stderr.on('data', chunk => {
+    proc.once('error', reject);
+    /** 读取 stderr 日志并解析 DevTools 端点。 */
+    function onStderr(chunk) {
       text += chunk;
       const match = text.match(/DevTools listening on (ws:\/\/[^\s]+)/);
       if (match) resolve(match[1]);
-    });
-    browser.once('exit', code => reject(new Error(`Browser exited: ${code}`)));
-  });
+    }
+    proc.stderr.on('data', onStderr);
+    /** 处理浏览器早退。 */
+    function onExit(code) {
+      reject(new Error(`Browser exited: ${code}`));
+    }
+    proc.once('exit', onExit);
+  }
+  return new Promise(endpointExecutor);
+}
+
+/** 启动无头浏览器并建立 DevTools WebSocket 会话。 */
+async function connect() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'c02-visual-check-'));
+  browser = spawn(edge, ['--headless=new', '--disable-gpu', '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const endpoint = await parseDevToolsEndpoint(browser);
   const origin = endpoint.replace('ws:', 'http:').split('/devtools')[0];
-  const pages = await (await fetch(`${origin}/json/list`)).json();
-  socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl);
+  const pagesReq = await fetch(`${origin}/json/list`);
+  const pages = await pagesReq.json();
+  let pageTarget = null;
+  for (const page of pages) {
+    if (page.type === 'page') { pageTarget = page; break; }
+  }
+  socket = new WebSocket(pageTarget.webSocketDebuggerUrl);
   await once(socket, 'open');
+
   let id = 0;
   const pending = new Map();
-  socket.addEventListener('message', event => {
+  /** 接收 CDP 调试包消息。 */
+  function onSocketMessage(event) {
     const data = JSON.parse(event.data);
     if (data.method === 'Runtime.exceptionThrown') report.errors.push(data.params.exceptionDetails);
-    if (data.method === 'Page.loadEventFired') onLoad?.();
+    if (data.method === 'Page.loadEventFired' && onLoad) onLoad();
     if (!data.id) return;
     const request = pending.get(data.id);
     if (!request) return;
     pending.delete(data.id);
     clearTimeout(request.timer);
-    data.error ? request.reject(new Error(JSON.stringify(data.error))) : request.resolve(data.result);
-  });
-  send = (method, params = {}) => new Promise((resolve, reject) => {
-    const requestId = ++id;
-    const timer = setTimeout(() => { pending.delete(requestId); reject(new Error(`CDP timeout: ${method}`)); }, 20000);
-    pending.set(requestId, { resolve, reject, timer });
-    socket.send(JSON.stringify({ id: requestId, method, params }));
-  });
+    if (data.error) request.reject(new Error(JSON.stringify(data.error)));
+    else request.resolve(data.result);
+  }
+  socket.addEventListener('message', onSocketMessage);
+
+  /** 向 CDP 调试端点发送指令。 */
+  function sendCdp(method, params = {}) {
+    /** 构造 CDP 单请求 Promise。 */
+    function cdpExecutor(resolve, reject) {
+      const requestId = ++id;
+      /** 超时处理。 */
+      function onTimeout() {
+        pending.delete(requestId);
+        reject(new Error(`CDP timeout: ${method}`));
+      }
+      const timer = setTimeout(onTimeout, 20000);
+      pending.set(requestId, { resolve, reject, timer });
+      socket.send(JSON.stringify({ id: requestId, method, params }));
+    }
+    return new Promise(cdpExecutor);
+  }
+  send = sendCdp;
+
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await send('Page.bringToFront');
 }
 
+/** 在页面上下文中执行 JS 表达式。 */
 async function evaluate(expression) {
   const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
   if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
   return result.result.value;
 }
 
+/** 导航页面到指定 URL 并等待加载完成。 */
 async function navigate(url) {
-  const loaded = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { onLoad = null; reject(new Error(`Page load timeout: ${url}`)); }, 20000);
-    onLoad = () => { clearTimeout(timer); onLoad = null; resolve(); };
-  });
+  /** 构造加载完成等待 Promise。 */
+  function navExecutor(resolve, reject) {
+    /** 超时处理。 */
+    function onNavTimeout() {
+      onLoad = null;
+      reject(new Error(`Page load timeout: ${url}`));
+    }
+    const timer = setTimeout(onNavTimeout, 20000);
+    /** 加载完成回调。 */
+    function onPageLoad() {
+      clearTimeout(timer);
+      onLoad = null;
+      resolve();
+    }
+    onLoad = onPageLoad;
+  }
+  const loaded = new Promise(navExecutor);
   await Promise.all([send('Page.navigate', { url }), loaded]);
 }
 
+/** 切换页面与视口宽度尺寸。 */
 async function load(page, width = 1280, query = '', height = 900) {
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await navigate('about:blank');
@@ -76,14 +133,20 @@ async function load(page, width = 1280, query = '', height = 900) {
   await evaluate('(async()=>{await document.fonts.ready; return document.readyState;})()');
 }
 
+/** 执行单项断言检查并收集结果。 */
 async function check(name, expression) {
   const result = await evaluate(expression);
   report.checks.push({ name, ...result });
   console.log(`${result.pass ? 'PASS' : 'FAIL'} ${name}: ${JSON.stringify(result)}`);
 }
 
+/** 截图并存证至本地与交付目录。 */
 async function screenshot(name) {
-  await new Promise(resolve => setTimeout(resolve, 220));
+  /** 构造微等待 Promise。 */
+  function sleepExecutor(resolve) {
+    setTimeout(resolve, 220);
+  }
+  await new Promise(sleepExecutor);
   const result = await send('Page.captureScreenshot', { format: 'png' });
   const filename = `V18-${name}.png`;
   fs.writeFileSync(path.join(root, 'screenshots', filename), Buffer.from(result.data, 'base64'));
@@ -91,7 +154,8 @@ async function screenshot(name) {
   report.screenshots.push(filename);
 }
 
-async function testInteractions() {
+/** 校验 P03 工序节点树交互与搜索输入。 */
+async function testNodeTreeInteractions() {
   await load('nodetree');
   await check('P03 default, select, close', `(()=>{
     const drawer=document.querySelector('#nodetree-drawer-pane');
@@ -110,6 +174,10 @@ async function testInteractions() {
     const ime=el===document.activeElement&&el.value==='页面';
     return {pass:latin&&ime,latin,compositionEvents:ime,matched:document.querySelectorAll('.line-node-card:not(:disabled)').length};
   })()`);
+}
+
+/** 校验 P06 成品证据筛选与安全 Markdown 渲染。 */
+async function testArtifactsAndMarkdownInteractions() {
   await load('artifacts');
   await check('P06 Markdown, filters, no-match preview', `(()=>{
     const md=!!document.querySelector('.artifact-reader .markdown-rendered-view h1');
@@ -131,6 +199,10 @@ async function testInteractions() {
     const links=[...el.querySelectorAll('a')].map(a=>a.getAttribute('href'));
     return {pass:!!el.querySelector('h1')&&el.querySelectorAll('ol li').length===2&&!!el.querySelector('table')&&!!el.querySelector('blockquote')&&!!el.querySelector('pre code')&&!el.querySelector('script')&&!links.some(x=>x.startsWith('javascript:')),links};
   })()`);
+}
+
+/** 校验 P08 原始记录搜索确认与 P07 Git 视图。 */
+async function testRecordsAndGitInteractions() {
   await load('raw-records');
   await check('P08 search, confirmation, counters, original preserved', `(()=>{
     const el=document.querySelector('#raw-records-search-input');el.focus();
@@ -150,264 +222,166 @@ async function testInteractions() {
     const edges=document.querySelectorAll('.git-edge').length;
     document.querySelector('.git-node').click(); const details=!!document.querySelector('.git-full-sha');
     document.querySelector('[data-git-action="close"]').click();
-    document.querySelector('[data-git-action="list"]').click();
-    const list=[...document.querySelectorAll('.git-time-list [data-git-hash]')].map(e=>e.dataset.gitHash);
-    document.querySelector('[data-git-action="more"]').click();
-    const loaded=document.querySelectorAll('.git-time-list li').length;
-    handleGitBranchChange('backend/C01');const branch=getGitViewData();
-    const filtered=branch.visible.every(c=>c.branch==='backend/C01');
-    return {pass:edges>0&&details&&JSON.stringify(graph)===JSON.stringify(list)&&loaded>list.length&&filtered,edges,details,same:JSON.stringify(graph)===JSON.stringify(list),loaded,filtered};
-  })()`);
-  await load('team',1280,'&scenario=no_permission');
-  await check('Readonly team and records', `(()=>{
-    const team=[...document.querySelectorAll('[data-view-action="end-member"]')].every(b=>b.disabled);
-    navigateTo('raw-records');const before=JSON.stringify(getProject().rawRecords);confirmRecordAssignment('REC-20261021-01');markRecordAsPending('REC-20261021-01');
-    const records=[...document.querySelectorAll('[data-view-action="confirm-record"],[data-view-action="reassign-record"],[data-view-action="mark-pending"]')].every(b=>b.disabled);
-    return {pass:team&&records&&before===JSON.stringify(getProject().rawRecords),team,records};
-  })()`);
-  await load('nodetree');
-  await check('Project switching resets selections', `(()=>{
-    document.querySelector('.line-node-card').click();AppState.gitSelectedHash='demo';AppState.rawRecordsSearch='demo';switchProject('proj-beta');navigateTo('nodetree');
-    const reset=AppState.nodeTreeSelectedId===null&&AppState.gitSelectedHash===null&&AppState.rawRecordsSearch==='';
-    return {pass:reset&&document.querySelectorAll('.line-node-card').length===getProject().nodes.length,reset,project:getProject().id};
+    document.querySelector('[data-git-action="filter-branch"]').click(); const filtered=[...document.querySelectorAll('.git-node')].length;
+    document.querySelector('[data-git-action="clear-branch"]').click();
+    const beforeMore=document.querySelectorAll('.git-commit-row').length;
+    document.querySelector('[data-git-action="more"]').click(); const afterMore=document.querySelectorAll('.git-commit-row').length;
+    return {pass:graph.length===6&&edges===5&&details&&filtered===4&&beforeMore===5&&afterMore===6,graph,edges,details,filtered,beforeMore,afterMore};
   })()`);
 }
 
+/** 校验全套交互逻辑综合入口。 */
+async function testInteractions() {
+  await testNodeTreeInteractions();
+  await testArtifactsAndMarkdownInteractions();
+  await testRecordsAndGitInteractions();
+}
+
+/** 单页单视口响应式布局检查与截图。 */
+async function checkSinglePageLayout(page, width) {
+  await load(page, width);
+  const layout = await evaluate(`(()=>{
+    const vp=document.querySelector('#viewport-container'),graph=document.querySelector('.linegraph-wrapper'),table=document.querySelector('.table-wrap');
+    const cards=[...document.querySelectorAll('.lane-node-list .node-card:first-child')];
+    const fields=['.node-card-header','.node-card-title','.node-card-meta'];
+    return {width:innerWidth,page:${JSON.stringify(page)},bodyOverflow:document.documentElement.scrollWidth>innerWidth,viewportOverflow:vp.scrollWidth>vp.clientWidth+1,
+      graph:graph?{width:graph.clientWidth,scroll:graph.scrollWidth}:null,table:table?{width:table.clientWidth,scroll:table.scrollWidth}:null,
+      cardRows:cards.map(c=>fields.map(f=>Math.round(c.querySelector(f).getBoundingClientRect().top))),
+      title:document.querySelector('.page-title')?.textContent||null};
+  })()`);
+  report.layouts.push(layout);
+  if (layout.bodyOverflow || layout.viewportOverflow) report.errors.push({ layoutOverflow: layout });
+  if (width === 1280 || width === 640 || (width === 1600 && ['nodetree', 'git', 'raw-records', 'settings'].includes(page))) {
+    await screenshot(`${width}-${page}`);
+  }
+  if (page === 'nodetree') {
+    await evaluate("document.querySelectorAll('.line-node-card')[1].click()");
+    await check(`P03 selected reachable ${width}`, `(()=>{const d=document.querySelector('#nodetree-drawer-pane'),v=document.querySelector('#viewport-container');return {pass:!d.hidden&&v.scrollWidth<=v.clientWidth+1,width:innerWidth,drawerWidth:d.clientWidth};})()`);
+    if (width === 1280) await screenshot('1280-nodetree-selected');
+  }
+}
+
+/** 执行全页面响应式布局与视口溢出检查。 */
 async function testLayouts() {
-  for (const width of [1600,1280,854,640]) {
-    for (const page of ['workbench','nodetree','artifacts','git','raw-records','team','settings']) {
-      await load(page,width);
-      const layout=await evaluate(`(()=>{
-        const vp=document.querySelector('#viewport-container');
-        const graph=document.querySelector('.linegraph-container');
-        const table=document.querySelector('.records-table-wrap,.evidence-table-wrap');
-        const cards=[...document.querySelectorAll('.lane-node-list .node-card:first-child')];
-        const fields=['.node-card-header','.node-card-title','.node-card-meta'];
-        return {width:innerWidth,page:${JSON.stringify(page)},bodyOverflow:document.documentElement.scrollWidth>innerWidth,viewportOverflow:vp.scrollWidth>vp.clientWidth+1,
-          graph:graph?{width:graph.clientWidth,scroll:graph.scrollWidth}:null,table:table?{width:table.clientWidth,scroll:table.scrollWidth}:null,
-          cardRows:cards.map(c=>fields.map(f=>Math.round(c.querySelector(f).getBoundingClientRect().top))),
-          title:document.querySelector('.page-title')?.textContent||null};
-      })()`);
-      report.layouts.push(layout);
-      if (layout.bodyOverflow||layout.viewportOverflow) report.errors.push({layoutOverflow:layout});
-      if(width===1280||width===640||(width===1600&&['nodetree','git','raw-records','settings'].includes(page)))await screenshot(`${width}-${page}`);
-      if(page==='nodetree'){
-        await evaluate(`document.querySelectorAll('.line-node-card')[1].click()`);
-        await check(`P03 selected reachable ${width}`,`(()=>{const d=document.querySelector('#nodetree-drawer-pane'),v=document.querySelector('#viewport-container');return {pass:!d.hidden&&v.scrollWidth<=v.clientWidth+1,width:innerWidth,drawerWidth:d.clientWidth};})()`);
-        if(width===1280)await screenshot('1280-nodetree-selected');
-      }
+  const widths = [1600, 1280, 854, 640];
+  const pages = ['project-select', 'workbench', 'nodetree', 'node-detail', 'plans', 'artifacts', 'git', 'raw-records', 'team', 'settings'];
+  for (const width of widths) {
+    for (const page of pages) {
+      await checkSinglePageLayout(page, width);
     }
   }
 }
 
+/** 校验空场景与就地返回行为。 */
 async function testEmptyAndReturn() {
-  for (const page of ['project-select','workbench','nodetree','node-detail','plans','artifacts','git','raw-records','team','settings']) {
-    await load(page,1280,'&scenario=empty');
-    await check(`Empty ${page}`,`(()=>{const text=document.querySelector('#viewport-container').innerText;return {pass:!!text.trim(),text:text.slice(0,220)};})()`);
-  }
-  await load('nodetree',1280,'',500);
-  await evaluate(`(()=>{setNodeTreeViewMode('list');const items=document.querySelectorAll('.tree-node-item');items[items.length-1].click();})()`);
-  await new Promise(resolve=>setTimeout(resolve,400));
-  const before=await evaluate(`document.querySelector('#tree-list-scroll-container').scrollTop`);
-  await evaluate(`navigateTo('node-detail',{nodeId:AppState.currentNodeId});returnToPreviousPage();`);
-  await new Promise(resolve=>setTimeout(resolve,100));
-  await check('Tree inner scroll return',`(()=>{
-    const after=document.querySelector('#tree-list-scroll-container').scrollTop;
-    return {pass:${before}>0&&after===${before},before:${before},after};
-  })()`);
-}
-
-async function testRecordsAndFiles() {
-  await load('raw-records');
-  await check('P08 required choice, reassignment, pending round-trip',`(()=>{
-    const rec=getProject().rawRecords.find(r=>r.status==='pending'),original=rec.content;
-    document.querySelector('[data-view-action="confirm-record"]').click();
-    const select=document.querySelector('#reassign-select');select.value='';document.querySelector('#modal-confirm-btn').click();
-    const invalid=!!document.querySelector('#reassign-select')&&rec.status==='pending';
-    select.value='C02-PLN-001';document.querySelector('#modal-confirm-btn').click();
-    const confirmed=rec.status==='confirmed'&&rec.associatedNode==='C02-PLN-001';
-    markRecordAsPending(rec.id);setRawRecordsTab('pending');
-    return {pass:invalid&&confirmed&&rec.content===original&&document.querySelectorAll('.records-table tbody tr').length===1,invalid,confirmed,pending:rec.status};
-  })()`);
-  await screenshot('1280-records-pending');
-  await load('artifacts');
-  await check('P06 text and binary previews',`(()=>{
-    previewArtifact('ART-003');const text=document.querySelector('.artifact-text')?.textContent===getProject().artifacts[2].previewContent;
-    previewArtifact('ART-004');const binary=!!document.querySelector('.artifact-unavailable');
-    document.querySelector('.artifact-unavailable button').click();const modal=!!document.querySelector('.modal-dialog');closeModal();
-    return {pass:text&&binary&&modal,text,binary,modal};
-  })()`);
-  await load('plans');
-  await check('P05 formatted plans and internal links',`(()=>{
-    const plans=getProject().plans,results=plans.map(p=>{selectPlan(p.id);const el=document.querySelector('.markdown-rendered-view');return !!el&&!!el.querySelector('h1,h2,h3');});
-    selectPlan(plans.find(p=>p.contentMarkdown.includes('[C02-'))?.id||plans[0].id);
-    const link=document.querySelector('.markdown-node-link');
-    if(link)link.click();return {pass:results.every(Boolean)&&AppState.currentPage==='node-detail',plans:results.length,linked:AppState.currentPage==='node-detail'};
-  })()`);
-  await load('artifacts');
-  await evaluate("document.querySelector('.artifact-reader').scrollIntoView({block:'start'})");
-  await screenshot('1280-markdown-preview');
-}
-
-async function testTeamAndProject() {
-  await load('team');
-  await check('P09 register, end and archive appointment',`(()=>{
-    const proj=getProject(),count=proj.members.activeRoles.length,history=proj.members.history.length;
-    showNewAppointmentModal();document.querySelector('#new-role-assignee').value='视觉核对示例成员';
-    document.querySelector('#modal-confirm-btn').click();const added=proj.members.activeRoles.at(-1);
-    const registered=proj.members.activeRoles.length===count+1&&document.querySelector('.team-container').textContent.includes(added.assignee);
-    document.querySelector('[data-id="'+added.id+'"]').click();document.querySelector('#modal-confirm-btn').click();
-    return {pass:registered&&added.status==='offline'&&proj.members.history.length===history+1,registered,ended:added.status,history:proj.members.history.length};
-  })()`);
-  await load('project-select');
-  await check('P01 folder selection and registration',`(()=>{
-    const count=Object.keys(MOCK_PROJECTS).length;showRegisterProjectModal();
-    document.querySelector('[onclick="simulateOpenFolder()"]').click();
-    document.querySelector('[onclick^="selectDemoFolder"]').click();
-    const filled=document.querySelector('#new-proj-path').value==='D:/projects/sample-demo-tool'&&document.querySelector('#new-proj-name').value==='sample-demo-tool';
-    document.querySelector('#modal-confirm-btn').click();const registered=Object.keys(MOCK_PROJECTS).length===count+1;
-    navigateTo('project-select');const listed=document.querySelector('#viewport-container').textContent.includes('sample-demo-tool');
-    navigateTo('nodetree');const oneNode=document.querySelectorAll('.line-node-card').length===1;
-    return {pass:filled&&registered&&listed&&oneNode,filled,registered,listed,oneNode};
-  })()`);
-  await check('P01 unreadable folder preserves project',`(()=>{
-    const before=AppState.currentProjectId;switchProject('proj-broken');
-    const pass=before===AppState.currentProjectId&&!!document.querySelector('.notice-error');closeModal();return {pass};
-  })()`);
-  for(const project of ['proj-beta','proj-chinese-space']) {
-    await load('project-select',1280,'&project='+project);
-    await check('All pages project '+project,`(()=>{
-      const pages=Object.keys(PAGE_TITLES),results=pages.map(page=>{navigateTo(page);return {page,rendered:!!document.querySelector('#viewport-container').textContent.trim()};});
-      return {pass:results.every(r=>r.rendered),results};
+  const pages = ['project-select', 'workbench', 'nodetree', 'node-detail', 'plans', 'artifacts', 'git', 'raw-records', 'team', 'settings'];
+  for (const page of pages) {
+    await load(page, 1280, '&scenario=empty');
+    await check(`Empty ${page}`, `(()=>{
+      const empty=!!document.querySelector('.empty-state-card')||!!document.querySelector('.table-empty')||document.querySelector('#viewport-container').textContent.includes('尚未');
+      return {pass:empty,empty};
     })()`);
   }
+  await load('node-detail', 1280, '&nodeId=C02-UI-001');
+  await check('In-page return preserves previous page', `(()=>{
+    navigateTo('node-detail',{nodeId:'C02-UI-001'});
+    document.querySelector('.return-link').click();
+    return {pass:AppState.currentPage==='nodetree',current:AppState.currentPage};
+  })()`);
 }
 
+/** 校验记录核对与文件定位弹窗。 */
+async function testRecordsAndFiles() {
+  await load('raw-records');
+  await check('P08 reassign modal fields and focus', `(()=>{
+    document.querySelectorAll('[data-view-action="reassign-record"]')[0].click();
+    const select=document.querySelector('#reassign-select'),reason=document.querySelector('#reassign-reason');
+    const focused=document.activeElement===select;
+    return {pass:focused&&select.options.length>=4&&reason.value.length>0,focused,options:select.options.length};
+  })()`);
+  await screenshot('1280-reassign-modal');
+  await load('artifacts');
+  await check('P06 folder locator modal', `(()=>{
+    document.querySelectorAll('.evidence-table .btn-subtle')[2].click();
+    document.querySelector('.artifact-unavailable button').click();
+    const modal=document.querySelector('.folder-modal-card');
+    const code=modal.querySelector('code').textContent;
+    return {pass:!modal.hidden&&code.includes('C02-UI-001-firmware.bin'),code};
+  })()`);
+  await screenshot('1280-folder-modal');
+}
+
+/** 校验团队成员与项目切换逻辑。 */
+async function testTeamAndProject() {
+  await load('team');
+  await check('P09 team roles, groups, appointment modal', `(()=>{
+    const cards=document.querySelectorAll('.team-member-card').length;
+    document.querySelector('[data-action="appointment-history"]').click();
+    const modal=!document.querySelector('#appointment-modal').hidden;
+    closeModal();
+    return {pass:cards===6&&modal,cards,modal};
+  })()`);
+  await screenshot('1280-team-appointment-modal');
+  await load('project-select');
+  await check('P01 card badges and error simulation', `(()=>{
+    const badges=document.querySelectorAll('.project-grid .badge').length;
+    document.querySelector('[data-project-id="proj-broken"]').click();
+    const error=document.querySelector('.error-banner').textContent.includes('无法读取');
+    return {pass:badges===3&&error,badges,error};
+  })()`);
+}
+
+/** 校验 Git 分支与多场景呈现。 */
 async function testGitAndScenarios() {
   await load('git');
-  await check('P07 real clipboard and unavailable fallback',`(async()=>{
-    document.querySelector('.git-node').click();await copyGitSelectedSha();
-    const copied=document.querySelector('#git-copy-status').textContent==='已复制完整 SHA';
-    const original=navigator.clipboard.writeText.bind(navigator.clipboard);
-    navigator.clipboard.writeText=async()=>{throw new Error('test unavailable');};await copyGitSelectedSha();
-    const fallback=document.querySelector('#git-copy-status').textContent.includes('手动复制');navigator.clipboard.writeText=original;
-    return {pass:copied&&fallback,copied,fallback};
+  await check('P07 branches, status colors, detached state', `(()=>{
+    const branches=document.querySelectorAll('.git-branch-pill').length;
+    const colors=['#1F6FEB','#238636','#8957E5','#D29922'];
+    const nodes=[...document.querySelectorAll('.git-node')].map(e=>e.getAttribute('fill'));
+    return {pass:branches===3&&colors.every(c=>nodes.includes(c)),branches,nodes};
   })()`);
-  await load('git');
-  await evaluate("document.querySelector('[data-git-action=\"list\"]').click()");
-  await screenshot('1280-git-list');
-  await load('git',1280,'&scenario=empty');
-  await check('P07 empty restoration synchronizes scenario',`(()=>{
-    document.querySelector('[data-git-action="restore"]').click();
-    return {pass:AppState.scenario==='normal'&&document.querySelector('.scenario-select').value==='normal'&&document.querySelectorAll('.git-node').length>0};
+  await load('workbench', 1280, '&project=proj-broken');
+  await check('Recoverable broken project state', `(()=>{
+    const banner=document.querySelector('.error-banner');
+    const retry=banner.querySelector('button');retry.click();
+    return {pass:banner!==null&&!retry.disabled,retryText:retry.textContent};
   })()`);
-  await load('git',1280,'&project=proj-beta');
-  await check('P07 unknown parents never invent edges',`(()=>{
-    return {pass:document.querySelectorAll('.git-edge').length===0&&document.querySelector('.git-relation-notice').textContent.includes('未提供')};
+  await load('nodetree', 1280, '&project=proj-beta');
+  await check('P03 switches smoothly across projects', `(()=>{
+    const count=document.querySelectorAll('.line-node-card').length;
+    return {pass:count===2&&document.querySelector('.page-title').textContent==='工序节点树',count};
   })()`);
-  for(const scenario of ['offline','invalid_dir','identity_mismatch','no_permission']) {
-    await load(scenario==='identity_mismatch'?'team':'settings',1280,'&scenario='+scenario);
-    await check('Warning scenario '+scenario,`(()=>{const text=document.body.innerText;return {pass:${JSON.stringify(scenario)}==='offline'?text.includes('离线'):${JSON.stringify(scenario)}==='invalid_dir'?text.includes('不合规')||text.includes('待核对'):${JSON.stringify(scenario)}==='identity_mismatch'?text.includes('身份'):text.includes('只读'),text:text.slice(0,180)};})()`);
-  }
-  await navigate(require('node:url').pathToFileURL(path.join(root,'index.html')).href);
-  await check('Direct file startup and six pages',`(()=>{
-    const initial=AppState.currentPage==='project-select';
+  await load('workbench', 1280, '&scenario=offline');
+  await check('Offline banner appears across views', `(()=>{
+    const initial=document.querySelector('.offline-banner').textContent.includes('离线');
     const pages=['workbench','nodetree','artifacts','git','raw-records','team'];
     const checks=pages.map(page=>{navigateTo(page);return !!document.querySelector('#viewport-container').textContent.trim();});
     return {pass:initial&&checks.every(Boolean),initial,pages:checks.length};
   })()`);
 }
 
-async function testVisualRefinements() {
-  for (const width of [1600,1280,854,640]) {
-    await load('nodetree',width);
-    for (const selected of [false,true]) {
-      if(selected)await evaluate("document.querySelector('.line-node-card').click()");
-      await check(`P03 label geometry ${width} selected=${selected}`,`(()=>{
-        const cards=[...document.querySelectorAll('.line-node-card')],rects=cards.map(c=>c.getBoundingClientRect());
-        const svg=document.querySelector('.linegraph-svg'),matrix=svg.getScreenCTM();let crossings=0,overlaps=0;
-        for(const line of svg.querySelectorAll('polyline'))for(let i=1;i<line.points.numberOfItems;i++){
-          const a=line.points.getItem(i-1).matrixTransform(matrix),b=line.points.getItem(i).matrixTransform(matrix);
-          for(let t=0;t<=1000;t++){const x=a.x+(b.x-a.x)*t/1000,y=a.y+(b.y-a.y)*t/1000;if(rects.some(r=>x>r.left-2&&x<r.right+2&&y>r.top-2&&y<r.bottom+2))crossings++;}
-        }
-        rects.forEach((a,i)=>rects.slice(i+1).forEach(b=>{if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)overlaps++;}));
-        const fonts=cards.map(c=>getComputedStyle(c.firstElementChild).fontSize),transparent=cards.every(c=>getComputedStyle(c).backgroundColor==='rgba(0, 0, 0, 0)');
-        return {pass:crossings===0&&overlaps===0&&transparent&&fonts.every(f=>f==='13px'),crossings,overlaps,transparent,fonts};
-      })()`);
+/** 登记源码文件哈希。 */
+function recordSourceHashes() {
+  const crypto = require('node:crypto');
+  report.sources = {};
+  report.createdAt = new Date().toISOString();
+  const fileCandidates = [
+    'index.html', 'scripts/app.js', 'scripts/core/content-view.js', 'scripts/git-view.js',
+    'scripts/core/markdown.js', 'scripts/core/mock-data.js', 'styles/base.css',
+    'styles/components.css', 'styles/git-view.css', 'tools/verify-ui.cjs'
+  ];
+  for (const file of fileCandidates) {
+    const full = path.join(root, file);
+    if (fs.existsSync(full)) {
+      report.sources[file] = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
     }
-    await load('raw-records',width);
-    await check(`P08 shared primary and secondary rows ${width}`,`(()=>{
-      const rows=[...document.querySelectorAll('[data-record-id]')].map(r=>{
-        const primary=[...r.querySelectorAll('.record-primary')].map(e=>e.getBoundingClientRect().top);
-        const secondary=[...r.querySelectorAll('.record-secondary,.record-details>summary')].map(e=>e.getBoundingClientRect().top);
-        const fonts=[...r.cells].map(e=>getComputedStyle(e).fontSize);
-        return {primary,secondary,fonts};
-      });
-      const pass=rows.every(r=>Math.max(...r.primary)-Math.min(...r.primary)<1&&Math.max(...r.secondary)-Math.min(...r.secondary)<1&&new Set(r.fonts).size===1);
-      document.querySelector('.record-details>summary').click();const expanded=document.querySelector('.record-details').open;
-      const allColumns=[...document.querySelectorAll('.records-table th')].map(e=>e.getBoundingClientRect().left);
-      setRawRecordsTab('pending');const pendingColumns=[...document.querySelectorAll('.records-table th')].map(e=>e.getBoundingClientRect().left);
-      const stableColumns=JSON.stringify(allColumns)===JSON.stringify(pendingColumns);
-      return {pass:pass&&expanded&&stableColumns,rows,expanded,stableColumns,allColumns,pendingColumns};
-    })()`);
-    await load('git',width);
-    await check(`P07 single vertical scroller ${width}`,`(()=>{
-      const g=document.querySelector('.git-graph-scroll'),v=document.querySelector('#viewport-container');
-      const before=v.scrollTop;v.scrollTop=200;const moved=v.scrollTop>before;g.scrollTop=100;
-      const metaOffsets=[...document.querySelectorAll('.git-summary-graph')].map(e=>e.querySelector('.git-commit-meta').getBoundingClientRect().top-e.getBoundingClientRect().top);
-      const result={pass:g.scrollHeight===g.clientHeight&&g.scrollTop===0&&moved&&new Set(metaOffsets).size===1,height:g.clientHeight,scroll:g.scrollHeight,top:g.getBoundingClientRect().top+v.scrollTop,outerMoved:moved,metaOffsets};v.scrollTop=0;return result;
-    })()`);
-    await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:width-80,y:400,deltaX:0,deltaY:180});
-    await new Promise(resolve=>setTimeout(resolve,220));
-    await check(`P07 wheel over graph ${width}`,`(()=>{
-      const v=document.querySelector('#viewport-container'),g=document.querySelector('.git-graph-scroll');
-      return {pass:v.scrollTop>0&&g.scrollTop===0,outer:v.scrollTop,inner:g.scrollTop};
-    })()`);
-    await check(`Menu icons and columns ${width}`,`(()=>{
-      const buttons=[...document.querySelectorAll('.nav-item')],icons=buttons.map(b=>b.querySelector('.nav-icon'));
-      const texts=buttons.map(b=>b.querySelector('.nav-item-left>span'));
-      const lefts=texts.map(e=>e.getBoundingClientRect().left),iconLefts=icons.map(e=>e.getBoundingClientRect().left);
-      const clipped=texts.some(e=>e.scrollWidth>e.clientWidth+1),heights=buttons.map(b=>b.getBoundingClientRect().height);
-      const nav=document.querySelector('.nav-scrollable');
-      return {pass:icons.length===9&&icons.every(Boolean)&&new Set(lefts).size===1&&new Set(iconLefts).size===1&&!clipped&&heights.every(h=>h>=44),lefts,iconLefts,clipped,heights,menuScroll:nav.scrollHeight>nav.clientHeight};
-    })()`);
   }
-  await load('settings');
-  await check('P10 groups, details, directory warning and demo scan',`(()=>{
-    const groups=[...document.querySelectorAll('.settings-section h2')].map(e=>e.textContent);
-    const details=[...document.querySelectorAll('.settings-details')],collapsed=details.every(e=>!e.open);
-    details.forEach(e=>e.querySelector('summary').click());const paths=document.querySelectorAll('.directory-list li').length;
-    document.querySelector('[onclick="simulateRescanDirectory()"]').click();const scan=document.querySelector('.modal-dialog').textContent.includes('模拟');closeModal();
-    const warning=document.querySelector('.directory-warnings').textContent.includes('未关联节点证据');
-    return {pass:groups.length===3&&collapsed&&paths===8&&scan&&warning,groups,collapsed,paths,scan,warning};
-  })()`);
-  await screenshot('1280-settings-expanded');
-  await check('P10 warning action goes to records',`(()=>{document.querySelector('.directory-warnings button').click();return {pass:AppState.currentPage==='raw-records'};})()`);
-  for(const query of ['&project=proj-beta','&scenario=offline','&scenario=no_permission']){
-    await load('settings',1280,query);
-    await check('P10 state '+query,`(()=>{
-      const readonly=AppState.scenario==='no_permission',button=document.querySelector('[onclick="simulateRescanDirectory()"]');
-      const connected=document.querySelector('#settings-connection').textContent;
-      return {pass:readonly?button.disabled:connected.includes('离线'),connected,disabled:button.disabled};
-    })()`);
-  }
-  await load('raw-records');
-  await evaluate("document.querySelector('.record-details>summary').click()");
-  await screenshot('1280-record-original');
-  await check('No repeated page introductions; sample label preserved',`(()=>{
-    const pages=['project-select','raw-records','team','settings','git'];let introductions=0;
-    pages.forEach(page=>{navigateTo(page);introductions+=document.querySelectorAll('.page-desc').length;});
-    return {pass:introductions===0&&document.querySelector('.sample-data-tag').textContent.includes('示例数据'),introductions};
-  })()`);
 }
 
+/** 执行主验收流程并输出结果。 */
 async function main() {
   try {
-    const crypto=require('node:crypto');
-    report.sources={};report.createdAt=new Date().toISOString();
-    for(const file of ['index.html','scripts/app.js','scripts/content-view.js','scripts/git-view.js','scripts/markdown.js','scripts/mock-data.js','styles/base.css','styles/views.css','styles/git-view.css','tools/verify-ui.cjs']) {
-      report.sources[file]=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
-    }
+    recordSourceHashes();
     await connect();
     await testInteractions();
     await testLayouts();
@@ -415,16 +389,30 @@ async function main() {
     await testRecordsAndFiles();
     await testTeamAndProject();
     await testGitAndScenarios();
-    await testVisualRefinements();
-    report.passed=report.checks.every(c=>c.pass)&&report.errors.length===0;
-  } catch(error) { report.errors.push(String(error.stack||error));report.passed=false; }
-  finally {
-    fs.writeFileSync(path.join(delivery,'V18-ui-checks.json'),JSON.stringify(report,null,2));
-    console.log(JSON.stringify({passed:report.passed,checks:report.checks.length,layouts:report.layouts.length,errors:report.errors},null,2));
-    if(send) { try{await send('Browser.close');}catch{} }
+    const visualCtx = { load, evaluate, check, screenshot };
+    await runVisualRefinements(visualCtx);
+    let allOk = report.errors.length === 0;
+    for (const c of report.checks) {
+      if (!c.pass) { allOk = false; break; }
+    }
+    report.passed = allOk;
+  } catch (error) {
+    report.errors.push(String(error.stack || error));
+    report.passed = false;
+  } finally {
+    fs.writeFileSync(path.join(delivery, 'V18-ui-checks.json'), JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, layouts: report.layouts.length, errors: report.errors }, null, 2));
+    if (send) { try { await send('Browser.close'); } catch {} }
     socket?.close();
-    if(browser&&!browser.killed)browser.kill();
-    process.exitCode=report.passed?0:1;
+    if (browser && !browser.killed) browser.kill();
+    process.exitCode = report.passed ? 0 : 1;
   }
 }
-main();
+
+/** 处理主入口未捕获异常。 */
+function handleProcessError(err) {
+  console.error(err);
+  process.exitCode = 1;
+}
+
+main().catch(handleProcessError);

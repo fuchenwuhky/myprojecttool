@@ -66,42 +66,21 @@ console.log('开始通过 Node.js 驱动 Edge 批量捕获高保真截图...');
 
 // 可选命令行参数：传入任务名子集则只重拍这些任务（如 node capture.cjs Z150-p03-nodetree），不传则全量执行
 const onlyNames = process.argv.slice(2);
-const runTasks = onlyNames.length ? tasks.filter((t) => onlyNames.includes(t.name)) : tasks;
-if (onlyNames.length && runTasks.length !== onlyNames.length) {
-  const known = tasks.map((t) => t.name);
-  const unknown = onlyNames.filter((n) => !known.includes(n));
-  console.error(`未识别的任务名: ${unknown.join(', ')}；可用任务名见 tasks 清单`);
-  process.exit(1);
-}
-console.log(`本次执行 ${runTasks.length}/${tasks.length} 项任务${onlyNames.length ? '（命令行指定子集）' : '（全量）'}。`);
-
-for (const t of runTasks) {
-  const filePath = path.join(outputDir, `${t.name}.png`);
-  const fullUrl = `${baseUrl}${t.query}`;
-  const width = t.width || 1280;
-  const height = t.height || 820;
-  console.log(`正在捕获 [${t.name}] (${t.desc}) [${width}x${height}]...`);
-
-  const args = [
-    '--headless=new',
-    '--disable-gpu',
-    // 虚拟时间预算：等页面初始化（含侧栏高亮等 DOMContentLoaded 同步逻辑）完成后再成像，
-    // 消除单发截图模式下侧栏高亮偶发滞留默认项的时序竞态
-    '--virtual-time-budget=2500',
-    `--screenshot=${filePath}`,
-    `--window-size=${width},${height}`,
-    fullUrl
-  ];
-
-  const res = spawnSync(edgePath, args, { stdio: 'inherit' });
-  if (fs.existsSync(filePath)) {
-    const stat = fs.statSync(filePath);
-    // 镜像同步至 design-draft/c02/screenshots/
-    fs.copyFileSync(filePath, path.join(mirrorDir, `${t.name}.png`));
-    console.log(`  -> 成功: ${stat.size} 字节 (已同步镜像)`);
-  } else {
-    console.error(`  -> 失败: 未生成文件`);
+let runTasks = tasks;
+if (onlyNames.length > 0) {
+  runTasks = [];
+  const knownNames = [];
+  for (const t of tasks) {
+    knownNames.push(t.name);
+    if (onlyNames.includes(t.name)) runTasks.push(t);
+  }
+  if (runTasks.length !== onlyNames.length) {
+    const unknown = [];
+    for (const n of onlyNames) {
+      if (!knownNames.includes(n)) unknown.push(n);
+    }
+    console.error('未识别的任务名: ' + unknown.join(', ') + '；可用任务名见 tasks 清单');
+    process.exit(1);
   }
 }
 
-console.log('所有页面与场景截图完成！');

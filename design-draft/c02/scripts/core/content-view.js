@@ -1,0 +1,335 @@
+/**
+ * C02 前端页面草案 - 视图通用组件与图表渲染器
+ * 负责任务流转折线图、原始事实记录行以及成员卡片的渲染与操作分发。
+ */
+
+/** 格式化节点执行状态文案及对应图形前缀符号。 */
+function nodeStatus(node) {
+  if (node.status === 'completed') return '✓ 已完成';
+  if (node.status === 'in_progress') return '▶ 进行中';
+  return '○ 未开始';
+}
+
+/** 将 ISO 时间戳截取为短日期格式 YYYY-MM-DD HH:mm。 */
+function shortDate(value) {
+  const text = String(value || '未提供');
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 16) : '未提供';
+}
+
+/** 提取原始事实记录的一行摘要或原文内容。 */
+function recordSummary(record) {
+  return record.displaySummary || record.content;
+}
+
+/** 关闭节点抽屉面板并恢复焦点至对应的图节点卡片。 */
+function closeNodeDrawer() {
+  const previousId = AppState.nodeTreeSelectedId;
+  AppState.nodeTreeSelectedId = null;
+  const drawer = document.getElementById('nodetree-drawer-pane');
+  if (drawer) { drawer.hidden = true; drawer.innerHTML = ''; }
+  for (const el of document.querySelectorAll('.line-node-card.selected, .line-node-dot.selected, .tree-node-item.selected')) {
+    el.classList.remove('selected');
+  }
+  document.getElementById(`line-card-${previousId}`)?.focus({ preventScroll: true });
+}
+
+/** 转换并收集工序图连线路径数据点。 */
+function buildGraphPaths(proj, x, y) {
+  if (proj.nodes.length <= 1) return [];
+  const lines = proj.graphLines || [];
+  const paths = [];
+  for (const line of lines) {
+    const kind = ['future', 'branch'].includes(line.type) ? line.type : '';
+    const points = [];
+    for (const point of line.points.split(' ')) {
+      const [px, py] = point.split(',').map(/** 解析单点坐标 */ n => Number(n));
+      points.push({ x: x(px), y: y(py) });
+    }
+    paths.push({ kind, points });
+  }
+  return paths;
+}
+
+/** 渲染工序阶段列标签集合。 */
+function renderStageLabels(stages, proj, layout) {
+  const { x, minX, width } = layout;
+  const labels = [];
+  for (let index = 0; index < stages.length; index += 1) {
+    const stage = stages[index];
+    const sNodes = proj.nodes.filter(/** 匹配阶段工序 */ n => stage.nodeIds.includes(n.id));
+    let left = 20;
+    if (index > 0 && sNodes.length > 0) {
+      let minNodeX = Infinity;
+      for (const n of sNodes) minNodeX = Math.min(minNodeX, x(n.graphPos?.x || minX));
+      left = minNodeX - 100;
+    }
+    const cleanName = stage.name.replace(/^阶段\s*[^:：]+[:：]\s*/, '');
+    labels.push(`<div class="process-stage" style="left:${left / width * 100}%">${escapeHtml(cleanName)}</div>`);
+  }
+  return labels.join('');
+}
+
+/** 渲染折线图主画布与图例。 */
+function renderProcessGraph(proj, selectedNode, stages) {
+  const positions = proj.nodes.map(/** 读取节点预设坐标 */ n => n.graphPos || { x: 180, y: 185 });
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of positions) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const width = Math.max(900, stages.length * 440);
+  const x = /** X 轴水平线性映射 */ value => minX === maxX ? width / 2 : 160 + (value - minX) / (maxX - minX) * (width - 320);
+  const y = /** Y 轴垂直层高计算 */ value => 90 + value * 1.4;
+  const height = y(maxY) + 130;
+  const nodes = positions.map(/** 计算画布绝对点坐标 */ p => ({ x: x(p.x), y: y(p.y) }));
+  const paths = buildGraphPaths(proj, x, y);
+  const labels = placeProcessLabels(nodes, paths, { width, height });
+  const linesHtml = paths.map(/** 生成折线 SVG */ path => `<polyline points="${path.points.map(/** 格式化坐标对 */ p => `${p.x},${p.y}`).join(' ')}" class="graph-polyline ${path.kind}" />`).join('');
+  const stageLabels = renderStageLabels(stages, proj, { x, minX, width });
+
+  const nodeElements = [];
+  for (let i = 0; i < proj.nodes.length; i += 1) {
+    const pos = { left: nodes[i].x / width * 100, top: nodes[i].y, labelLeft: labels[i].x / width * 100, labelTop: labels[i].y };
+    nodeElements.push(renderProcessNode(proj.nodes[i], selectedNode, pos));
+  }
+
+  const roleTracks = [];
+  const seenRoles = new Set();
+  for (const n of proj.nodes) {
+    if (!seenRoles.has(n.role)) {
+      seenRoles.add(n.role);
+      roleTracks.push(`<div class="role-track-guide" style="top:${y(n.graphPos?.y || 185)}px"><span class="role-track-label">${escapeHtml(n.roleName)}</span></div>`);
+    }
+  }
+
+  return `<div class="linegraph-container" id="linegraph-scroll-container" tabindex="0" aria-label="任务流转图，可横向滚动">
+    <div class="linegraph-canvas" style="min-width:${width}px;height:${height}px">
+      ${stageLabels}
+      ${roleTracks.join('')}
+      <svg class="linegraph-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${linesHtml}</svg>
+      ${nodeElements.join('')}
+    </div>
+  </div>
+  <div class="linegraph-legend-bar secondary-text" aria-label="图例">
+    <span><i class="process-legend-line" aria-hidden="true"></i>已推进</span>
+    <span><i class="process-legend-line future" aria-hidden="true"></i>待推进</span>
+    <span><i class="process-legend-line branch" aria-hidden="true"></i>并行</span>
+    <span>✓ 已完成</span><span>▶ 进行中</span><span>○ 未开始</span>
+  </div>`;
+}
+
+/** 射线求交检验折线线段是否碰撞特定矩形遮挡框。 */
+function processSegmentHitsBox(a, b, box) {
+  let start = 0;
+  let end = 1;
+  for (const axis of ['x', 'y']) {
+    const delta = b[axis] - a[axis];
+    const low = box[axis];
+    const high = low + (axis === 'x' ? box.width : box.height);
+    if (delta === 0) {
+      if (a[axis] < low || a[axis] > high) return false;
+      continue;
+    }
+    const near = (low - a[axis]) / delta;
+    const far = (high - a[axis]) / delta;
+    start = Math.max(start, Math.min(near, far));
+    end = Math.min(end, Math.max(near, far));
+    if (start > end) return false;
+  }
+  return true;
+}
+
+/** 检查矩形是否超出可用画布安全边界。 */
+function isBoxOutOfBounds(box, bounds) {
+  return box.x < 8 || box.x + box.width > bounds.width - 8 || box.y < 45 || box.y + box.height > bounds.height;
+}
+
+/** 检查测试候选矩形是否与既有元素或折线相撞。 */
+function isBoxColliding(box, bounds, occupied, segments) {
+  if (isBoxOutOfBounds(box, bounds)) return true;
+  for (const other of occupied) {
+    if (box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y) return true;
+  }
+  for (const [a, b] of segments) {
+    if (processSegmentHitsBox(a, b, box)) return true;
+  }
+  return false;
+}
+
+/** 生成节点周边的所有备选摆放坐标组合。 */
+function generateLabelCandidates(node) {
+  const candidates = [];
+  for (const gap of [26, 50, 80]) {
+    for (const shift of [0, 108, -108]) {
+      candidates.push({ x: node.x + shift, y: node.y - gap - 60 });
+      candidates.push({ x: node.x + shift, y: node.y + gap });
+    }
+  }
+  return candidates;
+}
+
+/** 搜索单节点周边的合适标签摆放坐标。 */
+function searchNodeLabelSlot(node, bounds, occupied, segments) {
+  const candidates = generateLabelCandidates(node);
+  for (const candidate of candidates) {
+    const box = { x: candidate.x - 98, y: candidate.y - 6, width: 196, height: 72 };
+    if (!isBoxColliding(box, bounds, occupied, segments)) return candidate;
+  }
+  return null;
+}
+
+/** 为所有节点计算无遮挡的文本卡片落点坐标。 */
+function placeProcessLabels(nodes, paths, bounds) {
+  const occupied = [];
+  for (const p of nodes) {
+    occupied.push({ x: p.x - 18, y: p.y - 18, width: 36, height: 36 });
+    occupied.push({ x: 0, y: p.y - 14, width: 100, height: 28 });
+  }
+  const segments = [];
+  for (const path of paths) {
+    for (let i = 1; i < path.points.length; i += 1) {
+      segments.push([path.points[i - 1], path.points[i]]);
+    }
+  }
+  const result = [];
+  for (const node of nodes) {
+    const chosen = searchNodeLabelSlot(node, bounds, occupied, segments);
+    if (!chosen) throw new Error('节点标签没有可用空白位置');
+    occupied.push({ x: chosen.x - 98, y: chosen.y - 6, width: 196, height: 72 });
+    result.push(chosen);
+  }
+  return result;
+}
+
+/** 渲染单个图节点圆点与浮动工序名称卡片。 */
+function renderProcessNode(node, selectedNode, position) {
+  const selected = node.id === selectedNode?.id;
+  const matched = isNodeMatched(node);
+  const classes = `${selected ? 'selected' : ''} ${matched ? '' : 'filtered-out'}`;
+  const label = nodeStatus(node);
+  return `<button class="line-node-dot ${classes}" id="line-dot-${escapeHtml(node.id)}"
+      style="left:${position.left}%;top:${position.top}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      aria-label="查看${escapeHtml(node.title)}" ${matched ? '' : 'disabled'}>${label.slice(0, 1)}</button>
+    <button class="line-node-card ${classes}" id="line-card-${escapeHtml(node.id)}"
+      style="left:${position.labelLeft}%;top:${position.labelTop}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      ${matched ? '' : 'disabled'} title="${escapeHtml(node.title)} · ${label}">
+      <span class="process-node-title">${escapeHtml(node.title)}</span>
+    </button>`;
+}
+
+/** 渲染原始记录的归属工序列与状态标记。 */
+function renderRecordAssignment(node, pending) {
+  let taskHtml = '<span>历史工序</span>';
+  if (node) {
+    taskHtml = `<button class="text-link record-task" data-view-action="node-detail" data-id="${escapeHtml(node.id)}" title="${escapeHtml(node.title)}">${escapeHtml(node.title)}</button>`;
+  } else if (pending) {
+    taskHtml = '<span>尚未确认归属</span>';
+  }
+  return `<div class="record-assignment"><div class="record-primary">${taskHtml}</div><span class="record-secondary ${pending ? 'pending' : ''}">${pending ? '待核对' : '已确认'}</span></div>`;
+}
+
+/** 渲染原始事实记录表格中的单行数据。 */
+function renderRecordRow(rec, proj) {
+  const pending = rec.status === 'pending';
+  let matchedNode = null;
+  for (const n of proj.nodes) {
+    if (n.id === rec.associatedNode) { matchedNode = n; break; }
+  }
+  const locked = AppState.scenario === 'no_permission';
+  const date = shortDate(rec.occurredAt);
+  const toolName = rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, '');
+  const assignmentHtml = renderRecordAssignment(matchedNode, pending);
+
+  return `<tr data-record-id="${escapeHtml(rec.id)}">
+    <td class="record-time"><span class="record-primary">${escapeHtml(date.split(' ')[0])}</span><span class="record-secondary">${escapeHtml(date.split(' ')[1] || '发生时间未知')}</span></td>
+    <td><strong class="record-summary record-primary" title="${escapeHtml(recordSummary(rec))}">${escapeHtml(recordSummary(rec))}</strong>
+      <details class="record-details"><summary>${escapeHtml(rec.type)} · 查看原文</summary>
+        <p>${escapeHtml(rec.content)}</p>
+        <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(rec.tool)}</dd>
+          <dt>会话</dt><dd>${escapeHtml(rec.session)}</dd><dt>发生时间</dt><dd>${escapeHtml(rec.occurredAt)}</dd>
+          <dt>接收时间</dt><dd>${escapeHtml(rec.receivedAt)}</dd><dt>归属</dt><dd>${escapeHtml(rec.associatedNode)}</dd></dl>
+        ${pending ? '' : `<button class="btn-subtle" data-view-action="mark-pending" data-id="${escapeHtml(rec.id)}" ${locked ? 'disabled' : ''}>设为待核对</button>`}
+      </details>
+    </td>
+    <td>${escapeHtml(toolName)}</td>
+    <td>${assignmentHtml}</td>
+    <td class="record-action"><button class="btn-subtle" data-view-action="${pending ? 'confirm-record' : 'reassign-record'}" data-id="${escapeHtml(rec.id)}" ${locked ? 'disabled' : ''}>${pending ? '确认归属' : '修改归属'}</button></td>
+  </tr>`;
+}
+
+/** 渲染成员任职卡片中的当前工序任务跳转链接。 */
+function renderMemberTaskLink(node, member) {
+  if (node) {
+    return `<button class="text-link" data-view-action="node-detail" data-id="${escapeHtml(node.id)}">${escapeHtml(member.currentNodeTitle || node.title)}</button>`;
+  }
+  return `<p>${escapeHtml(member.currentNodeTitle || '尚未分配')}</p>`;
+}
+
+/** 查找成员当前所属活动工序节点。 */
+function findMemberCurrentNode(member) {
+  for (const n of getProject().nodes) {
+    if (n.id === member.currentNode) return n;
+  }
+  return null;
+}
+
+/** 计算成员状态徽章的文案与警示类名。 */
+function getMemberStatusInfo(member) {
+  const warning = member.status === 'warning' || member.reportStatus !== 'reported';
+  let label = '已结束 / 离线';
+  if (warning) label = '身份待核对';
+  else if (member.status === 'online') label = '在岗';
+  return { warning, label };
+}
+
+/** 渲染成员任职卡片。 */
+function renderMemberCard(member, locked) {
+  const matchedNode = findMemberCurrentNode(member);
+  const taskLinkHtml = renderMemberTaskLink(matchedNode, member);
+  const statusInfo = getMemberStatusInfo(member);
+  const warningClass = statusInfo.warning ? 'pending' : '';
+  const footerStatus = statusInfo.warning ? escapeHtml(member.reportStatusText) : '已登记';
+
+  return `<article class="role-card">
+    <div class="role-card-header"><span class="secondary-text">${escapeHtml(member.roleName)}</span><span class="quiet-status ${warningClass}">${statusInfo.label}</span></div>
+    <h3 class="role-assignee">${escapeHtml(member.assignee)}</h3>
+    <div class="member-work"><span class="secondary-text">负责</span><p>${escapeHtml(member.scope)}</p>
+      <span class="secondary-text">当前任务</span>${taskLinkHtml}</div>
+    <div class="member-footer"><span class="quiet-status ${warningClass}">${footerStatus}</span>
+      <details class="member-details"><summary>任职详情</summary><dl>
+        <dt>任职编号</dt><dd>${escapeHtml(member.id)}</dd><dt>模型</dt><dd>${escapeHtml(member.model)}</dd>
+        <dt>开始时间</dt><dd>${escapeHtml(member.startDate || '未提供')}</dd><dt>最近上报</dt><dd>${escapeHtml(member.lastHeartbeat)}</dd></dl>
+        <button class="btn-subtle" data-view-action="end-member" data-id="${escapeHtml(member.id)}" ${locked || member.status === 'offline' ? 'disabled' : ''}>结束此任职</button>
+      </details></div>
+  </article>`;
+}
+
+/** 处理不需要写权限的视图跳转或节点选中动作。 */
+function executeReadAction(action, id) {
+  if (action === 'select-node') selectNodeInTree(id);
+  if (action === 'node-detail') navigateTo('node-detail', { nodeId: id });
+}
+
+/** 处理需要写权限的原始事实记录及成员任职操作。 */
+function executeWriteAction(action, id) {
+  if (action === 'confirm-record') confirmRecordAssignment(id);
+  if (action === 'reassign-record') reassignRecord(id);
+  if (action === 'mark-pending') markRecordAsPending(id);
+  if (action === 'end-member') endAppointmentPrompt(id);
+}
+
+/** 全局委派监听视图交互按钮点击事件。 */
+function handleViewActionClick(event) {
+  const button = event.target.closest('[data-view-action]');
+  if (!button || button.disabled) return;
+  const { viewAction, id } = button.dataset;
+  executeReadAction(viewAction, id);
+  if (AppState.scenario !== 'no_permission') {
+    executeWriteAction(viewAction, id);
+  }
+}
+
+document.addEventListener('click', handleViewActionClick);

@@ -1,6 +1,6 @@
 {
   "stage": "C02-UI-U1",
-  "collectedAt": "2026-10-24T05:43:42.641Z",
+  "collectedAt": "2026-10-24T15:21:54.978Z",
   "nodeVersion": "v24.14.0",
   "sources": {
     "design-draft/c02/u1-compare/index.html": {
@@ -14,19 +14,19 @@
       "sha256": "aeba2709a111b3fbf5ee116d6744fa2ec56d1634fee65dc829bbe3985271d011"
     },
     "design-draft/c02/u1-compare/u1-compare-data.js": {
-      "bytes": 31293,
-      "lines": 378,
-      "sha256": "7b200ab613cc66939ff1e676fbe337b6f921015bed8a0c1e436b7e1ef18676f4"
+      "bytes": 31889,
+      "lines": 405,
+      "sha256": "88f81ec071a6d020f2828b31ee92ddfb4f5b132148047ff3d11e999aff325de7"
     },
     "design-draft/c02/u1-compare/u1-compare.js": {
-      "bytes": 26284,
-      "lines": 323,
-      "sha256": "033ff2434ae7b12bd3eca0c1c1f587dcc7d90be5deef6c606a9a48b0b85ef43e"
+      "bytes": 26523,
+      "lines": 319,
+      "sha256": "9ce5d914e73cd8f65b7e7593aafb476a59f33c34c20a2464c53b69602edc95c1"
     },
     "design-draft/c02/u1-compare/verify-u1.cjs": {
-      "bytes": 12647,
-      "lines": 310,
-      "sha256": "d188ffecef1539ccef50096f84d59ce8b727c0f6291697a44b27074b23ab383f"
+      "bytes": 13798,
+      "lines": 357,
+      "sha256": "59247ea4e0f5cb71a05f5430b5dd5453d7a5102840860458faff50dfbfd247f1"
     }
   },
   "checks": [
@@ -97,23 +97,23 @@
       "rects": [
         {
           "id": "card-home-a",
-          "x": 282,
-          "y": 1312,
-          "w": 309,
+          "x": 250,
+          "y": 1096,
+          "w": 330,
           "h": 150
         },
         {
           "id": "card-home-b",
-          "x": 603,
-          "y": 1312,
-          "w": 309,
+          "x": 592,
+          "y": 1096,
+          "w": 330,
           "h": 150
         },
         {
           "id": "card-home-c",
-          "x": 924,
-          "y": 1312,
-          "w": 309,
+          "x": 935,
+          "y": 1096,
+          "w": 330,
           "h": 150
         }
       ]
@@ -131,24 +131,24 @@
       "rects": [
         {
           "id": "card-editor-a",
-          "x": 643,
-          "y": 1171,
-          "w": 180,
-          "h": 228
+          "x": 250,
+          "y": 1112,
+          "w": 330,
+          "h": 134
         },
         {
           "id": "card-editor-b",
-          "x": 835,
-          "y": 1171,
-          "w": 180,
-          "h": 228
+          "x": 592,
+          "y": 1112,
+          "w": 330,
+          "h": 134
         },
         {
           "id": "card-editor-c",
-          "x": 1028,
-          "y": 1171,
-          "w": 180,
-          "h": 228
+          "x": 935,
+          "y": 1112,
+          "w": 330,
+          "h": 134
         }
       ]
     },
@@ -165,24 +165,24 @@
       "rects": [
         {
           "id": "card-question-a",
-          "x": 643,
-          "y": 1138,
-          "w": 180,
-          "h": 244
+          "x": 250,
+          "y": 1005,
+          "w": 330,
+          "h": 131
         },
         {
           "id": "card-question-b",
-          "x": 835,
-          "y": 1138,
-          "w": 180,
-          "h": 244
+          "x": 592,
+          "y": 1005,
+          "w": 330,
+          "h": 131
         },
         {
           "id": "card-question-c",
-          "x": 1028,
-          "y": 1138,
-          "w": 180,
-          "h": 244
+          "x": 935,
+          "y": 1005,
+          "w": 330,
+          "h": 131
         }
       ]
     },
@@ -211,23 +211,23 @@
       "rects": [
         {
           "id": "card-editor-a",
-          "x": 42,
-          "y": 1753,
-          "w": 739,
-          "h": 94
+          "x": 0,
+          "y": 1396,
+          "w": 839,
+          "h": 93
         },
         {
           "id": "card-editor-b",
-          "x": 42,
-          "y": 1860,
-          "w": 739,
+          "x": 0,
+          "y": 1501,
+          "w": 839,
           "h": 74
         },
         {
           "id": "card-editor-c",
-          "x": 42,
-          "y": 1946,
-          "w": 739,
+          "x": 0,
+          "y": 1588,
+          "w": 839,
           "h": 74
         }
       ]
@@ -245,23 +245,23 @@
       "rects": [
         {
           "id": "card-question-a",
-          "x": 37,
-          "y": 1918,
-          "w": 536,
+          "x": 0,
+          "y": 1641,
+          "w": 625,
           "h": 93
         },
         {
           "id": "card-question-b",
-          "x": 37,
-          "y": 2023,
-          "w": 536,
+          "x": 0,
+          "y": 1747,
+          "w": 625,
           "h": 92
         },
         {
           "id": "card-question-c",
-          "x": 37,
-          "y": 2128,
-          "w": 536,
+          "x": 0,
+          "y": 1851,
+          "w": 625,
           "h": 93
         }
       ]
@@ -272,48 +272,48 @@
       "name": "U1-1280-home-compare.png",
       "width": 1280,
       "height": 1080,
-      "bytes": 158399,
-      "sha256": "ca52c7629b55890cd14810e550e3858ce88e7258d66d085d255ff970f18e62d7",
+      "bytes": 164693,
+      "sha256": "e172bdb4724eb024c29ada98c48fc681c259f14e5bb74103fa06d84f4284f691",
       "mirrorMatched": true
     },
     {
       "name": "U1-1280-editor-compare.png",
       "width": 1280,
       "height": 1080,
-      "bytes": 140794,
-      "sha256": "6a899f217db2cadb8be1ec45bce514302e368ab708211af1a791a0e9853468a6",
+      "bytes": 131146,
+      "sha256": "095ab9a587fcf918abb0bc915e74e5e11871300028cd56bd3738d5228de63597",
       "mirrorMatched": true
     },
     {
       "name": "U1-1280-question-compare.png",
       "width": 1280,
       "height": 1080,
-      "bytes": 156535,
-      "sha256": "549ac9d6099b8a443eeb080b1cf491ca621dc09c0e4bfe0ed74e09821a77ff90",
+      "bytes": 169928,
+      "sha256": "f9f286c73dcdf8e56e06817153c9bf55e7329d85720dde2c4f75b115128eab41",
       "mirrorMatched": true
     },
     {
       "name": "U1-1280-rules-matrix.png",
       "width": 1280,
       "height": 1040,
-      "bytes": 132408,
-      "sha256": "a26ece0d17345feeb201726e299f4a191531e0207cac124527dc9f551c01de3e",
+      "bytes": 170425,
+      "sha256": "72fe1ab3a60a8f22da79e7b49fc471a39fdb0546c42050dbf444dfbd338f9243",
       "mirrorMatched": true
     },
     {
       "name": "U1-854-editor-compare.png",
       "width": 854,
       "height": 1120,
-      "bytes": 90486,
-      "sha256": "18b62081417540e6f8cc162cea99861cff5a839a1a79f5622eae0ea32c1558ff",
+      "bytes": 108663,
+      "sha256": "465d78dce995e8df699c870c82306c95226310919200769b405774784b564af9",
       "mirrorMatched": true
     },
     {
       "name": "U1-640-question-compare.png",
       "width": 640,
       "height": 1160,
-      "bytes": 91688,
-      "sha256": "56f25ecd074850cb39df487a0b988f700745fe55ef88ccac7e4b96c9fcdd286e",
+      "bytes": 97041,
+      "sha256": "e6dbb793e0c1bf277773ac8679b634962d2d5aec6cb3b1353c440dbabe759ebc",
       "mirrorMatched": true
     }
   ],

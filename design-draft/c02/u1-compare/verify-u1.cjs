@@ -34,16 +34,24 @@ function statFileHash(filePath) {
  * 输入：proc (ChildProcess)；返回：Promise<string> WebSocket URL。
  */
 function waitDevToolsEndpoint(proc) {
-  return new Promise((resolve, reject) => {
+  /** 异步等待调试端口输出。 */
+  function promiseExecutor(resolve, reject) {
     let logText = '';
     proc.once('error', reject);
-    proc.stderr.on('data', chunk => {
+    /** 读取 stderr 日志块并匹配 WebSocket 地址。 */
+    function onData(chunk) {
       logText += chunk;
       const match = logText.match(/DevTools listening on (ws:\/\/[^\s]+)/);
       if (match) resolve(match[1]);
-    });
-    proc.once('exit', code => reject(new Error(`Edge exited early: ${code}`)));
-  });
+    }
+    proc.stderr.on('data', onData);
+    /** 处理 Edge 异常早退。 */
+    function onExit(code) {
+      reject(new Error(`Edge exited early: ${code}`));
+    }
+    proc.once('exit', onExit);
+  }
+  return new Promise(promiseExecutor);
 }
 
 /**
@@ -55,7 +63,8 @@ async function createCdpClient(wsUrl, errors) {
   await once(socket, 'open');
   let seq = 0;
   const pending = new Map();
-  socket.addEventListener('message', ev => {
+  /** 处理 CDP 收包消息。 */
+  function handleSocketMessage(ev) {
     const msg = JSON.parse(ev.data);
     if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails);
     if (!msg.id || !pending.has(msg.id)) return;
@@ -63,14 +72,32 @@ async function createCdpClient(wsUrl, errors) {
     pending.delete(msg.id);
     clearTimeout(item.timer);
     msg.error ? item.reject(new Error(JSON.stringify(msg.error))) : item.resolve(msg.result);
-  });
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
-    const id = ++seq;
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`Timeout: ${method}`)); }, 15000);
-    pending.set(id, { resolve, reject, timer });
-    socket.send(JSON.stringify({ id, method, params }));
-  });
-  return { send, close: () => socket.close() };
+  }
+  socket.addEventListener('message', handleSocketMessage);
+
+  /** 向 CDP 调试端点发送指定指令与参数。 */
+  function send(method, params = {}) {
+    /** 构造带超时处理的 CDP 请求 Promise。 */
+    function sendExecutor(resolve, reject) {
+      const id = ++seq;
+      /** 超时丢弃待处理请求项。 */
+      function onTimeout() {
+        pending.delete(id);
+        reject(new Error(`Timeout: ${method}`));
+      }
+      const timer = setTimeout(onTimeout, 15000);
+      pending.set(id, { resolve, reject, timer });
+      socket.send(JSON.stringify({ id, method, params }));
+    }
+    return new Promise(sendExecutor);
+  }
+
+  /** 关闭 CDP WebSocket 套接字。 */
+  function closeSocket() {
+    socket.close();
+  }
+
+  return { send, close: closeSocket };
 }
 
 /**
@@ -90,15 +117,20 @@ async function launchHeadlessEdge(errors) {
   const proc = spawn(edgePath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
   const browserWs = await waitDevToolsEndpoint(proc);
   const httpOrigin = browserWs.replace('ws:', 'http:').split('/devtools')[0];
-  const targets = await (await fetch(`${httpOrigin}/json/list`)).json();
-  const pageTarget = targets.find(t => t.type === 'page');
+  const rawTargets = await fetch(`${httpOrigin}/json/list`);
+  const targets = await rawTargets.json();
+  let pageTarget = null;
+  for (const t of targets) {
+    if (t.type === 'page') { pageTarget = t; break; }
+  }
   const client = await createCdpClient(pageTarget.webSocketDebuggerUrl, errors);
   await client.send('Page.enable');
   await client.send('Runtime.enable');
-  const shutdown = () => {
+  /** 关闭 CDP 客户端并杀灭 Edge 临时进程。 */
+  function shutdown() {
     client.close();
     proc.kill();
-  };
+  }
   return { send: client.send, shutdown };
 }
 
@@ -273,6 +305,12 @@ async function main() {
   for (const name of sourceFiles) {
     sources[`design-draft/c02/u1-compare/${name}`] = statFileHash(path.join(u1Root, name));
   }
+  let allUnder500 = sourceFiles.length <= 5;
+  if (allUnder500) {
+    for (const s of Object.values(sources)) {
+      if (s.lines > 500) { allUnder500 = false; break; }
+    }
+  }
   const report = {
     stage: 'C02-UI-U1',
     collectedAt: new Date().toISOString(),
@@ -281,7 +319,7 @@ async function main() {
     checks: [
       {
         name: 'GOV-8.1:u1-compare-files-under-500-lines',
-        passed: Object.values(sources).every(s => s.lines <= 500) && sourceFiles.length <= 5
+        passed: allUnder500
       }
     ],
     layouts: [],
@@ -296,14 +334,23 @@ async function main() {
   } finally {
     shutdown();
   }
-  report.passed = report.errors.length === 0 && report.checks.every(c => c.passed);
+  let checksAllOk = report.errors.length === 0;
+  if (checksAllOk) {
+    for (const c of report.checks) {
+      if (!c.passed) { checksAllOk = false; break; }
+    }
+  }
+  report.passed = checksAllOk;
   const reportPath = path.join(deliveryDir, 'U1-ui-checks.json');
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
   console.log(`U1 verification passed=${report.passed}, checks=${report.checks.length}, screenshots=${report.screenshots.length}`);
   process.exit(report.passed ? 0 : 1);
 }
 
-main().catch(err => {
+/** 捕获主流程异常并退出。 */
+function handleMainError(err) {
   console.error(err);
   process.exitCode = 1;
-});
+}
+
+main().catch(handleMainError);

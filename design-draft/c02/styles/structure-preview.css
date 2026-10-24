@@ -267,6 +267,44 @@ button.app-brand[aria-current="page"] {
   padding: 12px 14px;
 }
 
+.tree-node-item > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tree-node-item > div:first-child > div:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-node-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.tree-node-item .badge,
+.tree-node-assignee {
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tree-node-assignee {
+  width: var(--tree-assignee-width, max-content);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.tree-node-item .badge-play {
+  display: block;
+  flex: 0 0 auto;
+}
+
 .collapse-group-bar,
 .more-items-bar {
   width: 100%;

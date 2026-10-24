@@ -29,30 +29,44 @@ function getGitBranches(commits) {
   return result;
 }
 
-/** 整理当前项目、筛选及分页；项目变化或无效选择时清理局部状态。 */
-function getGitViewData() {
-  const project = getProject();
-  const all = Array.isArray(project.gitCommits) ? [...project.gitCommits].sort(compareGitCommits) : [];
-  const branches = getGitBranches(all);
-  if (GitViewSession.projectId !== null && GitViewSession.projectId !== project.id) {
+/** 按当前选定分支与异常场景过滤提交记录集合。 */
+function filterGitCommitsByBranch(all, branch) {
+  if (AppState.scenario === 'empty') return [];
+  if (branch === 'all') return all;
+  const result = [];
+  for (const commit of all) {
+    if (String(commit.branch || '未提供分支') === branch) result.push(commit);
+  }
+  return result;
+}
+
+/** 切换工程时同步会话状态并重置 Git 局部选项。 */
+function syncGitViewSession(projectId) {
+  if (GitViewSession.projectId !== null && GitViewSession.projectId !== projectId) {
     AppState.gitBranch = 'all';
     AppState.gitViewMode = 'graph';
     AppState.gitSelectedHash = null;
     AppState.gitLoadMoreCount = 0;
   }
-  GitViewSession.projectId = project.id;
+  GitViewSession.projectId = projectId;
+}
+
+/** 整理当前项目、筛选及分页；项目变化或无效选择时清理局部状态。 */
+function getGitViewData() {
+  const project = getProject();
+  const all = Array.isArray(project.gitCommits) ? [...project.gitCommits].sort(compareGitCommits) : [];
+  const branches = getGitBranches(all);
+  syncGitViewSession(project.id);
   if (AppState.gitBranch !== 'all' && !branches.includes(AppState.gitBranch)) AppState.gitBranch = 'all';
   if (!['graph', 'list'].includes(AppState.gitViewMode)) AppState.gitViewMode = 'graph';
-  let filtered = [];
-  for (const commit of all) {
-    if (AppState.gitBranch === 'all' || String(commit.branch || '未提供分支') === AppState.gitBranch) filtered.push(commit);
-  }
-  if (AppState.scenario === 'empty') filtered = [];
+  const filtered = filterGitCommitsByBranch(all, AppState.gitBranch);
   const count = Math.max(0, Math.min(Math.ceil(filtered.length / GIT_VIEW_PAGE_SIZE), Number(AppState.gitLoadMoreCount) || 0));
   AppState.gitLoadMoreCount = Math.floor(count);
   const visible = filtered.slice(0, GIT_VIEW_PAGE_SIZE * (AppState.gitLoadMoreCount + 1));
-  // 只接受本项目当前已展示集合里的提交，避免换项目或筛选后残留详情。
-  const selected = visible.find(function selectedCommit(commit) { return commit.hash === AppState.gitSelectedHash; });
+  let selected = null;
+  for (const commit of visible) {
+    if (commit.hash === AppState.gitSelectedHash) { selected = commit; break; }
+  }
   if (!selected) AppState.gitSelectedHash = null;
   return { project, all, branches, filtered, visible, selected };
 }
@@ -265,24 +279,36 @@ async function copyGitSelectedSha() {
   }
 }
 
-/** 执行固定动作白名单；提交标识只做当前已展示集合的精确查找。 */
-function handleGitAction(action, hash) {
-  const data = getGitViewData();
-  if (action === 'graph' || action === 'list') {
-    AppState.gitViewMode = action;
-    refreshGitView(`#git-view [data-git-action="${action}"]`);
-  } else if (action === 'select') {
-    // 仅查找当前切片，阻止外部数据标识打开其他项目或筛选外记录。
-    if (!data.visible.some(function isVisible(commit) { return commit.hash === hash; })) return;
-    AppState.gitSelectedHash = hash;
-    refreshGitView('#git-detail-title');
-  } else if (action === 'close') {
+/** 执行除视图切换与条目选中外的辅助操作。 */
+function executeSecondaryGitAction(action) {
+  if (action === 'close') {
     const previous = AppState.gitSelectedHash;
     AppState.gitSelectedHash = null;
     refreshGitView(null, previous);
   } else if (action === 'more') loadMoreGitCommits();
   else if (action === 'copy') copyGitSelectedSha();
   else if (action === 'restore') { setScenario('normal'); document.getElementById('git-branch-select')?.focus(); }
+}
+
+/** 执行固定动作白名单；提交标识只做当前已展示集合的精确查找。 */
+function handleGitAction(action, hash) {
+  const data = getGitViewData();
+  if (action === 'graph' || action === 'list') {
+    AppState.gitViewMode = action;
+    refreshGitView('#git-view [data-git-action="' + action + '"]');
+    return;
+  }
+  if (action === 'select') {
+    let found = false;
+    for (const commit of data.visible) {
+      if (commit.hash === hash) { found = true; break; }
+    }
+    if (!found) return;
+    AppState.gitSelectedHash = hash;
+    refreshGitView('#git-detail-title');
+    return;
+  }
+  executeSecondaryGitAction(action);
 }
 
 /** 文档级点击委托限于 P07 根元素，动态渲染后无需重复绑定。 */

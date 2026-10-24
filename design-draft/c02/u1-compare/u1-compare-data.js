@@ -3,8 +3,6 @@
  * 100% 沿用已确认 C02 原页面组件类（.plans-layout、.plans-sidebar、.plans-reader-pane、.data-table 等），
  * 仅在原页面局部区域呈现 U1 必要改动，并保持与 DES-20261024-001、COD-20261024-001、RMP-20261024-001 完全一致。
  */
-(function exposeU1CompareData(globalScope) {
-  'use strict';
 
   /** 集中业务问答八段式回传与执行状态轨迹（严格对应 DES-20261024-001 §3.1 D6 与 RMP §4.3） */
   const QUESTION_TRAJECTORY_STATES = [
@@ -155,13 +153,16 @@
    * @returns {string} 对比表与三方向卡片 HTML
    */
   function renderEditorCompareFooter() {
-    const rowsHtml = EDITOR_COMPARE_ROWS.map((r) => `
+    let rowsHtml = '';
+    for (const r of EDITOR_COMPARE_ROWS) {
+      rowsHtml += `
       <tr>
         <td><strong>${escapeHtml(r[0])}</strong></td>
         <td>${escapeHtml(r[1])}</td>
         <td>${escapeHtml(r[2])}</td>
         <td>${escapeHtml(r[3])}</td>
-      </tr>`).join('');
+      </tr>`;
+    }
     return `
       <div class="u1-compare-strip-section">
         <div class="block-title" style="font-size:15px;"><span>本页局部改稿三方向对照与组件选型表（U1-04B &amp; U1-05）</span><span class="secondary-text">沿用原 P05 左右分栏框架，不改整页风格</span></div>
@@ -187,61 +188,69 @@
   }
 
   /**
-   * 渲染原 P05 工作计划书 / 文档库预览中编辑页面（沿用原 .plans-layout 左列表 + 右阅读器结构）。
-   * @param {Object} state 全局视图状态
-   * @returns {string} 完整 P05 局部改稿视图 HTML
-   */
-  function renderEditorCompareView(state) {
-    const dir = state.editorDir || 'E-A';
-    return `
-      <div class="u1-local-switch-bar">
-        <div class="u1-local-switch-title">
-          <span>原页面位置：P05 工作计划书 / 文档库（预览中编辑局部改稿 · U1-04B &amp; U1-05）</span>
-          <span class="u1-local-switch-note">沿用已认可左列表 <code>.plans-sidebar</code> + 右阅读器 <code>.plans-reader-pane</code>，仅在右栏阅读器内局部升级编辑能力</span>
-        </div>
-        <div class="u1-local-switch-group">
-          <button type="button" class="u1-dir-btn ${dir === 'E-A' ? 'active' : ''}" data-dir-group="editorDir" data-dir-val="E-A">★ 方向 E-A（推荐：源编辑+实时双栏）</button>
-          <button type="button" class="u1-dir-btn ${dir === 'E-B' ? 'active' : ''}" data-dir-group="editorDir" data-dir-val="E-B">○ 方向 E-B（备选：富文本 WYSIWYG）</button>
-          <button type="button" class="u1-dir-btn ${dir === 'E-C' ? 'active' : ''}" data-dir-group="editorDir" data-dir-val="E-C">⚠ 方向 E-C（反例：裸 textarea）</button>
-        </div>
+ * 渲染原 P05 左侧文档与计划列表侧边栏。
+ * @returns {string} 侧边栏 HTML
+ */
+function renderEditorSidebar() {
+  return `<div class="plans-sidebar">
+    <div style="font-weight:600;font-size:13px;color:var(--text-main);margin-bottom:6px;">项目文档与计划列表 (4 / 游标分页 limit=50)</div>
+    <div class="plan-list-item selected">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">PLN-20261024-001</span>
+        <span class="badge badge-status-past">✓ 已获第一次批准</span>
       </div>
-      <div class="plans-layout">
-        <div class="plans-sidebar">
-          <div style="font-weight:600;font-size:13px;color:var(--text-main);margin-bottom:6px;">项目文档与计划列表 (4 / 游标分页 limit=50)</div>
-          <div class="plan-list-item selected">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">PLN-20261024-001</span>
-              <span class="badge badge-status-past">✓ 已获第一次批准</span>
-            </div>
-            <div style="font-weight:600;font-size:13px;margin-top:4px;">C02 总体与跨端核心整改计划</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">v0.1 · 13,304 B · 批准只准另存 newDraft</div>
-          </div>
-          <div class="plan-list-item">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">RMP-20261024-001</span>
-              <span class="badge badge-status-past">✓ 已获第二次批准</span>
-            </div>
-            <div style="font-weight:600;font-size:13px;margin-top:4px;">C02 核心整改施工路线</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">v0.1 · 30,307 B · 批准快照只读保护</div>
-          </div>
-          <div class="plan-list-item">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">DES-20261024-001</span>
-              <span class="badge badge-status-present">▶ 草稿可编辑</span>
-            </div>
-            <div style="font-weight:600;font-size:13px;margin-top:4px;">C02 前端 U1 复用与差异设计方案</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">v0.1 · 草稿允许 intent: update</div>
-          </div>
-          <div class="plan-list-item">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">.c01/project.json</span>
-              <span class="badge badge-status-future">○ 结构化只读</span>
-            </div>
-            <div style="font-weight:600;font-size:13px;margin-top:4px;">项目交换规范文件 (specVersion: 2)</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">仅由结构化接口维护，禁手工编辑</div>
-          </div>
-        </div>
-        <div class="plans-reader-pane">
+      <div style="font-weight:600;font-size:13px;margin-top:4px;">C02 总体与跨端核心整改计划</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">v0.1 · 13,304 B · 批准只准另存 newDraft</div>
+    </div>
+    <div class="plan-list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">RMP-20261024-001</span>
+        <span class="badge badge-status-past">✓ 已获第二次批准</span>
+      </div>
+      <div style="font-weight:600;font-size:13px;margin-top:4px;">C02 核心整改施工路线</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">v0.1 · 30,307 B · 批准快照只读保护</div>
+    </div>
+    <div class="plan-list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">DES-20261024-001</span>
+        <span class="badge badge-status-present">▶ 草稿可编辑</span>
+      </div>
+      <div style="font-weight:600;font-size:13px;margin-top:4px;">C02 前端 U1 复用与差异设计方案</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">v0.1 · 草稿允许 intent: update</div>
+    </div>
+    <div class="plan-list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">.c01/project.json</span>
+        <span class="badge badge-status-future">○ 结构化只读</span>
+      </div>
+      <div style="font-weight:600;font-size:13px;margin-top:4px;">项目交换规范文件 (specVersion: 2)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">仅由结构化接口维护，禁手工编辑</div>
+    </div>
+  </div>`;
+}
+
+/**
+ * 渲染原 P05 工作计划书 / 文档库预览中编辑页面（沿用原 .plans-layout 左列表 + 右阅读器结构）。
+ * @param {Object} state 全局视图状态
+ * @returns {string} 完整 P05 局部改稿视图 HTML
+ */
+function renderEditorCompareView(state) {
+  const dir = state.editorDir || 'E-A';
+  return `
+    <div class="u1-local-switch-bar">
+      <div class="u1-local-switch-title">
+        <span>原页面位置：P05 工作计划书 / 文档库（预览中编辑局部改稿 · U1-04B &amp; U1-05）</span>
+        <span class="u1-local-switch-note">沿用已认可左列表 <code>.plans-sidebar</code> + 右阅读器 <code>.plans-reader-pane</code>，仅在右栏阅读器内局部升级编辑能力</span>
+      </div>
+      <div class="u1-local-switch-group">
+        <button type="button" class="u1-dir-btn ${dir === 'E-A' ? 'active' : ''}" data-dir-group="editorDir" data-dir-val="E-A">★ 方向 E-A（推荐：源编辑+实时双栏）</button>
+        <button type="button" class="u1-dir-btn ${dir === 'E-B' ? 'active' : ''}" data-dir-group="editorDir" data-dir-val="E-B">○ 方向 E-B（备选：富文本 WYSIWYG）</button>
+        <button type="button" class="u1-dir-btn ${dir === 'E-C' ? 'active' : ''}" data-dir-group="editorDir" data-dir-val="E-C">⚠ 方向 E-C（反例：裸 textarea）</button>
+      </div>
+    </div>
+    <div class="plans-layout">
+      ${renderEditorSidebar()}
+      <div class="plans-reader-pane">
           <div style="border-bottom:1px solid var(--border-light);padding-bottom:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
             <div>
               <span class="badge badge-role-planner">PLN-20261024-001-C02-ALL</span>
@@ -262,11 +271,17 @@
    * @returns {string} 八段状态条 HTML
    */
   function renderQuestionTrajectoryDemo(activeStateId) {
-    const activeObj = QUESTION_TRAJECTORY_STATES.find((s) => s.id === activeStateId) || QUESTION_TRAJECTORY_STATES[5];
-    const chipsHtml = QUESTION_TRAJECTORY_STATES.map((s) => `
+    let activeObj = QUESTION_TRAJECTORY_STATES[5];
+    for (const s of QUESTION_TRAJECTORY_STATES) {
+      if (s.id === activeStateId) { activeObj = s; break; }
+    }
+    let chipsHtml = '';
+    for (const s of QUESTION_TRAJECTORY_STATES) {
+      chipsHtml += `
       <button type="button" class="u1-state-chip ${s.id === activeObj.id ? 'active' : ''}" data-q-state="${s.id}">
         ${s.id}. ${escapeHtml(s.name)}
-      </button>`).join('');
+      </button>`;
+    }
     return `
       <div class="u1-answer-box" style="background:var(--bg-card-subtle);">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -285,7 +300,46 @@
    * @param {Object} state 全局视图状态
    * @returns {string} 消息与集中业务问答视图 HTML
    */
-  function renderQuestionCompareView(state) {
+/**
+ * 渲染集中业务问答左侧提醒与问题分类队列侧边栏。
+ * @returns {string} 侧边栏 HTML
+ */
+function renderQuestionSidebar() {
+  return `<div class="plans-sidebar">
+    <div style="font-weight:600;font-size:13px;color:var(--text-main);margin-bottom:6px;">提醒与业务问题分类队列 (全库待办上限 1000)</div>
+    <div class="plan-list-item selected">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">Q-20261024-002</span>
+        <span class="badge badge-status-present">▶ 待我答复</span>
+      </div>
+      <div style="font-weight:600;font-size:13px;margin-top:4px;">旧 .c01/project.json 别名迁移预演询问</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">发起：后端 dsh · 节点 C02-BE-R0-02</div>
+    </div>
+    <div class="plan-list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">NTF-20261024-018</span>
+        <span class="badge badge-status-pending">● 未读提醒</span>
+      </div>
+      <div style="font-weight:600;font-size:13px;margin-top:4px;">前端 C02-UI-U1 已提交待独立复核</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">平台 displayed≠用户已读 · 点击跳对应项目</div>
+    </div>
+    <div class="plan-list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">EXC-20261024-001</span>
+        <span class="badge badge-status-past">✓ 有界流程例外</span>
+      </div>
+      <div style="font-weight:600;font-size:13px;margin-top:4px;">临时只读核对窗口授权（到期自动恢复原边界）</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">绑定对象版本 · 支持随时撤回 (question.revoke)</div>
+    </div>
+  </div>`;
+}
+
+/**
+ * 渲染消息提醒与集中业务问答页面（100% 沿用原页面 .plans-layout 左列表 + 右详情结构，对应 DES §6 Q-A/Q-B/Q-C）。
+ * @param {Object} state 全局视图状态
+ * @returns {string} 消息与集中业务问答视图 HTML
+ */
+function renderQuestionCompareView(state) {
     const activeStateId = state.activeQuestionState || 6;
     return `
       <div class="u1-local-switch-bar">
@@ -295,33 +349,7 @@
         </div>
       </div>
       <div class="plans-layout">
-        <div class="plans-sidebar">
-          <div style="font-weight:600;font-size:13px;color:var(--text-main);margin-bottom:6px;">提醒与业务问题分类队列 (全库待办上限 1000)</div>
-          <div class="plan-list-item selected">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">Q-20261024-002</span>
-              <span class="badge badge-status-present">▶ 待我答复</span>
-            </div>
-            <div style="font-weight:600;font-size:13px;margin-top:4px;">旧 .c01/project.json 别名迁移预演询问</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">发起：后端 dsh · 节点 C02-BE-R0-02</div>
-          </div>
-          <div class="plan-list-item">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">NTF-20261024-018</span>
-              <span class="badge badge-status-pending">● 未读提醒</span>
-            </div>
-            <div style="font-weight:600;font-size:13px;margin-top:4px;">前端 C02-UI-U1 已提交待独立复核</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">平台 displayed≠用户已读 · 点击跳对应项目</div>
-          </div>
-          <div class="plan-list-item">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">EXC-20261024-001</span>
-              <span class="badge badge-status-past">✓ 有界流程例外</span>
-            </div>
-            <div style="font-weight:600;font-size:13px;margin-top:4px;">临时只读核对窗口授权（到期自动恢复原边界）</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">绑定对象版本 · 支持随时撤回 (question.revoke)</div>
-          </div>
-        </div>
+        ${renderQuestionSidebar()}
         <div class="plans-reader-pane">
           <div style="border-bottom:1px solid var(--border-light);padding-bottom:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
             <div>
@@ -367,11 +395,10 @@
       </div>`;
   }
 
-  globalScope.U1CompareData = {
-    QUESTION_TRAJECTORY_STATES,
-    escapeHtml,
-    renderSimModalContent,
-    renderEditorCompareView,
-    renderQuestionCompareView
-  };
-})(window);
+window.U1CompareData = {
+  QUESTION_TRAJECTORY_STATES,
+  escapeHtml,
+  renderSimModalContent,
+  renderEditorCompareView,
+  renderQuestionCompareView
+};

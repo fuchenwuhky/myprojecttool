@@ -1,12 +1,11 @@
 'use strict';
 
 /**
- * STA-20261024-012 工作计划书阅读预览与大弹窗排版直接编辑专项自动核验
- * @param {object} ctx - { load, evaluate, check, capture }
+ * 校验计划书阅读预览页与顶部操作按钮。
+ * @param {object} ctx - 测试上下文
  */
-async function runPlanEditorChecks(ctx) {
-  const { load, evaluate, check, capture } = ctx;
-
+async function checkPlansReaderPage(ctx) {
+  const { load, check, capture } = ctx;
   await load('plans', 1280);
   await check('Plans view STA-012: reading page shows formatted preview without textarea, top buttons 编辑 & 返回工作台, and 更早版本 · 2 份 collapsed', `(()=>{
     const vp = document.querySelector('#viewport-container');
@@ -29,7 +28,14 @@ async function runPlanEditorChecks(ctx) {
     };
   })()`);
   await capture('S12-01-plans-reader-1280.png', true);
+}
 
+/**
+ * 校验点击编辑打开排版富文本编辑大弹窗与工具栏。
+ * @param {object} ctx - 测试上下文
+ */
+async function checkPlanEditorModal(ctx) {
+  const { evaluate, check, capture } = ctx;
   await evaluate(`openPlanEditorModal('PLN-20261021-001', 'edit')`);
   await check('Plans view STA-012: clicking 编辑 opens near-full-page WYSIWYG modal with formatted headings (no ## source) and 10 toolbar buttons', `(()=>{
     const modal = document.querySelector('#plan-editor-modal');
@@ -63,7 +69,14 @@ async function runPlanEditorChecks(ctx) {
     };
   })()`);
   await capture('S12-02-plans-editor-modal-1280.png', true);
+}
 
+/**
+ * 校验点击保存并退出关闭弹窗并反向序列化 Markdown。
+ * @param {object} ctx - 测试上下文
+ */
+async function checkPlanSaveAndRoundtrip(ctx) {
+  const { evaluate, check, capture } = ctx;
   await evaluate(`saveAndExitPlanEditor()`);
   await check('Plans view STA-012: clicking 保存并退出 converts formatted DOM to Markdown, closes modal without extra popup, and updates reading preview', `(()=>{
     const modalStillOpen = !!document.querySelector('#modal-container').innerHTML.trim();
@@ -86,7 +99,14 @@ async function runPlanEditorChecks(ctx) {
     };
   })()`);
   await capture('S12-03-plans-after-save-1280.png', true);
+}
 
+/**
+ * 校验已批准计划书的修订并另存草稿链路。
+ * @param {object} ctx - 测试上下文
+ */
+async function checkPlanReviseAndDraft(ctx) {
+  const { check } = ctx;
   await check('Plans view STA-012: approved plan uses 修订并另存 to create new draft without overwriting original', `(()=>{
     const proj = getProject();
     const approvedPlan = proj.plans.find(p => p.id === 'PLN-20261005-001');
@@ -121,6 +141,17 @@ async function runPlanEditorChecks(ctx) {
     renderCurrentView();
     return { pass, newDraftId: newDraft.id, origPreserved: approvedPlan.contentMarkdown === origMd };
   })()`);
+}
+
+/**
+ * STA-20261024-012 工作计划书阅读预览与大弹窗排版直接编辑专项自动核验入口。
+ * @param {object} ctx - 测试上下文
+ */
+async function runPlanEditorChecks(ctx) {
+  await checkPlansReaderPage(ctx);
+  await checkPlanEditorModal(ctx);
+  await checkPlanSaveAndRoundtrip(ctx);
+  await checkPlanReviseAndDraft(ctx);
 }
 
 module.exports = { runPlanEditorChecks };
