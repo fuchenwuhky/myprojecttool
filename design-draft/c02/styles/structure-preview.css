@@ -34,8 +34,83 @@
   gap: 10px;
 }
 
-.sp-priority-card.sp-focus {
-  border-left: 3px solid var(--text-main);
+button.app-brand {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 8px 10px;
+  margin: -4px -6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-main);
+  text-align: left;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+button.app-brand:hover {
+  background-color: var(--bg-card-hover);
+}
+
+button.app-brand[aria-current="page"] {
+  background: var(--bg-selected);
+  color: var(--text-main);
+}
+
+.sidebar-project-card[aria-current="page"] {
+  background-color: var(--bg-selected);
+  border-color: var(--border-subtle);
+}
+
+.project-select-card.active-project {
+  background-color: var(--bg-card-subtle);
+  border: 1px solid var(--text-main);
+}
+
+.home-board {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.home-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: #FFFFFF;
+}
+
+.home-row .btn-subtle {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.home-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-row-main strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .sp-priority-item {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>开发过程面板 · C02 前端完整页面结构预览 (可点击原型)</title>
+  <title>项目工作台</title>
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/views.css">
   <link rel="stylesheet" href="styles/git-view.css">
@@ -22,10 +22,14 @@
     <!-- 左侧主导航侧边栏 -->
     <aside class="app-sidebar" aria-label="主导航">
       <div class="sidebar-header">
-        <div class="app-brand">
-          <div class="app-brand-icon">C2</div>
-          <span>开发过程面板</span>
-        </div>
+        <button type="button" class="app-brand" id="home-entry" onclick="navigateTo('workbench')">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+            <path d="M9 21v-6h6v6" />
+          </svg>
+          <span>项目工作台</span>
+        </button>
       </div>
 
       <!-- 当前项目快捷卡 -->
@@ -37,31 +41,9 @@
         <span style="font-size:12px; color:var(--text-muted);">⇄</span>
       </div>
 
-      <!-- 导航项目清单 (按 DES §2.2 与 STA-20261024-003 完整页面结构组织) -->
+      <!-- 导航项目清单 (按 DES §2.2 与 STA-20261024-006 组织) -->
       <div class="nav-scrollable">
-        <div class="nav-group-title">启动与空间</div>
-        <button class="nav-item active" data-page="project-select">
-          <div class="nav-item-left">
-            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
-              <path d="M3 10h18" />
-            </svg>
-            <span>项目选择</span>
-          </div>
-        </button>
-
         <div class="nav-group-title">过程监控</div>
-        <button class="nav-item" data-page="workbench">
-          <div class="nav-item-left">
-            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-            </svg>
-            <span>工作台看板</span>
-          </div>
-        </button>
         <button class="nav-item" data-page="nodetree">
           <div class="nav-item-left">
             <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -147,13 +129,6 @@
         </button>
       </div>
 
-      <!-- 侧栏底部水印 -->
-      <div class="sidebar-footer">
-        <div class="draft-watermark">
-          <span class="watermark-dot"></span>
-          <span>设计示例，非真实运行数据</span>
-        </div>
-      </div>
     </aside>
 
     <!-- 右侧主内容区域 -->
@@ -167,7 +142,6 @@
         </div>
         <div class="topbar-right">
           <span id="collector-status-pill" class="badge badge-status-success">采集正常</span>
-          <span class="sample-data-tag">设计示例，非真实运行数据（示例数据 · 草案原型）</span>
           <span style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);" id="system-clock">Asia/Shanghai</span>
         </div>
       </header>
@@ -177,20 +151,6 @@
         <!-- 由 app.js 与 structure-preview.js 动态填充具体页面视图 -->
       </main>
     </div>
-  </div>
-
-  <!-- 全局演练切换器 (右下角悬浮) -->
-  <div class="scenario-floating-bar">
-    <span>演示场景模拟:</span>
-    <select class="scenario-select" onchange="setScenario(this.value)">
-      <option value="normal">标准正常状态</option>
-      <option value="empty">空态 (无节点/无计划)</option>
-      <option value="offline">采集通路断开 (离线缓存)</option>
-      <option value="invalid_dir">目录不合规 (待核对告警)</option>
-      <option value="identity_mismatch">成员身份未上报异常</option>
-      <option value="stale">数据状态过时提醒</option>
-      <option value="no_permission">权限受限 / 只读保护</option>
-    </select>
   </div>
 
   <!-- 全局模态弹窗挂载点 -->

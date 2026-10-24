@@ -1,0 +1,298 @@
+{
+  "checks": [
+    {
+      "name": "Startup enters project-select & no demo/preview words",
+      "pass": true,
+      "currentPage": "project-select",
+      "cards": 4,
+      "hasForbidden": false,
+      "thinBorder": true,
+      "topBtn": "登记新项目"
+    },
+    {
+      "name": "Broken directory card modal has no demo word",
+      "pass": true
+    },
+    {
+      "name": "Register project modal includes folder picker & no demo word",
+      "pass": true,
+      "hasFolderBtn": true,
+      "noDemo": true,
+      "folderOk": true
+    },
+    {
+      "name": "Project select empty state text and button",
+      "pass": true,
+      "h2": "还没有项目",
+      "btn": "登记新项目",
+      "noDemo": true
+    },
+    {
+      "name": "Click readable project enters workbench & top-left home-entry active",
+      "pass": true,
+      "currentPage": "workbench",
+      "titleOk": true,
+      "hasSvg": true,
+      "isActive": true,
+      "homeContentOk": true
+    },
+    {
+      "name": "Sidebar project switcher card & 8 menu items from 过程监控",
+      "pass": true,
+      "groups": [
+        "过程监控",
+        "资料与证据",
+        "规范与管理"
+      ],
+      "items": [
+        "nodetree",
+        "raw-records",
+        "questions",
+        "plans",
+        "artifacts",
+        "git",
+        "team",
+        "settings"
+      ],
+      "enteredSelect": true,
+      "backHome": true
+    },
+    {
+      "name": "P03 process graph rendered & home-entry not active on nodetree",
+      "pass": true,
+      "svgPolylines": 3,
+      "dots": 5,
+      "homeActive": null
+    },
+    {
+      "name": "P03 label non-overlap at 1280px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "P03 label non-overlap at 854px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "P03 label non-overlap at 640px",
+      "pass": true,
+      "crossings": 0,
+      "overlaps": 0
+    },
+    {
+      "name": "Sidebar 8 menu items aligned & single column + home-entry monochrome icon",
+      "pass": true,
+      "count": 8,
+      "clipped": false
+    }
+  ],
+  "layouts": [
+    {
+      "width": 1280,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 1280,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 854,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "workbench",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "nodetree",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "plans",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "raw-records",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "questions",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    },
+    {
+      "width": 640,
+      "page": "settings",
+      "bodyOverflow": false,
+      "viewportOverflow": false
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    {
+      "filename": "S06-01-project-select-1280.png",
+      "bytes": 52449,
+      "sha256": "544a4df3c23c530da9c8f68a552d7f109997128e13cc31184625c47c27287365"
+    },
+    {
+      "filename": "S06-02-register-project-modal-1280.png",
+      "bytes": 68379,
+      "sha256": "7fe1d39b72c3c14101b74903ecb7c066fde26719984b3fb198d62c1262faa7f6"
+    },
+    {
+      "filename": "S06-03-project-select-empty-1280.png",
+      "bytes": 33274,
+      "sha256": "e9b00837a396e48c903613ceabcbafa7612f7909c602d8e957b05a79638e01f3"
+    },
+    {
+      "filename": "S06-04-home-workbench-1280.png",
+      "bytes": 66108,
+      "sha256": "42a166ba58b6202c917e280f3fb172cba0b057cd65b91903be56ad04a85f528a"
+    },
+    {
+      "filename": "S06-05-nodetree-graph-1280.png",
+      "bytes": 71320,
+      "sha256": "3db1e23fe0ff7eb57c04fe88cda38b52eba07ebeabe36b0909ed33709f9a93e5"
+    },
+    {
+      "filename": "S06-06-home-workbench-854.png",
+      "bytes": 63024,
+      "sha256": "a7a98fe0699426f50c1de2f57cada4efd3f943de78a45296cd4b021c64391347"
+    }
+  ],
+  "sources": {
+    "index.html": {
+      "bytes": 7036,
+      "lines": 160,
+      "sha256": "dd5455175689a2ea57501fa219b5ecf34566ed86cb67cf0c190896b66c0aaf38"
+    },
+    "scripts/app.js": {
+      "bytes": 97055,
+      "lines": 2003,
+      "sha256": "ffc6dcd57b61f9b3b82a3f039729654a69e5bbc4885e81486e91c17972ca4f33"
+    },
+    "scripts/content-view.js": {
+      "bytes": 11127,
+      "lines": 179,
+      "sha256": "585a0389e20e4723e0520d1961e47a195b322b361bb3678e29024163ca542af7"
+    },
+    "scripts/git-view.js": {
+      "bytes": 16911,
+      "lines": 302,
+      "sha256": "baca4b475ab3a6da1df9232c369b5222cb43e502a2962c4171ea5acfba10f917"
+    },
+    "scripts/markdown.js": {
+      "bytes": 13118,
+      "lines": 300,
+      "sha256": "1dad223c6ac660425182531556c8dc460770cd8026f20d59fe2d6cc54cc909da"
+    },
+    "scripts/mock-data.js": {
+      "bytes": 45251,
+      "lines": 1038,
+      "sha256": "81c10477a819dd296576c14b970efcab873ee0ac8b02ff6b20f7894fe1c66570"
+    },
+    "scripts/questions-view.js": {
+      "bytes": 14144,
+      "lines": 241,
+      "sha256": "6595ff1ea012417c6879d212283eb7de2b743591f4a8895f2881123b76401520"
+    },
+    "scripts/structure-preview.js": {
+      "bytes": 27690,
+      "lines": 484,
+      "sha256": "74030616e0a75c4647b661a052146bc2b3552e7a4dc62881de594ededcb9dcab"
+    },
+    "styles/base.css": {
+      "bytes": 13125,
+      "lines": 584,
+      "sha256": "52a466048edd2435c32064c62796e542e01aff287796815463aa5f4c79bf6cb8"
+    },
+    "styles/views.css": {
+      "bytes": 27689,
+      "lines": 1359,
+      "sha256": "8d2842c44a27899fd69e5368e377177efaf06bb0e613faed08d5d658326d367e"
+    },
+    "styles/git-view.css": {
+      "bytes": 7304,
+      "lines": 412,
+      "sha256": "9e82a98439cb2f91fc24e9a98d03c851cd25484d7091ea313cb7802669383621"
+    },
+    "styles/structure-preview.css": {
+      "bytes": 5177,
+      "lines": 260,
+      "sha256": "83c20a79174c7040f82336833f23fdafa1696e4e6525a5306bade95beef406da"
+    }
+  },
+  "passed": true
+}
