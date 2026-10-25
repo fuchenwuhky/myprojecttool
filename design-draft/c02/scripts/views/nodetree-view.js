@@ -38,6 +38,41 @@ function renderFilterOptions(options, selectedValue) {
   return result.join('');
 }
 
+/** 渲染工序节点树周时间范围副标题。 */
+function renderNodeTreeWeekSubtitle(offset) {
+  const range = typeof getCalculatedWeekRange === 'function'
+    ? getCalculatedWeekRange(offset)
+    : { start: '2026-10-19', end: '2026-10-25' };
+  const canNext = offset < 0;
+  return `<div class="raw-range-subtitle nodetree-range-subtitle" style="margin-top:8px;">
+    <button type="button" class="btn-subtle" onclick="changeNodeTreeWeek(-1)">◀ 上一周</button>
+    <span class="range-text">${range.start} 至 ${range.end}</span>
+    <button type="button" class="btn-subtle" onclick="changeNodeTreeWeek(1)" ${canNext ? '' : 'disabled'}>下一周 ▶</button>
+  </div>`;
+}
+
+/** 渲染工序节点树月时间范围副标题。 */
+function renderNodeTreeMonthSubtitle(offset) {
+  const range = typeof getCalculatedMonthRange === 'function'
+    ? getCalculatedMonthRange(offset)
+    : { label: '2026年10月' };
+  const canNext = offset < 0;
+  return `<div class="raw-range-subtitle nodetree-range-subtitle" style="margin-top:8px;">
+    <button type="button" class="btn-subtle" onclick="changeNodeTreeMonth(-1)">◀ 上一月</button>
+    <span class="range-text">${range.label}</span>
+    <button type="button" class="btn-subtle" onclick="changeNodeTreeMonth(1)" ${canNext ? '' : 'disabled'}>下一月 ▶</button>
+  </div>`;
+}
+
+/** 渲染工序节点树周月时间范围副标题与翻页控件。 */
+function renderNodeTreeRangeSubtitle() {
+  const filter = AppState.nodeTreeFilter;
+  const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
+  if (filter.time === 'week') return renderNodeTreeWeekSubtitle(state.nodetreeWeekOffset || 0);
+  if (filter.time === 'month') return renderNodeTreeMonthSubtitle(state.nodetreeMonthOffset || 0);
+  return '';
+}
+
 /** 渲染工序节点树顶部过滤检索工具栏。 */
 function renderNodeTreeToolbar() {
   const filter = AppState.nodeTreeFilter;
@@ -47,6 +82,7 @@ function renderNodeTreeToolbar() {
   const roleOpts = renderFilterOptions(ROLE_OPTIONS, filter.role);
   const statusOpts = renderFilterOptions(STATUS_OPTIONS, filter.status);
   const timeOpts = renderFilterOptions(TIME_OPTIONS, filter.time);
+  const subtitleHtml = renderNodeTreeRangeSubtitle();
 
   return `<div class="linegraph-toolbar" id="linegraph-toolbar-area">
     <div class="tree-filter-bar">
@@ -59,6 +95,7 @@ function renderNodeTreeToolbar() {
         <button class="btn-subtle" style="padding:4px 12px; font-size:12px; border:none; ${listStyle}" onclick="setNodeTreeViewMode('list')">树列表</button>
       </div>
     </div>
+    ${subtitleHtml}
   </div>`;
 }
 
@@ -224,6 +261,9 @@ function updateNodeTreeBody() {
     drawerPane.hidden = !selectedNode;
     drawerPane.innerHTML = renderNodeSummaryDrawer(selectedNode);
   }
+  if (AppState.nodeTreeFilter.viewMode === 'linegraph' && typeof scrollLineGraphIntoView === 'function') {
+    scrollLineGraphIntoView();
+  }
 }
 
 /** 展开或收起树列表项目根条目。 */
@@ -271,11 +311,31 @@ function handleNodeTreeStatusFilter(status) {
   updateNodeTreeBody();
 }
 
-/** 响应时间范围选择下拉切换。 */
+/** 切换工序节点树周偏移量并重绘。 */
+function changeNodeTreeWeek(dir) {
+  const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
+  state.nodetreeWeekOffset = (state.nodetreeWeekOffset || 0) + dir;
+  renderCurrentView();
+}
+window.changeNodeTreeWeek = changeNodeTreeWeek;
+
+/** 切换工序节点树月偏移量并重绘。 */
+function changeNodeTreeMonth(dir) {
+  const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
+  state.nodetreeMonthOffset = (state.nodetreeMonthOffset || 0) + dir;
+  renderCurrentView();
+}
+window.changeNodeTreeMonth = changeNodeTreeMonth;
+
+/** 响应时间范围选择下拉切换并重置偏移量。 */
 function handleNodeTreeTimeFilter(timeVal) {
   AppState.nodeTreeFilter.time = timeVal;
-  updateNodeTreeBody();
+  const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
+  state.nodetreeWeekOffset = 0;
+  state.nodetreeMonthOffset = 0;
+  renderCurrentView();
 }
+window.handleNodeTreeTimeFilter = handleNodeTreeTimeFilter;
 
 /** 清除特定选择器匹配元素上的选中状态类名。 */
 function clearElementSelection(selector) {

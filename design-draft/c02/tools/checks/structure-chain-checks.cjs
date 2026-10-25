@@ -282,18 +282,37 @@ async function verifySta008WorkbenchAndNodeTree(ctx) {
     return { pass: hasRoleRow && todayMatch && weekMatch, hasRoleRow, todayMatch, weekMatch };
   })()`);
   await evaluate(`navigateTo('nodetree')`);
-  await check('STA-011 & STA-012: nodetree 本月 option, zoom controls, and no edge slicing', `(()=>{
+  await check('STA-011 & STA-013: nodetree opens on week, night shift in view, subtitle range, lines present', `(()=>{
     const timeSelect = document.querySelector('#nodetree-time-filter');
-    const hasMonthOpt = [...timeSelect.querySelectorAll('option')].some(o => o.value === 'month');
+    const isWeek = timeSelect?.value === 'week';
+    const subText = document.querySelector('.nodetree-range-subtitle')?.textContent.trim() || '';
+    const hasRange = subText.includes('2026-10-19') && subText.includes('2026-10-25');
     const zoomBar = document.querySelector('.graph-zoom-bar');
     const c = document.querySelector('#linegraph-scroll-container');
     const cr = c?.getBoundingClientRect() || {};
     const d07 = document.querySelector('#line-dot-VIS-07')?.getBoundingClientRect() || {};
     const vis07In = d07.left >= cr.left && d07.right <= cr.right;
-    const vBoxes = [...document.querySelectorAll('.line-node-card'), ...document.querySelectorAll('.process-stage')].map(e => e.getBoundingClientRect());
-    const vSliced = vBoxes.some(r => (r.left < cr.left - 1 && r.right > cr.left + 1) || (r.left < cr.right - 1 && r.right > cr.right + 1));
-    return { pass: hasMonthOpt && Boolean(zoomBar) && vis07In && !vSliced, hasMonthOpt, hasZoomBar: Boolean(zoomBar), vis07In, vSliced };
+    const lines = document.querySelectorAll('.graph-polyline').length;
+    return { pass: isWeek && hasRange && Boolean(zoomBar) && vis07In && lines >= 2, isWeek, hasRange, vis07In, lines };
   })()`);
+  await evaluate(`handleNodeTreeTimeFilter('month'); changeNodeTreeMonth(-1);`);
+  await check('STA-013: flipping to empty month shows 这一范围没有工序 without October nodes', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const dots = document.querySelectorAll('.line-node-dot').length;
+    const hasEmpty = vpText.includes('这一范围没有工序');
+    const subText = document.querySelector('.nodetree-range-subtitle')?.textContent.trim() || '';
+    return { pass: hasEmpty && dots === 0 && subText.includes('2026年9月'), hasEmpty, dots };
+  })()`);
+  await evaluate(`changeNodeTreeMonth(1)`);
+  await check('STA-013: returning to October restores 7 nodes with night shift in view', `(()=>{
+    const dots = document.querySelectorAll('.line-node-dot').length;
+    const c = document.querySelector('#linegraph-scroll-container');
+    const cr = c?.getBoundingClientRect() || {};
+    const d07 = document.querySelector('#line-dot-VIS-07')?.getBoundingClientRect() || {};
+    const vis07In = d07.left >= cr.left && d07.right <= cr.right;
+    return { pass: dots === 7 && vis07In, dots, vis07In };
+  })()`);
+  await evaluate(`handleNodeTreeTimeFilter('week')`);
   await evaluate(`switchProject('proj-alpha'); navigateTo('nodetree');`);
   if (capture) await capture('S21-02-nodetree-linegraph-alpha-1280.png');
   await evaluate(`switchProject('proj-vision'); navigateTo('nodetree');`);

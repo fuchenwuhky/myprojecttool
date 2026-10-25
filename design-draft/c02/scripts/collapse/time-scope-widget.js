@@ -20,6 +20,8 @@ function getTimeScopeState() {
   if (!AppState.gitTimeScope) AppState.gitTimeScope = 'week';
   if (!AppState.questionsAnsweredScope) AppState.questionsAnsweredScope = 'today';
   if (!AppState.graphZoom) AppState.graphZoom = 1;
+  if (AppState.nodetreeWeekOffset === undefined) AppState.nodetreeWeekOffset = 0;
+  if (AppState.nodetreeMonthOffset === undefined) AppState.nodetreeMonthOffset = 0;
   return AppState;
 }
 
@@ -319,10 +321,26 @@ function renderGraphZoomControls() {
 }
 window.renderGraphZoomControls = renderGraphZoomControls;
 
-/** 覆盖重写折线图主画布渲染以支持缩放工具栏与 scale 视觉呈现。 */
+/** 覆盖重写折线图主画布渲染以支持缩放工具栏、时间过滤与 scale 视觉呈现。 */
 function renderProcessGraphWithZoom(proj, selectedNode, stages) {
-  const raw = window._origRenderProcessGraph(proj, selectedNode, stages);
+  const matchedNodes = [];
+  for (const n of proj.nodes || []) {
+    if (isNodeMatched(n)) matchedNodes.push(n);
+  }
   const zoomBar = renderGraphZoomControls();
+  if (matchedNodes.length === 0) {
+    return `<div class="linegraph-zoom-wrapper" style="position:relative;">
+      <div style="position:absolute; right:12px; top:8px; z-index:10;">${zoomBar}</div>
+      <div class="linegraph-container empty-scope-container" id="linegraph-scroll-container" tabindex="0" aria-label="任务流转图，当前范围无工序" style="display:flex; align-items:center; justify-content:center; min-height:360px; background:#FAFAFA; border:1px solid var(--border-light); border-radius:8px;">
+        <div style="text-align:center; padding:40px 20px;">
+          <h2 style="font-size:16px; font-weight:600; color:var(--text-main); margin-bottom:6px;">这一范围没有工序</h2>
+          <p class="secondary-text" style="font-size:12px; color:var(--text-muted);">当前所选时间范围内未安排工序节点</p>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const raw = window._origRenderProcessGraph(proj, selectedNode, stages);
   const state = getTimeScopeState();
 
   let modified = raw;

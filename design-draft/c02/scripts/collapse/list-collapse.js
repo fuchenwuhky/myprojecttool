@@ -36,7 +36,7 @@ function hasActiveNodeTreeFilter() {
   if (!f) return false;
   const hasRole = f.role !== 'all';
   const hasStatus = f.status !== 'all';
-  const hasTime = f.time !== 'all';
+  const hasTime = f.time !== 'all' && f.time !== 'week';
   const hasSearch = Boolean(f.search && f.search.trim() !== '');
   return hasRole || hasStatus || hasTime || hasSearch;
 }

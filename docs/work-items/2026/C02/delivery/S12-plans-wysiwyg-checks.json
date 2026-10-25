@@ -183,14 +183,32 @@
       }
     },
     {
-      "name": "STA-011 & STA-012: nodetree 本月 option, zoom controls, and no edge slicing",
+      "name": "STA-011 & STA-013: nodetree opens on week, night shift in view, subtitle range, lines present",
       "pass": true,
       "detail": {
         "pass": true,
-        "hasMonthOpt": true,
-        "hasZoomBar": true,
+        "isWeek": true,
+        "hasRange": true,
         "vis07In": true,
-        "vSliced": false
+        "lines": 2
+      }
+    },
+    {
+      "name": "STA-013: flipping to empty month shows 这一范围没有工序 without October nodes",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "hasEmpty": true,
+        "dots": 0
+      }
+    },
+    {
+      "name": "STA-013: returning to October restores 7 nodes with night shift in view",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "dots": 7,
+        "vis07In": true
       }
     },
     {
@@ -449,8 +467,8 @@
   "screenshots": [
     {
       "filename": "01-questions-clean-1280.png",
-      "bytes": 86157,
-      "sha256": "f5078524e8ef40c268285eb14c2c31ad91892e8711cba295c370b02878f36110"
+      "bytes": 86211,
+      "sha256": "6addced81b69f91c840a2c874bbfa391f6d4f0ab9fccfbac47c003b6702a913d"
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
@@ -464,13 +482,13 @@
     },
     {
       "filename": "S17-01-artifacts-markdown-reader-1280.png",
-      "bytes": 68946,
-      "sha256": "1ed5b977463ca4562dfdf9358943e5ba104cd1d95a2dd8a5f126bd27919dc17a"
+      "bytes": 68911,
+      "sha256": "4c4ef0d99f343f43f5540fdc2300d9436c572238d77cdc06d23c312bb5a0cee7"
     },
     {
       "filename": "S17-03-artifacts-test-log-summary-1280.png",
-      "bytes": 68980,
-      "sha256": "f2dee0c013567cd1f8c0867eb41b04c411340467d43403f0a2a1f26f82b0e648"
+      "bytes": 68989,
+      "sha256": "ba7e67226d092e615a095457870f3837d4d3f595c2cb87358201f4cf9ade9275"
     },
     {
       "filename": "S18-01-git-mode-switch-active-1280.png",
@@ -479,23 +497,23 @@
     },
     {
       "filename": "S19-01-team-clean-2col-1280.png",
-      "bytes": 65068,
-      "sha256": "c8dd24fe507717d1e38625ed4f0e234e789ef54a4a385ad9a8010a7ef2c7de26"
+      "bytes": 65106,
+      "sha256": "456c2041ee4a9e37bac982e1b783ce806630d95fde1dea710e6a416beea21cf8"
     },
     {
       "filename": "S20-01-settings-clean-1280.png",
-      "bytes": 53075,
-      "sha256": "6dc5d5a44c6199e75093263b523c1b1a556ad8fbae45ce97d6675fbb4bbff968"
+      "bytes": 53162,
+      "sha256": "fa73329242f8212926a5a774811f4c4ea340856817696c84d2ff026fcb817eaa"
     },
     {
       "filename": "S21-02-nodetree-linegraph-alpha-1280.png",
-      "bytes": 67215,
-      "sha256": "d7c73e72cfc82d39f710c0891f39bead9cb31428a6f23d030bbb22d457eb492f"
+      "bytes": 68029,
+      "sha256": "b20cf541edf3dd81df5814bef69aaf589e797931edd32c7b7a1e6d714b322e12"
     },
     {
       "filename": "S21-01-nodetree-linegraph-vis07-1280.png",
-      "bytes": 62812,
-      "sha256": "c74703698c771e6d3dc3836d4d59cb2f391aa78d742bd2338a4150a1638acb07"
+      "bytes": 64164,
+      "sha256": "c2fc2f63154f2b1bf23631c08c1b65f598bbb31e3e826d4a62b7898be45dadf7"
     },
     {
       "filename": "S16-01-archive-categories-pln-expanded.png",
@@ -525,9 +543,9 @@
       "sha256": "ed67dbd50bacc58bb433f9df8ba64ca0325f6efc9c8b046463edb172b4e41893"
     },
     "scripts/app.js": {
-      "bytes": 16929,
+      "bytes": 16931,
       "lines": 380,
-      "sha256": "894da26fe190e9f63b2c91ef2a1bc1e54bd0327dc2ca0ef9eb9bfa5c3018e038"
+      "sha256": "4e2804582db25e132ceb1c3afef7e18afee5eb31ae41717b06578e3edc33950b"
     },
     "scripts/core/mock-data.js": {
       "bytes": 348,
@@ -555,14 +573,14 @@
       "sha256": "1a05b777748e4bdaad2f06cb85455d3a23ff11de54c63f504edf7343188d7ef5"
     },
     "scripts/views/workbench-view.js": {
-      "bytes": 12669,
-      "lines": 286,
-      "sha256": "c3453d071f60a79ba5eabb1d6931f05a3271fc38e20d70ee7af528a4322929a4"
+      "bytes": 13576,
+      "lines": 311,
+      "sha256": "f47c4570dec680433531ab3fdabf4216854d8dda427b30952634c3ad924cb4d4"
     },
     "scripts/views/nodetree-view.js": {
-      "bytes": 14860,
-      "lines": 327,
-      "sha256": "d046d40f3f5aa5abab7f521028001fe50a890bd72c4ab91f9ee2cb7294d134cc"
+      "bytes": 17724,
+      "lines": 387,
+      "sha256": "970d9bd880a735099032ab064b249ff52a0c95e984f9933f558ce25f581d522a"
     },
     "scripts/views/nodedetail-view.js": {
       "bytes": 12596,
@@ -610,9 +628,9 @@
       "sha256": "284fb61d51a95a182f2a881fcca41ed4825ff88504ad50d8d9f1e0eb534a03b7"
     },
     "scripts/collapse/list-collapse.js": {
-      "bytes": 15354,
+      "bytes": 15375,
       "lines": 359,
-      "sha256": "2be3e99193b18838d5bc224cbf710691d0c56c567d5b6abbd1cc29c1e72414e5"
+      "sha256": "c73797508c808c45db7609897ab49a7401309c5b99651de255c9b62bc98ea18e"
     },
     "scripts/collapse/records-collapse.js": {
       "bytes": 8462,
@@ -620,9 +638,9 @@
       "sha256": "bac0fba449188b95799e56274018ad1b81d7d529a1c424c70964628422848c61"
     },
     "scripts/collapse/time-scope-widget.js": {
-      "bytes": 19257,
-      "lines": 467,
-      "sha256": "dcc255ce488e91419c6a1a8bb078e0cc1262d796d54e112384cd3f1485b58caa"
+      "bytes": 20447,
+      "lines": 485,
+      "sha256": "1fa459dc4021c4f44bc286b9264dad43751c7da3f4a0e38de34995fc78048440"
     },
     "scripts/collapse/calendar-widget.js": {
       "bytes": 17020,
@@ -680,9 +698,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 22199,
-      "lines": 360,
-      "sha256": "e109054373efa2cda59b6e809941d5eea80655444fdd7c5b740a9c67f11f932d"
+      "bytes": 23324,
+      "lines": 379,
+      "sha256": "03d47574dc7ae8de8da593a8b23ea74b8238e38cd859b059f2947ea8cc229092"
     }
   },
   "passed": true

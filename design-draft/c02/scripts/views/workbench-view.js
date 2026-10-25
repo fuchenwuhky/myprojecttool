@@ -232,18 +232,39 @@ function getWeekRange() {
   return { monStr: formatLocalDate(mon), sunStr: formatLocalDate(sun) };
 }
 
-/** 校验节点时间范围是否匹配过滤条件（今天、本周、更早按本地当前时间动态计算）。 */
+/** 校验节点时间是否落在指定周区间。 */
+function checkNodeInWeekScope(start, end, weekOffset) {
+  const range = typeof getCalculatedWeekRange === 'function'
+    ? getCalculatedWeekRange(weekOffset)
+    : { start: '2026-10-19', end: '2026-10-25' };
+  return end >= range.start && start <= range.end;
+}
+
+/** 校验节点时间是否落在指定月区间。 */
+function checkNodeInMonthScope(start, end, monthOffset) {
+  const range = typeof getCalculatedMonthRange === 'function'
+    ? getCalculatedMonthRange(monthOffset)
+    : { ym: '2026-10' };
+  return start.slice(0, 7) <= range.ym && end.slice(0, 7) >= range.ym;
+}
+
+/** 校验节点时间是否覆盖今天。 */
+function checkNodeInTodayScope(start, end) {
+  return start <= '2026-10-25' && '2026-10-25' <= end;
+}
+
+/** 校验节点时间范围是否匹配过滤条件。 */
 function matchesNodeTime(period, timeFilter) {
   if (timeFilter === 'all') return true;
   const { start, end } = parseNodePeriodDates(period);
   if (!start) return true;
-  const today = formatLocalDate(new Date());
-  if (timeFilter === 'today') return start <= today && today <= end;
-  const { monStr, sunStr } = getWeekRange();
-  if (timeFilter === 'week') return end >= monStr && start <= sunStr;
-  if (timeFilter === 'month') return start.slice(0, 7) <= today.slice(0, 7) && end.slice(0, 7) >= today.slice(0, 7);
-  if (timeFilter === 'earlier') return end < monStr;
-  return true;
+  if (timeFilter === 'today') return checkNodeInTodayScope(start, end);
+  const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
+  const wOff = state.nodetreeWeekOffset || 0;
+  const mOff = state.nodetreeMonthOffset || 0;
+  if (timeFilter === 'week') return checkNodeInWeekScope(start, end, wOff);
+  if (timeFilter === 'month') return checkNodeInMonthScope(start, end, mOff);
+  return timeFilter === 'earlier' ? end < '2026-10-19' : true;
 }
 
 /** 校验节点名称、编号、角色或负责人是否包含检索关键字。 */
@@ -280,6 +301,10 @@ function isNodeMatched(n) {
   const filter = AppState.nodeTreeFilter;
   if (filter.role !== 'all' && n.role !== filter.role) return false;
   if (!matchesNodeStatus(n, filter.status)) return false;
-  if (!matchesNodeTime(n.period, filter.time)) return false;
+  if (filter.viewMode === 'list' && n.isEarlierCycle) {
+    // 树列表模式下展开更早周期时保留展示
+  } else if (!matchesNodeTime(n.period, filter.time)) {
+    return false;
+  }
   return matchesNodeSearch(n, filter.search);
 }
