@@ -351,6 +351,26 @@ async function verifyGitTeamViews(ctx) {
 }
 
 /**
+ * 校验系统设置页收干净与三区直接陈列。
+ * @param {object} ctx - 测试上下文
+ */
+async function verifySettingsViewChecks(ctx) {
+  const { load, check, capture } = ctx;
+  await load('settings', 1280);
+  if (capture) await capture('S20-01-settings-clean-1280.png');
+  await check('Settings view: 3 sections directly listed, no preview/sample/demo/collapse keywords', `(()=>{
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const forbidden = ['结构预览', '设计示例', '连接详情', '全部目录', '演示'];
+    const hasForbidden = forbidden.some(w => vpText.includes(w));
+    const groups = [...document.querySelectorAll('.settings-section h2')].map(e => e.textContent.trim());
+    const paths = document.querySelectorAll('.directory-list li').length;
+    const pendingBtn = document.querySelector('.directory-list li .text-link');
+    const pass = groups.length === 3 && !hasForbidden && paths === 8 && !!pendingBtn;
+    return { pass, groups, hasForbidden, paths, hasPendingBtn: !!pendingBtn };
+  })()`);
+}
+
+/**
  * 串联执行全部页面结构与分段校验。
  * @param {object} ctx - 测试上下文
  */
@@ -363,6 +383,7 @@ async function runStructureChainChecks(ctx) {
   await verifyQuestionsViewClean(ctx);
   await verifyArtifactsViewChecks(ctx);
   await verifyGitTeamViews(ctx);
+  await verifySettingsViewChecks(ctx);
 }
 
 module.exports = { runStructureChainChecks };

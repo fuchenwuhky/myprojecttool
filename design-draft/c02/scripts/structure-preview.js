@@ -286,28 +286,3 @@ function renderWorkbenchViewExtension() {
   </div>`;
 }
 window.renderWorkbenchView = renderWorkbenchViewExtension;
-
-const origRenderSettingsView = window.renderSettingsView;
-
-/** 扩展系统设置页，追加读取编辑许可与问答通路状态卡片。 */
-function renderSettingsViewExtension() {
-  const baseHtml = origRenderSettingsView();
-  if (AppState.scenario === 'empty') return baseHtml;
-  const permDesc = AppState.scenario === 'no_permission'
-    ? '只读受限模式（已禁用文档编辑、归属确认与目录重扫）'
-    : '已授予本地目录读取与受控文档编辑许可（已批准文档仍禁止直接覆盖）';
-  const extraSection = `<section class="settings-section" aria-label="读取编辑许可与问答通路状态">
-    <div class="settings-heading">
-      <h2>读取/编辑许可与业务问答通路区别（结构预览）</h2>
-      <span class="badge badge-status-past">设计示例，非真实运行数据</span>
-    </div>
-    <dl class="settings-fields">
-      <div><dt>目录读取与编辑许可</dt><dd>${permDesc}</dd></div>
-      <div><dt>采集健康与扫描来源</dt><dd>dsh 插件监听 + 本地目录规范扫描（已区分正常连接、离线缓存与目录待核对）</dd></div>
-      <div><dt>集中业务问答回传通路</dt><dd><span class="quiet-status pending">⚠ 通路未就绪 · 人工承接</span>（自动回传原厂会话尚未验证，当前通过生成决定摘要人工转交）</dd></div>
-      <div><dt>原厂工具启停与控制</dt><dd>下一阶段范围（当前面板仅做监控、文档预览编辑与集中问答，不启停外部宿主进程）</dd></div>
-    </dl>
-  </section></div>`;
-  return baseHtml.replace(/<\/div>\s*$/, extraSection);
-}
-window.renderSettingsView = renderSettingsViewExtension;

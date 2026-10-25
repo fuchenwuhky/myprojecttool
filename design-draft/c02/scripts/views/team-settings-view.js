@@ -169,14 +169,12 @@ function renderSettingsView() {
     <section class="settings-section">
       <div class="settings-heading"><h2>采集连接</h2>
         <span class="quiet-status ${connected ? '' : 'pending'}" id="settings-connection">${connected ? '● 已连接' : '○ 离线'}</span></div>
-      <details class="settings-details"><summary>连接详情</summary>
-        <dl class="settings-fields">
-          <div><dt>宿主插件</dt><dd>${escapeHtml(collector.dshPlugin)}</dd></div>
-          <div><dt>接收端口</dt><dd>${escapeHtml(portText)}</dd></div>
-          <div><dt>重试策略</dt><dd>${escapeHtml(collector.autoRetry)}</dd></div>
-          <div><dt>运行模式</dt><dd>${escapeHtml(collector.mode || '未提供')}</dd></div>
-        </dl>
-      </details>
+      <dl class="settings-fields">
+        <div><dt>宿主插件</dt><dd>${escapeHtml(collector.dshPlugin)}</dd></div>
+        <div><dt>接收端口</dt><dd>${escapeHtml(portText)}</dd></div>
+        <div><dt>重试策略</dt><dd>${escapeHtml(collector.autoRetry)}</dd></div>
+        <div><dt>运行模式</dt><dd>${escapeHtml(collector.mode || '未提供')}</dd></div>
+      </dl>
     </section>
     ${renderDirectorySettings(proj.settings.directoryTemplate, locked)}
   </div>`;
@@ -184,26 +182,22 @@ function renderSettingsView() {
 
 /** 渲染目录规范校验与扫描结果面板。 */
 function renderDirectorySettings(template, locked) {
-  const warnings = [];
   const fullList = [];
   for (const row of template.standardTree) {
-    if (row.status !== 'valid' || row.notice) {
-      warnings.push(`<li><div><code>${escapeHtml(row.path)}</code><span>${escapeHtml(row.notice || '目录待核对')}</span></div><button class="text-link" onclick="navigateTo('raw-records')">去核对</button></li>`);
-    }
-    const stateClass = row.status === 'valid' ? '' : 'pending';
-    const stateSymbol = row.status === 'valid' ? '✓' : '!';
-    fullList.push(`<li><span class="directory-state ${stateClass}" aria-label="${row.status === 'valid' ? '正常' : '待核对'}">${stateSymbol}</span><code>${escapeHtml(row.path)}</code><span>${escapeHtml(row.desc)}</span></li>`);
+    const isValid = row.status === 'valid' && !row.notice;
+    const stateClass = isValid ? '' : 'pending';
+    const stateSymbol = isValid ? '✓' : '!';
+    const stateLabel = isValid ? '正常' : '待核对';
+    const descText = isValid ? escapeHtml(row.desc) : `${escapeHtml(row.desc)} · ${escapeHtml(row.notice || '目录待核对')}`;
+    const actionBtn = isValid ? '' : '<button class="text-link" onclick="navigateTo(\'raw-records\')" style="white-space:nowrap;">去核对</button>';
+    fullList.push(`<li><span class="directory-state ${stateClass}" aria-label="${stateLabel}">${stateSymbol}</span><code>${escapeHtml(row.path)}</code><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; min-width:0;"><span>${descText}</span>${actionBtn}</div></li>`);
   }
-  const warningListHtml = warnings.length ? `<ul class="directory-warnings">${warnings.join('')}</ul>` : '<span class="quiet-status">✓ 目录正常</span>';
 
   return `<section class="settings-section">
     <div class="settings-heading"><h2>目录检查</h2>
-      <button class="btn-secondary" onclick="simulateRescanDirectory()" ${locked ? 'disabled' : ''}>重新扫描目录（演示）</button></div>
-    ${warningListHtml}
-    <details class="settings-details"><summary>全部目录（${template.standardTree.length}）</summary>
-      <div class="directory-legend" aria-label="图例"><span>✓ 正常</span><span>! 待核对</span></div>
-      <ul class="directory-list">${fullList.join('')}</ul>
-    </details>
+      <button class="btn-secondary" onclick="simulateRescanDirectory()" ${locked ? 'disabled' : ''}>重新扫描目录</button></div>
+    <div class="directory-legend" aria-label="图例"><span>✓ 正常</span><span>! 待核对</span></div>
+    <ul class="directory-list">${fullList.join('')}</ul>
   </section>`;
 }
 
@@ -214,15 +208,15 @@ function simulateRescanDirectory() {
     return;
   }
   showModal({
-    title: '【演示】目录规范实时扫描完成',
+    title: '目录规范静态扫描完成',
     content: `<div>
-      <p style="font-size:13px;">已完成对本地目录规范的静态扫描模拟：</p>
+      <p style="font-size:13px;">已完成对本地目录规范的静态扫描：</p>
       <ul style="margin:8px 0 8px 20px; font-size:12px; line-height:1.6;">
         <li><code>.c01/</code> 配置文件结构完整 (3/3)</li>
         <li><code>plans/</code> 计划书编号命名合规</li>
         <li><code>evidence/</code> 发现 1 个脱离节点的未关联证据，已同步列入待核对</li>
       </ul>
-      <div style="font-size:11px; color:var(--text-muted);">说明：此为草案原型交互演示，未读取真实库。</div>
+      <div style="font-size:11px; color:var(--text-muted);">说明：此为草案原型交互，未读取真实库。</div>
     </div>`,
     confirmText: '完成'
   });

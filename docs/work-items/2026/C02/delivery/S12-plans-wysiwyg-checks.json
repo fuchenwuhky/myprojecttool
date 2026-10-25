@@ -217,6 +217,21 @@
       }
     },
     {
+      "name": "Settings view: 3 sections directly listed, no preview/sample/demo/collapse keywords",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "groups": [
+          "当前项目",
+          "采集连接",
+          "目录检查"
+        ],
+        "hasForbidden": false,
+        "paths": 8,
+        "hasPendingBtn": true
+      }
+    },
+    {
       "name": "Archive view STA-016: sidebar shows 档案馆, page title 档案馆, 20 GOV categories with PLN expanded by default",
       "pass": true,
       "detail": {
@@ -432,28 +447,28 @@
   "screenshots": [
     {
       "filename": "01-questions-clean-1280.png",
-      "bytes": 78631,
-      "sha256": "85d570cb5cfb7a1925618442f604e68b91ac52e341e25470b25d44b9fc89fb2f"
+      "bytes": 78577,
+      "sha256": "89049d16eeea726504d0b52022a50b6e6125469026c2cad13ac6d211a5825f03"
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
-      "bytes": 99371,
-      "sha256": "7ca86b8fd6a45e442c7641441da3e3f0e3fae2bef6378867151c2242c8430b72"
+      "bytes": 99358,
+      "sha256": "db325f227f544e238b5e7ee62779210b9f26f987a2e1d0d1879c8da6804ae56c"
     },
     {
       "filename": "03-questions-after-save-1280.png",
-      "bytes": 71323,
-      "sha256": "ba21e0c563888ec5b283c856043993bbc9f5eb85321f720d91ef8b0e52736be3"
+      "bytes": 71333,
+      "sha256": "56fcc3e9aeaa209966e531574710ad9d78d1809f21445bd565d9076cc784b700"
     },
     {
       "filename": "S17-01-artifacts-markdown-reader-1280.png",
-      "bytes": 96390,
-      "sha256": "970c95ce1d9f0748dbc5d5bbda426bdab90b594d943734cb9510cfc9ad5d8e00"
+      "bytes": 96402,
+      "sha256": "e03d584146d56785118e9d1fdea1e285936a8dcd3fd4e1eabbc36e7bc957b31c"
     },
     {
       "filename": "S17-02-artifacts-image-preview-1280.png",
-      "bytes": 121681,
-      "sha256": "89ded2b6afcc4102cf2a183d536fca5a09e4462f8406337d190fdd0974cd7677"
+      "bytes": 121648,
+      "sha256": "b293dbaa650e6485e4adbe5fdc0b0b916678cbc5e3c1193d459e1b855e4cae1e"
     },
     {
       "filename": "S17-03-artifacts-test-log-summary-1280.png",
@@ -462,13 +477,18 @@
     },
     {
       "filename": "S18-01-git-mode-switch-active-1280.png",
-      "bytes": 93524,
-      "sha256": "4d0344adf5525bc90666b6f6b728212a45f51bba8c72330ca4c847afaa0ad109"
+      "bytes": 93494,
+      "sha256": "2fac3e766b184d45a4b8a3c400fb0172e1a9afddb07a1ece03ce8f6e8c05a834"
     },
     {
       "filename": "S19-01-team-clean-2col-1280.png",
       "bytes": 64902,
       "sha256": "1fff5eb35f63bbef69ce35d63becc76421a0f167c27f922f1a95781531fab112"
+    },
+    {
+      "filename": "S20-01-settings-clean-1280.png",
+      "bytes": 52623,
+      "sha256": "bcfc02c03e9940d3a0a9bd39ff860d7884f15c54fb5d6c07070194738a45062e"
     },
     {
       "filename": "S16-01-archive-categories-pln-expanded.png",
@@ -548,9 +568,9 @@
       "sha256": "729cdeb63fa485f1d8bcaf0699f4aae9c8c791b3959445a53965c4a36236ea0e"
     },
     "scripts/views/team-settings-view.js": {
-      "bytes": 12278,
-      "lines": 230,
-      "sha256": "4614459218b4fe5a96ae4322af34afa983ffdd70a6dc53ae21e981e78c837496"
+      "bytes": 11973,
+      "lines": 224,
+      "sha256": "2db4ef39cf6bc62ae8bd87e1715e81518dd6ab4c4f5d2a080d6b25ec49ffea00"
     },
     "scripts/git-view.js": {
       "bytes": 17320,
@@ -573,9 +593,9 @@
       "sha256": "4023416129c6c6960524109fcd666ac8f8c6d1f3b6addd930df3ba02f592ff77"
     },
     "scripts/structure-preview.js": {
-      "bytes": 16613,
-      "lines": 314,
-      "sha256": "7c27e2c925ee7b8564cb1094a0a991aa116df42250af1c73ab708a7930bec5f1"
+      "bytes": 14928,
+      "lines": 289,
+      "sha256": "6701a1564c62fa74529f0799f52c1ff448d0bdb88c877640394d7e01ff3c7e97"
     },
     "scripts/collapse/collapse-data.js": {
       "bytes": 10606,
@@ -638,9 +658,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 21380,
-      "lines": 369,
-      "sha256": "fbfdd14ed884f1a3bb85ad09746aa47a7f0bef0c3ce5807b5c0d62df96f3e74a"
+      "bytes": 22496,
+      "lines": 390,
+      "sha256": "0ca372a2c13bd75cf7a7ec21a56a21247f8db9a871a7fbb11cf7ffaf8420659c"
     }
   },
   "passed": true

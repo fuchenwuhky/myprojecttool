@@ -84,15 +84,21 @@ async function testSettingsRefinements(ctx) {
   const { load, evaluate, check, screenshot } = ctx;
   await load('settings');
   await check('P10 groups, details, directory warning and demo scan', `(()=>{
-    const groups=[...document.querySelectorAll('.settings-section h2')].map(e=>e.textContent);
-    const details=[...document.querySelectorAll('.settings-details')],collapsed=details.every(e=>!e.open);
-    details.forEach(e=>e.querySelector('summary').click());const paths=document.querySelectorAll('.directory-list li').length;
-    document.querySelector('[onclick="simulateRescanDirectory()"]').click();const scan=document.querySelector('.modal-dialog').textContent.includes('模拟');closeModal();
-    const warning=document.querySelector('.directory-warnings').textContent.includes('未关联节点证据');
-    return {pass:groups.length===3&&collapsed&&paths===8&&scan&&warning,groups,collapsed,paths,scan,warning};
+    const vpText = document.querySelector('#viewport-container').innerText;
+    const forbidden = ['结构预览', '设计示例', '连接详情', '全部目录', '演示'];
+    const hasForbidden = forbidden.some(w => vpText.includes(w));
+    const groups = [...document.querySelectorAll('.settings-section h2')].map(e => e.textContent.trim());
+    const paths = document.querySelectorAll('.directory-list li').length;
+    const pendingRow = document.querySelector('.directory-list li .text-link');
+    document.querySelector('[onclick="simulateRescanDirectory()"]').click();
+    const modalText = document.querySelector('.modal-dialog').textContent;
+    const scanOk = modalText.includes('静态扫描') && !modalText.includes('模拟') && !modalText.includes('演示');
+    closeModal();
+    const pass = groups.length === 3 && !hasForbidden && paths === 8 && !!pendingRow && scanOk;
+    return { pass, groups, hasForbidden, paths, scanOk };
   })()`);
   await screenshot('1280-settings-expanded');
-  await check('P10 warning action goes to records', `(()=>{document.querySelector('.directory-warnings button').click();return {pass:AppState.currentPage==='raw-records'};})()`);
+  await check('P10 warning action goes to records', `(()=>{document.querySelector('.directory-list li .text-link').click();return {pass:AppState.currentPage==='raw-records'};})()`);
   for (const query of ['&project=proj-beta', '&scenario=offline', '&scenario=no_permission']) {
     await load('settings', 1280, query);
     await check('P10 state ' + query, `(()=>{
