@@ -182,15 +182,15 @@
       }
     },
     {
-      "name": "Plans view STA-012: reading page shows formatted preview without textarea, top buttons 编辑 & 返回工作台, and 更早版本 · 2 份 collapsed",
+      "name": "Archive view STA-016: sidebar shows 档案馆, page title 档案馆, 20 GOV categories with PLN expanded by default",
       "pass": true,
       "detail": {
         "pass": true,
-        "sidebarItems": 1,
-        "hasEarlierBar": true,
-        "hasFormattedHeading": true,
-        "noRawMarkers": true,
-        "noTextarea": true,
+        "navText": "档案馆",
+        "pageTitle": "档案馆",
+        "catCount": 20,
+        "plnPrefix": "PLN",
+        "plnItems": 3,
         "topBtns": [
           "编辑",
           "返回工作台"
@@ -198,7 +198,7 @@
       }
     },
     {
-      "name": "Plans view STA-012: clicking 编辑 opens near-full-page WYSIWYG modal with formatted headings (no ## source) and 10 toolbar buttons",
+      "name": "Archive view STA-016: clicking 编辑 opens near-full-page WYSIWYG modal with formatted headings and 10 toolbar buttons",
       "pass": true,
       "detail": {
         "pass": true,
@@ -226,7 +226,7 @@
       }
     },
     {
-      "name": "Plans view STA-012: clicking 保存并退出 converts formatted DOM to Markdown, closes modal without extra popup, and updates reading preview",
+      "name": "Archive view STA-016: clicking 保存并退出 converts formatted DOM to Markdown, closes modal, and updates reading preview",
       "pass": true,
       "detail": {
         "pass": true,
@@ -237,11 +237,12 @@
       }
     },
     {
-      "name": "Plans view STA-012: approved plan uses 修订并另存 to create new draft without overwriting original",
+      "name": "Archive view STA-016: cross-category document (BRD-0001) opens the same WYSIWYG modal with 修订并另存 and creates new draft without overwriting",
       "pass": true,
       "detail": {
         "pass": true,
-        "newDraftId": "PLN-20261005-001-DRAFT-4",
+        "badge": "BRD · BRD-0001",
+        "newDraftId": "BRD-0001-DRAFT-10",
         "origPreserved": true
       }
     },
@@ -396,45 +397,50 @@
   "screenshots": [
     {
       "filename": "01-questions-clean-1280.png",
-      "bytes": 78622,
-      "sha256": "19de20288b986f4f5fd7a1fd74df06241ece56a5ff2935280dd0b3fddb844fae"
+      "bytes": 78691,
+      "sha256": "d7c2f6933e2729e3b971c3a3f94226d70f8c5fa6f5fb1d419d558f90cae378d6"
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
-      "bytes": 99442,
-      "sha256": "48208ec621efc911eb557525c49697a244d3f07da8bd6adf44539050fbfbf9d5"
+      "bytes": 99371,
+      "sha256": "7ca86b8fd6a45e442c7641441da3e3f0e3fae2bef6378867151c2242c8430b72"
     },
     {
       "filename": "03-questions-after-save-1280.png",
-      "bytes": 71385,
-      "sha256": "348c186339f05d38740b7e8ec40a24c0e2f87d823c3b2b468ecf6f06bdd00350"
+      "bytes": 71323,
+      "sha256": "ba21e0c563888ec5b283c856043993bbc9f5eb85321f720d91ef8b0e52736be3"
     },
     {
-      "filename": "S12-01-plans-reader-1280.png",
-      "bytes": 83841,
-      "sha256": "9037ac4d86bd7f3c0ef9c7694d73fa5f103a433bbb772ae7ce63fc7efd15f760"
+      "filename": "S16-01-archive-categories-pln-expanded.png",
+      "bytes": 113305,
+      "sha256": "5e9017e083f7b3d62f409257f443a9191288e23396181505a43a7fa15ad63e2a"
     },
     {
       "filename": "S12-02-plans-editor-modal-1280.png",
-      "bytes": 76098,
-      "sha256": "daee86725d77e8b609132c2f8584968db946517b2ce266f99f3392a999f4ee43"
+      "bytes": 79306,
+      "sha256": "a73aca8f45134a7c44fd745a3435164b9b9dc1066dd4391a5d581b25f2500df5"
     },
     {
       "filename": "S12-03-plans-after-save-1280.png",
-      "bytes": 87494,
-      "sha256": "b75b2712becb43f8e2fb6ea0df7082bbcbf70547174d17425fd4e1eb45ece7d6"
+      "bytes": 116501,
+      "sha256": "5d7f269da11453cc564578618990edb3bb21e4109f5d8e7968a713a204745652"
+    },
+    {
+      "filename": "S16-02-archive-brd-editor-modal.png",
+      "bytes": 49099,
+      "sha256": "03696f6d5f89c37a278c001940879b2e915a50875aa1b040bf3411b10695a4a6"
     }
   ],
   "sources": {
     "index.html": {
-      "bytes": 7559,
-      "lines": 165,
-      "sha256": "312cd6139f1b7d60d2ffb9d3dacac6e982295b4808a98bd740b73f597e5f1345"
+      "bytes": 7609,
+      "lines": 166,
+      "sha256": "c8971fa69822c67f8dedebf8325b9625ef21559badac04c283f97a435ef56715"
     },
     "scripts/app.js": {
-      "bytes": 15979,
-      "lines": 362,
-      "sha256": "ec3b2a5b23e2a17fd4702abc89d7d9980613bfd78e9bbee34daf827e321d2780"
+      "bytes": 16006,
+      "lines": 363,
+      "sha256": "71b896dffabf1fe66aca0673f1cb641b9a20e838be6b9e549277b7e2493ba390"
     },
     "scripts/core/mock-data.js": {
       "bytes": 318,
@@ -496,10 +502,15 @@
       "lines": 341,
       "sha256": "997a2549b7c381df7211d869b1cba255a7075ca73aa2d51809660ae7dc1b3da8"
     },
+    "scripts/plans/archive-data.js": {
+      "bytes": 6528,
+      "lines": 191,
+      "sha256": "fc18cc8033dd69d70fc7f59eabb4f32af910b6f67dccd9589d5a8b0189e4ba82"
+    },
     "scripts/plans/plan-editor.js": {
-      "bytes": 19836,
-      "lines": 389,
-      "sha256": "8c081d131e4675ea5be5594d9e709d7d11769b2d7bc7170f58b553abacd0fa54"
+      "bytes": 22000,
+      "lines": 465,
+      "sha256": "4023416129c6c6960524109fcd666ac8f8c6d1f3b6addd930df3ba02f592ff77"
     },
     "scripts/structure-preview.js": {
       "bytes": 18594,
@@ -527,9 +538,9 @@
       "sha256": "cac6df230b11b2b13331d4f5096c90df48d9f7fa489b0ee8dfd709c8d0b875c2"
     },
     "styles/components.css": {
-      "bytes": 8237,
-      "lines": 387,
-      "sha256": "1e54102aa8a49ff2a2f25b6d473bb42c6eb99c1d508d7df7d395159fd070ed60"
+      "bytes": 9267,
+      "lines": 438,
+      "sha256": "d15a9ce157a16763fe20129dcb9b6bf8a5b9cb86b2a981d7250718b73e554ff2"
     },
     "styles/views/workbench.css": {
       "bytes": 8918,
@@ -557,14 +568,14 @@
       "sha256": "c762a8b5ef3f0ffc84e7e31e49a7c47f6c391010c04ece7b932a2214ccfba2d5"
     },
     "tools/verify-structure-preview.cjs": {
-      "bytes": 12937,
-      "lines": 344,
-      "sha256": "de54950688cc328d3ecc1107cd16c45c2aecf822cc1fdc2d8cdae49852e9d05b"
+      "bytes": 13146,
+      "lines": 347,
+      "sha256": "ef6000a90a0087875c754de9820118e90871ea3b261281f165001b9af271309d"
     },
     "tools/checks/plan-editor-checks.cjs": {
-      "bytes": 8066,
-      "lines": 158,
-      "sha256": "2efd48ef0eb393fced7d552d2ed2677437e075101773e81ae9eabcf515218903"
+      "bytes": 8554,
+      "lines": 171,
+      "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
       "bytes": 17402,

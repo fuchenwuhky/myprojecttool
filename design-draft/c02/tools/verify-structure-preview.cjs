@@ -201,6 +201,8 @@ async function capture(name, isRootPath = false) {
   const buf = Buffer.from(res.data, 'base64');
   fs.writeFileSync(p1, buf);
   fs.writeFileSync(p2, buf);
+  try { fs.writeFileSync(path.join(delivery, 'screenshots', filename), buf); } catch {}
+  try { fs.writeFileSync(path.join(root, 'screenshots', filename), buf); } catch {}
   const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
   report.screenshots.push({ filename, bytes: buf.length, sha256 });
 }
@@ -282,6 +284,7 @@ function recordTrackedSources() {
     'scripts/views/team-settings-view.js',
     'scripts/git-view.js',
     'scripts/questions-view.js',
+    'scripts/plans/archive-data.js',
     'scripts/plans/plan-editor.js',
     'scripts/structure-preview.js',
     'scripts/collapse/collapse-data.js',

@@ -1,33 +1,45 @@
 'use strict';
 
 /**
- * 校验计划书阅读预览页与顶部操作按钮。
+ * 校验档案馆侧栏导航、20 种协作约定分类与 PLN 默认展开状态。
  * @param {object} ctx - 测试上下文
  */
-async function checkPlansReaderPage(ctx) {
+async function checkArchiveNavigationAndCategories(ctx) {
   const { load, check, capture } = ctx;
   await load('plans', 1280);
-  await check('Plans view STA-012: reading page shows formatted preview without textarea, top buttons 编辑 & 返回工作台, and 更早版本 · 2 份 collapsed', `(()=>{
+  await check('Archive view STA-016: sidebar shows 档案馆, page title 档案馆, 20 GOV categories with PLN expanded by default', `(()=>{
     const vp = document.querySelector('#viewport-container');
-    const vpText = vp.innerText;
-    const sidebarItems = document.querySelectorAll('.plans-sidebar .plan-list-item').length;
-    const hasEarlierBar = vpText.includes('更早版本 · 2 份');
+    const navText = document.querySelector('.nav-item[data-page="plans"]')?.textContent.trim();
+    const pageTitle = document.querySelector('.page-title')?.textContent.trim();
+    const catHeaders = document.querySelectorAll('.archive-cat-header');
+    const plnCat = document.querySelector('.archive-cat-header.expanded');
+    const plnPrefix = plnCat?.querySelector('.archive-cat-prefix')?.textContent.trim();
+    const plnItems = document.querySelectorAll('.archive-cat-body .plan-list-item').length;
     const readerEl = document.querySelector('#plan-reader-content.markdown-rendered-view');
     const hasFormattedHeading = !!readerEl && readerEl.querySelectorAll('h2').length >= 3;
     const noRawMarkers = !!readerEl && !readerEl.innerText.includes('## ');
     const noTextarea = document.querySelectorAll('.plans-reader-pane textarea').length === 0 && !document.querySelector('.sp-editor-split');
     const topBtns = [...document.querySelectorAll('.plans-reader-pane > div:first-child button')].map(b => b.textContent.trim());
+
     return {
-      pass: sidebarItems === 1 && hasEarlierBar && hasFormattedHeading && noRawMarkers && noTextarea && JSON.stringify(topBtns) === JSON.stringify(['编辑', '返回工作台']),
-      sidebarItems,
-      hasEarlierBar,
-      hasFormattedHeading,
-      noRawMarkers,
-      noTextarea,
+      pass: navText === '档案馆'
+        && pageTitle === '档案馆'
+        && catHeaders.length === 20
+        && plnPrefix === 'PLN'
+        && plnItems >= 2
+        && hasFormattedHeading
+        && noRawMarkers
+        && noTextarea
+        && JSON.stringify(topBtns) === JSON.stringify(['编辑', '返回工作台']),
+      navText,
+      pageTitle,
+      catCount: catHeaders.length,
+      plnPrefix,
+      plnItems,
       topBtns
     };
   })()`);
-  await capture('S12-01-plans-reader-1280.png', true);
+  await capture('S16-01-archive-categories-pln-expanded.png', true);
 }
 
 /**
@@ -37,7 +49,7 @@ async function checkPlansReaderPage(ctx) {
 async function checkPlanEditorModal(ctx) {
   const { evaluate, check, capture } = ctx;
   await evaluate(`openPlanEditorModal('PLN-20261021-001', 'edit')`);
-  await check('Plans view STA-012: clicking 编辑 opens near-full-page WYSIWYG modal with formatted headings (no ## source) and 10 toolbar buttons', `(()=>{
+  await check('Archive view STA-016: clicking 编辑 opens near-full-page WYSIWYG modal with formatted headings and 10 toolbar buttons', `(()=>{
     const modal = document.querySelector('#plan-editor-modal');
     const editor = document.querySelector('#plan-wysiwyg-editor[contenteditable="true"]');
     if (!modal || !editor) return { pass: false };
@@ -78,7 +90,7 @@ async function checkPlanEditorModal(ctx) {
 async function checkPlanSaveAndRoundtrip(ctx) {
   const { evaluate, check, capture } = ctx;
   await evaluate(`saveAndExitPlanEditor()`);
-  await check('Plans view STA-012: clicking 保存并退出 converts formatted DOM to Markdown, closes modal without extra popup, and updates reading preview', `(()=>{
+  await check('Archive view STA-016: clicking 保存并退出 converts formatted DOM to Markdown, closes modal, and updates reading preview', `(()=>{
     const modalStillOpen = !!document.querySelector('#modal-container').innerHTML.trim();
     const readerEl = document.querySelector('#plan-reader-content.markdown-rendered-view');
     const readerText = readerEl ? readerEl.innerText : '';
@@ -102,56 +114,57 @@ async function checkPlanSaveAndRoundtrip(ctx) {
 }
 
 /**
- * 校验已批准计划书的修订并另存草稿链路。
+ * 校验跨分类（BRD 业务需求）文档选择、阅读与同一编辑大弹窗修订链路。
  * @param {object} ctx - 测试上下文
  */
-async function checkPlanReviseAndDraft(ctx) {
-  const { check } = ctx;
-  await check('Plans view STA-012: approved plan uses 修订并另存 to create new draft without overwriting original', `(()=>{
+async function checkCrossCategoryEditing(ctx) {
+  const { evaluate, check, capture } = ctx;
+  await evaluate(`
+    selectPlan('BRD-0001');
+    openPlanEditorModal('BRD-0001', 'newDraft');
+  `);
+  await capture('S16-02-archive-brd-editor-modal.png', true);
+  await check('Archive view STA-016: cross-category document (BRD-0001) opens the same WYSIWYG modal with 修订并另存 and creates new draft without overwriting', `(()=>{
     const proj = getProject();
-    const approvedPlan = proj.plans.find(p => p.id === 'PLN-20261005-001');
-    if (!approvedPlan) return { pass: false };
-    const origMd = approvedPlan.contentMarkdown;
+    const origBrd = proj.plans.find(p => p.id === 'BRD-0001');
+    if (!origBrd) return { pass: false, reason: 'BRD-0001 missing' };
+    const origMd = origBrd.contentMarkdown;
     const origCount = proj.plans.length;
-    toggleCollapseGroup('plansEarlier');
-    selectPlan('PLN-20261005-001');
-    const reviseBtn = document.querySelector('#btn-plan-revise');
-    const editBtn = document.querySelector('#btn-plan-edit');
-    if (!reviseBtn || editBtn || reviseBtn.textContent.trim() !== '修订并另存') {
-      return { pass: false, reason: 'missing revise button' };
-    }
-    openPlanEditorModal('PLN-20261005-001', 'newDraft');
+
+    const modal = document.querySelector('#plan-editor-modal');
+    const badge = modal?.querySelector('.plan-editor-title-group .badge')?.textContent.trim();
     const editor = document.querySelector('#plan-wysiwyg-editor');
+    if (!modal || !editor) return { pass: false, reason: 'modal not open' };
+
     const p = document.createElement('p');
-    p.textContent = '基于已批准版本修订另存的新草稿段落。';
+    p.textContent = '基于已批准 BRD 业务需求修订的新草案段落。';
     editor.appendChild(p);
     saveAndExitPlanEditor();
 
     const newDraft = proj.plans[0];
     const pass = proj.plans.length === origCount + 1
       && newDraft.status === 'draft'
-      && newDraft.id.startsWith('PLN-20261005-001-DRAFT-')
-      && newDraft.contentMarkdown.includes('基于已批准版本修订另存的新草稿段落。')
-      && approvedPlan.contentMarkdown === origMd;
+      && newDraft.prefix === 'BRD'
+      && newDraft.id.startsWith('BRD-0001-DRAFT-')
+      && newDraft.contentMarkdown.includes('基于已批准 BRD 业务需求修订的新草案段落。')
+      && origBrd.contentMarkdown === origMd;
 
-    // 恢复初始计划列表供后续响应式检查使用
+    // 清理本次新增草案并恢复默认 PLN 选中状态
     proj.plans.shift();
-    AppState.selectedPlanId = 'PLN-20261021-001';
-    AppState.collapseState.plansEarlier = false;
-    renderCurrentView();
-    return { pass, newDraftId: newDraft.id, origPreserved: approvedPlan.contentMarkdown === origMd };
+    selectPlan('PLN-20261021-001');
+    return { pass, badge, newDraftId: newDraft.id, origPreserved: origBrd.contentMarkdown === origMd };
   })()`);
 }
 
 /**
- * STA-20261024-012 工作计划书阅读预览与大弹窗排版直接编辑专项自动核验入口。
+ * STA-20261024-016 档案馆分类与大弹窗排版编辑自动化核验入口。
  * @param {object} ctx - 测试上下文
  */
 async function runPlanEditorChecks(ctx) {
-  await checkPlansReaderPage(ctx);
+  await checkArchiveNavigationAndCategories(ctx);
   await checkPlanEditorModal(ctx);
   await checkPlanSaveAndRoundtrip(ctx);
-  await checkPlanReviseAndDraft(ctx);
+  await checkCrossCategoryEditing(ctx);
 }
 
 module.exports = { runPlanEditorChecks };

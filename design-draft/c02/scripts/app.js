@@ -32,7 +32,8 @@ const AppState = {
   gitSelectedHash: null,
   gitLoadMoreCount: 0,
   nodeTreeSelectedId: null,
-  hideFloating: false
+  hideFloating: false,
+  expandedArchiveCategories: {}
 };
 
 // 页面中文名称映射 (用于动态生成面包屑与返回文案)
@@ -41,7 +42,7 @@ const PAGE_TITLES = {
   'workbench': '工作台看板',
   'nodetree': '工序节点树',
   'node-detail': '节点详情',
-  'plans': '工作计划书',
+  'plans': '档案馆',
   'artifacts': '成品与证据',
   'git': 'Git 记录',
   'raw-records': '原始事实记录',

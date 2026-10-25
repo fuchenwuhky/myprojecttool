@@ -384,3 +384,54 @@
 .plan-wysiwyg-surface:focus {
   border-color: var(--border-focus, #94A3B8);
 }
+/* 档案馆 20 种分类手风琴行样式 */
+.archive-cat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+  margin-bottom: 2px;
+  user-select: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-main);
+  background: #FAFBFD;
+  border: 1px solid var(--border-light);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.archive-cat-header:hover {
+  background: #F0F4F8;
+}
+.archive-cat-header.expanded {
+  background: #EEF4FA;
+  border-color: #D0DFEE;
+}
+.archive-cat-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.archive-cat-arrow {
+  font-size: 10px;
+  width: 12px;
+  color: var(--text-muted);
+}
+.archive-cat-prefix {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  font-weight: 600;
+}
+.archive-cat-name {
+  font-size: 12.5px;
+}
+.archive-cat-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.archive-cat-body {
+  padding-left: 6px;
+  margin-bottom: 4px;
+}
