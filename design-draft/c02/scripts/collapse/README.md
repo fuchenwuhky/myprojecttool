@@ -4,4 +4,4 @@
 
 - `collapse-data.js`：内存数据周期阶段补充与分段展开状态管理。
 - `list-collapse.js`：工序节点树周期阶段折叠、人名列动态测宽与项目切换钩子。
-- `records-collapse.js`：原始事实记录与成品证据文件分段折叠，以及 Git 与成员任职历史文案微调。
+- `records-collapse.js`：原始事实记录分段折叠，以及 Git 与成员任职历史文案微调。

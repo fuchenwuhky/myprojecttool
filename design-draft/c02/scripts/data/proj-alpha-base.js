@@ -1,4 +1,4 @@
-﻿const PROJ_ALPHA_BASE = {
+const PROJ_ALPHA_BASE = {
     id: 'proj-alpha',
     name: 'myprojecttool (开发过程面板)',
     shortName: 'myprojecttool',
@@ -321,37 +321,46 @@
         size: '12,684 字节',
         sha256: 'a872f9103bc218de498f3c7e01b392a8741e98d2e8b2410a563f8104e101ab29',
         previewable: true,
-        previewContent: `# C02 页面信息架构与逐页要求\n\n本版页面集中回答四件事：\n1. 现在谁在哪一步——工作台看板与节点树；\n2. 依据是什么——工作计划、成品与证据、Git 提交、原始记录；\n3. 谁在做——成员与分工（智能体与模型、任职历史、开工上报）；\n4. 换项目是否干净——项目选择与项目级隔离。\n\n本设计覆盖 9 个一级页面 + 1 个二级页面。`
+        previewContent: "# C02 页面信息架构与逐页要求\n\n本版页面集中回答四件事：\n1. 现在谁在哪一步——工作台看板与节点树；\n2. 依据是什么——档案馆、成品与证据、Git 提交、原始记录；\n3. 谁在做——成员与分工（智能体与模型、任职历史、开工上报）；\n4. 换项目是否干净——项目选择与项目级隔离。\n\n## 页面范围清单与路由\n\n| 页面编号 | 页面名称 | 路由标识 | 主要功能 |\n|---|---|---|---|\n| P01 | 项目选择专页 | #project-select | 跨项目安全切换与隔离 |\n| P02 | 工作台总览 | #workbench | 当前项目总览与状态看板 |\n| P03 | 工序节点树 | #nodetree | 协作工序甘特与节点卡片 |\n| P05 | 档案馆 | #plans | 20类协作约定文档阅读与编辑 |\n| P06 | 成品与证据 | #artifacts | 交付物列表与只读排版预览 |\n\n- 支持跨视口自适应布局；\n- 所有文档保持只读或规范修订草稿模式。",
       },
       {
         id: 'ART-002',
-        title: 'STA-20261021-001 C02 前端页面草案交接.md',
-        type: 'markdown',
-        typeName: '交接工单',
-        nodeId: 'C02-PLN-001',
-        nodeTitle: '编制 C02 需求与逐页信息架构',
+        title: 'EVD-20261024-001-ui-structure-preview.png',
+        type: 'image',
+        typeName: '页面截图（示例）',
+        nodeId: 'C02-UI-001',
+        nodeTitle: '页面草案制作与静态自检',
         stage: 'C02',
-        author: 'Codex 计划智能体 (ROL-PLN-001)',
-        createdAt: '2026-10-21 17:45:00 (北京时间)',
-        size: '3,892 字节',
-        sha256: 'b561c8901ad9821ef603a1103cc78921df010293021938a102948210381029aa',
+        author: '反重力 (ROL-UI-001)',
+        createdAt: '2026-10-24 20:30:00 (北京时间)',
+        size: '78,691 字节',
+        sha256: 'd7c2f6933e2729e3b971c3a3f94226d70f8c5fa6f5fb1d419d558f90cae378d6',
         previewable: true,
-        previewContent: `# C02 前端页面草案交接\n\n- 从 frontend/C01 @152f36b 新建分支 c02-design-draft；\n- 草案放入独立目录 design-draft/c02/，不修改 frontend/C01 已交付源码；\n- 交付物包括可点击草案、逐页截图、结构说明与哈希清单。`
+        imageSrc: 'screenshots/01-questions-clean-1280.png',
+        sampleNote: '【示例图片】自动化测试验证后捕获的页面渲染截图',
+        previewContent: '自动化测试执行后抓取的页面实际渲染截图样例（标明为示例，非外部资源）。'
       },
       {
         id: 'ART-003',
         title: 'backend-link-report.log',
-        type: 'text',
-        typeName: '文本测试日志',
+        type: 'test-log',
+        typeName: '文本测试记录',
         nodeId: 'C01-BE-LINK-002',
         nodeTitle: 'C01 真实联动复跑与文本取证',
-        stage: 'C01',
+        stage: 'C02',
         author: 'dsh (ROL-BE-001)',
         createdAt: '2026-10-21 19:15:20 (北京时间)',
         size: '86,220 字节',
         sha256: 'c483a9921b10aef021876412abef010293847291038471928371029384710293',
         previewable: true,
-        previewContent: `[2026-10-21 19:15:01] INFO [collector]: Starting dsh plugin monitor v0.2.7...\n[2026-10-21 19:15:02] INFO [service]: Handshake acknowledged on port 41062, ping=1ms\n[2026-10-21 19:15:05] INFO [probe-99]: Bounded restart verified, health check: 100% OK\n[2026-10-21 19:15:08] INFO [audit]: Textual evidence recorded cleanly, zero screenshots.`
+        testSummary: {
+          runner: '自动化回归验证套件 (示例数据)',
+          total: 26,
+          passed: 26,
+          failed: 0,
+          duration: '4.8s'
+        },
+        previewContent: '[2026-10-21 19:15:01] INFO [runner]: 启动测试执行器 v0.2.7 (示例数据)\n[2026-10-21 19:15:02] PASS [structure]: 目录直属代码与行数指标符合规范\n[2026-10-21 19:15:03] PASS [preview]: 18 组主流视口测量无横向溢出\n[2026-10-21 19:15:05] PASS [assert]: 26 项断言全部通过，未检测到错误\n[2026-10-21 19:15:08] INFO [summary]: 跑了 26 项，通过 26 项，失败 0 项。文本取证完成。'
       },
       {
         id: 'ART-004',
@@ -360,7 +369,7 @@
         typeName: '打包固件',
         nodeId: 'C01-BE-LINK-002',
         nodeTitle: 'C01 真实联动复跑与文本取证',
-        stage: 'C01',
+        stage: 'C02',
         author: 'dsh (ROL-BE-001)',
         createdAt: '2026-10-21 19:30:00 (北京时间)',
         size: '19,941,454 字节',

@@ -158,11 +158,34 @@
       }
     },
     {
-      "name": "Artifacts view: current cycle in front & 更早的成品 · 2 项 collapsed",
+      "name": "Artifacts view: Markdown rendered, title matches doc, real date without 未提供",
       "pass": true,
       "detail": {
         "pass": true,
-        "rows": 2
+        "pageTitle": "成品与证据",
+        "readerTitle": "DES-20261021-001 C02 逐页设计要求与信息架构.md",
+        "hasMdArticle": true,
+        "hasTableInMd": true,
+        "noUnprovided": true
+      }
+    },
+    {
+      "name": "Artifacts view: screenshot artifact renders img directly with sample badge",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "src": "screenshots/01-questions-clean-1280.png",
+        "badge": "【示例图片】自动化测试验证后截屏，非外部链接",
+        "readerTitle": "EVD-20261024-001-ui-structure-preview.png"
+      }
+    },
+    {
+      "name": "Artifacts view: test record renders passed/failed summary stats & log box",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "passCard": "26",
+        "hasLog": true
       }
     },
     {
@@ -397,8 +420,8 @@
   "screenshots": [
     {
       "filename": "01-questions-clean-1280.png",
-      "bytes": 78691,
-      "sha256": "d7c2f6933e2729e3b971c3a3f94226d70f8c5fa6f5fb1d419d558f90cae378d6"
+      "bytes": 78577,
+      "sha256": "89049d16eeea726504d0b52022a50b6e6125469026c2cad13ac6d211a5825f03"
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
@@ -411,9 +434,24 @@
       "sha256": "ba21e0c563888ec5b283c856043993bbc9f5eb85321f720d91ef8b0e52736be3"
     },
     {
+      "filename": "S17-01-artifacts-markdown-reader-1280.png",
+      "bytes": 93529,
+      "sha256": "5d07bea7a3553a844cc41870e8e1cebd4f8ac41996015d806926ee39ae468118"
+    },
+    {
+      "filename": "S17-02-artifacts-image-preview-1280.png",
+      "bytes": 107122,
+      "sha256": "2d05c4b7c43480999a96886274604d237bc425aab20be715079c512c8ca662e8"
+    },
+    {
+      "filename": "S17-03-artifacts-test-log-summary-1280.png",
+      "bytes": 83750,
+      "sha256": "26498582c1b7ff1495cbcb02186b1e9f63020fd80c9957784e4aeb2958a8c73e"
+    },
+    {
       "filename": "S16-01-archive-categories-pln-expanded.png",
-      "bytes": 113305,
-      "sha256": "5e9017e083f7b3d62f409257f443a9191288e23396181505a43a7fa15ad63e2a"
+      "bytes": 113342,
+      "sha256": "5e7dd085258c749e0ccca5b6ca9c6117df72a0dde36757ac14b93e445471c325"
     },
     {
       "filename": "S12-02-plans-editor-modal-1280.png",
@@ -483,9 +521,9 @@
       "sha256": "498ea38e15d85d27259a7ec9eaa74372281bdc0f872852388bd8d1a36dc21cb4"
     },
     "scripts/views/records-artifacts-view.js": {
-      "bytes": 15117,
-      "lines": 318,
-      "sha256": "a0f7621873917e693691c21aebb04b23efadb5598bc13f48e4abbe12e3f13ac6"
+      "bytes": 21375,
+      "lines": 474,
+      "sha256": "eb112aba00f67b400c615aa935544f3ed15098d3f8e9f533f0eb73ebefbb2ba1"
     },
     "scripts/views/team-settings-view.js": {
       "bytes": 13365,
@@ -528,9 +566,9 @@
       "sha256": "45796ed8665809389bb890e83051a0486fe1be638cde2c581466560aa8735d7a"
     },
     "scripts/collapse/records-collapse.js": {
-      "bytes": 15076,
-      "lines": 309,
-      "sha256": "d9af19b7fab0dc4f96c2944421ca10513c22a3121f680e28dabae15e10440144"
+      "bytes": 8462,
+      "lines": 176,
+      "sha256": "bac0fba449188b95799e56274018ad1b81d7d529a1c424c70964628422848c61"
     },
     "styles/base.css": {
       "bytes": 7161,
@@ -538,9 +576,9 @@
       "sha256": "cac6df230b11b2b13331d4f5096c90df48d9f7fa489b0ee8dfd709c8d0b875c2"
     },
     "styles/components.css": {
-      "bytes": 9267,
-      "lines": 438,
-      "sha256": "d15a9ce157a16763fe20129dcb9b6bf8a5b9cb86b2a981d7250718b73e554ff2"
+      "bytes": 12398,
+      "lines": 469,
+      "sha256": "ca3e13199e565d3d51814832906c486c5360ecd4cc9d040ea8237add8d548e95"
     },
     "styles/views/workbench.css": {
       "bytes": 8918,
@@ -578,9 +616,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 17402,
-      "lines": 311,
-      "sha256": "093af1751925260507e0c47565d0e18c9692a58bff0b3c9c5cf0a42efeab34b5"
+      "bytes": 19738,
+      "lines": 346,
+      "sha256": "be5d867d1310d3d4503a40d6b09afbc4a1f6d5303726b5c547c75208f54cc720"
     }
   },
   "passed": true

@@ -267,18 +267,52 @@ async function verifyQuestionsViewClean(ctx) {
 }
 
 /**
- * 校验成品与证据、Git、团队分工视图分段折叠。
+ * 校验成品与证据页面排版预览、图片截图直接呈现与测试统计指标。
  * @param {object} ctx - 测试上下文
  */
-async function verifyArtifactsGitTeamViews(ctx) {
-  const { load, check } = ctx;
+async function verifyArtifactsViewChecks(ctx) {
+  const { load, check, evaluate, capture } = ctx;
   await load('artifacts', 1280);
-  await check('Artifacts view: current cycle in front & 更早的成品 · 2 项 collapsed', `(()=>{
-    const rows = document.querySelectorAll('.evidence-table tbody tr').length;
-    const vpText = document.querySelector('#viewport-container').innerText;
-    return { pass: rows === 2 && vpText.includes('更早的成品 · 2 项'), rows };
+  await check('Artifacts view: Markdown rendered, title matches doc, real date without 未提供', `(()=>{
+    const pageTitle = document.querySelector('.page-title')?.textContent.trim();
+    const tableText = document.querySelector('.evidence-table')?.innerText || '';
+    const readerTitle = document.querySelector('.artifact-reader-title')?.textContent.trim();
+    const hasMdArticle = !!document.querySelector('.artifact-markdown-view h1, .artifact-markdown-view h2');
+    const hasTableInMd = !!document.querySelector('.artifact-markdown-view table');
+    const hasMetaBar = !!document.querySelector('.artifact-meta-bar');
+    const noUnprovided = !tableText.includes('未提供') && tableText.includes('2026-10-21');
+    const pass = pageTitle === '成品与证据' && !pageTitle.includes('文件') && readerTitle.includes('DES-20261021-001') && hasMdArticle && hasTableInMd && hasMetaBar && noUnprovided;
+    return { pass, pageTitle, readerTitle, hasMdArticle, hasTableInMd, noUnprovided };
   })()`);
+  if (capture) await capture('S17-01-artifacts-markdown-reader-1280.png');
 
+  await evaluate(`(()=>{ previewArtifact('ART-002'); })()`);
+  await check('Artifacts view: screenshot artifact renders img directly with sample badge', `(()=>{
+    const img = document.querySelector('.artifact-preview-img');
+    const badge = document.querySelector('.artifact-sample-badge')?.textContent || '';
+    const readerTitle = document.querySelector('.artifact-reader-title')?.textContent.trim();
+    const pass = !!img && !!img.getAttribute('src') && badge.includes('示例图片') && readerTitle.includes('ui-structure-preview');
+    return { pass, src: img?.getAttribute('src'), badge, readerTitle };
+  })()`);
+  if (capture) await capture('S17-02-artifacts-image-preview-1280.png');
+
+  await evaluate(`(()=>{ previewArtifact('ART-003'); })()`);
+  await check('Artifacts view: test record renders passed/failed summary stats & log box', `(()=>{
+    const summary = document.querySelector('.artifact-test-summary');
+    const passCard = document.querySelector('.test-stat-card.pass .stat-num')?.textContent.trim();
+    const preLog = document.querySelector('.artifact-log-pre')?.textContent || '';
+    const pass = !!summary && passCard === '26' && preLog.includes('INFO [runner]');
+    return { pass, passCard, hasLog: preLog.includes('INFO [runner]') };
+  })()`);
+  if (capture) await capture('S17-03-artifacts-test-log-summary-1280.png');
+}
+
+/**
+ * 校验 Git 提交与成员分工折叠分段。
+ * @param {object} ctx - 测试上下文
+ */
+async function verifyGitTeamViews(ctx) {
+  const { load, check } = ctx;
   await load('git', 1280);
   await check('Git view: shows recent commits first & 还有 3 条 button', `(()=>{
     const vpText = document.querySelector('#viewport-container').innerText;
@@ -304,7 +338,8 @@ async function runStructureChainChecks(ctx) {
   await verifyRawRecordsPendingAndMore(ctx);
   await verifySearchAndReturnField(ctx);
   await verifyQuestionsViewClean(ctx);
-  await verifyArtifactsGitTeamViews(ctx);
+  await verifyArtifactsViewChecks(ctx);
+  await verifyGitTeamViews(ctx);
 }
 
 module.exports = { runStructureChainChecks };
