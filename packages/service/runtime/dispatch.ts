@@ -24,7 +24,7 @@ import { scanProjectWithLedger } from "../scan/project.js";
 import { recordAgentScan } from "../scan/agent.js";
 import { listScanLedger } from "../scan/read.js";
 import { workbenchSummary } from "../workbench/summary.js";
-import { readNodeDetail, readNodeTree } from "../nodes/tree.js";
+import { detailWithStatus, treeWithStatus } from "../nodes/status.js";
 import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
 import { docsList, docsSearch, docsTree, indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
@@ -36,7 +36,12 @@ import { listTemplates, readVariables } from "../init/templates.js";
 import { buildTemplatePreview } from "../init/preview.js";
 import { removeProject } from "../projects/remove.js";
 import { listNotifications, markRead, syncCompletions } from "../notifications/notify.js";
-import { createSignature, listSignatures } from "../signature/sign.js";
+import { createSignatureFromParams } from "../signature/sign.js";
+import { signaturePageFromRequest } from "../signature/page.js";
+import { startReport } from "../report/start.js";
+import { deliverReport } from "../report/deliver.js";
+import { recordApproval } from "../approval/record.js";
+import { recordReview } from "../review/record.js";
 import { readGitLog } from "../git/log.js";
 import { assignObservation } from "../attribution/assign.js";
 import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
@@ -162,14 +167,6 @@ function projectRootOf(deps: ServiceDeps, projectId: string): string {
     .find(/** 定位目标项目。 */ (entry) => entry.id === projectId);
   if (item === undefined) fail("NOT_FOUND");
   return item.rootPath;
-}
-
-/** 读取单节点详情；节点不存在按未找到拒绝。 */
-function nodeDetailOf(deps: ServiceDeps, request: RequestEnvelope): unknown {
-  const root = projectRootOf(deps, requireText(request.params.projectId, 64));
-  const detail = readNodeDetail(root, requireText(request.params.nodeId, 64));
-  if (detail === null) fail("NOT_FOUND");
-  return detail;
 }
 
 const handlers: Readonly<Record<Method, Handler>> = {
@@ -324,31 +321,10 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const id = optionalText(request.params.id, 64) ?? null;
     return { objectId: id ?? projectId, revision: null, data: { read: markRead(deps.database, projectId, id) } };
   }),
-  "signature.create": write(/** 写入智能体签名。 */ (deps, request) => {
-    const projectId = requireText(request.params.projectId, 64);
-    requireProject(deps.database, projectId);
-    try {
-      const data = createSignature(deps.database, {
-        projectId, taskId: optionalText(request.params.taskId, 64) ?? null,
-        assignmentId: optionalText(request.params.assignmentId, 64) ?? null,
-        sourceId: optionalText(request.params.sourceId, 64) ?? null,
-        sessionRef: optionalText(request.params.sessionRef, 300) ?? null,
-        agent: requireText(request.params.agent, 100), tool: requireText(request.params.tool, 100),
-        model: requireText(request.params.model, 100),
-        startedAt: optionalText(request.params.startedAt, 40) ?? null,
-        finishedAt: requireText(request.params.finishedAt, 40),
-        artifacts: Array.isArray(request.params.artifacts) ? request.params.artifacts.map(/** 逐项取产出字段。 */ (item: Record<string, unknown>) => ({ path: String(item.path || ""), bytes: Number(item.bytes || 0), sha256: String(item.sha256 || "") })) : []
-      });
-      return { objectId: data.id, revision: null, data };
-    } catch {
-      fail("CONFLICT_VERSION");
-    }
-  }),
-  "signature.list": /** 列出智能体签名。 */ (deps, request) => {
-    const projectId = requireText(request.params.projectId, 64);
-    requireProject(deps.database, projectId);
-    return readOnly(request, { items: listSignatures(deps.database, projectId, optionalText(request.params.taskId, 64) ?? null) });
-  },
+  "signature.create": write(/** 写入签名；必须挂在本项目开工记录上，认证状态固定为声明。 */ (deps, request) =>
+    createSignatureFromParams(deps.database, request.params)),
+  "signature.list": /** 签名页：开工、交付、观察与身份核对同源分页。 */ (deps, request) =>
+    readOnly(request, signaturePageFromRequest(deps.database, request.params)),
   "project.roles": /** 项目角色与在职任职数。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
@@ -419,9 +395,21 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const data = seedNodesFromPlan(deps.database, projectId, projectRootOf(deps, projectId));
     return { objectId: projectId, revision: null, data };
   }),
-  "node.tree": /** 读取节点树与证据标记。 */ (deps, request) => readOnly(request, readNodeTree(projectRootOf(deps, requireText(request.params.projectId, 64)))),
-  "node.detail": /** 读取单节点详情与证据清单。 */ (deps, request) => readOnly(request, nodeDetailOf(deps, request)),
-  "workbench.summary": /** 工作台看板聚合。 */ (deps, request) => readOnly(request, workbenchSummary(deps.database, requireText(request.params.projectId, 64))),
+  "node.tree": /** 读取节点树并附同源状态。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    return readOnly(request, treeWithStatus(deps.database, projectId, projectRootOf(deps, projectId)));
+  },
+  "node.detail": /** 读取单节点详情并附同源状态。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const detail = detailWithStatus(deps.database, projectId, projectRootOf(deps, projectId),
+      requireText(request.params.nodeId, 64));
+    if (detail === null) fail("NOT_FOUND");
+    return readOnly(request, detail);
+  },
+  "workbench.summary": /** 工作台看板聚合与同源状态。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    return readOnly(request, workbenchSummary(deps.database, projectId, { root: projectRootOf(deps, projectId) }));
+  },
   "project.scan": write(/** 扫描项目根内 .c01 与证据目录，结果按批次入账。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     return { objectId: projectId, revision: null, data: projectScan(deps, request) };
@@ -446,7 +434,15 @@ const handlers: Readonly<Record<Method, Handler>> = {
     bindRun(deps.database, request, context.entry, deps.collector), "source"),
   "run.read": /** 转交运行与绑定区间读取。 */ (deps, request) => readOnly(request, readRun(deps.database, request)),
   "observation.list": /** 转交观察摘要读取。 */ (deps, request) => readOnly(request, listObservations(deps.database, request)),
-  "audit.list": /** 转交更改历史读取。 */ (deps, request) => readOnly(request, auditList(deps, request))
+  "audit.list": /** 转交更改历史读取。 */ (deps, request) => readOnly(request, auditList(deps, request)),
+  "report.start": write(/** 记录开工；来源自报与页面人工代录分开。 */ (deps, request, context) =>
+    startReport(deps.database, request, context)),
+  "report.deliver": write(/** 记录交付；产物由服务端按授权路径实读。 */ (deps, request, context) =>
+    deliverReport(deps.database, request, context)),
+  "approval.record": write(/** 记录计划或路线批准；仅可信用户入口。 */ (deps, request, context) =>
+    recordApproval(deps.database, request, context), "manage"),
+  "review.record": write(/** 记录独立验收；仅可信用户入口。 */ (deps, request, context) =>
+    recordReview(deps.database, request, context), "manage")
 };
 
 /** 会改变采集许可的写入方法；调用前先独立完成撤销复核，避免业务失败把撤销一并回滚。 */

@@ -8,7 +8,7 @@ import type { AssignmentView } from "../../packages/contracts/identity/identity.
 import type { Source } from "../../packages/contracts/identity/source.js";
 import type { PlanRevision } from "../../packages/contracts/project/plan.js";
 import type { ProjectSnapshot, Task } from "../../packages/contracts/project/project.js";
-import { DIAGNOSTIC_CAPABILITIES } from "../../packages/contracts/identity/capabilities.js";
+import { DIAGNOSTIC_CAPABILITIES, MAIN_CAPABILITIES } from "../../packages/contracts/identity/capabilities.js";
 import type { TrustedContext } from "../../packages/service/permissions/context.js";
 import { prepareConfigRoot } from "../../packages/collectors/windows/config-store.js";
 import type { CollectorContext } from "../../packages/service/observations/config.js";
@@ -21,6 +21,9 @@ export const context: TrustedContext = { entry: "diagnostic-window", nativeDirec
 
 /** 只读入口上下文：用于验证编辑/初始化/来源等写入被能力位拒绝，而不是靠页面禁用。 */
 export const readOnlyContext: TrustedContext = { entry: "diagnostic-window", nativeDirectoryChoice: null, capabilities: ["read"] };
+
+/** 主进程可信上下文：批准与验收只接受这一入口，页面入口不具备 manage 能力。 */
+export const mainContext: TrustedContext = { entry: "main-process", nativeDirectoryChoice: null, capabilities: MAIN_CAPABILITIES };
 
 /** 一次隔离测试的运行环境：真实数据库、隔离工作区与数据目录。 */
 export interface Harness {
@@ -73,6 +76,12 @@ export function envelope(method: Method, params: Record<string, unknown>, option
 /** 调用真实派发入口；测试与产品走同一条校验、事务与留痕路径。 */
 export function call(deps: ServiceDeps, method: Method, params: Record<string, unknown>, options: { requestId?: string; expectedRevision?: number } = {}): OperationResult<unknown> {
   return dispatch(deps, envelope(method, params, options), context);
+}
+
+/** 以主进程入口调用；批准与验收必须走这里，页面入口即使带 manage 也不冒充用户。 */
+export function callMain(deps: ServiceDeps, method: Method, params: Record<string, unknown>,
+  options: { requestId?: string; expectedRevision?: number } = {}): OperationResult<unknown> {
+  return dispatch(deps, envelope(method, params, options), mainContext);
 }
 
 /** 断言结果是成功并取出数据；失败时抛出稳定编号，便于定位实际原因。 */

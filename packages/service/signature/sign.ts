@@ -1,25 +1,31 @@
 /**
  * @file sign.ts
- * @description 智能体签名：记录一次任务产出（智能体/模型/会话/任务/起止时间/产出文件哈希），
- *  计算 artifactsHash 与 signatureHash，重复签名拒绝；只追加不改写。
+ * @description 智能体签名：只能挂在一条本项目开工记录上，认证状态固定为“声明”；
+ *  任职与来源取自那条开工记录，交付必须属于同一条开工，调用方不能把签名写成已认证。
  */
-import { createHash } from "node:crypto";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { fail } from "../../contracts/common/result.js";
+import { optionalText, requireCount, requireText } from "../../contracts/common/validate.js";
+import type { OperationOutcome } from "../operations/result.js";
+import { requireDelivery, requireStartReport } from "../report/rows.js";
+import { requireProject } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
 
-/** 产出文件条目。 */
+/** 调用方不得自行声明的认证字段；出现即拒绝，签名状态只能由本服务写。 */
+const CLAIM_FIELDS: readonly string[] = ["authState", "authenticated", "identityVerified", "verified"];
+
+/** 产出文件条目；字节与哈希由调用方声明，只用于签名内容，不当作独立验收。 */
 export interface Artifact {
   readonly path: string;
   readonly bytes: number;
   readonly sha256: string;
 }
 
-/** 签名输入。 */
+/** 签名输入；开工记录与交付都必须属于本项目，任职与来源由开工记录决定。 */
 export interface SignatureInput {
   readonly projectId: string;
-  readonly taskId: string | null;
-  readonly assignmentId: string | null;
-  readonly sourceId: string | null;
+  readonly startReportId: string;
+  readonly deliveryId: string | null;
   readonly sessionRef: string | null;
   readonly agent: string;
   readonly tool: string;
@@ -29,9 +35,12 @@ export interface SignatureInput {
   readonly artifacts: readonly Artifact[];
 }
 
-/** 签名结果。 */
+/** 签名结果；认证状态固定为声明，只引用已有开工与交付。 */
 export interface SignatureView extends SignatureInput {
   readonly id: string;
+  readonly assignmentId: string;
+  readonly sourceId: string | null;
+  readonly authState: "declared";
   readonly artifactsHash: string;
   readonly signatureHash: string;
   readonly createdAt: string;
@@ -48,37 +57,58 @@ function normalizeArtifacts(artifacts: readonly Artifact[]): string {
   return JSON.stringify(sorted.map(/** 只保留稳定字段。 */ (item) => ({ path: item.path, bytes: item.bytes, sha256: item.sha256 })));
 }
 
-/** 生成签名并入库；同一签名重复写入抛错。 */
+/** 读取产出清单；路径与哈希逐项校验，未知形状按非法输入拒绝。 */
+export function readSignatureArtifacts(value: unknown): readonly Artifact[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) fail("INVALID_INPUT");
+  if (value.length > 100) fail("LIMIT_EXCEEDED");
+  return value.map(/** 逐项校验路径、字节与哈希。 */ (item: unknown) => {
+    if (item === null || typeof item !== "object") fail("INVALID_INPUT");
+    const record = item as Record<string, unknown>;
+    const path = requireText(record.path, 512);
+    const sha = requireText(record.sha256, 64).toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(sha)) fail("INVALID_INPUT");
+    return { path, bytes: requireCount(record.bytes), sha256: sha };
+  });
+}
+
+/** 生成签名并入库；同一签名重复写入拒绝，认证状态不接受调用方输入。 */
 export function createSignature(database: ServiceDatabase, input: SignatureInput): SignatureView {
+  const start = requireStartReport(database, input.projectId, input.startReportId);
+  if (input.deliveryId !== null && requireDelivery(database, input.projectId, input.deliveryId).start_report_id !== start.id) {
+    fail("SCOPE_DENIED");
+  }
   const artifactsHash = sha256(normalizeArtifacts(input.artifacts));
-  const payload = [input.projectId, input.taskId, input.assignmentId, input.sourceId, input.sessionRef,
-    input.agent, input.tool, input.model, input.startedAt, input.finishedAt, artifactsHash].join("|");
+  const payload = [input.projectId, start.task_id, start.assignment_id, start.source_id, start.id,
+    input.deliveryId, input.sessionRef, input.agent, input.tool, input.model, input.startedAt, input.finishedAt, artifactsHash].join("|");
   const signatureHash = sha256(payload);
   const exists = database.get<{ id: string }>("SELECT id FROM agent_signature WHERE signature_hash = ?", [signatureHash]);
-  if (exists) throw new Error("CONFLICT");
+  if (exists) fail("CONFLICT_VERSION");
   const id = randomUUID();
   const createdAt = new Date().toISOString();
   database.run("INSERT INTO agent_signature (id, project_id, task_id, assignment_id, source_id, session_ref, agent, tool, model,"
-    + " started_at, finished_at, artifacts_json, artifacts_hash, signature_hash, created_at)"
-    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, input.projectId, input.taskId, input.assignmentId, input.sourceId, input.sessionRef, input.agent, input.tool,
-      input.model, input.startedAt, input.finishedAt, normalizeArtifacts(input.artifacts), artifactsHash, signatureHash, createdAt]);
-  return { ...input, id, artifactsHash, signatureHash, createdAt };
+    + " started_at, finished_at, artifacts_json, artifacts_hash, signature_hash, created_at, auth_state, start_report_id, delivery_id)"
+    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'declared', ?, ?)",
+    [id, input.projectId, start.task_id, start.assignment_id, start.source_id, input.sessionRef, input.agent, input.tool,
+      input.model, input.startedAt, input.finishedAt, normalizeArtifacts(input.artifacts), artifactsHash, signatureHash,
+      createdAt, start.id, input.deliveryId]);
+  return { ...input, id, assignmentId: start.assignment_id, sourceId: start.source_id, authState: "declared",
+    artifactsHash, signatureHash, createdAt };
 }
 
-/** 列出签名；可按任务过滤。 */
-export function listSignatures(database: ServiceDatabase, projectId: string, taskId: string | null): readonly SignatureView[] {
-  const rows = taskId === null
-    ? database.all<Record<string, unknown>>("SELECT * FROM agent_signature WHERE project_id = ? ORDER BY created_at DESC LIMIT 200", [projectId])
-    : database.all<Record<string, unknown>>("SELECT * FROM agent_signature WHERE project_id = ? AND task_id = ? ORDER BY created_at DESC LIMIT 200", [projectId, taskId]);
-  return rows.map(/** 转成视图。 */ (row) => ({
-    id: String(row.id), projectId: String(row.project_id), taskId: row.task_id === null ? null : String(row.task_id),
-    assignmentId: row.assignment_id === null ? null : String(row.assignment_id),
-    sourceId: row.source_id === null ? null : String(row.source_id),
-    sessionRef: row.session_ref === null ? null : String(row.session_ref),
-    agent: String(row.agent), tool: String(row.tool), model: String(row.model),
-    startedAt: row.started_at === null ? null : String(row.started_at), finishedAt: String(row.finished_at),
-    artifacts: JSON.parse(String(row.artifacts_json)), artifactsHash: String(row.artifacts_hash),
-    signatureHash: String(row.signature_hash), createdAt: String(row.created_at)
-  }));
+/** 从请求参数读取签名：拒绝任何自称已认证的字段，开工记录由服务端核对。 */
+export function createSignatureFromParams(database: ServiceDatabase,
+  params: Record<string, unknown>): OperationOutcome<SignatureView> {
+  const projectId = requireText(params.projectId, 64);
+  requireProject(database, projectId);
+  if (CLAIM_FIELDS.some(/** 任一认证字样都拒绝。 */ (key) => key in params)) fail("INVALID_INPUT");
+  const data = createSignature(database, {
+    projectId, startReportId: requireText(params.startReportId, 64),
+    deliveryId: optionalText(params.deliveryId, 64),
+    sessionRef: optionalText(params.sessionRef, 300),
+    agent: requireText(params.agent, 100), tool: requireText(params.tool, 100),
+    model: requireText(params.model, 100), startedAt: optionalText(params.startedAt, 40),
+    finishedAt: requireText(params.finishedAt, 40), artifacts: readSignatureArtifacts(params.artifacts)
+  });
+  return { objectId: data.id, revision: null, data };
 }
