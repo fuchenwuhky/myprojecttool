@@ -24,6 +24,7 @@ const TIME_OPTIONS = [
   { value: 'all', label: '全部时间' },
   { value: 'today', label: '今天' },
   { value: 'week', label: '本周' },
+  { value: 'month', label: '本月' },
   { value: 'earlier', label: '更早工序' }
 ];
 

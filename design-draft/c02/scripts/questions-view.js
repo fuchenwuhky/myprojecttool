@@ -154,25 +154,39 @@ function sliceQuestionItems(items, key, renderItem) {
   return res.join('');
 }
 
-/** 渲染问答视图左侧待处理与已答复列表栏。 */
+/** 渲染问答视图左侧待处理与已答复列表栏（支持时间范围下拉且不按时间折叠）。 */
 function renderQuestionSidebar(params) {
-  const { matched, pendingItems, answeredItems, selectedId, showAnswered } = params;
+  const { matched, pendingItems, answeredItems, selectedId } = params;
   const renderItem = /** 渲染单项卡片回调 */ item => renderSingleQuestionListItem(item, selectedId);
   const pendingSliced = sliceQuestionItems(pendingItems, 'q-pending', renderItem);
-  const answeredSliced = sliceQuestionItems(answeredItems, 'q-answered', renderItem);
+
+  const scopedAnswered = window.filterAnsweredQuestionsByScope
+    ? window.filterAnsweredQuestionsByScope(answeredItems)
+    : answeredItems;
+  const answeredSliced = sliceQuestionItems(scopedAnswered, 'q-answered', renderItem);
+
+  const curScope = AppState.questionsAnsweredScope || 'today';
+  const qScopes = [
+    { val: 'today', label: '今天' }, { val: 'week', label: '本周' }, { val: 'month', label: '本月' }
+  ];
+  const optsHtml = [];
+  for (const o of qScopes) {
+    const sel = curScope === o.val ? 'selected' : '';
+    optsHtml.push(`<option value="${o.val}" ${sel}>${o.label}</option>`);
+  }
+  const scopeSelectHtml = `<div style="display:flex; align-items:center; gap:6px; margin:6px 0 8px 0;">
+    <label style="font-size:12px; color:var(--text-muted); white-space:nowrap;">已答复:</label>
+    <select id="questions-answered-scope" onchange="handleQuestionsAnsweredScopeChange(this.value)" style="flex:1;">${optsHtml.join('')}</select>
+  </div>`;
 
   return `<div class="plans-sidebar">
     <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-bottom:4px;">待处理 (${pendingItems.length})</div>
-    <input type="search" id="questions-search-input" aria-label="搜索问题" placeholder="搜索问题或编号..." value="${escapeHtml(AppState.questionSearch || '')}" oninput="handleQuestionSearchInput(this.value)" style="width:100%; margin-bottom:6px;">
+    <input type="search" id="questions-search-input" aria-label="搜索问题" placeholder="搜索问题或编号..." value="${escapeHtml(AppState.questionSearch || '')}" oninput="handleQuestionSearchInput(this.value)" style="width:100%; margin-bottom:4px;">
+    ${scopeSelectHtml}
     ${matched.length === 0 ? '<div class="secondary-text" style="padding:12px 4px;">暂无匹配的消息或业务问题</div>' : ''}
     ${pendingItems.length > 0 ? pendingSliced : (matched.length > 0 ? '<div class="secondary-text" style="padding:6px 4px;">当前无待处理项</div>' : '')}
-    ${answeredItems.length > 0 ? `
-      <button type="button" class="collapse-group-bar" onclick="toggleCollapseGroup('questionsAnswered')">
-        <span>${showAnswered ? '▼' : '▶'} 已答复 · ${answeredItems.length} 条</span>
-        <span class="secondary-text">${showAnswered ? '收起' : '展开'}</span>
-      </button>
-      ${showAnswered ? answeredSliced : ''}
-    ` : ''}
+    <div style="font-weight:600; font-size:13px; color:var(--text-main); margin:12px 0 4px 0;">已答复 (${scopedAnswered.length})</div>
+    ${scopedAnswered.length > 0 ? answeredSliced : '<div class="secondary-text" style="padding:6px 4px; font-size:12px;">当前范围内暂无已答复条目</div>'}
   </div>`;
 }
 

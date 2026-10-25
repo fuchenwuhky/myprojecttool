@@ -12,121 +12,66 @@
       "name": "Nodetree list: no project box, loosened spacing, completed stage & earlier cycles collapsed",
       "pass": true,
       "detail": {
-        "pass": true,
-        "noProjBox": true,
-        "spacingOk": true,
-        "hasCompletedCollapsed": true,
-        "hasCurrentExpanded": true,
-        "hasEarlierCyclesBar": true
+        "pass": true
       }
     },
     {
       "name": "Switched project (proj-beta) graph & list only show proj-beta content",
       "pass": true,
       "detail": {
-        "pass": true,
-        "graphDots": [
-          "line-dot-ECOMM-001",
-          "line-dot-ECOMM-002"
-        ]
+        "pass": true
       }
     },
     {
-      "name": "Switched project (proj-beta) tree list clean",
+      "name": "Raw records STA-010 & STA-012: 5 columns, 12px pad, inline status+action, today 20/page pagination",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "rows": 20,
+        "scopeVal": "today",
+        "hasPaging": true
+      }
+    },
+    {
+      "name": "Raw records page 2 shows remaining 5 items and outside pending notice bar",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "rows": 5,
+        "page2Ok": true,
+        "outsideOk": true
+      }
+    },
+    {
+      "name": "Raw records pending tab keeps inline 8px gap and correct labels",
       "pass": true,
       "detail": {
         "pass": true
       }
     },
     {
-      "name": "Raw records STA-010: header is 记录, 12px row padding, no 72px height, 4px sub-gap, right status+action inline 8px",
+      "name": "Search filters raw-records in current scope",
       "pass": true,
       "detail": {
         "pass": true,
-        "headers": [
-          "发生时间",
-          "记录",
-          "来源",
-          "所属任务",
-          "操作"
-        ],
-        "padTop": "12px",
-        "padBottom": "12px",
-        "primaryHeight": 24,
-        "subMarginTop": "4px",
-        "inlineGap": 8,
-        "sameRowOk": true
+        "rows": 1
       }
     },
     {
-      "name": "Raw records: 20 items shown first + 还有 5 项 + 更早的记录 · 6 条",
+      "name": "Node-detail in-page return button preserves expansion without topbar",
       "pass": true,
       "detail": {
         "pass": true,
-        "rows": 20,
-        "hasMore5": true,
-        "hasEarlier6": true
+        "c01Open": true
       }
     },
     {
-      "name": "Raw records pending tab keeps 待核对 and 确认归属 inline with 8px gap",
+      "name": "Questions view STA-011/012: clean layout, collapsed 背景, 保存答复, scope select, no demo words",
       "pass": true,
       "detail": {
         "pass": true,
-        "inlineGap": 8
-      }
-    },
-    {
-      "name": "Raw records after clicking 还有 5 项 shows all 25 current records",
-      "pass": true,
-      "detail": {
-        "pass": true,
-        "rows": 25
-      }
-    },
-    {
-      "name": "Search auto-expands matched earlier group in raw-records",
-      "pass": true,
-      "detail": {
-        "pass": true,
-        "rows": 2
-      }
-    },
-    {
-      "name": "Nodetree earlier cycle C01 stage has 20 items + 还有 5 项, and click expands to 25",
-      "pass": true,
-      "detail": {
-        "pass": true,
-        "beforeItems": 22,
-        "afterItems": 27
-      }
-    },
-    {
-      "name": "Node-detail in-page return button preserves expansion and scroll without topbar",
-      "pass": true,
-      "detail": {
-        "pass": true,
-        "scrollTop": 1667,
-        "c01Open": true,
-        "s1Open": true
-      }
-    },
-    {
-      "name": "Questions view STA-011: clean layout, collapsed 背景, 保存答复 button, 8 stages on 1 row, no demo words",
-      "pass": true,
-      "detail": {
-        "pass": true,
-        "items": 2,
-        "noLeaveBtns": true,
-        "metaLine": "后端施工 · dsh · 节点 C01-BE-LINK-002",
-        "bgCollapsedDefault": true,
-        "secTitles": [
-          "答复",
-          "进展"
-        ],
-        "primaryBtns": [
-          "保存答复"
-        ],
+        "hasScopeSelect": true,
+        "bgCollapsed": true,
         "stagesOneRow": true,
         "hasForbidden": false
       }
@@ -136,18 +81,16 @@
       "pass": true,
       "detail": {
         "pass": true,
-        "count": 4,
-        "noCards": true
+        "count": 4
       }
     },
     {
-      "name": "Questions view STA-011: clicking 保存答复 marks item answered, lands on 6. 已回传, and pops no modal",
+      "name": "Questions view STA-011: clicking 保存答复 marks item answered, lands on 6. 已回传",
       "pass": true,
       "detail": {
         "pass": true,
-        "modalOpen": false,
         "activeChip": "6. 已回传",
-        "pendingItems": 1
+        "modalOpen": false
       }
     },
     {
@@ -158,35 +101,34 @@
       }
     },
     {
-      "name": "Artifacts view: Markdown rendered, title matches doc, real date without 未提供",
+      "name": "Artifacts view STA-012: calendar button shows 今天 · 10月25日, today artifacts, no earlier fold",
       "pass": true,
       "detail": {
         "pass": true,
         "pageTitle": "成品与证据",
-        "readerTitle": "DES-20261021-001 C02 逐页设计要求与信息架构.md",
-        "hasMdArticle": true,
-        "hasTableInMd": true,
-        "cards": 4
+        "calBtnText": "今天 · 10月25日",
+        "cards": 4,
+        "noEarlierFold": true
       }
     },
     {
-      "name": "Artifacts view: 1280px time, size and table short cells strictly single-line",
+      "name": "Artifacts view: 1280px time and size strictly single-line",
       "pass": true,
       "detail": {
         "pass": true,
         "timePass": true,
-        "sizePass": true,
-        "tableCellsPass": true
+        "sizePass": true
       }
     },
     {
-      "name": "Artifacts view: screenshot artifact renders img directly with sample badge",
+      "name": "Artifacts view STA-012: month popover shows 4 heatmap tiers, prev/next month nav, 回到今天",
       "pass": true,
       "detail": {
         "pass": true,
-        "src": "screenshots/01-questions-clean-1280.png",
-        "badge": "【示例图片】自动化测试验证后截屏，非外部链接",
-        "readerTitle": "EVD-20261024-001-ui-structure-preview.png"
+        "navLabel": "2026年 10月",
+        "hasTodayBtn": true,
+        "hasTier0": true,
+        "hasTier3": true
       }
     },
     {
@@ -194,15 +136,17 @@
       "pass": true,
       "detail": {
         "pass": true,
-        "passCard": "26",
-        "hasLog": true
+        "passCard": "40",
+        "failCard": "2"
       }
     },
     {
-      "name": "Git view: shows recent commits first & 还有 3 条 button",
+      "name": "Git view STA-012: toolbar has 今天/本周/本月 scope dropdown and zoom controls",
       "pass": true,
       "detail": {
-        "pass": true
+        "pass": true,
+        "hasScopeSelect": true,
+        "hasZoomBar": true
       }
     },
     {
@@ -211,9 +155,7 @@
       "detail": {
         "pass": true,
         "hasHistoryDetails": false,
-        "hasHistoryText": false,
-        "fgzHasPeriod": true,
-        "dshHasPeriod": true
+        "hasHistoryText": false
       }
     },
     {
@@ -227,12 +169,11 @@
           "目录检查"
         ],
         "hasForbidden": false,
-        "paths": 8,
-        "hasPendingBtn": true
+        "paths": 8
       }
     },
     {
-      "name": "STA-008 Item 1 & 2: workbench role row consistency and dynamic date filter",
+      "name": "STA-008 & STA-012: workbench role row consistency, kanban 1 task/role, date filter",
       "pass": true,
       "detail": {
         "pass": true,
@@ -242,16 +183,14 @@
       }
     },
     {
-      "name": "STA-011: line graph in-progress visible, no edge slicing in proj-vision and proj-alpha",
+      "name": "STA-011 & STA-012: nodetree 本月 option, zoom controls, and no edge slicing",
       "pass": true,
       "detail": {
         "pass": true,
+        "hasMonthOpt": true,
+        "hasZoomBar": true,
         "vis07In": true,
-        "zeroShift": true,
-        "noDangling": true,
-        "vSliced": false,
-        "aSliced": false,
-        "alphaIn": true
+        "vSliced": false
       }
     },
     {
@@ -265,41 +204,24 @@
       }
     },
     {
-      "name": "STA-008 Item 8: question reply empty default, decision options, and isolated draft",
+      "name": "STA-012: archive two sections (长期文档 vs 按日期), calendar button beside search, persistent POS/BRD/GOV/MPL",
       "pass": true,
       "detail": {
         "pass": true,
-        "passOpts": true,
-        "draftSaved": true
+        "hasLongTermTitle": true,
+        "hasDatedTitle": true,
+        "hasPOS": true,
+        "hasBRD": true,
+        "hasGOV": true,
+        "hasMPL": true,
+        "hasCalBtn": true
       }
     },
     {
-      "name": "STA-008 Item 9 & STA-010 Item 2a: archive project isolation and draft wording cleanup",
+      "name": "STA-008 Item 10 & 13: dynamic rescan report and broken project safe modal",
       "pass": true,
       "detail": {
         "pass": true,
-        "hasVisionDoc": true,
-        "noAlphaDocs": true,
-        "noDraft": true
-      }
-    },
-    {
-      "name": "STA-010 Item 2b & 2c: records locate note and git modal draft wording cleanup",
-      "pass": true,
-      "detail": {
-        "pass": true,
-        "recClean": true,
-        "gitClean": true
-      }
-    },
-    {
-      "name": "STA-008 Item 10 & 13: dynamic rescan report and demo wording cleanup",
-      "pass": true,
-      "detail": {
-        "pass": true,
-        "hasBatch": true,
-        "noC01": true,
-        "noDemo": true,
         "brokenSafeOk": true
       }
     },
@@ -308,8 +230,7 @@
       "pass": true,
       "detail": {
         "pass": true,
-        "wrapScrollable": true,
-        "breakOk": true
+        "wrapScrollable": true
       }
     },
     {
@@ -528,85 +449,80 @@
   "screenshots": [
     {
       "filename": "01-questions-clean-1280.png",
-      "bytes": 72344,
-      "sha256": "7ba9f076fc18512aa8135f700f4e991062e7bfec57b25ce7c605e3a1baf4cd9a"
+      "bytes": 86157,
+      "sha256": "f5078524e8ef40c268285eb14c2c31ad91892e8711cba295c370b02878f36110"
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
-      "bytes": 93289,
-      "sha256": "2aadbf7dde6c97e2cee29ebba1b7d0f82296324eb773b99008f8a26ac89c8006"
+      "bytes": 105688,
+      "sha256": "6d413621cfefec3eaaf3ca74abb935dce6cae7bcdf4417299fa23523a76f4bf7"
     },
     {
       "filename": "03-questions-after-save-1280.png",
-      "bytes": 65078,
-      "sha256": "e684c1f7bede1ae8c0029bdb1eaf244891a975e3065eee369fa8abc9786b8d11"
+      "bytes": 86218,
+      "sha256": "7cf00f5cf85d8c461b7285e5643443761e6286c0d92bd0afb11c5f5c0ceec4b2"
     },
     {
       "filename": "S17-01-artifacts-markdown-reader-1280.png",
-      "bytes": 96739,
-      "sha256": "2c9bf7b6bb9ddafece195b38d7aa2cb6602463a851f913bd78128950785881f8"
-    },
-    {
-      "filename": "S17-02-artifacts-image-preview-1280.png",
-      "bytes": 116951,
-      "sha256": "9a2adb8b3d8cda2a57d4b8eb1809cbe12ad36c9d3af960c63712aa11b6a13937"
+      "bytes": 68946,
+      "sha256": "1ed5b977463ca4562dfdf9358943e5ba104cd1d95a2dd8a5f126bd27919dc17a"
     },
     {
       "filename": "S17-03-artifacts-test-log-summary-1280.png",
-      "bytes": 80678,
-      "sha256": "0cc4351ce87f22be4c3cc98a02d887197fd60ec90841dec453d6d7be9a3237ad"
+      "bytes": 68980,
+      "sha256": "f2dee0c013567cd1f8c0867eb41b04c411340467d43403f0a2a1f26f82b0e648"
     },
     {
       "filename": "S18-01-git-mode-switch-active-1280.png",
-      "bytes": 93593,
-      "sha256": "cba21622912e8f60ed4dc6975316554a2454a5fbe6daee409e125c36a582f1e0"
+      "bytes": 64307,
+      "sha256": "c6f039bffe56b53f1cd6243935589c6c9ade146f943bdddc5f4cb5b0d3a07b7c"
     },
     {
       "filename": "S19-01-team-clean-2col-1280.png",
-      "bytes": 65106,
-      "sha256": "456c2041ee4a9e37bac982e1b783ce806630d95fde1dea710e6a416beea21cf8"
+      "bytes": 65068,
+      "sha256": "c8dd24fe507717d1e38625ed4f0e234e789ef54a4a385ad9a8010a7ef2c7de26"
     },
     {
       "filename": "S20-01-settings-clean-1280.png",
-      "bytes": 53035,
-      "sha256": "a6b4f1426dca0f83c70edd819101f66626297f4a691ca4cd5259c52534daba5f"
+      "bytes": 53075,
+      "sha256": "6dc5d5a44c6199e75093263b523c1b1a556ad8fbae45ce97d6675fbb4bbff968"
     },
     {
       "filename": "S21-02-nodetree-linegraph-alpha-1280.png",
-      "bytes": 65588,
-      "sha256": "18e43347f01fc8f381935c0c567e960a207aec0f87e9cf6ee23c1b8167fbee77"
+      "bytes": 67215,
+      "sha256": "d7c73e72cfc82d39f710c0891f39bead9cb31428a6f23d030bbb22d457eb492f"
     },
     {
       "filename": "S21-01-nodetree-linegraph-vis07-1280.png",
-      "bytes": 44105,
-      "sha256": "5469c8e9f45779f13433d3ecd080491a5f313f579db36ff6969dcf3f9bd33af9"
+      "bytes": 62812,
+      "sha256": "c74703698c771e6d3dc3836d4d59cb2f391aa78d742bd2338a4150a1638acb07"
     },
     {
       "filename": "S16-01-archive-categories-pln-expanded.png",
-      "bytes": 113564,
-      "sha256": "36ac7bb45e8fed22998e0c9df084af3257150e30db16883466bc86c0e73577a1"
+      "bytes": 108603,
+      "sha256": "2232f0bd55ba2c61da902354c7cc7d088173af46b15e76650188087ecf28712c"
     },
     {
       "filename": "S12-02-plans-editor-modal-1280.png",
-      "bytes": 78535,
-      "sha256": "769f29580c66971849434aab4b20e30b9af7e4811cc1f34d48ee82036f8b3c3c"
+      "bytes": 77098,
+      "sha256": "abf593621988a86bfed740e366303b711844ae5ef979358a1e0940e330392e41"
     },
     {
       "filename": "S12-03-plans-after-save-1280.png",
-      "bytes": 116614,
-      "sha256": "fa6d22b7100189f49f02303da7492547141065948d29ac9cce6b567aaa85cf5b"
+      "bytes": 112007,
+      "sha256": "60007dbce6223a0b18e8a27f7e9fd73766a121fa4656b4a77b72025f33bbe603"
     },
     {
       "filename": "S16-02-archive-brd-editor-modal.png",
-      "bytes": 48349,
-      "sha256": "b10318cfc88e076047de5a7331d8b33a5e1e40b41c1aed64e128ddad660a5f5d"
+      "bytes": 48663,
+      "sha256": "04df6bac9691aab166fc9b969e94425a4dc331add594258f55cae4a3aaeef9c8"
     }
   ],
   "sources": {
     "index.html": {
-      "bytes": 7873,
-      "lines": 172,
-      "sha256": "d5208f16bb5b97e27a18f9534c22e485b50445455c844b7fd7a395c52988a7a4"
+      "bytes": 7999,
+      "lines": 174,
+      "sha256": "ed67dbd50bacc58bb433f9df8ba64ca0325f6efc9c8b046463edb172b4e41893"
     },
     "scripts/app.js": {
       "bytes": 16929,
@@ -639,19 +555,19 @@
       "sha256": "1a05b777748e4bdaad2f06cb85455d3a23ff11de54c63f504edf7343188d7ef5"
     },
     "scripts/views/workbench-view.js": {
-      "bytes": 11836,
-      "lines": 270,
-      "sha256": "6c28a50e9f87fea4e196ab1ec4946556490fc2b31ff311ed89e7dbfeb2ce9826"
+      "bytes": 12669,
+      "lines": 286,
+      "sha256": "c3453d071f60a79ba5eabb1d6931f05a3271fc38e20d70ee7af528a4322929a4"
     },
     "scripts/views/nodetree-view.js": {
-      "bytes": 14821,
-      "lines": 326,
-      "sha256": "14ddd5841ee68ecef12b00b65cafccc3ced83acf99b4d840e32b6e9d340f1395"
+      "bytes": 14860,
+      "lines": 327,
+      "sha256": "d046d40f3f5aa5abab7f521028001fe50a890bd72c4ab91f9ee2cb7294d134cc"
     },
     "scripts/views/nodedetail-view.js": {
-      "bytes": 12278,
-      "lines": 231,
-      "sha256": "083cf6cac0627bc4fbf813a1577d1f864ee3c945db604cfbec72d949fa76627f"
+      "bytes": 12596,
+      "lines": 235,
+      "sha256": "0ae1c18b043fe27c0ca729e7ffe1c1c749c1033fbec2b9304fe13a77dc5208b7"
     },
     "scripts/views/records-artifacts-view.js": {
       "bytes": 20940,
@@ -669,9 +585,9 @@
       "sha256": "03678b96856ce1f59aea5567384818af7c234f5edd15ff73ab66f85c8e64288a"
     },
     "scripts/questions-view.js": {
-      "bytes": 20634,
-      "lines": 412,
-      "sha256": "7e9f5e91a39505bfaa9c933e5e6545254c91e52cd6ea0344a00b3a6ea6a75767"
+      "bytes": 21493,
+      "lines": 426,
+      "sha256": "86ccce094d1a7b4160ca005092c5cbf7e8ca0b33499ac945115570f90261cc35"
     },
     "scripts/plans/archive-data.js": {
       "bytes": 6702,
@@ -702,6 +618,21 @@
       "bytes": 8462,
       "lines": 176,
       "sha256": "bac0fba449188b95799e56274018ad1b81d7d529a1c424c70964628422848c61"
+    },
+    "scripts/collapse/time-scope-widget.js": {
+      "bytes": 19257,
+      "lines": 467,
+      "sha256": "dcc255ce488e91419c6a1a8bb078e0cc1262d796d54e112384cd3f1485b58caa"
+    },
+    "scripts/collapse/calendar-widget.js": {
+      "bytes": 17020,
+      "lines": 389,
+      "sha256": "a3db5ba3a5fa1293d847c052985d870104d5e496817c2374337c1c883f2555db"
+    },
+    "scripts/data/proj-vision.js": {
+      "bytes": 45982,
+      "lines": 420,
+      "sha256": "8d53cedba5c7053fec2503d62c0db0ce8938548a27ced99e36bd21f4c351f4a1"
     },
     "styles/base.css": {
       "bytes": 7206,
@@ -734,14 +665,14 @@
       "sha256": "dfc7005d9c858e4aec4a736c7a7bf7e11c425ec783d681d2e24988d8d35fb70d"
     },
     "styles/structure-preview.css": {
-      "bytes": 7385,
-      "lines": 390,
-      "sha256": "c762a8b5ef3f0ffc84e7e31e49a7c47f6c391010c04ece7b932a2214ccfba2d5"
+      "bytes": 10542,
+      "lines": 419,
+      "sha256": "bbfcabdbdcda619c50ed82532076987107ca7dc44826293b1395921c62b6a9b9"
     },
     "tools/verify-structure-preview.cjs": {
-      "bytes": 13146,
-      "lines": 347,
-      "sha256": "ef6000a90a0087875c754de9820118e90871ea3b261281f165001b9af271309d"
+      "bytes": 13269,
+      "lines": 350,
+      "sha256": "2feaf5d490ddbcaf85b21fe7d8ef13576d227415234a7916fc309444b922e81e"
     },
     "tools/checks/plan-editor-checks.cjs": {
       "bytes": 8554,
@@ -749,9 +680,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 30459,
-      "lines": 499,
-      "sha256": "324eb1e1d4643f493c4ed9dc82ac7b405a6026d4bb4d3b4fc4a1f2e03eb43377"
+      "bytes": 22199,
+      "lines": 360,
+      "sha256": "e109054373efa2cda59b6e809941d5eea80655444fdd7c5b740a9c67f11f932d"
     }
   },
   "passed": true

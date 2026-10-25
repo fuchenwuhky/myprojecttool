@@ -101,23 +101,34 @@ function renderKanbanNodeCard(node) {
   </button>`;
 }
 
-/** 渲染多角色并排的任务进展泳道列表。 */
+/** 寻找指定角色的当前重点工序节点（每个角色仅保留当前一条）。 */
+function findCurrentRoleNode(nodes, role) {
+  let target = null;
+  for (const n of nodes) {
+    if (n.role === role) {
+      if (n.isCurrent) return n;
+      if (n.status === 'in_progress' && !target) target = n;
+      else if (!target) target = n;
+    }
+  }
+  return target;
+}
+
+/** 渲染多角色并排的任务进展泳道列表（每个角色仅展示当前一条任务）。 */
 function renderKanbanLanes(roles, proj) {
   const lanes = [];
   for (const [role, name] of roles) {
-    const laneNodes = [];
-    for (const n of proj.nodes) {
-      if (n.role === role) laneNodes.push(renderKanbanNodeCard(n));
-    }
+    const node = findCurrentRoleNode(proj.nodes, role);
+    const nodeCard = node ? renderKanbanNodeCard(node) : '';
     lanes.push(`<div class="kanban-lane">
       <div class="lane-header"><h3 class="lane-title">${escapeHtml(name)}</h3></div>
-      <div class="lane-node-list">${laneNodes.join('')}</div>
+      <div class="lane-node-list">${nodeCard}</div>
     </div>`);
   }
   return lanes.join('');
 }
 
-/** 渲染工作台底部当前任务卡片与待核对记录操作摘要。 */
+/** 渲染工作台底部当前任务卡片与待核对记录操作摘要（超 5 条出其余到消息页看）。 */
 function renderWorkbenchBottom(currentNode, pendingRecords) {
   const pendingItems = [];
   for (const rec of pendingRecords) {
@@ -127,7 +138,11 @@ function renderWorkbenchBottom(currentNode, pendingRecords) {
       <button class="btn-subtle section-action" onclick="AppState.rawRecordsTab='pending'; navigateTo('raw-records')">查看并确认 →</button>
     </div>`);
   }
-  const pendingContent = pendingItems.length ? pendingItems.join('') : '<p class="secondary-text">暂无待核对记录。</p>';
+
+  const totalCount = pendingItems.length;
+  const visible = pendingItems.slice(0, 5);
+  const extraLink = totalCount > 5 ? '<div style="margin-top:8px;"><button type="button" class="text-link" onclick="navigateTo(\'questions\')">其余到消息页看 →</button></div>' : '';
+  const pendingContent = visible.length ? `${visible.join('')}${extraLink}` : '<p class="secondary-text">暂无待核对记录。</p>';
 
   return `<div class="workbench-bottom-grid">
     <section class="summary-card-block">
@@ -226,6 +241,7 @@ function matchesNodeTime(period, timeFilter) {
   if (timeFilter === 'today') return start <= today && today <= end;
   const { monStr, sunStr } = getWeekRange();
   if (timeFilter === 'week') return end >= monStr && start <= sunStr;
+  if (timeFilter === 'month') return start.slice(0, 7) <= today.slice(0, 7) && end.slice(0, 7) >= today.slice(0, 7);
   if (timeFilter === 'earlier') return end < monStr;
   return true;
 }

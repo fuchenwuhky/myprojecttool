@@ -147,7 +147,7 @@ function renderNodeDetailOutputs(node, proj) {
   </div>`;
 }
 
-/** 渲染支撑本节点的事实原始记录列表。 */
+/** 渲染支撑本节点的事实原始记录列表（超过 5 条出其余到原始记录看）。 */
 function renderNodeDetailRelatedRecords(relatedRecordIds, rawRecords) {
   if (!relatedRecordIds.length) {
     return '<div class="detail-section-card"><div class="detail-section-title"><span>支撑本节点的事实原始记录</span><span style="font-size:12px; color:var(--text-muted);">0 条事实支撑</span></div><p style="color:var(--text-muted); font-size:12px;">暂无关联的原始采集记录</p></div>';
@@ -163,9 +163,13 @@ function renderNodeDetailRelatedRecords(relatedRecordIds, rawRecords) {
       </div>`);
     }
   }
+  const total = items.length;
+  const visible = items.slice(0, 5);
+  const extraLink = total > 5 ? '<div style="margin-top:6px;"><button type="button" class="text-link" onclick="navigateTo(\'raw-records\')">其余到原始记录看 →</button></div>' : '';
+
   return `<div class="detail-section-card">
     <div class="detail-section-title"><span>支撑本节点的事实原始记录</span><span style="font-size:12px; color:var(--text-muted);">${relatedRecordIds.length} 条事实支撑</span></div>
-    <div style="display:flex; flex-direction:column; gap:8px;">${items.join('')}</div>
+    <div style="display:flex; flex-direction:column; gap:8px;">${visible.join('')}${extraLink}</div>
   </div>`;
 }
 
