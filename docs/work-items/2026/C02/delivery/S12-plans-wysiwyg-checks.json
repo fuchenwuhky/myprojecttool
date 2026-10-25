@@ -435,8 +435,8 @@
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
-      "bytes": 99357,
-      "sha256": "f87182d306c71869346032baae113396276b2c1ebcd104ba482343d89ce688e6"
+      "bytes": 99371,
+      "sha256": "7ca86b8fd6a45e442c7641441da3e3f0e3fae2bef6378867151c2242c8430b72"
     },
     {
       "filename": "03-questions-after-save-1280.png",
@@ -459,9 +459,14 @@
       "sha256": "dbd1093b3fedb7d5541f51ee96b2c88fea07a1f710c46c05dad7810222cf6d3b"
     },
     {
+      "filename": "S18-01-git-mode-switch-active-1280.png",
+      "bytes": 93245,
+      "sha256": "885b1bab27c7f950b901cc2f7eba6c0a00c9ff0a63407d69f6ef445aacfe316c"
+    },
+    {
       "filename": "S16-01-archive-categories-pln-expanded.png",
-      "bytes": 113293,
-      "sha256": "41163a93036afc8946a99650e9b8556f6b9bbdbbb7cc489b1705a1d9491be1ba"
+      "bytes": 113342,
+      "sha256": "5e7dd085258c749e0ccca5b6ca9c6117df72a0dde36757ac14b93e445471c325"
     },
     {
       "filename": "S12-02-plans-editor-modal-1280.png",
@@ -606,9 +611,9 @@
       "sha256": "9f681ee2326815fec56c1a9303c0685360862ed8b5d8688fb1ffa4c8bff9b463"
     },
     "styles/git-view.css": {
-      "bytes": 7304,
-      "lines": 412,
-      "sha256": "9e82a98439cb2f91fc24e9a98d03c851cd25484d7091ea313cb7802669383621"
+      "bytes": 7270,
+      "lines": 411,
+      "sha256": "dfc7005d9c858e4aec4a736c7a7bf7e11c425ec783d681d2e24988d8d35fb70d"
     },
     "styles/structure-preview.css": {
       "bytes": 7385,
@@ -626,9 +631,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 20673,
-      "lines": 360,
-      "sha256": "93a7427ca79ef7565f5c409662acd894febf6e6019edb361e9df31cac4ad093e"
+      "bytes": 20754,
+      "lines": 361,
+      "sha256": "307bb919a7150f8a1f4a85daf6c84699ec330ec96d84ebd78e0e5fd3d0053238"
     }
   },
   "passed": true

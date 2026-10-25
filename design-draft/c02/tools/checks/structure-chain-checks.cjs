@@ -326,8 +326,9 @@ async function verifyArtifactsViewChecks(ctx) {
  * @param {object} ctx - 测试上下文
  */
 async function verifyGitTeamViews(ctx) {
-  const { load, check } = ctx;
+  const { load, check, capture } = ctx;
   await load('git', 1280);
+  if (capture) await capture('S18-01-git-mode-switch-active-1280.png');
   await check('Git view: shows recent commits first & 还有 3 条 button', `(()=>{
     const vpText = document.querySelector('#viewport-container').innerText;
     return { pass: vpText.includes('还有 3 条') };
