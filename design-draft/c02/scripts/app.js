@@ -18,7 +18,7 @@ const AppState = {
     search: '',
     time: 'all',
     viewMode: 'linegraph',
-    expandedProjects: { 'proj-alpha': true, 'proj-beta': true, 'proj-chinese-space': true },
+    expandedProjects: { 'proj-alpha': true, 'proj-beta': true, 'proj-chinese-space': true, 'proj-vision': true },
     expandedCycles: { 'cycle-c02': true, 'cycle-q4': true, 'cycle-c01': true },
     expandedStages: { 'stage-s01': true, 'stage-s02': true, 'stage-q4-s1': true, 'stage-c01-s1': true }
   },
@@ -144,7 +144,7 @@ function resetProjectLocalState(proj) {
     search: '',
     time: 'all',
     viewMode: 'linegraph',
-    expandedProjects: { 'proj-alpha': true, 'proj-beta': true, 'proj-chinese-space': true },
+    expandedProjects: { 'proj-alpha': true, 'proj-beta': true, 'proj-chinese-space': true, 'proj-vision': true },
     expandedCycles: { 'cycle-c02': true, 'cycle-q4': true, 'cycle-c01': true },
     expandedStages: { 'stage-s01': true, 'stage-s02': true, 'stage-q4-s1': true, 'stage-c01-s1': true }
   };
@@ -163,11 +163,11 @@ function resetProjectLocalState(proj) {
 function switchProject(projectId) {
   if (projectId === 'proj-broken') {
     showModal({
-      title: '【演示】项目读取失败',
+      title: '项目读取失败',
       content: `<div class="notice-error" style="padding:12px;border-radius:6px;">
         <strong>错误：找不到项目工作目录</strong>
         <p style="margin-top:6px;">路径 <code>E:/non-existent-drive/project</code> 不存在或当前无读取权限。</p>
-        <p style="margin-top:4px;color:var(--text-muted);font-size:12px;">此错误不会影响已登记的其他项目，系统已保持当前项目不变。</p>
+        <p style="margin-top:4px;color:var(--text-muted);font-size:12px;">此错误不会影响已登记的其他项目，系统已保持当前项目不变，亦不会改动真实磁盘或文件。</p>
       </div>`,
       confirmText: '我知道了'
     });

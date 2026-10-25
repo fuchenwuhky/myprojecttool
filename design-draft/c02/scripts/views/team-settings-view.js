@@ -201,22 +201,39 @@ function renderDirectorySettings(template, locked) {
   </section>`;
 }
 
-/** 弹出本地目录规范静态重扫描模拟进度对话框。 */
+/** 构造本地目录规范扫描结果条目列表。 */
+function buildDirectoryScanReport(proj) {
+  const currentProj = proj || getProject();
+  const tree = currentProj?.settings?.directoryTemplate?.standardTree || [];
+  const total = tree.length;
+  const pendingItems = [];
+  for (const item of tree) {
+    if (item.status !== 'valid') pendingItems.push(item);
+  }
+  const validCount = total - pendingItems.length;
+  const lines = [];
+  lines.push(`<li>共检查 ${total} 项路径，其中 ${validCount} 项规范正常</li>`);
+  for (const item of pendingItems) {
+    lines.push(`<li><code>${escapeHtml(item.path)}</code> ${escapeHtml(item.notice || '未挂到工序')}</li>`);
+  }
+  return `<ul style="margin:8px 0 8px 20px; font-size:12px; line-height:1.6;">${lines.join('')}</ul>`;
+}
+
+/** 弹出本地目录规范静态重扫描对话框（按当前项目目录结果动态生成）。 */
 function simulateRescanDirectory() {
   if (AppState.scenario === 'no_permission') {
     alert('当前为只读保护状态，无法重新扫描目录。');
     return;
   }
+  const proj = getProject();
+  const listHtml = buildDirectoryScanReport(proj);
+
   showModal({
-    title: '目录规范静态扫描完成',
+    title: '目录规范扫描完成',
     content: `<div>
       <p style="font-size:13px;">已完成对本地目录规范的静态扫描：</p>
-      <ul style="margin:8px 0 8px 20px; font-size:12px; line-height:1.6;">
-        <li><code>.c01/</code> 配置文件结构完整 (3/3)</li>
-        <li><code>plans/</code> 计划书编号命名合规</li>
-        <li><code>evidence/</code> 发现 1 个脱离节点的未关联证据，已同步列入待核对</li>
-      </ul>
-      <div style="font-size:11px; color:var(--text-muted);">说明：此为草案原型交互，未读取真实库。</div>
+      ${listHtml}
+      <div style="font-size:11px; color:var(--text-muted);">说明：未读取真实库。</div>
     </div>`,
     confirmText: '完成'
   });

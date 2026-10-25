@@ -133,7 +133,7 @@ function renderArtifactBinaryContent(art) {
     <strong>此文件不能在浏览器中直接预览</strong>
     <p>${escapeHtml(art.previewContent)}</p>
     <div class="artifact-file-specs">文件大小：${escapeHtml(art.size)} · SHA-256：<code>${escapeHtml(art.sha256)}</code></div>
-    <button class="btn-secondary" onclick="showMockFolderModal('${escapeHtml(art.title)}')">在文件夹中定位（演示）</button>
+    <button class="btn-secondary" onclick="showMockFolderModal('${escapeHtml(art.title)}')">在文件夹中定位</button>
   </div>`;
 }
 
@@ -308,11 +308,11 @@ function selectArtifact(artId) {
 /** 弹出本地文件管理器模拟高亮对话框。 */
 function showMockFolderModal(filename) {
   showModal({
-    title: '【演示】本地文件资源管理器定位',
+    title: '在文件夹中定位',
     content: `<div>
       <p>已模拟在操作系统资源管理器中高亮选中文件：</p>
       <code style="display:block; margin:8px 0; padding:8px; background:var(--bg-card-subtle); border:1px solid var(--border-light);">${escapeHtml(filename)}</code>
-      <p style="font-size:12px; color:var(--text-muted);">说明：此为草案原型交互演示，未调用系统底层进程。</p>
+      <p style="font-size:12px; color:var(--text-muted);">说明：此为草案原型交互，未调用系统底层进程，不会改动真实文件夹或文件。</p>
     </div>`,
     confirmText: '好的'
   });
@@ -448,11 +448,11 @@ function reassignRecord(recId) {
   }
   const hasPreferred = proj.nodes.some(/** 匹配首选工序 */ n => n.id === preferred);
   showModal({
-    title: '确认所属任务（演示）',
+    title: '确认所属任务',
     content: `<p>${escapeHtml(recordSummary(rec))}</p>
       <label for="reassign-select">这条记录属于哪项任务？</label>
       <select id="reassign-select" required style="width:100%;"><option value="" ${hasPreferred ? '' : 'selected'}>请选择任务</option>${options.join('')}</select>
-      <p class="secondary-text">仅修改本页示例数据，原始内容保持不变。</p>`,
+      <p class="secondary-text">仅修改本页示例数据，不会改动真实项目或文件。</p>`,
     confirmText: '确认归属',
     onConfirm: /** 确认归属并保存 */ () => {
       const select = document.getElementById('reassign-select');

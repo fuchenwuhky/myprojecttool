@@ -81,6 +81,7 @@ const PROJECT_QUESTIONS = {
   ],
   'proj-chinese-space': []
 };
+if (typeof VISION_QUESTIONS !== 'undefined') PROJECT_QUESTIONS['proj-vision'] = VISION_QUESTIONS;
 
 /** 业务问答推进流转阶段定义。 */
 const QUESTION_STAGES = [
@@ -185,10 +186,86 @@ function renderQuestionTrajectoryBar(activeStageId) {
   return `<div class="sp-trajectory-bar" style="display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:4px; margin:2px 0;">${chips.join('')}</div>`;
 }
 
+/** 获取指定项目的可用决定类型选项。 */
+function getProjectDecisionOptions(projectId) {
+  if (projectId === 'proj-alpha') {
+    return ['批准', '附条件批准（限定隔离目录与 R0 期限）', '拒绝并要求调整'];
+  }
+  return ['批准', '拒绝并要求调整'];
+}
+
+/** 获取当前问题的草稿或已保存文本。 */
+function getQuestionReplyValue(qId, item) {
+  if (item && item.status === 'answered') {
+    return item.replyBody || (AppState.questionReplies && AppState.questionReplies[qId]?.reply) || '';
+  }
+  if (AppState.questionDrafts && AppState.questionDrafts[qId]) {
+    return AppState.questionDrafts[qId].draft || '';
+  }
+  return '';
+}
+
+/** 获取当前问题选中的决定类型。 */
+function getQuestionDecisionValue(qId, item, options) {
+  if (item && item.status === 'answered') {
+    return item.decision || (AppState.questionReplies && AppState.questionReplies[qId]?.decision) || options[0];
+  }
+  if (AppState.questionDrafts && AppState.questionDrafts[qId]?.decision) {
+    return AppState.questionDrafts[qId].decision;
+  }
+  return options[0];
+}
+
+/** 更新指定问题的正文草稿（按问题与项目相互隔离）。 */
+function updateQuestionDraft(qId, text) {
+  if (!AppState.questionDrafts) AppState.questionDrafts = {};
+  if (!AppState.questionDrafts[qId]) AppState.questionDrafts[qId] = {};
+  AppState.questionDrafts[qId].draft = text;
+}
+window.updateQuestionDraft = updateQuestionDraft;
+
+/** 更新指定问题的决定类型（按问题与项目相互隔离）。 */
+function updateQuestionDecision(qId, val) {
+  if (!AppState.questionDrafts) AppState.questionDrafts = {};
+  if (!AppState.questionDrafts[qId]) AppState.questionDrafts[qId] = {};
+  AppState.questionDrafts[qId].decision = val;
+}
+window.updateQuestionDecision = updateQuestionDecision;
+
+/** 渲染答复输入框与决定类型控件。 */
+function renderQuestionReplyCard(selected, locked) {
+  const options = getProjectDecisionOptions(AppState.currentProjectId);
+  const currentReply = getQuestionReplyValue(selected.id, selected);
+  const currentDecision = getQuestionDecisionValue(selected.id, selected, options);
+  const isAnswered = selected.status === 'answered';
+  const optList = [];
+  for (const o of options) {
+    const sel = o === currentDecision ? 'selected' : '';
+    optList.push(`<option value="${escapeHtml(o)}" ${sel}>${escapeHtml(o)}</option>`);
+  }
+  const btnLabel = isAnswered ? '已保存答复' : '保存答复';
+
+  return `<div class="detail-section-card" style="margin-bottom:14px;">
+    <div class="detail-section-title"><span>答复</span></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <label style="font-size:13px; color:var(--text-muted);">决定类型:</label>
+      <select onchange="updateQuestionDecision('${selected.id}', this.value)" ${locked || isAnswered ? 'disabled' : ''}>
+        ${optList.join('')}
+      </select>
+    </div>
+    <textarea id="question-reply-input" rows="3" style="width:100%;" oninput="updateQuestionDraft('${selected.id}', this.value)" ${locked || isAnswered ? 'disabled' : ''}>${escapeHtml(currentReply)}</textarea>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <span class="secondary-text">回传通路未就绪时不报已送达，收到不等于外部已执行完成。</span>
+      <button type="button" class="btn-primary" onclick="submitQuestionAnswer('${selected.id}')" ${locked || isAnswered ? 'disabled' : ''}>${btnLabel}</button>
+    </div>
+  </div>`;
+}
+
 /** 渲染问答详情阅读与答复输入右侧主面板。 */
 function renderQuestionDetailPane(selected, activeStage) {
   const locked = AppState.scenario === 'no_permission' ? 'disabled' : '';
   const trajectoryHtml = renderQuestionTrajectoryBar(activeStage.id);
+  const replyCardHtml = renderQuestionReplyCard(selected, locked);
 
   return `<div class="plans-reader-pane">
     <div style="border-bottom:1px solid var(--border-light); padding-bottom:12px; margin-bottom:14px;">
@@ -204,22 +281,7 @@ function renderQuestionDetailPane(selected, activeStage) {
         <div><span class="secondary-text">建议方案：</span>${escapeHtml(selected.suggestion)}</div>
       </div>
     </details>
-    <div class="detail-section-card" style="margin-bottom:14px;">
-      <div class="detail-section-title"><span>答复</span></div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-        <label style="font-size:13px; color:var(--text-muted);">决定类型:</label>
-        <select onchange="AppState.questionDecisionOption = this.value" ${locked}>
-          <option value="附条件批准（限定隔离目录与 R0 期限）">附条件批准（限定隔离目录与 R0 期限）</option>
-          <option value="批准">批准</option>
-          <option value="拒绝并要求调整">拒绝并要求调整</option>
-        </select>
-      </div>
-      <textarea id="question-reply-input" rows="3" style="width:100%;" oninput="AppState.questionReplyDraft = this.value" ${locked}>${escapeHtml(AppState.questionReplyDraft)}</textarea>
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span class="secondary-text">回传通路未就绪时不报已送达，收到不等于外部已执行完成。</span>
-        <button type="button" class="btn-primary" onclick="submitQuestionAnswer('${selected.id}')" ${locked}>保存答复</button>
-      </div>
-    </div>
+    ${replyCardHtml}
     <div class="detail-section-card">
       <div class="detail-section-title"><span>进展</span></div>
       ${trajectoryHtml}
@@ -306,14 +368,23 @@ function setQuestionStage(stageId) {
 }
 window.setQuestionStage = setQuestionStage;
 
-/** 提交业务问题答复并更新状态为已答复及回传状态。 */
+/** 提交业务问题答复并记录决定类型与正文。 */
 function submitQuestionAnswer(qId) {
   const list = getProjectQuestions(AppState.currentProjectId);
   let item = null;
   for (const q of list) if (q.id === qId) { item = q; break; }
   if (!item) return;
+  const options = getProjectDecisionOptions(AppState.currentProjectId);
+  const draftObj = (AppState.questionDrafts && AppState.questionDrafts[qId]) || {};
+  const currentDecision = draftObj.decision || options[0];
+  const currentBody = draftObj.draft || '';
+  item.decision = currentDecision;
+  item.replyBody = currentBody;
   item.status = 'answered';
   item.statusLabel = '✓ 已答复';
+  if (!AppState.questionReplies) AppState.questionReplies = {};
+  AppState.questionReplies[qId] = { decision: currentDecision, reply: currentBody };
+  if (AppState.questionDrafts) delete AppState.questionDrafts[qId];
   AppState.selectedQuestionId = qId;
   AppState.questionActiveStage = 6;
   AppState.questionStageExplicitFor = qId;

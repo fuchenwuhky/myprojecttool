@@ -3,12 +3,49 @@
  * 负责任务流转折线图、原始事实记录行以及成员卡片的渲染与操作分发。
  */
 
+/** 校验节点是否具有明确的独立验收记录或标记。 */
+function hasNodeAcceptance(node) {
+  if (!node) return false;
+  const acceptedStatus = ['accepted', 'approved'];
+  if (acceptedStatus.includes(node.status)) return true;
+  if (node.statusLabel === '已验收' || node.acceptanceRecord || node.acceptanceId || node.isAccepted) return true;
+  const records = node.relatedRecords || [];
+  for (const r of records) {
+    if (String(r).startsWith('ACC-')) return true;
+  }
+  return false;
+}
+
+/** 获取工序节点规范化状态文案（未开始、进行中、完成待验收、已验收、受阻、待确认）。 */
+function getNodeStatusText(node) {
+  if (!node) return '未开始';
+  const textMap = {
+    in_progress: '进行中',
+    pending: '未开始',
+    blocked: '受阻',
+    confirming: '待确认',
+    accepted: '已验收',
+    approved: '已验收'
+  };
+  if (textMap[node.status]) return textMap[node.status];
+  if (node.status === 'completed') {
+    return hasNodeAcceptance(node) ? '已验收' : '完成待验收';
+  }
+  return node.statusLabel || node.status || '未开始';
+}
+
 /** 格式化节点执行状态文案及对应图形前缀符号。 */
 function nodeStatus(node) {
-  if (node.status === 'completed') return '✓ 已完成';
-  if (node.status === 'in_progress') return '▶ 进行中';
+  const text = getNodeStatusText(node);
+  if (text === '已验收') return '✓ 已验收';
+  if (text === '完成待验收') return '✓ 完成待验收';
+  if (text === '进行中') return '▶ 进行中';
+  if (text === '受阻') return '✕ 受阻';
+  if (text === '待确认') return '? 待确认';
   return '○ 未开始';
 }
+window.hasNodeAcceptance = hasNodeAcceptance;
+window.getNodeStatusText = getNodeStatusText;
 
 /** 将 ISO 时间戳截取为短日期格式 YYYY-MM-DD HH:mm。 */
 function shortDate(value) {
@@ -80,7 +117,7 @@ function renderProcessGraph(proj, selectedNode, stages) {
     if (p.x > maxX) maxX = p.x;
     if (p.y > maxY) maxY = p.y;
   }
-  const width = Math.max(900, stages.length * 440);
+  const width = Math.max(1000, Math.max(stages.length * 440, maxX + 220));
   const x = /** X 轴水平线性映射 */ value => minX === maxX ? width / 2 : 160 + (value - minX) / (maxX - minX) * (width - 320);
   const y = /** Y 轴垂直层高计算 */ value => 90 + value * 1.4;
   const height = y(maxY) + 130;
@@ -117,7 +154,7 @@ function renderProcessGraph(proj, selectedNode, stages) {
     <span><i class="process-legend-line" aria-hidden="true"></i>已推进</span>
     <span><i class="process-legend-line future" aria-hidden="true"></i>待推进</span>
     <span><i class="process-legend-line branch" aria-hidden="true"></i>并行</span>
-    <span>✓ 已完成</span><span>▶ 进行中</span><span>○ 未开始</span>
+    <span>✓ 已验收</span><span>✓ 完成待验收</span><span>▶ 进行中</span><span>○ 未开始</span>
   </div>`;
 }
 
@@ -162,10 +199,10 @@ function isBoxColliding(box, bounds, occupied, segments) {
 /** 生成节点周边的所有备选摆放坐标组合。 */
 function generateLabelCandidates(node) {
   const candidates = [];
-  for (const gap of [26, 50, 80]) {
-    for (const shift of [0, 108, -108]) {
-      candidates.push({ x: node.x + shift, y: node.y - gap - 60 });
+  for (const gap of [26, 44, 68]) {
+    for (const shift of [0, 96, -96]) {
       candidates.push({ x: node.x + shift, y: node.y + gap });
+      candidates.push({ x: node.x + shift, y: node.y - gap - 60 });
     }
   }
   return candidates;

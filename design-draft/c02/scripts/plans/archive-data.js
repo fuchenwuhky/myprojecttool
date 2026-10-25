@@ -155,17 +155,22 @@ function normalizeArchiveDoc(doc) {
   return doc;
 }
 
-/** 确保项目文档库包含标准分类示例数据集。 */
+/** 为主项目载入跨类基线样本集合。 */
+function injectAlphaSampleDocs(plans) {
+  for (const sample of SAMPLE_ARCHIVE_DOCUMENTS) {
+    let exists = false;
+    for (const p of plans) {
+      if (p.id === sample.id) { exists = true; break; }
+    }
+    if (!exists) plans.push({ ...sample });
+  }
+}
+
+/** 确保项目文档库规范化，且仅在主项目载入跨类基线文档。 */
 function ensureArchiveDocsLoaded(proj) {
   if (!proj.plans) proj.plans = [];
   for (const doc of proj.plans) normalizeArchiveDoc(doc);
-  for (const sample of SAMPLE_ARCHIVE_DOCUMENTS) {
-    let exists = false;
-    for (const p of proj.plans) {
-      if (p.id === sample.id) { exists = true; break; }
-    }
-    if (!exists) proj.plans.push({ ...sample });
-  }
+  if (proj.id === 'proj-alpha') injectAlphaSampleDocs(proj.plans);
   return proj.plans;
 }
 

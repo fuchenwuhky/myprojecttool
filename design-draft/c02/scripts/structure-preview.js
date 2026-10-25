@@ -16,10 +16,10 @@ Object.assign(AppState, {
   planSearch: '',
   planEditMode: 'read',
   planDraftBuffers: {},
-  selectedQuestionId: 'Q-20261024-002',
+  selectedQuestionId: '',
   questionActiveStage: 6,
-  questionReplyDraft: '同意仅在隔离测试目录备份原件并核验 SHA-256 后预演 specVersion: 2 迁移；真实环境窗口另行申请。',
-  questionDecisionOption: '附条件批准（限定隔离目录与 R0 期限）'
+  questionReplyDraft: '',
+  questionDecisionOption: '批准'
 });
 
 /** 同步侧边栏首页入口与项目卡片的当前页面无障碍属性。 */
@@ -198,20 +198,26 @@ function homeQuestionTitle(item) {
   return item.title;
 }
 
-/** 每个角色只留当前最该看的一条进展。 */
-function homeRoleRow(proj, role, roleName) {
-  let current = null;
+/** 寻找单角色最应关注的目标工序：优先正在做，无进行中时取该角色最近一道。 */
+function findTargetRoleNode(proj, role) {
   for (const node of proj.nodes) {
-    if (node.role !== role) continue;
-    if (node.status === 'in_progress') { current = node; break; }
-    if (node.isCurrent && !current) current = node;
-    if (!current) current = node;
+    if (node.role === role && node.status === 'in_progress') return node;
   }
+  for (let i = proj.nodes.length - 1; i >= 0; i -= 1) {
+    if (proj.nodes[i].role === role) return proj.nodes[i];
+  }
+  return null;
+}
+
+/** 每个角色只留当前最该看的一条进展；角色名、状态、任务和执行者来自同一道工序。 */
+function homeRoleRow(proj, role) {
+  const current = findTargetRoleNode(proj, role);
   if (!current) return '';
   let statusText = '还没开始';
   if (current.status === 'completed') statusText = '已完成';
   else if (current.status === 'in_progress') statusText = '正在做';
 
+  const roleName = current.roleName || role;
   return `<li class="home-row">
     <div class="home-row-main">
       <strong>${escapeHtml(roleName)} · ${statusText}</strong>
@@ -260,10 +266,12 @@ function renderWorkbenchViewExtension() {
     </div>`;
   }
   const attention = buildHomeAttentionList(proj);
-  const roleMap = new Map();
-  for (const node of proj.nodes) roleMap.set(node.role, node.roleName);
+  const distinctRoles = [];
+  for (const node of proj.nodes) {
+    if (!distinctRoles.includes(node.role)) distinctRoles.push(node.role);
+  }
   const roleRows = [];
-  for (const [role, name] of roleMap.entries()) roleRows.push(homeRoleRow(proj, role, name));
+  for (const role of distinctRoles) roleRows.push(homeRoleRow(proj, role));
   const attentionHtml = attention.length ? `<ul class="home-list">${attention.join('')}</ul>` : '<p class="secondary-text">现在没有要你处理的事。</p>';
 
   return `<div class="home-board">

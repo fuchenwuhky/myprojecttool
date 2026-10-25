@@ -12,9 +12,12 @@ const ROLE_OPTIONS = [
 
 const STATUS_OPTIONS = [
   { value: 'all', label: '全部状态' },
-  { value: 'completed', label: '已验收' },
+  { value: 'pending', label: '未开始' },
   { value: 'in_progress', label: '进行中' },
-  { value: 'pending', label: '未开始' }
+  { value: 'completed_unaccepted', label: '完成待验收' },
+  { value: 'accepted', label: '已验收' },
+  { value: 'blocked', label: '受阻' },
+  { value: 'confirming', label: '待确认' }
 ];
 
 const TIME_OPTIONS = [

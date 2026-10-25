@@ -270,12 +270,15 @@
 }
 .table-responsive:is(.records-table-wrap, .evidence-table-wrap) {
   min-width: 0;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 0;
   border-radius: 0;
 }
 .table-responsive > .data-table:is(.records-table, .evidence-table) {
   table-layout: fixed;
-  min-width: 0;
+  min-width: 780px;
   font-size: 15px;
   line-height: 1.6;
 }

@@ -188,13 +188,45 @@ function renderWorkbenchView() {
   </div>`;
 }
 
-/** 校验节点时间范围是否匹配过滤条件。 */
+/** 格式化日期为 YYYY-MM-DD 本地字符串。 */
+function formatLocalDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** 解析工序工期为起始与截止日期。 */
+function parseNodePeriodDates(period) {
+  if (!period) return { start: '', end: '' };
+  const rawParts = String(period).split('~');
+  const start = rawParts[0] ? rawParts[0].trim() : '';
+  const end = rawParts[1] ? rawParts[1].trim() : start;
+  return { start, end };
+}
+
+/** 计算当前周一与周日的日期区间。 */
+function getWeekRange() {
+  const now = new Date();
+  const day = now.getDay();
+  const diff = (day === 0 ? -6 : 1) - day;
+  const mon = new Date(now);
+  mon.setDate(now.getDate() + diff);
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+  return { monStr: formatLocalDate(mon), sunStr: formatLocalDate(sun) };
+}
+
+/** 校验节点时间范围是否匹配过滤条件（今天、本周、更早按本地当前时间动态计算）。 */
 function matchesNodeTime(period, timeFilter) {
   if (timeFilter === 'all') return true;
-  const p = period || '';
-  if (timeFilter === 'today') return p.includes('10-21') || p.includes('10-22');
-  if (timeFilter === 'week') return p.includes('2026-10');
-  if (timeFilter === 'earlier') return !p.includes('2026-10-21') && !p.includes('2026-10-22');
+  const { start, end } = parseNodePeriodDates(period);
+  if (!start) return true;
+  const today = formatLocalDate(new Date());
+  if (timeFilter === 'today') return start <= today && today <= end;
+  const { monStr, sunStr } = getWeekRange();
+  if (timeFilter === 'week') return end >= monStr && start <= sunStr;
+  if (timeFilter === 'earlier') return end < monStr;
   return true;
 }
 
@@ -209,11 +241,29 @@ function matchesNodeSearch(n, search) {
   return false;
 }
 
+/** 校验节点状态是否匹配所选筛选值。 */
+function matchesNodeStatus(n, statusFilter) {
+  if (statusFilter === 'all') return true;
+  const sText = window.getNodeStatusText ? window.getNodeStatusText(n) : n.status;
+  const statusLabels = {
+    pending: '未开始',
+    in_progress: '进行中',
+    completed_unaccepted: '完成待验收',
+    accepted: '已验收',
+    blocked: '受阻',
+    confirming: '待确认'
+  };
+  const expected = statusLabels[statusFilter];
+  if (expected) return sText === expected;
+  if (statusFilter === 'completed') return sText === '已验收' || sText === '完成待验收';
+  return n.status === statusFilter;
+}
+
 /** 判断单项工序节点是否符合当前页面多维筛选条件。 */
 function isNodeMatched(n) {
   const filter = AppState.nodeTreeFilter;
   if (filter.role !== 'all' && n.role !== filter.role) return false;
-  if (filter.status !== 'all' && n.status !== filter.status) return false;
+  if (!matchesNodeStatus(n, filter.status)) return false;
   if (!matchesNodeTime(n.period, filter.time)) return false;
   return matchesNodeSearch(n, filter.search);
 }

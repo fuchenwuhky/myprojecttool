@@ -6,5 +6,6 @@
 const MOCK_PROJECTS = {
   'proj-alpha': Object.assign({}, PROJ_ALPHA_BASE, PROJ_ALPHA_RECORDS),
   'proj-beta': PROJ_BETA,
-  'proj-chinese-space': PROJ_CHINESE_SPACE
+  'proj-chinese-space': PROJ_CHINESE_SPACE,
+  'proj-vision': PROJ_VISION
 };

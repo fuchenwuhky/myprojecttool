@@ -114,18 +114,29 @@ function assigneeColumnPx(names) {
 }
 
 /** 生成工序节点状态徽章 HTML。 */
-function renderNodeStatusBadge(status) {
-  if (status === 'completed') return '<span class="badge badge-status-past">✓ 已验收</span>';
-  if (status === 'in_progress') {
-    return '<span class="badge badge-status-present"><svg class="badge-play" viewBox="0 0 8 8" width="8" height="8" aria-hidden="true"><path d="M1.5 1 L6.5 4 L1.5 7 Z" fill="currentColor"/></svg>进行中</span>';
-  }
-  return '<span class="badge badge-status-future">○ 未开始</span>';
+function renderNodeStatusBadge(nodeOrStatus) {
+  const statusText = typeof nodeOrStatus === 'string'
+    ? nodeOrStatus
+    : (window.getNodeStatusText ? window.getNodeStatusText(nodeOrStatus) : nodeOrStatus.status);
+  const badgeMap = {
+    '已验收': '<span class="badge badge-status-past">✓ 已验收</span>',
+    'accepted': '<span class="badge badge-status-past">✓ 已验收</span>',
+    '完成待验收': '<span class="badge badge-status-past">✓ 完成待验收</span>',
+    'completed_unaccepted': '<span class="badge badge-status-past">✓ 完成待验收</span>',
+    '进行中': '<span class="badge badge-status-present"><svg class="badge-play" viewBox="0 0 8 8" width="8" height="8" aria-hidden="true"><path d="M1.5 1 L6.5 4 L1.5 7 Z" fill="currentColor"/></svg>进行中</span>',
+    'in_progress': '<span class="badge badge-status-present"><svg class="badge-play" viewBox="0 0 8 8" width="8" height="8" aria-hidden="true"><path d="M1.5 1 L6.5 4 L1.5 7 Z" fill="currentColor"/></svg>进行中</span>',
+    '受阻': '<span class="badge badge-status-blocked">✕ 受阻</span>',
+    'blocked': '<span class="badge badge-status-blocked">✕ 受阻</span>',
+    '待确认': '<span class="badge badge-status-future">? 待确认</span>',
+    'confirming': '<span class="badge badge-status-future">? 待确认</span>'
+  };
+  return badgeMap[statusText] || '<span class="badge badge-status-future">○ 未开始</span>';
 }
 
 /** 渲染单个工序节点条目 HTML（严格保留人名与徽章对齐容器结构）。 */
 function renderTreeNodeRow(node, selectedNode) {
   const isSelected = node.id === selectedNode?.id;
-  const badgeHtml = renderNodeStatusBadge(node.status);
+  const badgeHtml = renderNodeStatusBadge(node);
 
   return `<div class="tree-node-item ${isSelected ? 'selected' : ''}" id="tree-node-${node.id}" onclick="selectNodeInTree('${node.id}')">
     <div style="display:flex; align-items:center; gap:8px;">

@@ -371,6 +371,93 @@ async function verifySettingsViewChecks(ctx) {
 }
 
 /**
+ * 校验 STA-008 首页各处进展一致性、工序图与节点详情多态。
+ * @param {object} ctx - 测试上下文
+ */
+async function verifySta008WorkbenchAndNodeTree(ctx) {
+  const { load, evaluate, check } = ctx;
+  await load('workbench', 1280);
+  await evaluate(`switchProject('proj-vision')`);
+  await check('STA-008 Item 1 & 2: workbench role row consistency and dynamic date filter', `(()=>{
+    const vp = document.querySelector('#viewport-container').innerText;
+    const hasRoleRow = vp.includes('林可') && vp.includes('复核 · 已完成') && vp.includes('反光被误判为划痕');
+    const nodes = getProject().nodes;
+    const vis07 = nodes.find(n => n.id === 'VIS-07');
+    const vis06 = nodes.find(n => n.id === 'VIS-06');
+    const todayMatch = matchesNodeTime(vis07.period, 'today');
+    const weekMatch = matchesNodeTime(vis06.period, 'week') && !matchesNodeTime(vis06.period, 'today');
+    return { pass: hasRoleRow && todayMatch && weekMatch, hasRoleRow, todayMatch, weekMatch };
+  })()`);
+
+  await evaluate(`navigateTo('nodetree')`);
+  await check('STA-008 Item 3 & 4: process graph width expansion, label near dot, and polymorphic status', `(()=>{
+    const canvas = document.querySelector('.linegraph-canvas');
+    const canvasWidth = parseInt(canvas?.style.minWidth || '0', 10);
+    const legendText = document.querySelector('.linegraph-legend-bar')?.textContent || '';
+    const hasUnaccepted = legendText.includes('完成待验收');
+    const filterOptions = [...document.querySelectorAll('#nodetree-status-filter option')].map(o => o.value);
+    const hasFilterVal = filterOptions.includes('completed_unaccepted') && filterOptions.includes('accepted');
+    return { pass: canvasWidth >= 1480 && hasUnaccepted && hasFilterVal, canvasWidth, hasUnaccepted, hasFilterVal };
+  })()`);
+
+  await evaluate(`navigateTo('node-detail', { nodeId: 'VIS-03' })`);
+  await check('STA-008 Item 5, 6 & 7: node detail appointment status, outputs, and chinese timeline', `(()=>{
+    const vp = document.querySelector('#viewport-container').innerText;
+    const hasReg = vp.includes('已登记');
+    const hasOutput = vp.includes('缺陷类别与判定边界.md');
+    const hasCnTimeline = vp.includes('工序时间') && !vp.includes('Timeline');
+    return { pass: hasReg && hasOutput && hasCnTimeline, hasReg, hasOutput, hasCnTimeline };
+  })()`);
+}
+
+/**
+ * 校验 STA-008 问答草稿隔离、档案项目隔离、设置扫描与防裁切。
+ * @param {object} ctx - 测试上下文
+ */
+async function verifySta008ViewsAndIsolation(ctx) {
+  const { load, evaluate, check } = ctx;
+  await load('questions', 1280);
+  await evaluate(`switchProject('proj-vision')`);
+  await check('STA-008 Item 8: question reply empty default, decision options, and isolated draft', `(()=>{
+    const replyArea = document.querySelector('#question-reply-input');
+    const decisionOpts = [...document.querySelectorAll('select option')].map(b => b.textContent.trim());
+    const passOpts = decisionOpts.includes('批准') && decisionOpts.includes('拒绝并要求调整');
+    updateQuestionDraft('Q-VIS-23', '临时草稿测试');
+    const draftSaved = getQuestionReplyValue('Q-VIS-23') === '临时草稿测试' && getQuestionReplyValue('Q-VIS-24') === '';
+    updateQuestionDraft('Q-VIS-23', '');
+    return { pass: Boolean(replyArea) && replyArea.value === '' && passOpts && draftSaved, passOpts, draftSaved };
+  })()`);
+
+  await evaluate(`navigateTo('plans')`);
+  await check('STA-008 Item 9: archive documents project isolation', `(()=>{
+    const vp = document.querySelector('#viewport-container').innerText;
+    const hasVisionDoc = vp.includes('镜头巡检试运行周计划');
+    const noAlphaDocs = !vp.includes('编制 C02 需求与逐页信息架构') && !vp.includes('MPL-0001') && !vp.includes('BRD-0001') && !vp.includes('DEC-20261024-002');
+    return { pass: hasVisionDoc && noAlphaDocs, hasVisionDoc, noAlphaDocs };
+  })()`);
+
+  await evaluate(`navigateTo('settings')`);
+  await check('STA-008 Item 10 & 13: dynamic rescan report and demo wording cleanup', `(()=>{
+    const vp = document.querySelector('#viewport-container').innerText;
+    const reportText = buildDirectoryScanReport();
+    const hasBatch = reportText.includes('scratch-on-metal-panel-batch-17');
+    const noC01 = !reportText.includes('.c01/');
+    const noDemo = !vp.includes('演示') && !reportText.includes('草案原型');
+    return { pass: hasBatch && noC01 && noDemo, hasBatch, noC01, noDemo };
+  })()`);
+
+  await load('raw-records', 760);
+  await check('STA-008 Item 11 & 12: 760px records scrollable and path word break', `(()=>{
+    const wrap = document.querySelector('.records-table-wrap');
+    const wrapScrollable = wrap && getComputedStyle(wrap).overflowX === 'auto';
+    const cardPath = document.querySelector('.project-card-path');
+    const pathStyle = cardPath ? getComputedStyle(cardPath) : null;
+    const breakOk = !pathStyle || pathStyle.wordBreak === 'normal';
+    return { pass: Boolean(wrapScrollable) && breakOk, wrapScrollable: Boolean(wrapScrollable), breakOk };
+  })()`);
+}
+
+/**
  * 串联执行全部页面结构与分段校验。
  * @param {object} ctx - 测试上下文
  */
@@ -384,6 +471,8 @@ async function runStructureChainChecks(ctx) {
   await verifyArtifactsViewChecks(ctx);
   await verifyGitTeamViews(ctx);
   await verifySettingsViewChecks(ctx);
+  await verifySta008WorkbenchAndNodeTree(ctx);
+  await verifySta008ViewsAndIsolation(ctx);
 }
 
 module.exports = { runStructureChainChecks };

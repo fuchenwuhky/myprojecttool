@@ -5,4 +5,5 @@
 - `proj-alpha.js`：核心主项目（myprojecttool 第二周期 C02），含节点、阶段、工序树与记录等全量模拟数据。
 - `proj-beta.js`：轻量电商演示项目，用于检验项目切换的干净度与无残留表现。
 - `proj-chinese-space.js`：中文与空格路径容错专项示例项目。
+- `proj-vision.js`：镜头巡检示例，含 2026-10-19 至 2026-10-25 共 7 天的工序、记录、提交和问答。
 - `mock-data.js`：聚合加载各项目数据并暴露全局 `MOCK_PROJECTS` 字典。
