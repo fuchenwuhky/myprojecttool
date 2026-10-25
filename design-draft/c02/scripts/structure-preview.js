@@ -64,9 +64,9 @@ function switchProjectExtension(projectId) {
       content: `<div class="notice-error" style="padding:12px;border-radius:6px;">
         <strong>找不到项目工作目录</strong>
         <p style="margin-top:6px;">路径 <code>E:/non-existent-drive/project</code> 不存在或当前无读取权限。</p>
-        <p style="margin-top:4px;color:var(--text-muted);font-size:12px;">此问题不影响其他项目，当前项目保持不变。</p>
+        <p style="margin-top:4px;color:var(--text-muted);font-size:12px;">此错误不会影响已登记的其他项目，系统已保持当前项目不变，亦不会改动真实磁盘或文件。</p>
       </div>`,
-      confirmText: '知道了'
+      confirmText: '我知道了'
     });
     return;
   }

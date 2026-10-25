@@ -443,7 +443,11 @@ async function verifySta008ViewsAndIsolation(ctx) {
     const hasBatch = reportText.includes('scratch-on-metal-panel-batch-17');
     const noC01 = !reportText.includes('.c01/');
     const noDemo = !vp.includes('演示') && !reportText.includes('草案原型');
-    return { pass: hasBatch && noC01 && noDemo, hasBatch, noC01, noDemo };
+    switchProject('proj-broken');
+    const modalText = document.querySelector('.modal-dialog')?.innerText || '';
+    const brokenSafeOk = modalText.includes('不会改动真实磁盘或文件') && modalText.includes('保持当前项目不变');
+    closeModal();
+    return { pass: hasBatch && noC01 && noDemo && brokenSafeOk, hasBatch, noC01, noDemo, brokenSafeOk };
   })()`);
 
   await load('raw-records', 760);

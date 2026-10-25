@@ -286,7 +286,8 @@
         "pass": true,
         "hasBatch": true,
         "noC01": true,
-        "noDemo": true
+        "noDemo": true,
+        "brokenSafeOk": true
       }
     },
     {
@@ -519,8 +520,8 @@
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
-      "bytes": 93276,
-      "sha256": "6f692ec5c1d1cb5fad42caeeb9a8bba3dbb4e90ce4cc1c6852e0b3310c5ac6ad"
+      "bytes": 93289,
+      "sha256": "2aadbf7dde6c97e2cee29ebba1b7d0f82296324eb773b99008f8a26ac89c8006"
     },
     {
       "filename": "03-questions-after-save-1280.png",
@@ -534,8 +535,8 @@
     },
     {
       "filename": "S17-02-artifacts-image-preview-1280.png",
-      "bytes": 116951,
-      "sha256": "9a2adb8b3d8cda2a57d4b8eb1809cbe12ad36c9d3af960c63712aa11b6a13937"
+      "bytes": 116984,
+      "sha256": "164806d89319f28fb1ac262dc0f2249e91b55128b796a9bafec576a9ab8b8285"
     },
     {
       "filename": "S17-03-artifacts-test-log-summary-1280.png",
@@ -660,9 +661,9 @@
       "sha256": "4023416129c6c6960524109fcd666ac8f8c6d1f3b6addd930df3ba02f592ff77"
     },
     "scripts/structure-preview.js": {
-      "bytes": 15066,
+      "bytes": 15132,
       "lines": 297,
-      "sha256": "c7db16bea276c54492e20eed55e30b9c0fa7a7d2094d0fc786651f0caf24385d"
+      "sha256": "090fa05fb0dfc488857587c7ba93df7d02a5fc29595ea8572f35f5a41bc1b099"
     },
     "scripts/collapse/collapse-data.js": {
       "bytes": 10606,
@@ -725,9 +726,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 27692,
-      "lines": 479,
-      "sha256": "073c240a42a857363f9a3c037817fb49585ba6520f34035a9e895e31a5afc3de"
+      "bytes": 27986,
+      "lines": 483,
+      "sha256": "d1cfe44e97614eb4f8dc973734ee57339fb1375967c5abb84a08344a2faf90e2"
     }
   },
   "passed": true
