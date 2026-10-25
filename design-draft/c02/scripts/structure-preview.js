@@ -287,31 +287,6 @@ function renderWorkbenchViewExtension() {
 }
 window.renderWorkbenchView = renderWorkbenchViewExtension;
 
-const origRenderTeamView = window.renderTeamView;
-
-/** 扩展成员与分工页，追加四类记录对照卡片。 */
-function renderTeamViewExtension() {
-  const baseHtml = origRenderTeamView();
-  if (AppState.scenario === 'empty') return baseHtml;
-  const summaryTable = `<section class="detail-section-card" aria-label="开工、交付、观察与核对四类记录对照">
-    <div class="detail-section-title">
-      <span>开工登记 · 交付签名 · 采集观察 · 身份核对（四类记录分离结构预览）</span>
-      <span class="secondary-text">设计示例，非真实身份核验</span>
-    </div>
-    <table class="data-table">
-      <thead><tr><th>记录类别</th><th>记录来源</th><th>当前项目示例内容</th><th>核对状态</th></tr></thead>
-      <tbody>
-        <tr><td><strong>1. 开工任职登记</strong></td><td>角色开工前声明</td><td>计划方 (Codex/Qoder)、后端 (dsh)、前端 (反重力)</td><td><span class="badge badge-status-past">✓ 已登记</span></td></tr>
-        <tr><td><strong>2. 完工交付签名</strong></td><td>COD/EVD 交付署名</td><td>按实际编写会话与工具署名，模型未取得可核验标识时写“未验证/未知”</td><td><span class="badge badge-status-present">▶ 待独立复核</span></td></tr>
-        <tr><td><strong>3. 采集来源观察</strong></td><td>插件/日志只读扫描</td><td>dsh 0.2.7 心跳正常；外部分析助手 (Demo) 产生未登记观察</td><td><span class="badge badge-status-pending">! 1 项待核对</span></td></tr>
-        <tr><td><strong>4. 身份一致性核对</strong></td><td>开工登记 × 采集观察比对</td><td>外部分析助手未登记任职即产生观察，已标“身份待核对”</td><td><span class="badge badge-status-pending">需人工确认</span></td></tr>
-      </tbody>
-    </table>
-  </section></div>`;
-  return baseHtml.replace(/<\/div>\s*$/, summaryTable);
-}
-window.renderTeamView = renderTeamViewExtension;
-
 const origRenderSettingsView = window.renderSettingsView;
 
 /** 扩展系统设置页，追加读取编辑许可与问答通路状态卡片。 */

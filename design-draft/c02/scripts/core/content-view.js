@@ -285,6 +285,34 @@ function getMemberStatusInfo(member) {
   return { warning, label };
 }
 
+/** 渲染成员在岗详情内的过往只读任职列表。 */
+function renderMemberPastRoles(assignee) {
+  const history = getProject().members?.history || [];
+  const matched = [];
+  for (const h of history) {
+    if (h.assignee === assignee) matched.push(h);
+  }
+  if (!matched.length) return '';
+  const items = [];
+  for (const h of matched) {
+    const nodes = h.completedNodes?.join('、') || '无';
+    items.push(`<div class="member-past-role" style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border-light);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <span style="font-size:12px; font-weight:600; color:var(--text-main);">过往任职：${escapeHtml(h.roleName)}</span>
+        <span class="badge" style="background:#F0F0F0; color:#666; font-size:11px;">只读封存</span>
+      </div>
+      <dl>
+        <dt>任职编号</dt><dd>${escapeHtml(h.id)}</dd>
+        <dt>模型版本</dt><dd>${escapeHtml(h.model)}</dd>
+        <dt>任职起止</dt><dd>${escapeHtml(h.period)}</dd>
+        <dt>换任原因</dt><dd>${escapeHtml(h.reason)}</dd>
+        <dt>完成工序</dt><dd>${escapeHtml(nodes)}</dd>
+      </dl>
+    </div>`);
+  }
+  return items.join('');
+}
+
 /** 渲染成员任职卡片。 */
 function renderMemberCard(member, locked) {
   const matchedNode = findMemberCurrentNode(member);
@@ -292,6 +320,7 @@ function renderMemberCard(member, locked) {
   const statusInfo = getMemberStatusInfo(member);
   const warningClass = statusInfo.warning ? 'pending' : '';
   const footerStatus = statusInfo.warning ? escapeHtml(member.reportStatusText) : '已登记';
+  const pastRolesHtml = renderMemberPastRoles(member.assignee);
 
   return `<article class="role-card">
     <div class="role-card-header"><span class="secondary-text">${escapeHtml(member.roleName)}</span><span class="quiet-status ${warningClass}">${statusInfo.label}</span></div>
@@ -303,6 +332,7 @@ function renderMemberCard(member, locked) {
         <dt>任职编号</dt><dd>${escapeHtml(member.id)}</dd><dt>模型</dt><dd>${escapeHtml(member.model)}</dd>
         <dt>开始时间</dt><dd>${escapeHtml(member.startDate || '未提供')}</dd><dt>最近上报</dt><dd>${escapeHtml(member.lastHeartbeat)}</dd></dl>
         <button class="btn-subtle" data-view-action="end-member" data-id="${escapeHtml(member.id)}" ${locked || member.status === 'offline' ? 'disabled' : ''}>结束此任职</button>
+        ${pastRolesHtml}
       </details></div>
   </article>`;
 }

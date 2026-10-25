@@ -3,25 +3,6 @@
  * 包含在岗人员卡片、任职档案归档与新增开工上报、以及系统目录合规检查与采集端口配置。
  */
 
-/** 渲染过往已封存的任职历史档案列表。 */
-function renderMemberHistorySection(history) {
-  if (!history.length) return '<p class="secondary-text">暂无封存的任职历史档案。</p>';
-  const items = [];
-  for (const h of history) {
-    const nodesText = h.completedNodes?.join('、') || '无';
-    items.push(`<article class="history-entry">
-      <h3>${escapeHtml(h.assignee)} · ${escapeHtml(h.roleName)}</h3>
-      <p class="secondary-text">${escapeHtml(h.period)}</p>
-      <p>换任原因：${escapeHtml(h.reason)}</p>
-      <details class="member-details"><summary>查看任职档案</summary><dl>
-        <dt>任职编号</dt><dd>${escapeHtml(h.id)}</dd><dt>模型</dt><dd>${escapeHtml(h.model)}</dd>
-        <dt>完成工序</dt><dd>${escapeHtml(nodesText)}</dd>
-      </dl></details>
-    </article>`);
-  }
-  return items.join('');
-}
-
 /** 渲染当前在岗人员或智能体卡片网格。 */
 function renderActiveRolesSection(activeRoles, isNoPerm) {
   if (!activeRoles.length) {
@@ -55,7 +36,6 @@ function renderTeamView() {
   const proj = getProject();
   const isNoPerm = AppState.scenario === 'no_permission';
   const rolesHtml = renderActiveRolesSection(proj.members.activeRoles, isNoPerm);
-  const historyHtml = renderMemberHistorySection(proj.members.history);
   const actionBtn = isNoPerm
     ? '<button class="btn-primary" disabled style="opacity:0.5; cursor:not-allowed;" title="只读保护状态，无法登记新任职">+ 登记新任职 (只读锁定)</button>'
     : '<button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>';
@@ -67,10 +47,6 @@ function renderTeamView() {
     <div class="page-title-row"><div><h1 class="page-title">成员与分工</h1></div>${actionBtn}</div>
     ${noticeBar}
     <div><h2 style="font-size:14px; font-weight:600; margin-bottom:10px; color:var(--text-main);">当前在岗人员 / 智能体</h2>${rolesHtml}</div>
-    <details class="member-history">
-      <summary>过往任职 · ${proj.members.history.length} 条</summary>
-      ${historyHtml}
-    </details>
   </div>`;
 }
 

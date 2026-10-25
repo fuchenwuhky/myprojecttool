@@ -335,10 +335,18 @@ async function verifyGitTeamViews(ctx) {
   })()`);
 
   await load('team', 1280);
-  await check('Team view: active roles expanded & 任职历史 · 2 条 collapsed', `(()=>{
-    const details = document.querySelector('details.member-history');
-    const summary = details?.querySelector('summary')?.textContent.trim();
-    return { pass: !!details && !details.open && summary === '任职历史 · 2 条', summary, open: details?.open };
+  if (capture) await capture('S19-01-team-clean-2col-1280.png');
+  await check('Team view: no separate member-history & past roles inside member details', `(()=>{
+    const vp = document.querySelector('#viewport-container');
+    const hasHistoryDetails = !!document.querySelector('details.member-history');
+    const hasHistoryText = vp.innerText.includes('任职历史');
+    const cards = [...document.querySelectorAll('.role-card')];
+    const fgzCard = cards.find(c => c.querySelector('.role-assignee')?.textContent.includes('反重力'));
+    const dshCard = cards.find(c => c.querySelector('.role-assignee')?.textContent.includes('dsh'));
+    const fgzHasPeriod = !!fgzCard && fgzCard.textContent.includes('2026-10-13');
+    const dshHasPeriod = !!dshCard && dshCard.textContent.includes('2026-10-11');
+    const pass = !hasHistoryDetails && !hasHistoryText && fgzHasPeriod && dshHasPeriod;
+    return { pass, hasHistoryDetails, hasHistoryText, fgzHasPeriod, dshHasPeriod };
   })()`);
 }
 
