@@ -188,27 +188,31 @@ function findSelectedArtifact(filtered, artifacts) {
   return filtered[0] || artifacts[0] || null;
 }
 
-/** 渲染单行成品表格数据行。 */
-function renderSingleArtifactRow(art, isSelected) {
+/** 渲染单个成品交付物选择卡片。 */
+function renderSingleArtifactCard(art, isSelected) {
   const dateStr = shortDate(art.createdAt || art.timestamp);
   const cleanTitle = art.title.replace(/^[A-Z]+-\d+-\d+\s+/, '');
-  return `<tr class="${isSelected ? 'selected' : ''}" onclick="previewArtifact('${art.id}')" style="cursor:pointer;">
-    <td><button type="button" class="text-link file-name" onclick="previewArtifact('${art.id}'); event.stopPropagation();">${escapeHtml(cleanTitle)}</button></td>
-    <td><span class="secondary-text file-type">${escapeHtml(art.typeName || art.type)}</span></td>
-    <td>${escapeHtml(dateStr)}</td>
-    <td>${escapeHtml(art.size)}</td>
-  </tr>`;
+  const selClass = isSelected ? 'selected' : '';
+
+  return `<button type="button" class="artifact-card-item ${selClass}" onclick="previewArtifact('${art.id}')">
+    <div class="artifact-card-title" title="${escapeHtml(art.title)}">${escapeHtml(cleanTitle)}</div>
+    <div class="artifact-card-subline">
+      <span class="artifact-card-type">${escapeHtml(art.typeName || art.type)}</span>
+      <span class="artifact-card-time">${escapeHtml(dateStr)}</span>
+      <span class="artifact-card-size">${escapeHtml(art.size)}</span>
+    </div>
+  </button>`;
 }
 
-/** 渲染交付物表格数据行集合。 */
-function renderArtifactTableRows(artifacts, selectedArtifact) {
-  if (!artifacts.length) return '<tr><td colspan="4" class="table-empty">没有符合筛选条件的文件</td></tr>';
-  const rows = [];
+/** 渲染成品交付物卡片列表集合。 */
+function renderArtifactCardList(artifacts, selectedArtifact) {
+  if (!artifacts.length) return '<div class="table-empty" style="padding:24px 12px; background:#FFFFFF; border:1px solid var(--border-light); border-radius:6px;">没有符合筛选条件的文件</div>';
+  const cards = [];
   for (const art of artifacts) {
     const isSelected = art.id === selectedArtifact?.id;
-    rows.push(renderSingleArtifactRow(art, isSelected));
+    cards.push(renderSingleArtifactCard(art, isSelected));
   }
-  return rows.join('');
+  return `<div class="artifacts-list" role="list">${cards.join('')}</div>`;
 }
 
 /** 拆分成品当前周期与早期周期集合。 */
@@ -225,7 +229,7 @@ function splitArtifactsByCycle(artifacts) {
 /** 渲染更早的成品折叠分段块。 */
 function renderEarlierArtifactsBlock(earlierArtifacts, showEarlier, selectedArtifact) {
   if (earlierArtifacts.length === 0) return '';
-  const earRows = renderArtifactTableRows(earlierArtifacts, selectedArtifact);
+  const earCards = renderArtifactCardList(earlierArtifacts, selectedArtifact);
   const icon = showEarlier ? '▼' : '▶';
   const label = showEarlier ? '收起' : '展开';
 
@@ -233,7 +237,7 @@ function renderEarlierArtifactsBlock(earlierArtifacts, showEarlier, selectedArti
     <span>${icon} 更早的成品 · ${earlierArtifacts.length} 项</span>
     <span class="secondary-text">${label}</span>
   </button>
-  ${showEarlier ? `<div class="table-responsive evidence-table-wrap" style="margin-top:8px;"><table class="data-table evidence-table"><colgroup><col style="width:40%"><col style="width:20%"><col style="width:23%"><col style="width:17%"></colgroup><tbody>${earRows}</tbody></table></div>` : ''}`;
+  ${showEarlier ? earCards : ''}`;
 }
 
 /** 渲染成品与证据主视图 (P06)。 */
@@ -253,7 +257,7 @@ function renderArtifactsView() {
   const showEarlier = Boolean(AppState.collapseState?.artifactsEarlier);
 
   const filterBarHtml = renderArtifactsFilterBar(proj, AppState.artifactFilter, filtered.length);
-  const curRows = renderArtifactTableRows(currentArtifacts, selectedArtifact);
+  const curListHtml = renderArtifactCardList(currentArtifacts, selectedArtifact);
   const earlierBlock = renderEarlierArtifactsBlock(earlierArtifacts, showEarlier, selectedArtifact);
   const previewHtml = renderArtifactPreviewPane(selectedArtifact);
 
@@ -262,13 +266,7 @@ function renderArtifactsView() {
     ${filterBarHtml}
     <div class="artifacts-layout">
       <div class="artifacts-sidebar">
-        <div class="table-responsive evidence-table-wrap">
-          <table class="data-table evidence-table">
-            <colgroup><col style="width:40%"><col style="width:20%"><col style="width:23%"><col style="width:17%"></colgroup>
-            <thead><tr><th>名称</th><th>类型</th><th>时间</th><th>大小</th></tr></thead>
-            <tbody>${curRows}</tbody>
-          </table>
-        </div>
+        ${curListHtml}
         ${earlierBlock}
       </div>
       <div class="artifacts-reader-pane">

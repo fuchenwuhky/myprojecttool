@@ -166,7 +166,17 @@
         "readerTitle": "DES-20261021-001 C02 逐页设计要求与信息架构.md",
         "hasMdArticle": true,
         "hasTableInMd": true,
-        "noUnprovided": true
+        "cards": 4
+      }
+    },
+    {
+      "name": "Artifacts view: 1280px time, size and table short cells strictly single-line",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "timePass": true,
+        "sizePass": true,
+        "tableCellsPass": true
       }
     },
     {
@@ -425,33 +435,33 @@
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
-      "bytes": 99371,
-      "sha256": "7ca86b8fd6a45e442c7641441da3e3f0e3fae2bef6378867151c2242c8430b72"
+      "bytes": 99357,
+      "sha256": "f87182d306c71869346032baae113396276b2c1ebcd104ba482343d89ce688e6"
     },
     {
       "filename": "03-questions-after-save-1280.png",
-      "bytes": 71323,
-      "sha256": "ba21e0c563888ec5b283c856043993bbc9f5eb85321f720d91ef8b0e52736be3"
+      "bytes": 71333,
+      "sha256": "56fcc3e9aeaa209966e531574710ad9d78d1809f21445bd565d9076cc784b700"
     },
     {
       "filename": "S17-01-artifacts-markdown-reader-1280.png",
-      "bytes": 93529,
-      "sha256": "5d07bea7a3553a844cc41870e8e1cebd4f8ac41996015d806926ee39ae468118"
+      "bytes": 96387,
+      "sha256": "5992d31152118181320fd294be1a7e952945f867c969574f64869bb697fb25b6"
     },
     {
       "filename": "S17-02-artifacts-image-preview-1280.png",
-      "bytes": 107122,
-      "sha256": "2d05c4b7c43480999a96886274604d237bc425aab20be715079c512c8ca662e8"
+      "bytes": 121648,
+      "sha256": "b293dbaa650e6485e4adbe5fdc0b0b916678cbc5e3c1193d459e1b855e4cae1e"
     },
     {
       "filename": "S17-03-artifacts-test-log-summary-1280.png",
-      "bytes": 83750,
-      "sha256": "26498582c1b7ff1495cbcb02186b1e9f63020fd80c9957784e4aeb2958a8c73e"
+      "bytes": 80153,
+      "sha256": "dbd1093b3fedb7d5541f51ee96b2c88fea07a1f710c46c05dad7810222cf6d3b"
     },
     {
       "filename": "S16-01-archive-categories-pln-expanded.png",
-      "bytes": 113342,
-      "sha256": "5e7dd085258c749e0ccca5b6ca9c6117df72a0dde36757ac14b93e445471c325"
+      "bytes": 113293,
+      "sha256": "41163a93036afc8946a99650e9b8556f6b9bbdbbb7cc489b1705a1d9491be1ba"
     },
     {
       "filename": "S12-02-plans-editor-modal-1280.png",
@@ -521,9 +531,9 @@
       "sha256": "498ea38e15d85d27259a7ec9eaa74372281bdc0f872852388bd8d1a36dc21cb4"
     },
     "scripts/views/records-artifacts-view.js": {
-      "bytes": 21375,
-      "lines": 474,
-      "sha256": "eb112aba00f67b400c615aa935544f3ed15098d3f8e9f533f0eb73ebefbb2ba1"
+      "bytes": 20973,
+      "lines": 472,
+      "sha256": "729cdeb63fa485f1d8bcaf0699f4aae9c8c791b3959445a53965c4a36236ea0e"
     },
     "scripts/views/team-settings-view.js": {
       "bytes": 13365,
@@ -576,9 +586,9 @@
       "sha256": "cac6df230b11b2b13331d4f5096c90df48d9f7fa489b0ee8dfd709c8d0b875c2"
     },
     "styles/components.css": {
-      "bytes": 12398,
-      "lines": 469,
-      "sha256": "ca3e13199e565d3d51814832906c486c5360ecd4cc9d040ea8237add8d548e95"
+      "bytes": 13665,
+      "lines": 482,
+      "sha256": "0f8f40f5466af6439d277ddc41b44af662972c652fb3c4d58da9bb2b40d49189"
     },
     "styles/views/workbench.css": {
       "bytes": 8918,
@@ -616,9 +626,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 19738,
-      "lines": 346,
-      "sha256": "be5d867d1310d3d4503a40d6b09afbc4a1f6d5303726b5c547c75208f54cc720"
+      "bytes": 20673,
+      "lines": 360,
+      "sha256": "93a7427ca79ef7565f5c409662acd894febf6e6019edb361e9df31cac4ad093e"
     }
   },
   "passed": true

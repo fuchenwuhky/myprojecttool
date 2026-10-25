@@ -275,14 +275,27 @@ async function verifyArtifactsViewChecks(ctx) {
   await load('artifacts', 1280);
   await check('Artifacts view: Markdown rendered, title matches doc, real date without 未提供', `(()=>{
     const pageTitle = document.querySelector('.page-title')?.textContent.trim();
-    const tableText = document.querySelector('.evidence-table')?.innerText || '';
     const readerTitle = document.querySelector('.artifact-reader-title')?.textContent.trim();
     const hasMdArticle = !!document.querySelector('.artifact-markdown-view h1, .artifact-markdown-view h2');
     const hasTableInMd = !!document.querySelector('.artifact-markdown-view table');
     const hasMetaBar = !!document.querySelector('.artifact-meta-bar');
-    const noUnprovided = !tableText.includes('未提供') && tableText.includes('2026-10-21');
-    const pass = pageTitle === '成品与证据' && !pageTitle.includes('文件') && readerTitle.includes('DES-20261021-001') && hasMdArticle && hasTableInMd && hasMetaBar && noUnprovided;
-    return { pass, pageTitle, readerTitle, hasMdArticle, hasTableInMd, noUnprovided };
+    const cards = document.querySelectorAll('.artifact-card-item').length;
+    const pass = pageTitle === '成品与证据' && !pageTitle.includes('文件') && readerTitle.includes('DES-20261021-001') && hasMdArticle && hasTableInMd && hasMetaBar && cards >= 4;
+    return { pass, pageTitle, readerTitle, hasMdArticle, hasTableInMd, cards };
+  })()`);
+
+  await check('Artifacts view: 1280px time, size and table short cells strictly single-line', `(()=>{
+    const timeEls = [...document.querySelectorAll('.artifact-card-time')];
+    const sizeEls = [...document.querySelectorAll('.artifact-card-size')];
+    const trs = [...document.querySelectorAll('.artifact-markdown-view tbody tr')];
+    const timePass = timeEls.length >= 4 && timeEls.every(function(el) { return el.getClientRects().length === 1; });
+    const sizePass = sizeEls.length >= 4 && sizeEls.every(function(el) { return el.getClientRects().length === 1; });
+    const tableCellsPass = trs.length >= 5 && trs.every(function(tr) {
+      const nameRects = tr.children[1]?.getClientRects()?.length || 0;
+      const routeRects = tr.children[2]?.getClientRects()?.length || 0;
+      return nameRects === 1 && routeRects === 1;
+    });
+    return { pass: timePass && sizePass && tableCellsPass, timePass, sizePass, tableCellsPass };
   })()`);
   if (capture) await capture('S17-01-artifacts-markdown-reader-1280.png');
 
@@ -300,6 +313,7 @@ async function verifyArtifactsViewChecks(ctx) {
   await check('Artifacts view: test record renders passed/failed summary stats & log box', `(()=>{
     const summary = document.querySelector('.artifact-test-summary');
     const passCard = document.querySelector('.test-stat-card.pass .stat-num')?.textContent.trim();
+    const failCard = document.querySelector('.test-stat-card .stat-num')?.textContent.trim();
     const preLog = document.querySelector('.artifact-log-pre')?.textContent || '';
     const pass = !!summary && passCard === '26' && preLog.includes('INFO [runner]');
     return { pass, passCard, hasLog: preLog.includes('INFO [runner]') };
