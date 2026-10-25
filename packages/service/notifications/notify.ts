@@ -1,66 +1,196 @@
 /**
  * @file notify.ts
- * @description 完成通知：扫描会话最后一条事件，判断是否“完成类”（task_complete/turn_completed/session_end），
- *  写入 notification 表（event_key 唯一去重），并提供列表与已读标记。
+ * @description R4 消息：只从已落盘的交付、生效验收与问题状态增量派生五类消息，按来源键去重；
+ *  重复事件、重开与历史导入都不制造阶段通过。已读只由用户标记写入，显示或点击不改变已读。
  */
 import { randomUUID } from "node:crypto";
+import { encodeBoundCursor, decodeBoundCursor } from "../../contracts/common/paging/cursor.js";
+import { fail } from "../../contracts/common/result.js";
+import { optionalText, readLimit, requireEnum, requireText } from "../../contracts/common/validate.js";
+import type { NotificationKind, NotificationPage, NotificationTarget, NotificationView,
+  NoticeOrigin } from "../../contracts/notification/notification.js";
+import { NOTIFICATION_KINDS } from "../../contracts/notification/notification.js";
+import { requireProject } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
 
-/** 完成类关键词。 */
-const DONE_WORDS = ["task_complete", "turn_completed", "session_end", "task_completed"];
-
-/** 通知条目。 */
-export interface NotificationItem {
+/** 消息行；event_key 在项目内唯一，重复派生不会新增第二条。 */
+export interface NoticeRow {
   readonly id: string;
+  readonly project_id: string;
+  readonly kind: string;
+  readonly event_key: string;
+  readonly origin_kind: string;
+  readonly origin_id: string;
+  readonly node_id: string | null;
+  readonly question_id: string | null;
+  readonly title: string;
+  readonly body: string;
+  readonly created_at: string;
+  readonly read_at: string | null;
+  readonly revision: number;
+}
+
+/** 待写入的一条消息；来源键决定是否重复。 */
+interface NoticeDraft {
+  readonly projectId: string;
+  readonly kind: NotificationKind;
+  readonly eventKey: string;
+  readonly originKind: NoticeOrigin;
+  readonly originId: string;
+  readonly nodeId: string | null;
+  readonly questionId: string | null;
   readonly title: string;
   readonly body: string;
   readonly createdAt: string;
-  readonly readAt: string | null;
 }
 
-/** 找每个会话最后一条观察；返回 source/session/seq/summary/time。 */
-function latestPerSession(database: ServiceDatabase, projectId: string) {
-  return database.all<{ source_id: string; session_ref: string; event_sequence: number; summary: string; occurred_at: string }>(
-    "SELECT o.source_id, o.session_ref, o.event_sequence, o.summary, o.occurred_at FROM observation o"
-    + " JOIN (SELECT source_id, session_ref, MAX(event_sequence) AS seq FROM observation WHERE project_id = ?"
-    + " GROUP BY source_id, session_ref) last ON last.source_id = o.source_id"
-    + " AND last.session_ref = o.session_ref AND last.seq = o.event_sequence WHERE o.project_id = ?", [projectId, projectId]);
+/** 交付待验收：仍有未生效验收的交付版本；导入或重复投递都不生成通过。 */
+function deliveryDrafts(database: ServiceDatabase, projectId: string): readonly NoticeDraft[] {
+  const rows = database.all<{ id: string; delivery_version: string; created_at: string; node_id: string | null;
+    declared_tool: string }>(`SELECT d.id, d.delivery_version, d.created_at, sr.node_id, sr.declared_tool
+      FROM delivery d JOIN start_report sr ON sr.id = d.start_report_id
+      WHERE d.project_id = ? AND NOT EXISTS (SELECT 1 FROM review r WHERE r.delivery_id = d.id AND r.effective = 1)`,
+    [projectId]);
+  return rows.map(/** 每条交付一条待验收消息，标题用节点或工具名。 */ (row) => ({
+    projectId, kind: "pending-review", eventKey: `delivery:${row.id}:pending-review`, originKind: "delivery",
+    originId: row.id, nodeId: row.node_id, questionId: null,
+    title: `交付待验收：${row.node_id ?? row.declared_tool}`,
+    body: `${row.delivery_version} 已交付，等待独立验收。`, createdAt: row.created_at }));
 }
 
-/** 扫描并写入完成通知；返回新增条数。 */
-export function syncCompletions(database: ServiceDatabase, projectId: string): number {
+/** 生效验收：通过或退回分开；导入但未生效的验收不进入这里。 */
+function reviewDrafts(database: ServiceDatabase, projectId: string): readonly NoticeDraft[] {
+  const rows = database.all<{ id: string; delivery_id: string; conclusion: string; created_at: string;
+    delivery_version: string; node_id: string | null }>(`SELECT r.id, r.delivery_id, r.conclusion, r.created_at,
+      d.delivery_version, sr.node_id
+      FROM review r JOIN delivery d ON d.id = r.delivery_id JOIN start_report sr ON sr.id = d.start_report_id
+      WHERE r.project_id = ? AND r.effective = 1`, [projectId]);
+  return rows.map(/** 通过和退回各用独立来源键，同一验收不会生成两条同类消息。 */ (row) => ({
+    projectId, kind: row.conclusion === "passed" ? "passed" : "returned", eventKey: `review:${row.id}:${row.conclusion}`,
+    originKind: "review", originId: row.id, nodeId: row.node_id, questionId: null,
+    title: `${row.conclusion === "passed" ? "验收通过" : "验收退回"}：${row.node_id ?? row.delivery_version}`,
+    body: `${row.delivery_version} 的独立验收结论是${row.conclusion === "passed" ? "通过" : "退回"}。`,
+    createdAt: row.created_at }));
+}
+
+/** 待用户答复：仍未终态且未过期的问题；过期问题不再提醒。 */
+function pendingDrafts(database: ServiceDatabase, projectId: string, now: string): readonly NoticeDraft[] {
+  const rows = database.all<{ id: string; node_id: string | null; action: string; source_id: string;
+    created_at: string }>(`SELECT id, node_id, action, source_id, created_at FROM question
+      WHERE project_id = ? AND status IN ('open', 'answered') AND valid_until > ?`, [projectId, now]);
+  return rows.map(/** 每个问题一条待用户消息，重复派生按来源键忽略。 */ (row) => ({
+    projectId, kind: "pending-user", eventKey: `question:${row.id}:pending-user`, originKind: "question",
+    originId: row.id, nodeId: row.node_id, questionId: row.id,
+    title: `待你答复：${row.action}`, body: `来源 ${row.source_id} 的提问等待答复。`, createdAt: row.created_at }));
+}
+
+/** 回传受阻：已有失败回执且仍等待答复的问题；原因在回执里，消息不重复猜原因。 */
+function blockedDrafts(database: ServiceDatabase, projectId: string, now: string): readonly NoticeDraft[] {
+  const rows = database.all<{ id: string; node_id: string | null; action: string; created_at: string }>(
+    `SELECT q.id, q.node_id, q.action, q.created_at FROM question q
+      WHERE q.project_id = ? AND q.status = 'answered' AND q.valid_until > ?
+        AND EXISTS (SELECT 1 FROM question_receipt qr WHERE qr.question_id = q.id AND qr.kind = 'delivery-failed')`,
+    [projectId, now]);
+  return rows.map(/** 受阻只提示结果，不把失败写成已完成或已放弃。 */ (row) => ({
+    projectId, kind: "blocked", eventKey: `question:${row.id}:blocked`, originKind: "question",
+    originId: row.id, nodeId: row.node_id, questionId: row.id,
+    title: `回传受阻：${row.action}`, body: "答复尚未送到来源，失败原因已登记，待办仍保留。", createdAt: row.created_at }));
+}
+
+/** 写入一条消息；来源键重复时由唯一约束忽略，返回实际新增条数。 */
+function insertDraft(database: ServiceDatabase, draft: NoticeDraft): number {
+  return database.run(`INSERT OR IGNORE INTO notice
+    (id, project_id, kind, event_key, origin_kind, origin_id, node_id, question_id, title, body, created_at, read_at, revision)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 1)`,
+    [randomUUID(), draft.projectId, draft.kind, draft.eventKey, draft.originKind, draft.originId, draft.nodeId,
+      draft.questionId, draft.title, draft.body, draft.createdAt]);
+}
+
+/** 从已落盘状态派生消息；可在任意写入后或后台扫描中重复调用，不依赖打开消息页。 */
+export function deriveNotices(database: ServiceDatabase, projectId: string): number {
+  const now = new Date().toISOString();
+  const drafts = [...deliveryDrafts(database, projectId), ...reviewDrafts(database, projectId),
+    ...pendingDrafts(database, projectId, now), ...blockedDrafts(database, projectId, now)];
   let created = 0;
-  for (const row of latestPerSession(database, projectId)) {
-    if (!DONE_WORDS.some(/** 命中完成词。 */ (word) => row.summary.includes(word))) continue;
-    const eventKey = `${row.source_id}:${row.session_ref}:${row.event_sequence}`;
-    const exists = database.get<{ id: string }>("SELECT id FROM notification WHERE event_key = ?", [eventKey]);
-    if (exists) continue;
-    database.run("INSERT INTO notification (id, project_id, kind, source_id, session_ref, event_key, title, body, target_page, created_at, read_at)"
-      + " VALUES (?, ?, 'session_complete', ?, ?, ?, ?, ?, 'raw-records', ?, NULL)",
-      [randomUUID(), projectId, row.source_id, row.session_ref, eventKey,
-        `会话完成：${row.session_ref.slice(0, 40)}`, row.summary.slice(0, 200), row.occurred_at ?? new Date().toISOString()]);
-    created += 1;
-  }
+  for (const draft of drafts) created += insertDraft(database, draft);
   return created;
 }
 
-/** 列出通知；未读优先，最新在前。 */
-export function listNotifications(database: ServiceDatabase, projectId: string, unreadOnly: boolean): readonly NotificationItem[] {
-  const sql = "SELECT id, title, body, created_at, read_at FROM notification WHERE project_id = ?"
-    + (unreadOnly ? " AND read_at IS NULL" : "") + " ORDER BY created_at DESC LIMIT 100";
-  return database.all<{ id: string; title: string; body: string; created_at: string; read_at: string | null }>(sql, [projectId])
-    .map(/** 转成结果。 */ (row) => ({ id: row.id, title: row.title, body: row.body, createdAt: row.created_at, readAt: row.read_at }));
+/** 点击目标：只给页面种类与编号，跨项目点击由调用方先切换 projectId 上下文。 */
+export function noticeTarget(row: NoticeRow): NotificationTarget {
+  return { projectId: row.project_id, page: row.origin_kind === "question" ? "questions" : "raw-records",
+    nodeId: row.node_id, questionId: row.question_id };
 }
 
-/** 标记已读：id 为空表示全部。 */
+/** 把行映射成消息；目标与消息本体分开构造，回执返回复用同一映射。 */
+export function toNoticeView(row: NoticeRow): NotificationView {
+  return { id: row.id, projectId: row.project_id, kind: row.kind as NotificationKind, title: row.title,
+    body: row.body, originKind: row.origin_kind as NoticeOrigin, originId: row.origin_id, target: noticeTarget(row),
+    createdAt: row.created_at, readAt: row.read_at };
+}
+
+/** 消息查询条件；游标绑定项目、类别与未读筛选。 */
+export interface NoticeQuery {
+  readonly projectId: string;
+  readonly kind: NotificationKind | null;
+  readonly unreadOnly: boolean;
+  readonly limit: number;
+  readonly cursor: string | null;
+}
+
+/** 读取游标之后的一页；按写入时间与编号升序，键相同才继续往后取。 */
+function queryNotices(database: ServiceDatabase, query: NoticeQuery, after: string | null): NoticeRow[] {
+  const params: unknown[] = [query.projectId];
+  let sql = "SELECT * FROM notice WHERE project_id = ?";
+  if (query.kind !== null) { sql += " AND kind = ?"; params.push(query.kind); }
+  if (query.unreadOnly) sql += " AND read_at IS NULL";
+  if (after !== null) {
+    const [createdAt, id] = after.split("\u0001");
+    sql += " AND (created_at > ? OR (created_at = ? AND id > ?))";
+    params.push(createdAt, createdAt, id);
+  }
+  sql += " ORDER BY created_at, id LIMIT ?";
+  params.push(query.limit + 1);
+  return database.all<NoticeRow>(sql, params);
+}
+
+/** 把游标内的排序键拆成时间与编号；格式不符按非法输入拒绝。 */
+function readAfter(cursor: string | null, scope: string): string | null {
+  const after = decodeBoundCursor(cursor, scope);
+  if (after === undefined) fail("INVALID_INPUT");
+  if (after !== null && !/^[^\u0001]+\u0001[^\u0001]+$/.test(after)) fail("INVALID_INPUT");
+  return after;
+}
+
+/** 读取消息页；换筛选后旧游标失效，不跨项目串用。 */
+export function listNotifications(database: ServiceDatabase, query: NoticeQuery): NotificationPage {
+  const scope = `notifications.list|${query.projectId}|${query.kind ?? "*"}|${query.unreadOnly ? "unread" : "all"}`;
+  const after = readAfter(query.cursor, scope);
+  const rows = queryNotices(database, query, after);
+  const items = rows.slice(0, query.limit);
+  const last = items[items.length - 1];
+  const more = rows.length > query.limit;
+  return { items: items.map(toNoticeView),
+    nextCursor: more && last !== undefined ? encodeBoundCursor(scope, `${last.created_at}\u0001${last.id}`) : null };
+}
+
+/** 从请求读取消息页：项目必须已登记，类别按白名单校验。 */
+export function notificationsFromRequest(database: ServiceDatabase, params: Record<string, unknown>): NotificationPage {
+  const projectId = requireText(params.projectId, 64);
+  requireProject(database, projectId);
+  const rawKind = params.kind;
+  const kind = rawKind === undefined || rawKind === null ? null : requireEnum(rawKind, NOTIFICATION_KINDS);
+  return listNotifications(database, { projectId, kind, unreadOnly: params.unreadOnly === true,
+    limit: readLimit(params.limit), cursor: optionalText(params.cursor, 512) });
+}
+
+/** 标记已读：只由用户入口调用；显示与点击回执不写这里，跨项目编号按未找到拒绝。 */
 export function markRead(database: ServiceDatabase, projectId: string, id: string | null): number {
   const now = new Date().toISOString();
-  const before = database.get<{ c: number }>("SELECT COUNT(*) AS c FROM notification WHERE project_id = ? AND read_at IS NULL", [projectId]);
   if (id === null) {
-    database.run("UPDATE notification SET read_at = ? WHERE project_id = ? AND read_at IS NULL", [now, projectId]);
-  } else {
-    database.run("UPDATE notification SET read_at = ? WHERE project_id = ? AND id = ? AND read_at IS NULL", [now, projectId, id]);
+    return database.run("UPDATE notice SET read_at = ? WHERE project_id = ? AND read_at IS NULL", [now, projectId]);
   }
-  const after = database.get<{ c: number }>("SELECT COUNT(*) AS c FROM notification WHERE project_id = ? AND read_at IS NULL", [projectId]);
-  return (before?.c ?? 0) - (after?.c ?? 0);
+  const row = database.get<{ id: string }>("SELECT id FROM notice WHERE id = ? AND project_id = ?", [id, projectId]);
+  if (!row) fail("NOT_FOUND");
+  return database.run("UPDATE notice SET read_at = ? WHERE id = ? AND project_id = ? AND read_at IS NULL", [now, id, projectId]);
 }

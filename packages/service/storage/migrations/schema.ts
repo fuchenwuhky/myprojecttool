@@ -1,3 +1,4 @@
+import { NOTICE_MIGRATIONS } from "./schema-notice.js";
 import { REPORT_MIGRATIONS } from "./schema-report.js";
 
 /** 一次结构版本变化；语句按顺序执行，版本号由迁移入口在同一事务内写入。 */
@@ -401,5 +402,6 @@ export const MIGRATIONS: readonly Migration[] = [
     // 文件写入阶段携带版本意图；恢复时按同一记录补写版本行。
     "ALTER TABLE file_operation ADD COLUMN version_json TEXT"
   ] },
-  ...REPORT_MIGRATIONS
+  ...REPORT_MIGRATIONS,
+  ...NOTICE_MIGRATIONS
 ];

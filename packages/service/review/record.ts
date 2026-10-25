@@ -10,6 +10,7 @@ import { optionalText, requireEnum, requireText, requireTextList } from "../../c
 import { RECORD_ORIGINS } from "../../contracts/report/approval.js";
 import { REVIEW_CONCLUSIONS, type Review, type ReviewInput } from "../../contracts/report/review.js";
 import { recordChange } from "../audit/audit.js";
+import { deriveNotices } from "../notifications/notify.js";
 import type { OperationOutcome } from "../operations/result.js";
 import type { TrustedContext } from "../permissions/context.js";
 import type { ServiceDatabase } from "../storage/database.js";
@@ -90,6 +91,7 @@ export function recordReview(database: ServiceDatabase, request: RequestEnvelope
   recordChange(database, { projectId: target.input.projectId, entry: context.entry, action: "review.record",
     objectType: "review", objectId: id, fromRevision: null, toRevision: null, result: "succeeded",
     reason: effective ? `验收${target.input.conclusion === "passed" ? "通过" : "退回"}` : "历史导入待核" });
+  deriveNotices(database, target.input.projectId);
   return { objectId: id, revision: null, data: { id, ...target.input, startReportId: target.start.id,
     objectVersion: target.delivery.delivery_version, effective, entry: context.entry, createdAt } };
 }

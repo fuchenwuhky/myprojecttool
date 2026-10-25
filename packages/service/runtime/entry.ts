@@ -14,6 +14,7 @@ import { writeStartupProbe } from "../storage/probe.js";
 import { dispatch, type ServiceDeps } from "./dispatch.js";
 import { restoreEnabledSources } from "../sources/source.js";
 import { startAgentAutoScan } from "../agents/scheduler.js";
+import { startNoticeScan } from "../notifications/scheduler.js";
 
 let deps: ServiceDeps | undefined;
 let ingress: Ingress | undefined;
@@ -66,6 +67,7 @@ async function start(): Promise<void> {
     process.parentPort.on("message", handleMessage);
     process.parentPort.postMessage({ kind: "ready", ingressPort: collector?.ingressPort ?? 0 });
     startAgentAutoScan(deps);
+    startNoticeScan(database);
     if (process.argv[4]) writeScaleReport(deps, directory, process.argv[4]);
   } catch {
     process.parentPort?.postMessage({ kind: "unavailable", error: "STORAGE_UNAVAILABLE" });

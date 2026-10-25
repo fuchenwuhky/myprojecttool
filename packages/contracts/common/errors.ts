@@ -1,7 +1,7 @@
 export const ERROR_CODES = ["INVALID_INPUT", "LIMIT_EXCEEDED", "NOT_FOUND", "CONFLICT_VERSION", "CONFLICT_REQUEST",
   "PERMISSION_DENIED", "APPROVAL_REQUIRED", "SCOPE_DENIED", "SOURCE_UNAVAILABLE", "SOURCE_UNVERIFIED", "BINDING_REQUIRED",
   "STALE_BINDING", "SERVICE_UNAVAILABLE", "STORAGE_UNAVAILABLE", "UNSUPPORTED_VERSION",
-  "UNSUPPORTED_TYPE", "TOO_LARGE", "RESULT_UNKNOWN"] as const;
+  "UNSUPPORTED_TYPE", "TOO_LARGE", "RESULT_UNKNOWN", "RESOURCE_LIMIT"] as const;
 
 export type ErrorCode = typeof ERROR_CODES[number];
 
@@ -32,7 +32,8 @@ export const ERROR_FACTS: Readonly<Record<ErrorCode, ErrorFacts>> = {
   UNSUPPORTED_VERSION: { message: "调用方与后端的协议版本不一致。", impact: "本次操作没有执行。", retryable: false, nextStep: "使用与后端同一版本的界面重新发起。" },
   UNSUPPORTED_TYPE: { message: "该文件类型不在允许读写范围内。", impact: "本次操作没有执行，原文件未改变。", retryable: false, nextStep: "只对受支持的文本类型发起编辑或预览。" },
   TOO_LARGE: { message: "内容或文件超过允许的规模。", impact: "本次操作没有执行，原文件未改变。", retryable: true, nextStep: "缩小内容后重新提交，不要期望系统截断保存。" },
-  RESULT_UNKNOWN: { message: "写入结果尚未取得可核对终态。", impact: "磁盘可能已改变，也可能没有；不能当作成功，也不能直接重做。", retryable: true, nextStep: "保持现场，用同一请求编号查询结果或按操作记录核对磁盘后再决定。" }
+  RESULT_UNKNOWN: { message: "写入结果尚未取得可核对终态。", impact: "磁盘可能已改变，也可能没有；不能当作成功，也不能直接重做。", retryable: true, nextStep: "保持现场，用同一请求编号查询结果或按操作记录核对磁盘后再决定。" },
+  RESOURCE_LIMIT: { message: "待办问题或预留容量已达本版上限。", impact: "新的问题没有登记，已收到的答复和已进入终态的记录没有被挤掉。", retryable: true, nextStep: "先答复、撤回或结束已有待办释放容量，再持原请求编号重试；不要改号换内容。" }
 };
 
 /** 判断一个值是否为已登记的稳定错误编号；未知编号一律视为不可用。 */

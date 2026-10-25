@@ -8,7 +8,9 @@ export const METHODS = [
   "assignment.save", "assignment.end", "assignment.list",
   "source.register", "source.read", "source.setEnabled", "run.bind", "run.read",
   "observation.list", "observation.kinds", "observation.sessions", "scan.list", "audit.list",
-  "report.start", "report.deliver", "approval.record", "review.record"
+  "report.start", "report.deliver", "approval.record", "review.record",
+  "notifications.receipt", "question.create", "question.list", "question.read", "question.answer",
+  "question.revoke", "question.receive", "question.ack", "question.result"
 ] as const;
 
 export type Method = typeof METHODS[number];

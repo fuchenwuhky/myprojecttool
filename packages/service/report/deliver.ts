@@ -9,6 +9,7 @@ import { fail } from "../../contracts/common/result.js";
 import { requireText } from "../../contracts/common/validate.js";
 import type { DeclaredIdentity, DeliveryArtifact, DeliveryView } from "../../contracts/report/report.js";
 import { recordChange } from "../audit/audit.js";
+import { deriveNotices } from "../notifications/notify.js";
 import type { OperationOutcome } from "../operations/result.js";
 import type { TrustedContext } from "../permissions/context.js";
 import type { ProjectRow, SourceRow } from "../permissions/rows.js";
@@ -100,6 +101,7 @@ export function deliverReport(database: ServiceDatabase, request: RequestEnvelop
   recordChange(database, { projectId: target.project.id, entry: context.entry, action: "report.deliver",
     objectType: "delivery", objectId: deliveryId, fromRevision: null, toRevision: 1, result: "succeeded",
     reason: pendingReview === 1 ? "身份或声明哈希待核对" : "交付已记录，等待独立验收" });
+  deriveNotices(database, target.project.id);
   const row = database.get<DeliveryRow>("SELECT * FROM delivery WHERE id = ?", [deliveryId]);
   if (!row) fail("STORAGE_UNAVAILABLE");
   return { objectId: deliveryId, revision: 1, data: { delivery: toDelivery(database, row), state: "pending-review" } };

@@ -35,7 +35,13 @@ import { applyTemplate, createAndInit, initExisting, previewInit } from "../init
 import { listTemplates, readVariables } from "../init/templates.js";
 import { buildTemplatePreview } from "../init/preview.js";
 import { removeProject } from "../projects/remove.js";
-import { listNotifications, markRead, syncCompletions } from "../notifications/notify.js";
+import { deriveNotices, markRead, notificationsFromRequest } from "../notifications/notify.js";
+import { recordReceipt } from "../notifications/receipt.js";
+import { createQuestion } from "../questions/create.js";
+import { questionWrite } from "./question-entry.js";
+import { answerQuestion, revokeQuestion } from "../questions/decide.js";
+import { ackQuestion, receiveQuestion, resultQuestion } from "../questions/relay.js";
+import { questionDetailFromRequest, questionPageFromRequest } from "../questions/read.js";
 import { createSignatureFromParams } from "../signature/sign.js";
 import { signaturePageFromRequest } from "../signature/page.js";
 import { startReport } from "../report/start.js";
@@ -69,8 +75,8 @@ export interface ServiceDeps {
   readonly runtime: { readonly servicePid: number; readonly nodeVersion: string; readonly electronVersion: string };
 }
 
-type Handler = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationResult<unknown>;
-type WriteAction = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationOutcome<unknown>;
+export type Handler = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationResult<unknown>;
+export type WriteAction = (deps: ServiceDeps, request: RequestEnvelope, context: TrustedContext) => OperationOutcome<unknown>;
 
 /** 把写入动作包装成统一入口：先核本次入口的能力位，再请求去重、事务内保存结果、失败另记稳定编号。 */
 function write(action: WriteAction, capability: Capability = "edit"): Handler {
@@ -304,23 +310,39 @@ const handlers: Readonly<Record<Method, Handler>> = {
     return applyTemplate(deps.database, request, context.entry,
       { root: projectRootOf(deps, projectId), projectId });
   },
-  "notifications.list": /** 通知列表（未读优先）。 */ (deps, request) => {
+  "notifications.list": /** 消息列表：五类分开展示，可按未读筛选并用绑定游标翻页。 */ (deps, request) =>
+    readOnly(request, notificationsFromRequest(deps.database, request.params)),
+  "notifications.sync": write(/** 从已落盘事件重新派生消息；重复调用不新增重复条目。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
-    return readOnly(request, { items: listNotifications(deps.database, projectId, request.params.unreadOnly === true) });
-  },
-  "notifications.sync": write(/** 扫描完成事件并生成通知。 */ (deps, request) => {
-    const projectId = requireText(request.params.projectId, 64);
-    requireProject(deps.database, projectId);
-    const created = syncCompletions(deps.database, projectId);
-    return { objectId: projectId, revision: null, data: { created } };
+    return { objectId: projectId, revision: null, data: { created: deriveNotices(deps.database, projectId) } };
   }),
-  "notifications.read": write(/** 标记通知已读（id 为空则全部）。 */ (deps, request) => {
+  "notifications.read": write(/** 用户标记已读；显示与点击回执不写这里。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
     const id = optionalText(request.params.id, 64) ?? null;
     return { objectId: id ?? projectId, revision: null, data: { read: markRead(deps.database, projectId, id) } };
   }),
+  "notifications.receipt": write(/** 主进程登记显示、失败与点击；平台回执不等于用户已读。 */ (deps, request, context) => {
+    const data = recordReceipt(deps.database, request.params, context);
+    return { objectId: data.receipt.id, revision: null, data };
+  }, "read"),
+  "question.create": questionWrite(/** 授权来源以自己的任职与任务提问。 */ (deps, request, context) =>
+    createQuestion(deps.database, request, context), "source"),
+  "question.list": /** 问答列表：按状态、来源与任务筛选，游标绑定项目。 */ (deps, request) =>
+    readOnly(request, questionPageFromRequest(deps.database, request.params)),
+  "question.read": /** 问答详情：问题、答复与全部回传同源给出。 */ (deps, request) =>
+    readOnly(request, questionDetailFromRequest(deps.database, request.params)),
+  "question.answer": questionWrite(/** 可信用户答复；修订或版本不符拒绝，来源不能自答。 */ (deps, request, context) =>
+    answerQuestion(deps.database, request, context), "manage"),
+  "question.revoke": questionWrite(/** 可信用户撤回；未终态才可撤回，原边界恢复。 */ (deps, request, context) =>
+    revokeQuestion(deps.database, request, context), "manage"),
+  "question.receive": questionWrite(/** 来源按原任职接收，ACK 前不声称已执行。 */ (deps, request, context) =>
+    receiveQuestion(deps.database, request, context), "source"),
+  "question.ack": questionWrite(/** 来源确认收到；ACK 不是执行结果。 */ (deps, request, context) =>
+    ackQuestion(deps.database, request, context), "source"),
+  "question.result": questionWrite(/** 来源回传声明结果；未经独立验收。 */ (deps, request, context) =>
+    resultQuestion(deps.database, request, context), "source"),
   "signature.create": write(/** 写入签名；必须挂在本项目开工记录上，认证状态固定为声明。 */ (deps, request) =>
     createSignatureFromParams(deps.database, request.params)),
   "signature.list": /** 签名页：开工、交付、观察与身份核对同源分页。 */ (deps, request) =>
