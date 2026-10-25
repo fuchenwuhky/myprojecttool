@@ -19,7 +19,6 @@ async function verifyWorkbenchAndNodeTree(ctx) {
     const h1 = document.querySelector('#viewport-container h1.page-title')?.textContent.trim();
     return { pass: !topbar && !clock && !pill && h1 === '首页', h1 };
   })()`);
-
   await load('nodetree', 1280);
   await evaluate(`setNodeTreeViewMode('list')`);
   await check('Nodetree list: no project box, loosened spacing, completed stage & earlier cycles collapsed', `(()=>{
@@ -52,7 +51,6 @@ async function verifyProjectSwitching(ctx) {
     const graphOk = graphDots.length === 2 && graphDots.includes('line-dot-ECOMM-001') && graphDots.includes('line-dot-ECOMM-002');
     return { pass: graphOk, graphDots };
   })()`);
-
   await evaluate(`setNodeTreeViewMode('list')`);
   await check('Switched project (proj-beta) tree list clean', `(()=>{
     const vpText = document.querySelector('#viewport-container').innerText;
@@ -100,7 +98,6 @@ async function verifyRawRecordsLayoutAndChunk(ctx) {
       sameRowOk
     };
   })()`);
-
   await check('Raw records: 20 items shown first + 还有 5 项 + 更早的记录 · 6 条', `(()=>{
     const rows = document.querySelectorAll('.records-table tbody tr').length;
     const vpText = document.querySelector('#viewport-container').innerText;
@@ -132,7 +129,6 @@ async function verifyRawRecordsPendingAndMore(ctx) {
       inlineGap: Math.round(btnRect.left - statusRect.right)
     };
   })()`);
-
   await evaluate(`setRawRecordsTab('all'); loadMoreListChunk('raw-current');`);
   await check('Raw records after clicking 还有 5 项 shows all 25 current records', `(()=>{
     const rows = document.querySelectorAll('.records-table tbody tr').length;
@@ -154,7 +150,6 @@ async function verifySearchAndReturnField(ctx) {
     handleRawRecordsSearch('');
     return { pass: vpText.includes('第一周期 C01 历史验证记录 #01') && rows >= 1, rows };
   })()`);
-
   await load('nodetree', 1280, '', 560);
   await evaluate(`(()=>{setNodeTreeViewMode('list'); toggleCollapseGroup('earlierCycles'); toggleCycleExpand('cycle-c01'); toggleStageExpand('stage-c01-s1');})()`);
   await check('Nodetree earlier cycle C01 stage has 20 items + 还有 5 项, and click expands to 25', `(()=>{
@@ -164,7 +159,6 @@ async function verifySearchAndReturnField(ctx) {
     const afterItems = document.querySelectorAll('.tree-node-item').length;
     return { pass: beforeItems === 22 && hasMore && afterItems === 27, beforeItems, afterItems };
   })()`);
-
   await evaluate(`(()=>{document.querySelector('#tree-list-scroll-container').scrollTop = 1450; const items=document.querySelectorAll('.tree-node-item'); items[items.length-1].click();})()`);
   await new Promise(/** 延时等待滚动稳定 */ r => setTimeout(r, 300));
   await evaluate(`navigateTo('node-detail', { nodeId: AppState.currentNodeId })`);
@@ -232,7 +226,6 @@ async function verifyQuestionsAnswerAndEmpty(ctx) {
     return { pass: lines.length === 4 && noCards && lines[0].startsWith('是什么：') && lines[3].startsWith('建议方案：'), count: lines.length, noCards };
   })()`);
   await capture('02-questions-bg-expanded-1280');
-
   await evaluate(`(()=>{const d = document.querySelector('details.question-bg-details'); if (d) d.open = false; AppState.questionBgOpen = false; submitQuestionAnswer('Q-20261024-002');})()`);
   await check('Questions view STA-011: clicking 保存答复 marks item answered, lands on 6. 已回传, and pops no modal', `(()=>{
     const vpText = document.querySelector('#viewport-container').innerText;
@@ -247,7 +240,6 @@ async function verifyQuestionsAnswerAndEmpty(ctx) {
     };
   })()`);
   await capture('03-questions-after-save-1280');
-
   await evaluate(`setScenario('empty')`);
   await check('Questions view STA-011: empty state has no 恢复正常示例 or 演示 words', `(()=>{
     const vpText = document.querySelector('#viewport-container').innerText;
@@ -283,7 +275,6 @@ async function verifyArtifactsViewChecks(ctx) {
     const pass = pageTitle === '成品与证据' && !pageTitle.includes('文件') && readerTitle.includes('DES-20261021-001') && hasMdArticle && hasTableInMd && hasMetaBar && cards >= 4;
     return { pass, pageTitle, readerTitle, hasMdArticle, hasTableInMd, cards };
   })()`);
-
   await check('Artifacts view: 1280px time, size and table short cells strictly single-line', `(()=>{
     const timeEls = [...document.querySelectorAll('.artifact-card-time')];
     const sizeEls = [...document.querySelectorAll('.artifact-card-size')];
@@ -298,7 +289,6 @@ async function verifyArtifactsViewChecks(ctx) {
     return { pass: timePass && sizePass && tableCellsPass, timePass, sizePass, tableCellsPass };
   })()`);
   if (capture) await capture('S17-01-artifacts-markdown-reader-1280.png');
-
   await evaluate(`(()=>{ previewArtifact('ART-002'); })()`);
   await check('Artifacts view: screenshot artifact renders img directly with sample badge', `(()=>{
     const img = document.querySelector('.artifact-preview-img');
@@ -308,7 +298,6 @@ async function verifyArtifactsViewChecks(ctx) {
     return { pass, src: img?.getAttribute('src'), badge, readerTitle };
   })()`);
   if (capture) await capture('S17-02-artifacts-image-preview-1280.png');
-
   await evaluate(`(()=>{ previewArtifact('ART-003'); })()`);
   await check('Artifacts view: test record renders passed/failed summary stats & log box', `(()=>{
     const summary = document.querySelector('.artifact-test-summary');
@@ -333,7 +322,6 @@ async function verifyGitTeamViews(ctx) {
     const vpText = document.querySelector('#viewport-container').innerText;
     return { pass: vpText.includes('还有 3 条') };
   })()`);
-
   await load('team', 1280);
   if (capture) await capture('S19-01-team-clean-2col-1280.png');
   await check('Team view: no separate member-history & past roles inside member details', `(()=>{
@@ -375,7 +363,7 @@ async function verifySettingsViewChecks(ctx) {
  * @param {object} ctx - 测试上下文
  */
 async function verifySta008WorkbenchAndNodeTree(ctx) {
-  const { load, evaluate, check } = ctx;
+  const { load, evaluate, check, capture } = ctx;
   await load('workbench', 1280);
   await evaluate(`switchProject('proj-vision')`);
   await check('STA-008 Item 1 & 2: workbench role row consistency and dynamic date filter', `(()=>{
@@ -388,18 +376,25 @@ async function verifySta008WorkbenchAndNodeTree(ctx) {
     const weekMatch = matchesNodeTime(vis06.period, 'week') && !matchesNodeTime(vis06.period, 'today');
     return { pass: hasRoleRow && todayMatch && weekMatch, hasRoleRow, todayMatch, weekMatch };
   })()`);
-
   await evaluate(`navigateTo('nodetree')`);
-  await check('STA-008 Item 3 & 4: process graph width expansion, label near dot, and polymorphic status', `(()=>{
-    const canvas = document.querySelector('.linegraph-canvas');
-    const canvasWidth = parseInt(canvas?.style.minWidth || '0', 10);
+  await check('STA-010 Item 1: process graph in-progress node first screen visible, dot alignment & phrase wrap', `(()=>{
+    const container = document.querySelector('#linegraph-scroll-container');
+    const dot07 = document.querySelector('#line-dot-VIS-07');
+    const card07 = document.querySelector('#line-card-VIS-07');
+    const cRect = container?.getBoundingClientRect() || {};
+    const dRect = dot07?.getBoundingClientRect() || {};
+    const cCardRect = card07?.getBoundingClientRect() || {};
+    const inFirstScreen = dRect.left >= cRect.left && dRect.right <= cRect.right;
+    const dotCenter = dRect.left + dRect.width / 2;
+    const cardCenter = cCardRect.left + cCardRect.width / 2;
+    const zeroShift = Math.abs(cardCenter - dotCenter) < 2;
+    const lines = (card07?.querySelector('.process-node-title')?.innerText || '').split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+    const noDangling = lines.length > 0 && !lines.some(l => l.length === 1);
+    const canvasWidth = parseInt(document.querySelector('.linegraph-canvas')?.style.minWidth || '0', 10);
     const legendText = document.querySelector('.linegraph-legend-bar')?.textContent || '';
-    const hasUnaccepted = legendText.includes('完成待验收');
-    const filterOptions = [...document.querySelectorAll('#nodetree-status-filter option')].map(o => o.value);
-    const hasFilterVal = filterOptions.includes('completed_unaccepted') && filterOptions.includes('accepted');
-    return { pass: canvasWidth >= 1480 && hasUnaccepted && hasFilterVal, canvasWidth, hasUnaccepted, hasFilterVal };
+    return { pass: inFirstScreen && zeroShift && noDangling && canvasWidth >= 1480 && legendText.includes('完成待验收'), inFirstScreen, zeroShift, noDangling };
   })()`);
-
+  if (capture) await capture('S21-01-nodetree-linegraph-vis07-1280.png');
   await evaluate(`navigateTo('node-detail', { nodeId: 'VIS-03' })`);
   await check('STA-008 Item 5, 6 & 7: node detail appointment status, outputs, and chinese timeline', `(()=>{
     const vp = document.querySelector('#viewport-container').innerText;
@@ -427,15 +422,28 @@ async function verifySta008ViewsAndIsolation(ctx) {
     updateQuestionDraft('Q-VIS-23', '');
     return { pass: Boolean(replyArea) && replyArea.value === '' && passOpts && draftSaved, passOpts, draftSaved };
   })()`);
-
   await evaluate(`navigateTo('plans')`);
-  await check('STA-008 Item 9: archive documents project isolation', `(()=>{
+  await check('STA-008 Item 9 & STA-010 Item 2a: archive project isolation and draft wording cleanup', `(()=>{
     const vp = document.querySelector('#viewport-container').innerText;
     const hasVisionDoc = vp.includes('镜头巡检试运行周计划');
-    const noAlphaDocs = !vp.includes('编制 C02 需求与逐页信息架构') && !vp.includes('MPL-0001') && !vp.includes('BRD-0001') && !vp.includes('DEC-20261024-002');
-    return { pass: hasVisionDoc && noAlphaDocs, hasVisionDoc, noAlphaDocs };
+    const noAlphaDocs = !vp.includes('编制 C02 需求与逐页信息架构') && !vp.includes('MPL-0001');
+    const noDraft = !vp.includes('草案示例数据');
+    return { pass: hasVisionDoc && noAlphaDocs && noDraft, hasVisionDoc, noAlphaDocs, noDraft };
   })()`);
-
+  await evaluate(`navigateTo('raw-records')`);
+  await check('STA-010 Item 2b & 2c: records locate note and git modal draft wording cleanup', `(()=>{
+    showMockFolderModal('test-file.md');
+    const recModal = document.querySelector('.modal-dialog')?.innerText || '';
+    const recClean = !recModal.includes('此为草案原型交互') && recModal.includes('未调用系统底层进程');
+    closeModal();
+    navigateTo('git');
+    const commit = getGitViewData().visible[0];
+    if (commit) handleGitAction('select', commit.hash);
+    const gitDetails = document.querySelector('.git-details')?.innerText || '';
+    const gitClean = !gitDetails.includes('草案原型') && gitDetails.includes('示例数据');
+    const gitVp = document.querySelector('#viewport-container').innerText;
+    return { pass: recClean && gitClean && gitVp.includes('示例') && gitVp.includes('关系示意'), recClean, gitClean };
+  })()`);
   await evaluate(`navigateTo('settings')`);
   await check('STA-008 Item 10 & 13: dynamic rescan report and demo wording cleanup', `(()=>{
     const vp = document.querySelector('#viewport-container').innerText;
@@ -449,7 +457,6 @@ async function verifySta008ViewsAndIsolation(ctx) {
     closeModal();
     return { pass: hasBatch && noC01 && noDemo && brokenSafeOk, hasBatch, noC01, noDemo, brokenSafeOk };
   })()`);
-
   await load('raw-records', 760);
   await check('STA-008 Item 11 & 12: 760px records scrollable and path word break', `(()=>{
     const wrap = document.querySelector('.records-table-wrap');

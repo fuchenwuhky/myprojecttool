@@ -242,13 +242,13 @@
       }
     },
     {
-      "name": "STA-008 Item 3 & 4: process graph width expansion, label near dot, and polymorphic status",
+      "name": "STA-010 Item 1: process graph in-progress node first screen visible, dot alignment & phrase wrap",
       "pass": true,
       "detail": {
         "pass": true,
-        "canvasWidth": 1480,
-        "hasUnaccepted": true,
-        "hasFilterVal": true
+        "inFirstScreen": true,
+        "zeroShift": true,
+        "noDangling": true
       }
     },
     {
@@ -271,12 +271,22 @@
       }
     },
     {
-      "name": "STA-008 Item 9: archive documents project isolation",
+      "name": "STA-008 Item 9 & STA-010 Item 2a: archive project isolation and draft wording cleanup",
       "pass": true,
       "detail": {
         "pass": true,
         "hasVisionDoc": true,
-        "noAlphaDocs": true
+        "noAlphaDocs": true,
+        "noDraft": true
+      }
+    },
+    {
+      "name": "STA-010 Item 2b & 2c: records locate note and git modal draft wording cleanup",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "recClean": true,
+        "gitClean": true
       }
     },
     {
@@ -530,13 +540,13 @@
     },
     {
       "filename": "S17-01-artifacts-markdown-reader-1280.png",
-      "bytes": 96759,
-      "sha256": "eeb2450dbb02ae10948fd0603c9da2880a33d4eddd1436257680a7faa595ead9"
+      "bytes": 96811,
+      "sha256": "7a2a817ab6f37e527a86ae2dc415b8a2539f5491b6cc41c9db1d6f2fa4488818"
     },
     {
       "filename": "S17-02-artifacts-image-preview-1280.png",
-      "bytes": 116984,
-      "sha256": "164806d89319f28fb1ac262dc0f2249e91b55128b796a9bafec576a9ab8b8285"
+      "bytes": 116951,
+      "sha256": "9a2adb8b3d8cda2a57d4b8eb1809cbe12ad36c9d3af960c63712aa11b6a13937"
     },
     {
       "filename": "S17-03-artifacts-test-log-summary-1280.png",
@@ -559,19 +569,24 @@
       "sha256": "a6b4f1426dca0f83c70edd819101f66626297f4a691ca4cd5259c52534daba5f"
     },
     {
+      "filename": "S21-01-nodetree-linegraph-vis07-1280.png",
+      "bytes": 46143,
+      "sha256": "e236c7a513c8447292b6ee58a4eeb669d61ae816a2963a6afa37c1f1a38e20a2"
+    },
+    {
       "filename": "S16-01-archive-categories-pln-expanded.png",
-      "bytes": 113553,
-      "sha256": "07b882a2a5b3e31ac1c23829f9cbfed0c787c0046bd7e8cd549798a4ce5b79a6"
+      "bytes": 113564,
+      "sha256": "36ac7bb45e8fed22998e0c9df084af3257150e30db16883466bc86c0e73577a1"
     },
     {
       "filename": "S12-02-plans-editor-modal-1280.png",
       "bytes": 78535,
-      "sha256": "71bb0bbcbeb1d3d802b7ec227c1b5b9251b2e2f7a46032400692eb43cf40cb3a"
+      "sha256": "769f29580c66971849434aab4b20e30b9af7e4811cc1f34d48ee82036f8b3c3c"
     },
     {
       "filename": "S12-03-plans-after-save-1280.png",
-      "bytes": 116567,
-      "sha256": "413bdaa68d92d6704e466a686ccb18d2bb4f244c7ecd4a7fb7e0cfe9799a6f1c"
+      "bytes": 116614,
+      "sha256": "fa6d22b7100189f49f02303da7492547141065948d29ac9cce6b567aaa85cf5b"
     },
     {
       "filename": "S16-02-archive-brd-editor-modal.png",
@@ -586,9 +601,9 @@
       "sha256": "d5208f16bb5b97e27a18f9534c22e485b50445455c844b7fd7a395c52988a7a4"
     },
     "scripts/app.js": {
-      "bytes": 16075,
-      "lines": 363,
-      "sha256": "2f8b7a81ddad389f9494e1baed95e3acec865762eda210e58ba16d35061bf860"
+      "bytes": 16813,
+      "lines": 378,
+      "sha256": "b293f63bbbdd6e00cc09bc4f49013e4a1aac1f199d5bc42e707b2d6e59538502"
     },
     "scripts/core/mock-data.js": {
       "bytes": 348,
@@ -606,14 +621,14 @@
       "sha256": "ba8c52d780da0a5e2749a57abdb9580b1978353882fadf681a2def8180ba7e6b"
     },
     "scripts/core/content-view.js": {
-      "bytes": 18273,
-      "lines": 403,
-      "sha256": "4b1c48a040e85e3b346188de2d52c969b5c38e46b312db1a54e44e52f6f5963f"
+      "bytes": 20169,
+      "lines": 440,
+      "sha256": "b9dd77ba7695eb51cde42841bfeac095d79df003d915841ea33c8a6ad9e72798"
     },
     "scripts/core/modals.js": {
-      "bytes": 12221,
+      "bytes": 12224,
       "lines": 246,
-      "sha256": "c18ae8cf24905c0c9c53c8bf30da8b295b468a6b80042c842d97db53cc0e07cf"
+      "sha256": "1a05b777748e4bdaad2f06cb85455d3a23ff11de54c63f504edf7343188d7ef5"
     },
     "scripts/views/workbench-view.js": {
       "bytes": 11836,
@@ -631,9 +646,9 @@
       "sha256": "083cf6cac0627bc4fbf813a1577d1f864ee3c945db604cfbec72d949fa76627f"
     },
     "scripts/views/records-artifacts-view.js": {
-      "bytes": 20967,
+      "bytes": 20940,
       "lines": 472,
-      "sha256": "aa7451e4b6b8ef9598d120ab947858681807dd533fd74b62fb2efd8897a6f67c"
+      "sha256": "3c583db78c62be30f6bdbcdc52421ab0f4d25547a3415bb9e2abbd7caf97899d"
     },
     "scripts/views/team-settings-view.js": {
       "bytes": 12537,
@@ -641,9 +656,9 @@
       "sha256": "11f9506f1f7ab2a9582cd69b5cad07340a8387db409f5e0b89944c21b119cc41"
     },
     "scripts/git-view.js": {
-      "bytes": 17320,
+      "bytes": 17343,
       "lines": 328,
-      "sha256": "3474a323864bd967c3ae05783f412fe6745f78dfbd512316dc2817af65fb95a3"
+      "sha256": "03678b96856ce1f59aea5567384818af7c234f5edd15ff73ab66f85c8e64288a"
     },
     "scripts/questions-view.js": {
       "bytes": 20634,
@@ -656,9 +671,9 @@
       "sha256": "b037bd357aca44d815a1b340a55b6ac7ab6347441fbe6111c779400324b3aad0"
     },
     "scripts/plans/plan-editor.js": {
-      "bytes": 22000,
+      "bytes": 22045,
       "lines": 465,
-      "sha256": "4023416129c6c6960524109fcd666ac8f8c6d1f3b6addd930df3ba02f592ff77"
+      "sha256": "adf51a02d36ccc693b365d9425cfdf9dadcb34d4943278c840f342dfc59564bd"
     },
     "scripts/structure-preview.js": {
       "bytes": 15132,
@@ -691,9 +706,9 @@
       "sha256": "dfa7476498ff847f542e0fdbf71656fa18a7072879c7337b7e13ca65df860cff"
     },
     "styles/views/workbench.css": {
-      "bytes": 8945,
-      "lines": 452,
-      "sha256": "374b124e43543499fa718cc2bfdcf9f69ee4171afe3298619421fc446533d472"
+      "bytes": 8524,
+      "lines": 454,
+      "sha256": "ba10615633f889e3830c5a217863a0f2244b5d5a5802b230827323cc6a02d013"
     },
     "styles/views/nodetree.css": {
       "bytes": 9556,
@@ -726,9 +741,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 27986,
-      "lines": 483,
-      "sha256": "d1cfe44e97614eb4f8dc973734ee57339fb1375967c5abb84a08344a2faf90e2"
+      "bytes": 29611,
+      "lines": 490,
+      "sha256": "861fe1e8c98ce701ac1f6da913ab42460cea7c1b5f0ec7b97719a2a12ca30128"
     }
   },
   "passed": true

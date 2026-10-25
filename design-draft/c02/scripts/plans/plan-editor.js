@@ -127,7 +127,7 @@ function renderPlanReaderPane(selectedPlan, proj, isApproved, isReadonlyPerm) {
     </div>
     <div class="markdown-rendered-view" id="plan-reader-content">${renderMarkdownToHtml(selectedPlan.contentMarkdown)}</div>
     <div style="margin-top:20px; padding-top:12px; border-top:1px solid var(--border-light); font-size:12px; color:var(--text-muted);">
-      草案示例数据 · 按协作约定 v1.7 §3.1 二十种文档分类统一归档与排版编辑
+      示例数据 · 按协作约定 v1.7 §3.1 二十种文档分类统一归档与排版编辑，未读取真实库且不会改动真实文件。
     </div>
   </div>`;
 }

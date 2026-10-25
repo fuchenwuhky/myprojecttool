@@ -312,7 +312,7 @@ function showMockFolderModal(filename) {
     content: `<div>
       <p>已模拟在操作系统资源管理器中高亮选中文件：</p>
       <code style="display:block; margin:8px 0; padding:8px; background:var(--bg-card-subtle); border:1px solid var(--border-light);">${escapeHtml(filename)}</code>
-      <p style="font-size:12px; color:var(--text-muted);">说明：此为草案原型交互，未调用系统底层进程，不会改动真实文件夹或文件。</p>
+      <p style="font-size:12px; color:var(--text-muted);">说明：未调用系统底层进程，不会改动真实文件夹或文件。</p>
     </div>`,
     confirmText: '好的'
   });

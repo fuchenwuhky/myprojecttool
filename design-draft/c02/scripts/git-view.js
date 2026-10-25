@@ -206,7 +206,7 @@ function renderGitDetails(commit) {
   return `<section class="git-details" aria-labelledby="git-detail-title">
     <div class="git-detail-heading"><h2 id="git-detail-title" tabindex="-1">提交详情 · ${escapeHtml(commit.hash)}</h2>
       <button type="button" data-git-action="close">关闭详情</button></div>
-    <p class="git-muted">示例数据 · 草案原型${commit.parentRelation === 'illustrative' ? ' · 分支关系为示意，非真实仓库拓扑' : ''}</p>
+    <p class="git-muted">示例数据${commit.parentRelation === 'illustrative' ? ' · 分支关系为示意，非真实仓库拓扑' : ''}，不会改动真实仓库或文件。</p>
     <dl><dt>提交说明</dt><dd class="git-full-message">${escapeHtml(commit.message)}</dd>
       <dt>作者</dt><dd>${escapeHtml(commit.author)}</dd><dt>提交时间</dt><dd>${escapeHtml(commit.date)}</dd>
       <dt>标记分支</dt><dd>${escapeHtml(commit.branch || '未提供分支')}</dd>

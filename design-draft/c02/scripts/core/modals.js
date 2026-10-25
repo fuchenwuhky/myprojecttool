@@ -109,7 +109,7 @@ function simulateOpenFolder() {
           <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">开源前端应用，需初次映射</div>
         </div>
       </div>
-      <div style="font-size:11px; color:var(--text-muted); margin-top:10px;">说明：此为草案原型交互演示，点击条目模拟操作系统选定目录。</div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:10px;">说明：点击条目模拟操作系统选定目录，不会改动真实磁盘或文件。</div>
     </div>`,
     cancelText: '取消',
     confirmText: '返回上一级'

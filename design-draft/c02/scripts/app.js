@@ -327,10 +327,25 @@ function getViewRenderer(page) {
   return map[page] || window.renderProjectSelectView || defaultViewRenderer;
 }
 
+/** 若处于折线图模式，横向平滑滚入正在进行的或选中的工序节点。 */
+function scrollLineGraphIntoView() {
+  const container = document.getElementById('linegraph-scroll-container');
+  if (!container) return;
+  const targetDot = container.querySelector('.line-node-dot.selected')
+    || container.querySelector('.line-node-dot[data-status="in_progress"]');
+  if (!targetDot) return;
+  const maxScroll = container.scrollWidth - container.clientWidth;
+  if (maxScroll <= 0) return;
+  const targetLeft = targetDot.offsetLeft;
+  const desiredScroll = Math.max(0, targetLeft - Math.round(container.clientWidth * 0.72));
+  container.scrollLeft = Math.min(maxScroll, desiredScroll);
+}
+
 /** 若处于节点树视图且选中了特定工序节点，平滑滚入居中可视范围。 */
 function scrollSelectedNodeIntoView() {
   if (AppState.currentPage !== 'nodetree') return;
-  setTimeout(/** 延迟滚动选中节点 */ () => {
+  scrollLineGraphIntoView();
+  setTimeout(/** 延迟滚动选中列表节点 */ () => {
     const activeEl = document.querySelector('.tree-node-item.selected');
     if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, 50);

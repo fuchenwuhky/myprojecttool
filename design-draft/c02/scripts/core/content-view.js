@@ -95,10 +95,10 @@ function renderStageLabels(stages, proj, layout) {
     const stage = stages[index];
     const sNodes = proj.nodes.filter(/** 匹配阶段工序 */ n => stage.nodeIds.includes(n.id));
     let left = 20;
-    if (index > 0 && sNodes.length > 0) {
+    if (sNodes.length > 0) {
       let minNodeX = Infinity;
       for (const n of sNodes) minNodeX = Math.min(minNodeX, x(n.graphPos?.x || minX));
-      left = minNodeX - 100;
+      left = Math.max(16, minNodeX - 24);
     }
     const cleanName = stage.name.replace(/^阶段\s*[^:：]+[:：]\s*/, '');
     labels.push(`<div class="process-stage" style="left:${left / width * 100}%">${escapeHtml(cleanName)}</div>`);
@@ -196,14 +196,11 @@ function isBoxColliding(box, bounds, occupied, segments) {
   return false;
 }
 
-/** 生成节点周边的所有备选摆放坐标组合。 */
+/** 生成节点周边的所有备选摆放坐标组合（圆点严格居于标题正上方/正下方，零横向漂移）。 */
 function generateLabelCandidates(node) {
   const candidates = [];
-  for (const gap of [26, 44, 68]) {
-    for (const shift of [0, 96, -96]) {
-      candidates.push({ x: node.x + shift, y: node.y + gap });
-      candidates.push({ x: node.x + shift, y: node.y - gap - 60 });
-    }
+  for (const gap of [22, -75, 36, -88, -120, 50, -105, 68]) {
+    candidates.push({ x: node.x, y: node.y + gap });
   }
   return candidates;
 }
@@ -212,7 +209,7 @@ function generateLabelCandidates(node) {
 function searchNodeLabelSlot(node, bounds, occupied, segments) {
   const candidates = generateLabelCandidates(node);
   for (const candidate of candidates) {
-    const box = { x: candidate.x - 98, y: candidate.y - 6, width: 196, height: 72 };
+    const box = { x: candidate.x - 100, y: candidate.y - 6, width: 200, height: 50 };
     if (!isBoxColliding(box, bounds, occupied, segments)) return candidate;
   }
   return null;
@@ -235,10 +232,47 @@ function placeProcessLabels(nodes, paths, bounds) {
   for (const node of nodes) {
     const chosen = searchNodeLabelSlot(node, bounds, occupied, segments);
     if (!chosen) throw new Error('节点标签没有可用空白位置');
-    occupied.push({ x: chosen.x - 98, y: chosen.y - 6, width: 196, height: 72 });
+    occupied.push({ x: chosen.x - 100, y: chosen.y - 6, width: 200, height: 50 });
     result.push(chosen);
   }
   return result;
+}
+
+/** 寻找标题最佳断句索引（优先中文标点、空格或连词）。 */
+function findTitleSplitIndex(title) {
+  if (title.includes('：')) return title.indexOf('：') + 1;
+  if (title.includes('、')) {
+    const commas = [...title.matchAll(/、/g)].map(/** 获取索引 */ m => m.index);
+    const mid = title.length / 2;
+    commas.sort(/** 靠近中点优先 */ (a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    return commas[0] + 1;
+  }
+  if (title.includes(' ')) {
+    const spaces = [...title.matchAll(/ /g)].map(/** 获取索引 */ m => m.index).filter(/** 排除边缘 */ i => i >= 4 && i <= title.length - 4);
+    if (spaces.length > 0) {
+      const mid = title.length / 2;
+      spaces.sort(/** 靠近中点优先 */ (a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+      return spaces[0];
+    }
+  }
+  const conns = [...title.matchAll(/与|和|及/g)].map(/** 获取索引 */ m => m.index).filter(/** 排除边缘 */ i => i >= 4 && i <= title.length - 4);
+  if (conns.length > 0) {
+    const mid = title.length / 2;
+    conns.sort(/** 靠近中点优先 */ (a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    return conns[0];
+  }
+  return Math.round(title.length / 2);
+}
+
+/** 格式化折线图节点卡片标题文本（按标点或词义边界折行，防单字掉落，单行放得下则单行）。 */
+function formatProcessNodeTitleHtml(title) {
+  if (title.length <= 15) {
+    return `<span style="white-space:nowrap;">${escapeHtml(title)}</span>`;
+  }
+  const splitIdx = findTitleSplitIndex(title);
+  const line1 = title.slice(0, splitIdx).trim();
+  const line2 = title.slice(splitIdx).trim();
+  return `<span style="white-space:nowrap;">${escapeHtml(line1)}</span><br><span style="white-space:nowrap;">${escapeHtml(line2)}</span>`;
 }
 
 /** 渲染单个图节点圆点与浮动工序名称卡片。 */
@@ -247,13 +281,16 @@ function renderProcessNode(node, selectedNode, position) {
   const matched = isNodeMatched(node);
   const classes = `${selected ? 'selected' : ''} ${matched ? '' : 'filtered-out'}`;
   const label = nodeStatus(node);
+  const titleHtml = formatProcessNodeTitleHtml(node.title);
   return `<button class="line-node-dot ${classes}" id="line-dot-${escapeHtml(node.id)}"
       style="left:${position.left}%;top:${position.top}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      data-status="${escapeHtml(node.status || '')}"
       aria-label="查看${escapeHtml(node.title)}" ${matched ? '' : 'disabled'}>${label.slice(0, 1)}</button>
     <button class="line-node-card ${classes}" id="line-card-${escapeHtml(node.id)}"
       style="left:${position.labelLeft}%;top:${position.labelTop}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      data-status="${escapeHtml(node.status || '')}"
       ${matched ? '' : 'disabled'} title="${escapeHtml(node.title)} · ${label}">
-      <span class="process-node-title">${escapeHtml(node.title)}</span>
+      <span class="process-node-title">${titleHtml}</span>
     </button>`;
 }
 
