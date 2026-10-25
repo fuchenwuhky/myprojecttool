@@ -242,13 +242,16 @@
       }
     },
     {
-      "name": "STA-010 Item 1: process graph in-progress node first screen visible, dot alignment & phrase wrap",
+      "name": "STA-011: line graph in-progress visible, no edge slicing in proj-vision and proj-alpha",
       "pass": true,
       "detail": {
         "pass": true,
-        "inFirstScreen": true,
+        "vis07In": true,
         "zeroShift": true,
-        "noDangling": true
+        "noDangling": true,
+        "vSliced": false,
+        "aSliced": false,
+        "alphaIn": true
       }
     },
     {
@@ -540,8 +543,8 @@
     },
     {
       "filename": "S17-01-artifacts-markdown-reader-1280.png",
-      "bytes": 96811,
-      "sha256": "7a2a817ab6f37e527a86ae2dc415b8a2539f5491b6cc41c9db1d6f2fa4488818"
+      "bytes": 96739,
+      "sha256": "2c9bf7b6bb9ddafece195b38d7aa2cb6602463a851f913bd78128950785881f8"
     },
     {
       "filename": "S17-02-artifacts-image-preview-1280.png",
@@ -569,9 +572,14 @@
       "sha256": "a6b4f1426dca0f83c70edd819101f66626297f4a691ca4cd5259c52534daba5f"
     },
     {
+      "filename": "S21-02-nodetree-linegraph-alpha-1280.png",
+      "bytes": 65588,
+      "sha256": "18e43347f01fc8f381935c0c567e960a207aec0f87e9cf6ee23c1b8167fbee77"
+    },
+    {
       "filename": "S21-01-nodetree-linegraph-vis07-1280.png",
-      "bytes": 46143,
-      "sha256": "e236c7a513c8447292b6ee58a4eeb669d61ae816a2963a6afa37c1f1a38e20a2"
+      "bytes": 44105,
+      "sha256": "5469c8e9f45779f13433d3ecd080491a5f313f579db36ff6969dcf3f9bd33af9"
     },
     {
       "filename": "S16-01-archive-categories-pln-expanded.png",
@@ -601,9 +609,9 @@
       "sha256": "d5208f16bb5b97e27a18f9534c22e485b50445455c844b7fd7a395c52988a7a4"
     },
     "scripts/app.js": {
-      "bytes": 16813,
-      "lines": 378,
-      "sha256": "b293f63bbbdd6e00cc09bc4f49013e4a1aac1f199d5bc42e707b2d6e59538502"
+      "bytes": 16929,
+      "lines": 380,
+      "sha256": "894da26fe190e9f63b2c91ef2a1bc1e54bd0327dc2ca0ef9eb9bfa5c3018e038"
     },
     "scripts/core/mock-data.js": {
       "bytes": 348,
@@ -623,7 +631,7 @@
     "scripts/core/content-view.js": {
       "bytes": 20169,
       "lines": 440,
-      "sha256": "b9dd77ba7695eb51cde42841bfeac095d79df003d915841ea33c8a6ad9e72798"
+      "sha256": "35e76cd8057cd6ae59afd174f7ddfe0d6f741b888742be7cd094b0d31f8338fd"
     },
     "scripts/core/modals.js": {
       "bytes": 12224,
@@ -741,9 +749,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 29611,
-      "lines": 490,
-      "sha256": "861fe1e8c98ce701ac1f6da913ab42460cea7c1b5f0ec7b97719a2a12ca30128"
+      "bytes": 30459,
+      "lines": 499,
+      "sha256": "324eb1e1d4643f493c4ed9dc82ac7b405a6026d4bb4d3b4fc4a1f2e03eb43377"
     }
   },
   "passed": true

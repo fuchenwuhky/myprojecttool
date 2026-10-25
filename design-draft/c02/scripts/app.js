@@ -335,10 +335,12 @@ function scrollLineGraphIntoView() {
     || container.querySelector('.line-node-dot[data-status="in_progress"]');
   if (!targetDot) return;
   const maxScroll = container.scrollWidth - container.clientWidth;
-  if (maxScroll <= 0) return;
+  if (maxScroll <= 0) { container.scrollLeft = 0; return; }
+  const width = container.clientWidth;
   const targetLeft = targetDot.offsetLeft;
-  const desiredScroll = Math.max(0, targetLeft - Math.round(container.clientWidth * 0.72));
-  container.scrollLeft = Math.min(maxScroll, desiredScroll);
+  if (targetLeft + 95 <= width - 20) { container.scrollLeft = 0; return; }
+  const desired = Math.max(0, targetLeft - Math.round(width * 0.72));
+  container.scrollLeft = Math.min(maxScroll, desired);
 }
 
 /** 若处于节点树视图且选中了特定工序节点，平滑滚入居中可视范围。 */

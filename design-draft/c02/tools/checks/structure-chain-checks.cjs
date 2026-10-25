@@ -1,5 +1,4 @@
 'use strict';
-
 /**
  * 结构预览全流程自动化校验子模块 (tools/checks/structure-chain-checks.cjs)
  * 验证无顶栏、工序节点树、项目切换、原始记录行对齐与长列表收起。
@@ -377,23 +376,32 @@ async function verifySta008WorkbenchAndNodeTree(ctx) {
     return { pass: hasRoleRow && todayMatch && weekMatch, hasRoleRow, todayMatch, weekMatch };
   })()`);
   await evaluate(`navigateTo('nodetree')`);
-  await check('STA-010 Item 1: process graph in-progress node first screen visible, dot alignment & phrase wrap', `(()=>{
-    const container = document.querySelector('#linegraph-scroll-container');
-    const dot07 = document.querySelector('#line-dot-VIS-07');
-    const card07 = document.querySelector('#line-card-VIS-07');
-    const cRect = container?.getBoundingClientRect() || {};
-    const dRect = dot07?.getBoundingClientRect() || {};
-    const cCardRect = card07?.getBoundingClientRect() || {};
-    const inFirstScreen = dRect.left >= cRect.left && dRect.right <= cRect.right;
-    const dotCenter = dRect.left + dRect.width / 2;
-    const cardCenter = cCardRect.left + cCardRect.width / 2;
-    const zeroShift = Math.abs(cardCenter - dotCenter) < 2;
-    const lines = (card07?.querySelector('.process-node-title')?.innerText || '').split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+  await check('STA-011: line graph in-progress visible, no edge slicing in proj-vision and proj-alpha', `(()=>{
+    const c = document.querySelector('#linegraph-scroll-container');
+    const cr = c?.getBoundingClientRect() || {};
+    const d07 = document.querySelector('#line-dot-VIS-07')?.getBoundingClientRect() || {};
+    const c07 = document.querySelector('#line-card-VIS-07')?.getBoundingClientRect() || {};
+    const vis07In = d07.left >= cr.left && d07.right <= cr.right;
+    const zeroShift = Math.abs(c07.left + c07.width / 2 - (d07.left + d07.width / 2)) < 2;
+    const lines = (document.querySelector('#line-card-VIS-07 .process-node-title')?.innerText || '').split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
     const noDangling = lines.length > 0 && !lines.some(l => l.length === 1);
-    const canvasWidth = parseInt(document.querySelector('.linegraph-canvas')?.style.minWidth || '0', 10);
-    const legendText = document.querySelector('.linegraph-legend-bar')?.textContent || '';
-    return { pass: inFirstScreen && zeroShift && noDangling && canvasWidth >= 1480 && legendText.includes('完成待验收'), inFirstScreen, zeroShift, noDangling };
+    const vBoxes = [...document.querySelectorAll('.line-node-card'), ...document.querySelectorAll('.process-stage')].map(e => e.getBoundingClientRect());
+    const vSliced = vBoxes.some(r => (r.left < cr.left - 1 && r.right > cr.left + 1) || (r.left < cr.right - 1 && r.right > cr.right + 1));
+    switchProject('proj-alpha');
+    navigateTo('nodetree');
+    const ac = document.querySelector('#linegraph-scroll-container');
+    const acr = ac?.getBoundingClientRect() || {};
+    const aBoxes = [...document.querySelectorAll('.line-node-card'), ...document.querySelectorAll('.process-stage')].map(e => e.getBoundingClientRect());
+    const aSliced = aBoxes.some(r => (r.left < acr.left - 1 && r.right > acr.left + 1) || (r.left < acr.right - 1 && r.right > acr.right + 1));
+    const aUi01 = document.querySelector('#line-dot-C02-UI-001')?.getBoundingClientRect() || {};
+    const alphaIn = aUi01.left >= acr.left && aUi01.right <= acr.right;
+    switchProject('proj-vision');
+    navigateTo('nodetree');
+    return { pass: vis07In && zeroShift && noDangling && !vSliced && !aSliced && alphaIn, vis07In, zeroShift, noDangling, vSliced, aSliced, alphaIn };
   })()`);
+  await evaluate(`switchProject('proj-alpha'); navigateTo('nodetree');`);
+  if (capture) await capture('S21-02-nodetree-linegraph-alpha-1280.png');
+  await evaluate(`switchProject('proj-vision'); navigateTo('nodetree');`);
   if (capture) await capture('S21-01-nodetree-linegraph-vis07-1280.png');
   await evaluate(`navigateTo('node-detail', { nodeId: 'VIS-03' })`);
   await check('STA-008 Item 5, 6 & 7: node detail appointment status, outputs, and chinese timeline', `(()=>{

@@ -117,7 +117,7 @@ function renderProcessGraph(proj, selectedNode, stages) {
     if (p.x > maxX) maxX = p.x;
     if (p.y > maxY) maxY = p.y;
   }
-  const width = Math.max(1000, Math.max(stages.length * 440, maxX + 220));
+  const width = Math.max(1000, Math.max(stages.length * 520, maxX + 380));
   const x = /** X 轴水平线性映射 */ value => minX === maxX ? width / 2 : 160 + (value - minX) / (maxX - minX) * (width - 320);
   const y = /** Y 轴垂直层高计算 */ value => 90 + value * 1.4;
   const height = y(maxY) + 130;
