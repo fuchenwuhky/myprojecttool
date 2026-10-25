@@ -110,5 +110,10 @@ export const NOTICE_MIGRATIONS: readonly Migration[] = [
       recorded_at TEXT NOT NULL
     )`,
     "CREATE INDEX question_receipt_question ON question_receipt (question_id, recorded_at DESC)"
+  ] },
+  { version: 18, statements: [
+    // 待答复消息收回：条件不再成立时只记收回时间，行保留可查；已读仍只由用户写入。
+    "ALTER TABLE notice ADD COLUMN closed_at TEXT",
+    "CREATE INDEX notice_project_closed ON notice (project_id, closed_at, created_at DESC)"
   ] }
 ];

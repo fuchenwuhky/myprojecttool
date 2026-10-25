@@ -236,3 +236,41 @@ test("同号去重、换内容拒绝与终态后原号重试可核对", /** 验�
     closeScene(scene);
   }
 });
+
+test("答复后待你答复退出待办，回传失败只算受阻", /** 验证 R4-01/R4-04 旧待答复随答复收回，收回不写成已读。 */ () => {
+  const scene = openScene();
+  try {
+    const created = ask(scene, { requestRef: "RQ-答复收回" });
+    assert.equal(noticesOf(scene, { kind: "pending-user" }).items.length, 1, "答复前有一条待你答复");
+    answerOf(scene, created.question);
+    assert.equal(noticesOf(scene, { kind: "pending-user" }).items.length, 0, "答复后不再算待你答复");
+    const stored = scene.harness.deps.database.get<{ closed_at: string | null; read_at: string | null }>(
+      "SELECT closed_at, read_at FROM notice WHERE question_id = ? AND kind = 'pending-user'",
+      [created.question.id]);
+    assert.notEqual(stored?.closed_at, null, "旧消息记收回时间，行仍保留");
+    assert.equal(stored?.read_at, null, "收回不写成已读");
+    expectSuccess(call(scene.harness.deps, "source.setEnabled",
+      { projectId: scene.projectId, sourceId: scene.sourceId, enabled: false }, { expectedRevision: 2 }));
+    expectFailure(call(scene.harness.deps, "question.receive", relayParams(scene, created.question.id)),
+      "SOURCE_UNAVAILABLE");
+    assert.deepEqual(noticesOf(scene).items.map(/** 取消息类别。 */ (item) => item.kind), ["blocked"],
+      "答复后回传失败只算受阻");
+    assert.equal(expectSuccess<{ created: number }>(call(scene.harness.deps, "notifications.sync",
+      { projectId: scene.projectId })).created, 0);
+    assert.equal(noticesOf(scene, { kind: "pending-user" }).items.length, 0, "重复派生不复活已收回的待答复");
+    expectSuccess(call(scene.harness.deps, "source.setEnabled",
+      { projectId: scene.projectId, sourceId: scene.sourceId, enabled: true }, { expectedRevision: 3 }));
+
+    const revoked = ask(scene, { requestRef: "RQ-撤回退出待办" });
+    assert.equal(noticesOf(scene, { kind: "pending-user" }).items.length, 1);
+    revokeOf(scene, revoked.question);
+    assert.equal(noticesOf(scene, { kind: "pending-user" }).items.length, 0, "撤回后不再算待你答复");
+
+    const expiring = ask(scene, { requestRef: "RQ-过期退出待办", validUntil: futureTime(120_000) });
+    assert.equal(noticesOf(scene, { kind: "pending-user" }).items.length, 1);
+    backdate(scene, expiring.question.id);
+    assert.equal(noticesOf(scene, { kind: "pending-user" }).items.length, 0, "过期后不再算待你答复");
+  } finally {
+    closeScene(scene);
+  }
+});

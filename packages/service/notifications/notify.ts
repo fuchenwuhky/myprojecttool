@@ -2,6 +2,7 @@
  * @file notify.ts
  * @description R4 消息：只从已落盘的交付、生效验收与问题状态增量派生五类消息，按来源键去重；
  *  重复事件、重开与历史导入都不制造阶段通过。已读只由用户标记写入，显示或点击不改变已读。
+ *  待用户答复只留给还是待答复的问题；答复后旧消息退出当前待办并记收回时间，不靠标已读。
  */
 import { randomUUID } from "node:crypto";
 import { encodeBoundCursor, decodeBoundCursor } from "../../contracts/common/paging/cursor.js";
@@ -27,6 +28,7 @@ export interface NoticeRow {
   readonly body: string;
   readonly created_at: string;
   readonly read_at: string | null;
+  readonly closed_at: string | null;
   readonly revision: number;
 }
 
@@ -73,11 +75,11 @@ function reviewDrafts(database: ServiceDatabase, projectId: string): readonly No
     createdAt: row.created_at }));
 }
 
-/** 待用户答复：仍未终态且未过期的问题；过期问题不再提醒。 */
+/** 待用户答复：只留给还没答复、也没过期的待答复问题；答复后不再生成。 */
 function pendingDrafts(database: ServiceDatabase, projectId: string, now: string): readonly NoticeDraft[] {
   const rows = database.all<{ id: string; node_id: string | null; action: string; source_id: string;
     created_at: string }>(`SELECT id, node_id, action, source_id, created_at FROM question
-      WHERE project_id = ? AND status IN ('open', 'answered') AND valid_until > ?`, [projectId, now]);
+      WHERE project_id = ? AND status = 'open' AND valid_until > ?`, [projectId, now]);
   return rows.map(/** 每个问题一条待用户消息，重复派生按来源键忽略。 */ (row) => ({
     projectId, kind: "pending-user", eventKey: `question:${row.id}:pending-user`, originKind: "question",
     originId: row.id, nodeId: row.node_id, questionId: row.id,
@@ -97,6 +99,15 @@ function blockedDrafts(database: ServiceDatabase, projectId: string, now: string
     title: `回传受阻：${row.action}`, body: "答复尚未送到来源，失败原因已登记，待办仍保留。", createdAt: row.created_at }));
 }
 
+/** 收回不再成立的待答复：问题已答复、已收到、执行中、终态或过期就记收回时间；
+ *  行保留可查，已读仍只由用户写入，不把收回写成已读。 */
+function retirePending(database: ServiceDatabase, projectId: string, now: string): void {
+  database.run(`UPDATE notice SET closed_at = ?
+    WHERE project_id = ? AND kind = 'pending-user' AND closed_at IS NULL
+      AND EXISTS (SELECT 1 FROM question q WHERE q.id = notice.question_id
+        AND (q.status <> 'open' OR q.valid_until <= ?))`, [now, projectId, now]);
+}
+
 /** 写入一条消息；来源键重复时由唯一约束忽略，返回实际新增条数。 */
 function insertDraft(database: ServiceDatabase, draft: NoticeDraft): number {
   return database.run(`INSERT OR IGNORE INTO notice
@@ -113,6 +124,7 @@ export function deriveNotices(database: ServiceDatabase, projectId: string): num
     ...pendingDrafts(database, projectId, now), ...blockedDrafts(database, projectId, now)];
   let created = 0;
   for (const draft of drafts) created += insertDraft(database, draft);
+  retirePending(database, projectId, now);
   return created;
 }
 
@@ -138,10 +150,11 @@ export interface NoticeQuery {
   readonly cursor: string | null;
 }
 
-/** 读取游标之后的一页；按写入时间与编号升序，键相同才继续往后取。 */
+/** 读取游标之后的一页；按写入时间与编号升序，键相同才继续往后取。
+ *  已收回的消息不再进当前待办；待答复另按问题当前状态把关，答复、撤回、过期都不再算待答复。 */
 function queryNotices(database: ServiceDatabase, query: NoticeQuery, after: string | null): NoticeRow[] {
   const params: unknown[] = [query.projectId];
-  let sql = "SELECT * FROM notice WHERE project_id = ?";
+  let sql = "SELECT * FROM notice WHERE project_id = ? AND closed_at IS NULL";
   if (query.kind !== null) { sql += " AND kind = ?"; params.push(query.kind); }
   if (query.unreadOnly) sql += " AND read_at IS NULL";
   if (after !== null) {
@@ -149,6 +162,9 @@ function queryNotices(database: ServiceDatabase, query: NoticeQuery, after: stri
     sql += " AND (created_at > ? OR (created_at = ? AND id > ?))";
     params.push(createdAt, createdAt, id);
   }
+  sql += ` AND (kind <> 'pending-user' OR EXISTS (SELECT 1 FROM question q
+    WHERE q.id = notice.question_id AND q.status = 'open' AND q.valid_until > ?))`;
+  params.push(new Date().toISOString());
   sql += " ORDER BY created_at, id LIMIT ?";
   params.push(query.limit + 1);
   return database.all<NoticeRow>(sql, params);
