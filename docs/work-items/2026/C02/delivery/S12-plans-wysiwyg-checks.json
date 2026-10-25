@@ -1,6 +1,13 @@
 {
   "checks": [
     {
+      "name": "Project select view displays rich batch mock projects (>= 20 cards)",
+      "pass": true,
+      "detail": {
+        "pass": true
+      }
+    },
+    {
       "name": "No header.app-topbar and page title preserved",
       "pass": true,
       "detail": {
@@ -466,14 +473,19 @@
   "errors": [],
   "screenshots": [
     {
+      "filename": "P01-project-select-batch-1280.png",
+      "bytes": 94688,
+      "sha256": "8d352eb0c7112f265d4f13473cfc60e2be9d53be2517dc77d33fc347b1a4a009"
+    },
+    {
       "filename": "01-questions-clean-1280.png",
-      "bytes": 86211,
-      "sha256": "6addced81b69f91c840a2c874bbfa391f6d4f0ab9fccfbac47c003b6702a913d"
+      "bytes": 86168,
+      "sha256": "bab3abddb44b40b2e6fb5a64531e6e225e476b5bafde24f24bf4d789a87bc3c3"
     },
     {
       "filename": "02-questions-bg-expanded-1280.png",
-      "bytes": 105688,
-      "sha256": "6d413621cfefec3eaaf3ca74abb935dce6cae7bcdf4417299fa23523a76f4bf7"
+      "bytes": 105700,
+      "sha256": "dc788c707a9214ccf7229f7e91e2e9d4d2f58289fe99ee6b46beb07ff998a96a"
     },
     {
       "filename": "03-questions-after-save-1280.png",
@@ -482,8 +494,8 @@
     },
     {
       "filename": "S17-01-artifacts-markdown-reader-1280.png",
-      "bytes": 68911,
-      "sha256": "4c4ef0d99f343f43f5540fdc2300d9436c572238d77cdc06d23c312bb5a0cee7"
+      "bytes": 68901,
+      "sha256": "47bedb3b43595ebd18bb2029b0c4050f89199decdd83d719877ba90a8bbffabf"
     },
     {
       "filename": "S17-03-artifacts-test-log-summary-1280.png",
@@ -492,8 +504,8 @@
     },
     {
       "filename": "S18-01-git-mode-switch-active-1280.png",
-      "bytes": 64307,
-      "sha256": "c6f039bffe56b53f1cd6243935589c6c9ade146f943bdddc5f4cb5b0d3a07b7c"
+      "bytes": 64250,
+      "sha256": "b86536ec6475cb0ab327521cda05529b1706f2ba471d12df4b78ca8f4c88c2ab"
     },
     {
       "filename": "S19-01-team-clean-2col-1280.png",
@@ -502,13 +514,13 @@
     },
     {
       "filename": "S20-01-settings-clean-1280.png",
-      "bytes": 53162,
-      "sha256": "fa73329242f8212926a5a774811f4c4ea340856817696c84d2ff026fcb817eaa"
+      "bytes": 53035,
+      "sha256": "a6b4f1426dca0f83c70edd819101f66626297f4a691ca4cd5259c52534daba5f"
     },
     {
       "filename": "S21-02-nodetree-linegraph-alpha-1280.png",
-      "bytes": 68029,
-      "sha256": "b20cf541edf3dd81df5814bef69aaf589e797931edd32c7b7a1e6d714b322e12"
+      "bytes": 68007,
+      "sha256": "f9cff5e45d1322fcbdcf5fd4cad590ea8ddd665753ea26c345236bb2559bcd30"
     },
     {
       "filename": "S21-01-nodetree-linegraph-vis07-1280.png",
@@ -548,9 +560,9 @@
       "sha256": "4e2804582db25e132ceb1c3afef7e18afee5eb31ae41717b06578e3edc33950b"
     },
     "scripts/core/mock-data.js": {
-      "bytes": 348,
-      "lines": 12,
-      "sha256": "01c84e5d44a5691d617d93ee26b1a8c4c5b636795e9de44db28108bb7482e210"
+      "bytes": 12162,
+      "lines": 255,
+      "sha256": "a5a83c3b2d142e3e17ff5579b6fd5a12ea7b9ca941cadf7aa1a7fe9844796226"
     },
     "scripts/core/markdown.js": {
       "bytes": 14015,
@@ -698,9 +710,9 @@
       "sha256": "2c0e4603d6fd10a7ac890077b0fa041a07db1136d285725ee10b99ea46ca1d77"
     },
     "tools/checks/structure-chain-checks.cjs": {
-      "bytes": 23324,
-      "lines": 379,
-      "sha256": "03d47574dc7ae8de8da593a8b23ea74b8238e38cd859b059f2947ea8cc229092"
+      "bytes": 24222,
+      "lines": 395,
+      "sha256": "2e610d3c19684fdd8a131de461246d98f04379a2367192f9d221c363b7af03f1"
     }
   },
   "passed": true

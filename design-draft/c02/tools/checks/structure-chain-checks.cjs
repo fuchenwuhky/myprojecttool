@@ -41,6 +41,21 @@ async function verifyWorkbenchAndNodeTree(ctx) {
   })()`);
 }
 
+/** 校验项目选择首屏批量模拟工程展示与卡片响应。 */
+async function verifyProjectSelectBatch(ctx) {
+  const { load, check, capture } = ctx;
+  await load('project-select', 1280);
+  await check('Project select view displays rich batch mock projects (>= 20 cards)', `(()=>{
+    const cards = document.querySelectorAll('.project-select-card');
+    const titles = [...document.querySelectorAll('.project-card-title')].map(e => e.textContent);
+    const hasLogistics = titles.some(t => t.includes('智能仓储物流监控系统'));
+    const hasCarbon = titles.some(t => t.includes('供应链碳足迹计量平台'));
+    const hasBroken = titles.includes('broken-path-project');
+    return { pass: cards.length >= 20 && hasLogistics && hasCarbon && hasBroken };
+  })()`);
+  if (capture) await capture('P01-project-select-batch-1280.png');
+}
+
 /** 校验跨项目切换后折线图与工序列表无上一项目残留。 */
 async function verifyProjectSwitching(ctx) {
   const { evaluate, check } = ctx;
@@ -362,6 +377,7 @@ async function verifySta008ViewsAndIsolation(ctx) {
 
 /** 串联执行全部页面结构与分段校验。 */
 async function runStructureChainChecks(ctx) {
+  await verifyProjectSelectBatch(ctx);
   await verifyWorkbenchAndNodeTree(ctx);
   await verifyProjectSwitching(ctx);
   await verifyRawRecordsLayoutAndChunk(ctx);
