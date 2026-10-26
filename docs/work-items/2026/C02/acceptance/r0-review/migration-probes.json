@@ -1,0 +1,132 @@
+{
+  "at": "2026-10-24T06:34:06.093Z",
+  "node": "v24.14.0",
+  "data": "all generated isolated fixtures, no live product",
+  "results": [
+    {
+      "id": "M01",
+      "result": {
+        "ok": true,
+        "backupRef": ".c02/migration-backup/865db894-7b55-488f-aaae-3bbc4ecbdafd",
+        "hashes": {
+          "project.json": "d03c87e5eec9cca14488765ff4ec8f402b7b6c4aa5c3fca3b574cb7419f12ff2",
+          "roles.json": "3521e4761144588ef39567cc25ff0f2a90bef58c6ad17ba4f119fc2139c5c5d3",
+          "nodes.json": "46bc9073200ab1ec608d48912a679a60338e95a02c229f3f4770f710e8f0f7ab"
+        },
+        "issues": []
+      },
+      "actualName": "original",
+      "expected": "reject stale plan and retain later-user-edit"
+    },
+    {
+      "id": "M02",
+      "first": {
+        "ok": false,
+        "error": "WRITE_FAILED"
+      },
+      "afterFirst": [
+        2,
+        null,
+        null
+      ],
+      "second": {
+        "ok": false,
+        "error": "CONFLICT_REQUEST"
+      },
+      "finalVersions": [
+        2,
+        null,
+        null
+      ],
+      "expected": "recover coherent files by original request without overwrite"
+    },
+    {
+      "id": "M03",
+      "result": {
+        "ok": true
+      },
+      "filesWrittenOutsideRoot": [
+        "nodes.json",
+        "project.json",
+        "roles.json"
+      ],
+      "expected": "reject junction without creating files outside root"
+    },
+    {
+      "id": "M04",
+      "issues": [
+        {
+          "file": "roles.json",
+          "code": "MISSING_FILE",
+          "detail": "roles.json 不存在"
+        },
+        {
+          "file": "nodes.json",
+          "code": "MISSING_FILE",
+          "detail": "nodes.json 不存在"
+        }
+      ],
+      "plan": {
+        "from": 2,
+        "needed": false,
+        "blocked": false,
+        "reason": "NO_MIGRATION_NEEDED",
+        "project": {
+          "specVersion": 2,
+          "projectId": "p0",
+          "name": "fixture",
+          "createdAt": "2026-10-20T08:00:00.000Z"
+        },
+        "roles": [],
+        "nodes": [],
+        "changes": []
+      },
+      "expected": "explicit blocked/incomplete, not no migration needed"
+    },
+    {
+      "id": "M05",
+      "result": {
+        "ok": true,
+        "requestId": "9a066f37-b154-42bb-a250-86d3a7b28734",
+        "objectId": "fcec73c6-5c8d-4a12-bf5e-968245003e53",
+        "revision": null,
+        "confirmedAt": "2026-10-24T06:34:04.937Z",
+        "data": {
+          "skipped": false,
+          "created": [
+            ".c01/project.json",
+            ".c01/roles.json",
+            ".c01/nodes.json",
+            "README.md",
+            "docs/collaboration/GOV-test.md",
+            "templates/frontend/README.md",
+            "templates/frontend/page.md",
+            "templates/delivery/COD.md",
+            "templates/delivery/EVD.md",
+            "templates/plan/PLN.md"
+          ]
+        }
+      },
+      "createdDotC01": true,
+      "expected": "SCOPE_DENIED with no writes after revocation"
+    },
+    {
+      "id": "M06",
+      "result": {
+        "ok": true,
+        "requestId": "23831877-f2b7-46f2-9b7b-254325840f24",
+        "objectId": "de06f2ea-dc6b-4759-bcbb-fda7cab0de02",
+        "revision": null,
+        "confirmedAt": "2026-10-24T06:34:06.076Z",
+        "data": {
+          "written": 3,
+          "skipped": false,
+          "reason": "已生成"
+        }
+      },
+      "actualVersion": 2,
+      "actualNodes": 3,
+      "expected": "reject unknown version and keep original bytes"
+    }
+  ]
+}

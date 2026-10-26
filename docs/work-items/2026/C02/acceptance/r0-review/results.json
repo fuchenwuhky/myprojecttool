@@ -1,0 +1,108 @@
+[
+  {
+    "name": "typecheck",
+    "executable": "D:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/typescript/bin/tsc",
+      "--project",
+      "tsconfig.json",
+      "--noEmit"
+    ],
+    "cwd": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\source",
+    "started": "2026-10-24T06:26:23.796Z",
+    "ended": "2026-10-24T06:26:24.647Z",
+    "exit": 0,
+    "signal": null,
+    "error": null,
+    "output": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\typecheck.log"
+  },
+  {
+    "name": "structure",
+    "executable": "D:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/quality/structure.mjs"
+    ],
+    "cwd": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\source",
+    "started": "2026-10-24T06:26:24.649Z",
+    "ended": "2026-10-24T06:26:28.855Z",
+    "exit": 0,
+    "signal": null,
+    "error": null,
+    "output": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\structure.log"
+  },
+  {
+    "name": "doc-links",
+    "executable": "D:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/verification/check-doc-links.mjs",
+      "docs"
+    ],
+    "cwd": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\source",
+    "started": "2026-10-24T06:26:28.861Z",
+    "ended": "2026-10-24T06:26:29.295Z",
+    "exit": 0,
+    "signal": null,
+    "error": null,
+    "output": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\doc-links.log"
+  },
+  {
+    "name": "licenses",
+    "executable": "D:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/evidence/dependencies.mjs"
+    ],
+    "cwd": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\source",
+    "started": "2026-10-24T06:26:29.298Z",
+    "ended": "2026-10-24T06:26:29.830Z",
+    "exit": 0,
+    "signal": null,
+    "error": null,
+    "output": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\licenses.log"
+  },
+  {
+    "name": "build-tests",
+    "executable": "D:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/typescript/bin/tsc",
+      "--project",
+      "tsconfig.json"
+    ],
+    "cwd": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\source",
+    "started": "2026-10-24T06:26:29.834Z",
+    "ended": "2026-10-24T06:26:30.980Z",
+    "exit": 0,
+    "signal": null,
+    "error": null,
+    "output": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\build-tests.log"
+  },
+  {
+    "name": "unit",
+    "executable": "D:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/verification/run-tests.mjs",
+      "unit"
+    ],
+    "cwd": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\source",
+    "started": "2026-10-24T06:26:30.984Z",
+    "ended": "2026-10-24T06:27:38.395Z",
+    "exit": 0,
+    "signal": null,
+    "error": null,
+    "output": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\unit.log"
+  },
+  {
+    "name": "integration",
+    "executable": "D:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/verification/run-tests.mjs",
+      "integration"
+    ],
+    "cwd": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\source",
+    "started": "2026-10-24T06:27:38.397Z",
+    "ended": "2026-10-24T06:30:52.153Z",
+    "exit": 1,
+    "signal": null,
+    "error": null,
+    "output": "C:\\Users\\35539\\AppData\\Local\\Temp\\c02-r0-review-dAmXbG\\integration.log"
+  }
+]

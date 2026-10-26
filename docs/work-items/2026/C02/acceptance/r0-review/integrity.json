@@ -1,0 +1,441 @@
+{
+  "at": "2026-10-24T06:44:00.705Z",
+  "commit": "b104ea158b76b4cc080f202ba02c8f00fda4881c",
+  "proof": "eef3389fa146cc20036198ae1fa8f24f52564beb",
+  "head": "b104ea158b76b4cc080f202ba02c8f00fda4881c",
+  "status": "",
+  "remote": "b104ea158b76b4cc080f202ba02c8f00fda4881c\trefs/heads/backend/C02",
+  "rawLog": {
+    "bytes": 23538,
+    "sha256": "8d4d09cf2821c858505d803ab9bc81dd985b7f58cfeeff819cb0ffbe71656b4f",
+    "matches": true
+  },
+  "snapshots": [
+    {
+      "file": "docs/plans/MPL-0001-总体计划-v0.2.md",
+      "expectedBytes": 12977,
+      "bytes": 12977,
+      "expectedSha256": "c1bb691fde12dfd14aa8ab16afd27dbb553ccfa2bd3e3500d09868654d7b03ef",
+      "sha256": "c1bb691fde12dfd14aa8ab16afd27dbb553ccfa2bd3e3500d09868654d7b03ef",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/plan/PLN-20261022-001-C02-BE-v0.2.md",
+      "expectedBytes": 19185,
+      "bytes": 19185,
+      "expectedSha256": "6180e28b456047bf2e7a591003a29fc1b6583dda82fa23cee844d057171828aa",
+      "sha256": "6180e28b456047bf2e7a591003a29fc1b6583dda82fa23cee844d057171828aa",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/plan/PLN-20261024-001-C02-UI-v0.1.md",
+      "expectedBytes": 7117,
+      "bytes": 7117,
+      "expectedSha256": "b15e03832af4e702494a5fd9cf511d18525b090fc7449cf7809621edef62bf89",
+      "sha256": "b15e03832af4e702494a5fd9cf511d18525b090fc7449cf7809621edef62bf89",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/plan/PLN-20261024-001-C02-ALL-v0.1.md",
+      "expectedBytes": 13304,
+      "bytes": 13304,
+      "expectedSha256": "8d1054af6fe1da2ec5e02eb28db9cdd1fbe6ab88da2be9918744005d332ef8bd",
+      "sha256": "8d1054af6fe1da2ec5e02eb28db9cdd1fbe6ab88da2be9918744005d332ef8bd",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/RMP-20261024-001-C02-核心整改施工路线-v0.1.md",
+      "expectedBytes": 30307,
+      "bytes": 30307,
+      "expectedSha256": "16176dd9c16504e6ea7b8cc2c6b00032e941ac4ee18fca79f9900510b7f045a6",
+      "sha256": "16176dd9c16504e6ea7b8cc2c6b00032e941ac4ee18fca79f9900510b7f045a6",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/CHK-20261022-001-C02-BE-v0.4.md",
+      "expectedBytes": 15064,
+      "bytes": 15064,
+      "expectedSha256": "92e7ff8a64ba931ba20887e2c5a1e1c82f7d8c4838487d83db22893e184fa330",
+      "sha256": "92e7ff8a64ba931ba20887e2c5a1e1c82f7d8c4838487d83db22893e184fa330",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/CHK-20261024-001-C02-UI-v0.1.md",
+      "expectedBytes": 9057,
+      "bytes": 9057,
+      "expectedSha256": "219f8fe148036e1779057cdb1f8a84b9bb07c3a5812258eb4a94e3ecae955020",
+      "sha256": "219f8fe148036e1779057cdb1f8a84b9bb07c3a5812258eb4a94e3ecae955020",
+      "matches": true
+    }
+  ],
+  "blobs": [
+    {
+      "file": "apps/desktop/main/bridge/router.ts",
+      "expectedBytes": 1921,
+      "bytes": 1921,
+      "expectedBlob": "ddbd2b4776f74fa0faccc0b6a2c80d21a3976d33",
+      "blob": "ddbd2b4776f74fa0faccc0b6a2c80d21a3976d33",
+      "matches": true
+    },
+    {
+      "file": "apps/desktop/main/bridge/service-call.ts",
+      "expectedBytes": 1047,
+      "bytes": 1047,
+      "expectedBlob": "ecc722f35cf86a386992b887dcf03b7c6c31a0b5",
+      "blob": "ecc722f35cf86a386992b887dcf03b7c6c31a0b5",
+      "matches": true
+    },
+    {
+      "file": "apps/desktop/main/service-client.ts",
+      "expectedBytes": 5523,
+      "bytes": 5523,
+      "expectedBlob": "f27cbd49018b3257b2fbd65335311e739841f9c1",
+      "blob": "f27cbd49018b3257b2fbd65335311e739841f9c1",
+      "matches": true
+    },
+    {
+      "file": "apps/desktop/main/verification/installed.ts",
+      "expectedBytes": 9951,
+      "bytes": 9951,
+      "expectedBlob": "1442bf1621e55e92aedcfd6cd586f30879adb5c6",
+      "blob": "1442bf1621e55e92aedcfd6cd586f30879adb5c6",
+      "matches": true
+    },
+    {
+      "file": "apps/desktop/main/verification/session.ts",
+      "expectedBytes": 8954,
+      "bytes": 8954,
+      "expectedBlob": "fe92a2a1dfd0bcce858189eb90f2219cf62badb0",
+      "blob": "fe92a2a1dfd0bcce858189eb90f2219cf62badb0",
+      "matches": true
+    },
+    {
+      "file": "apps/desktop/preload/bridge.ts",
+      "expectedBytes": 7963,
+      "bytes": 7963,
+      "expectedBlob": "7ca10e24c1b7cfb99e161d8eb86de4991925ea0f",
+      "blob": "7ca10e24c1b7cfb99e161d8eb86de4991925ea0f",
+      "matches": true
+    },
+    {
+      "file": "apps/desktop/renderer/c02/scripts/live/ui/docs/live-docs.js",
+      "expectedBytes": 10530,
+      "bytes": 10530,
+      "expectedBlob": "bdaf6a65f857675e29281008cacd5145a692bdc1",
+      "blob": "bdaf6a65f857675e29281008cacd5145a692bdc1",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/delivery/R0/COD-20261024-534-C02-BE-R0-Receipt-v0.1.md",
+      "expectedBytes": 5512,
+      "bytes": 5512,
+      "expectedBlob": "2aa003fe49fbb4293eba28d22313800d89649ccd",
+      "blob": "2aa003fe49fbb4293eba28d22313800d89649ccd",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/delivery/R0/COD-20261024-535-C02-BE-R0-v0.1.md",
+      "expectedBytes": 18904,
+      "bytes": 18904,
+      "expectedBlob": "57be9c7911efd0cd564ad8603ba0182eb495349e",
+      "blob": "57be9c7911efd0cd564ad8603ba0182eb495349e",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/delivery/R0/README.md",
+      "expectedBytes": 847,
+      "bytes": 847,
+      "expectedBlob": "130fb4eae82ef11ff7d67ab97b3f1aceb4ecf0cc",
+      "blob": "130fb4eae82ef11ff7d67ab97b3f1aceb4ecf0cc",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/design/ARC-20261024-001-C02-BE-R0-入口与文件责任-v0.1.md",
+      "expectedBytes": 6749,
+      "bytes": 6749,
+      "expectedBlob": "812f42a57ad1ca6fcd3b7841c793cfda3199b1f7",
+      "blob": "812f42a57ad1ca6fcd3b7841c793cfda3199b1f7",
+      "matches": true
+    },
+    {
+      "file": "packages/contracts/common/errors.ts",
+      "expectedBytes": 5341,
+      "bytes": 5341,
+      "expectedBlob": "807bf8bf17a2bd4fa07616c1958a0fad5fb5bfc3",
+      "blob": "807bf8bf17a2bd4fa07616c1958a0fad5fb5bfc3",
+      "matches": true
+    },
+    {
+      "file": "packages/contracts/common/protocol.ts",
+      "expectedBytes": 3700,
+      "bytes": 3700,
+      "expectedBlob": "420b3986c9a4ca68c30ab8cd1fd38db01579128d",
+      "blob": "420b3986c9a4ca68c30ab8cd1fd38db01579128d",
+      "matches": true
+    },
+    {
+      "file": "packages/contracts/common/status.ts",
+      "expectedBytes": 510,
+      "bytes": 510,
+      "expectedBlob": "0ac288b2976d1ee7ec2ea0b7fe2025969b2bc64e",
+      "blob": "0ac288b2976d1ee7ec2ea0b7fe2025969b2bc64e",
+      "matches": true
+    },
+    {
+      "file": "packages/contracts/identity/capabilities.ts",
+      "expectedBytes": 940,
+      "bytes": 940,
+      "expectedBlob": "16474bb9c4d5b2e1627aac8f944fd65ba9b4be4d",
+      "blob": "16474bb9c4d5b2e1627aac8f944fd65ba9b4be4d",
+      "matches": true
+    },
+    {
+      "file": "packages/contracts/project/dotc01.ts",
+      "expectedBytes": 13403,
+      "bytes": 13403,
+      "expectedBlob": "efb6215ab52d427c530133f32ba7e4b6cbc5a352",
+      "blob": "efb6215ab52d427c530133f32ba7e4b6cbc5a352",
+      "matches": true
+    },
+    {
+      "file": "packages/service/docs/read.ts",
+      "expectedBytes": 2089,
+      "bytes": 2089,
+      "expectedBlob": "8237bc6e759f78a7ca27eddcf88c42c4e454a731",
+      "blob": "8237bc6e759f78a7ca27eddcf88c42c4e454a731",
+      "matches": true
+    },
+    {
+      "file": "packages/service/docs/save.ts",
+      "expectedBytes": 8741,
+      "bytes": 8741,
+      "expectedBlob": "b4c7ad3b8e3d6cef64ff95f78f78d48a54f45e71",
+      "blob": "b4c7ad3b8e3d6cef64ff95f78f78d48a54f45e71",
+      "matches": true
+    },
+    {
+      "file": "packages/service/dotc01/migrate.ts",
+      "expectedBytes": 5537,
+      "bytes": 5537,
+      "expectedBlob": "60bf81f646603efaae178532e197fa0fdc8fd4bf",
+      "blob": "60bf81f646603efaae178532e197fa0fdc8fd4bf",
+      "matches": true
+    },
+    {
+      "file": "packages/service/dotc01/scan.ts",
+      "expectedBytes": 1887,
+      "bytes": 1887,
+      "expectedBlob": "9c36c0903955c1a5a7d6b0295ac86bcff12d4203",
+      "blob": "9c36c0903955c1a5a7d6b0295ac86bcff12d4203",
+      "matches": true
+    },
+    {
+      "file": "packages/service/dotc01/spec.ts",
+      "expectedBytes": 4911,
+      "bytes": 4911,
+      "expectedBlob": "c974e9f8347795f27076ae814118df0c09109e7d",
+      "blob": "c974e9f8347795f27076ae814118df0c09109e7d",
+      "matches": true
+    },
+    {
+      "file": "packages/service/init/create.ts",
+      "expectedBytes": 7284,
+      "bytes": 7284,
+      "expectedBlob": "1fec0320e251538056bf3b979fe647a29dc8b60d",
+      "blob": "1fec0320e251538056bf3b979fe647a29dc8b60d",
+      "matches": true
+    },
+    {
+      "file": "packages/service/nodes/tree.ts",
+      "expectedBytes": 2286,
+      "bytes": 2286,
+      "expectedBlob": "fd62ce4177ba22257488d8dc05a18b5daef37a8e",
+      "blob": "fd62ce4177ba22257488d8dc05a18b5daef37a8e",
+      "matches": true
+    },
+    {
+      "file": "packages/service/operations/file-operation.ts",
+      "expectedBytes": 17822,
+      "bytes": 17822,
+      "expectedBlob": "92c99f6ab139cb8aff6e21d8639021741fd09097",
+      "blob": "92c99f6ab139cb8aff6e21d8639021741fd09097",
+      "matches": true
+    },
+    {
+      "file": "packages/service/operations/result.ts",
+      "expectedBytes": 7947,
+      "bytes": 7947,
+      "expectedBlob": "c39aa3411280b8caeb4e5f80e931e58f9f51808e",
+      "blob": "c39aa3411280b8caeb4e5f80e931e58f9f51808e",
+      "matches": true
+    },
+    {
+      "file": "packages/service/permissions/context.ts",
+      "expectedBytes": 2510,
+      "bytes": 2510,
+      "expectedBlob": "2f29c8b66a99ed0358ace8a424e312cb1c693dea",
+      "blob": "2f29c8b66a99ed0358ace8a424e312cb1c693dea",
+      "matches": true
+    },
+    {
+      "file": "packages/service/permissions/rows.ts",
+      "expectedBytes": 6307,
+      "bytes": 6307,
+      "expectedBlob": "c89bed348a32f5393e7e6b6326b8302ce6bf4f34",
+      "blob": "c89bed348a32f5393e7e6b6326b8302ce6bf4f34",
+      "matches": true
+    },
+    {
+      "file": "packages/service/runtime/dispatch.ts",
+      "expectedBytes": 27754,
+      "bytes": 27754,
+      "expectedBlob": "a28b8379e3a1bd278bfd3ce3ba5f68250b8db792",
+      "blob": "a28b8379e3a1bd278bfd3ce3ba5f68250b8db792",
+      "matches": true
+    },
+    {
+      "file": "packages/service/runtime/entry.ts",
+      "expectedBytes": 5333,
+      "bytes": 5333,
+      "expectedBlob": "61932147f99fb4d387c92fef08973dc70d6a7c63",
+      "blob": "61932147f99fb4d387c92fef08973dc70d6a7c63",
+      "matches": true
+    },
+    {
+      "file": "packages/service/storage/migrations/schema.ts",
+      "expectedBytes": 11159,
+      "bytes": 11159,
+      "expectedBlob": "101e7cc957017b758afa91da40bf9b1e15dfde82",
+      "blob": "101e7cc957017b758afa91da40bf9b1e15dfde82",
+      "matches": true
+    },
+    {
+      "file": "scripts/quality/policy.json",
+      "expectedBytes": 3191,
+      "bytes": 3191,
+      "expectedBlob": "ae2841d2f41572e483e3bb814434fbddd9a09841",
+      "blob": "ae2841d2f41572e483e3bb814434fbddd9a09841",
+      "matches": true
+    },
+    {
+      "file": "scripts/quality/structure.mjs",
+      "expectedBytes": 3110,
+      "bytes": 3110,
+      "expectedBlob": "bddb27ae7ca7a7cfcdc91457b3453613003f6d0b",
+      "blob": "bddb27ae7ca7a7cfcdc91457b3453613003f6d0b",
+      "matches": true
+    },
+    {
+      "file": "scripts/verification/run-tests.mjs",
+      "expectedBytes": 2059,
+      "bytes": 2059,
+      "expectedBlob": "6d7f9f801d455dac5987bde058500aecf8232755",
+      "blob": "6d7f9f801d455dac5987bde058500aecf8232755",
+      "matches": true
+    },
+    {
+      "file": "tests/contracts/bridge-router.cases.ts",
+      "expectedBytes": 6466,
+      "bytes": 6466,
+      "expectedBlob": "b7e16c37e5090e75e5e90973e14c21e3b65821fb",
+      "blob": "b7e16c37e5090e75e5e90973e14c21e3b65821fb",
+      "matches": true
+    },
+    {
+      "file": "tests/contracts/envelope.cases.ts",
+      "expectedBytes": 1865,
+      "bytes": 1865,
+      "expectedBlob": "64fcf65ccf274391f2c831e8dbbac76ea2caa9bd",
+      "blob": "64fcf65ccf274391f2c831e8dbbac76ea2caa9bd",
+      "matches": true
+    },
+    {
+      "file": "tests/service/collector/discovery.test.ts",
+      "expectedBytes": 12506,
+      "bytes": 12506,
+      "expectedBlob": "1a593d00fb6a4f44bc133ef5c61de9a08e0cb28f",
+      "blob": "1a593d00fb6a4f44bc133ef5c61de9a08e0cb28f",
+      "matches": true
+    },
+    {
+      "file": "tests/service/collector/gates.test.ts",
+      "expectedBytes": 26782,
+      "bytes": 26782,
+      "expectedBlob": "c41b6e867fd533ad6393110a642a963d6cb92d94",
+      "blob": "c41b6e867fd533ad6393110a642a963d6cb92d94",
+      "matches": true
+    },
+    {
+      "file": "tests/service/contract/operations.test.ts",
+      "expectedBytes": 13949,
+      "bytes": 13949,
+      "expectedBlob": "90358e441b7d8abde18bc2c8850dacd8c9d8941c",
+      "blob": "90358e441b7d8abde18bc2c8850dacd8c9d8941c",
+      "matches": true
+    },
+    {
+      "file": "tests/service/docs/README.md",
+      "expectedBytes": 160,
+      "bytes": 160,
+      "expectedBlob": "12f511d1923b703c9d8dfa3fbf5c47186da85e01",
+      "blob": "12f511d1923b703c9d8dfa3fbf5c47186da85e01",
+      "matches": true
+    },
+    {
+      "file": "tests/service/docs/save.test.ts",
+      "expectedBytes": 11155,
+      "bytes": 11155,
+      "expectedBlob": "4e34c55559008ac23c077921b694cab984aaea30",
+      "blob": "4e34c55559008ac23c077921b694cab984aaea30",
+      "matches": true
+    },
+    {
+      "file": "tests/service/dotc01/migration.test.ts",
+      "expectedBytes": 4379,
+      "bytes": 4379,
+      "expectedBlob": "ef7f506dc3e0a1cbb653367d87ef4bf3a5f4ecb8",
+      "blob": "ef7f506dc3e0a1cbb653367d87ef4bf3a5f4ecb8",
+      "matches": true
+    },
+    {
+      "file": "tests/service/dotc01/scan.test.ts",
+      "expectedBytes": 1879,
+      "bytes": 1879,
+      "expectedBlob": "51abb8eb779ec86b6c40077c1235683a7cc1698f",
+      "blob": "51abb8eb779ec86b6c40077c1235683a7cc1698f",
+      "matches": true
+    },
+    {
+      "file": "tests/service/dotc01/spec.test.ts",
+      "expectedBytes": 5789,
+      "bytes": 5789,
+      "expectedBlob": "7c5bbd812cd1aecd034f7f813315f31c11d73eaa",
+      "blob": "7c5bbd812cd1aecd034f7f813315f31c11d73eaa",
+      "matches": true
+    },
+    {
+      "file": "tests/service/harness.ts",
+      "expectedBytes": 10403,
+      "bytes": 10403,
+      "expectedBlob": "6e27a73bcc1b4e27684f7a84777093246e566622",
+      "blob": "6e27a73bcc1b4e27684f7a84777093246e566622",
+      "matches": true
+    },
+    {
+      "file": "tests/service/recovery/process.test.ts",
+      "expectedBytes": 6864,
+      "bytes": 6864,
+      "expectedBlob": "3aaf8716750d37c0b5376ce46887ef08411f7f74",
+      "blob": "3aaf8716750d37c0b5376ce46887ef08411f7f74",
+      "matches": true
+    },
+    {
+      "file": "tests/service/verification/scale.test.ts",
+      "expectedBytes": 2975,
+      "bytes": 2975,
+      "expectedBlob": "17079d9d6c9adb110373324899c182669503246e",
+      "blob": "17079d9d6c9adb110373324899c182669503246e",
+      "matches": true
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+
+> myprojecttool@0.1.0-internal.10 typecheck
+> tsc --project tsconfig.json --noEmit
+
+
+EXIT:0

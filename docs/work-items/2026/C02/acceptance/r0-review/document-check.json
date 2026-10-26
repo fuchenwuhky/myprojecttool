@@ -1,0 +1,261 @@
+{
+  "at": "2026-10-24T07:19:20.407Z",
+  "scope": "20 planning documents, original archive evidence and seven approved snapshots; excludes unknown .c01 and live data",
+  "documents": [
+    {
+      "file": "AGENTS.md",
+      "bytes": 72902,
+      "sha256": "1f8542be8c41400376790b22ba192155fd1f07976723578d16b3ba1ae7f6a43d"
+    },
+    {
+      "file": "README.md",
+      "bytes": 6291,
+      "sha256": "f954cfbaed6f423f101c8fd016186f47e5b9cfb11739d2816b3fe1c59c132a5d"
+    },
+    {
+      "file": "docs/README.md",
+      "bytes": 4323,
+      "sha256": "837f484383600ee259fe72917771b6c768f7e6e582a1d31e4e10a62481aee8bc"
+    },
+    {
+      "file": "docs/decisions/README.md",
+      "bytes": 15624,
+      "sha256": "d297886b67bbb8c5de9a466fd8e6635754012a9daf0b2cc73d639a5d6adabcfe"
+    },
+    {
+      "file": "docs/plans/README.md",
+      "bytes": 4337,
+      "sha256": "ff7ac4be8b7b1bcc20c2a31d76672e74cc09e7fbf013f3fd74e7791e379f849f"
+    },
+    {
+      "file": "docs/research/README.md",
+      "bytes": 5239,
+      "sha256": "02f4eace5bbd5c751ba614ac12ed3191ad4b445757c8fc9d91336d9587d63123"
+    },
+    {
+      "file": "docs/work-items/2026/README.md",
+      "bytes": 1844,
+      "sha256": "6155de2162416df52683ec5ec0ded12541af6e0a05499ec1eddb27fddd7f86df"
+    },
+    {
+      "file": "docs/work-items/2026/C02/README.md",
+      "bytes": 9496,
+      "sha256": "4187e9df6bb204c487c4836d9bbff13941215df7c552653b39c50e53c9ce0d01"
+    },
+    {
+      "file": "docs/work-items/2026/C02/acceptance/README.md",
+      "bytes": 5535,
+      "sha256": "5c53ae91ed048a5c322c59d9fbd75dbc37e388addcc6a15e479e6d6a79848644"
+    },
+    {
+      "file": "docs/work-items/2026/C02/handoff/README.md",
+      "bytes": 7313,
+      "sha256": "2445f576b01a7612d0eef8442ac58c85f7807fda98b102503e75a913b46f2964"
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/README.md",
+      "bytes": 8500,
+      "sha256": "2017ef60becc78f170822e01fcd75bced66b042220680e5b384e7a6555d9183f"
+    },
+    {
+      "file": "docs/work-items/2026/C02/design/README.md",
+      "bytes": 4065,
+      "sha256": "c21a4909a86b25f4c030c336214590ee4a65d409b1800502cc2632682aab7f96"
+    },
+    {
+      "file": "docs/work-items/2026/C02/plan/README.md",
+      "bytes": 4686,
+      "sha256": "c2a1986e17fdc18fa85cb08bdae9a23161a23c92eac85a62ab547433dc365285"
+    },
+    {
+      "file": "docs/work-items/2026/C02/acceptance/ACC-20261024-001-C02-BE-R0独立复核-v1.0.md",
+      "bytes": 16660,
+      "sha256": "a5eb1d76c114133595dc7bd3d40200ca7fb4b1d62cd691d288357bf37e76ec6c"
+    },
+    {
+      "file": "docs/work-items/2026/C02/acceptance/r0-review/README.md",
+      "bytes": 6120,
+      "sha256": "97f32b3c11b0ee30b52f25c3f02d8ee84b5571e822beed41f3436d8b5dfa11bf"
+    },
+    {
+      "file": "docs/work-items/2026/C02/rework/RWK-20261024-001-C02-BE-R0原范围返工-v1.0.md",
+      "bytes": 6406,
+      "sha256": "430d4f65e311550ce3af903ed54dc401caffc7c566e7c93884e403b258297fe1"
+    },
+    {
+      "file": "docs/work-items/2026/C02/rework/README.md",
+      "bytes": 911,
+      "sha256": "3926cc19ebe2326fc3435df7a8a15364018582051279862cf00770e274130953"
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/RMP-20261024-002-C02-BE-R0返工路线-v1.0.md",
+      "bytes": 7962,
+      "sha256": "e12642fb7cf590cae70621f7dc7df7ae18c538ad8606e5e7afd2f1435c3bc5f5"
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/CHK-20261022-001-C02-BE-v0.5.md",
+      "bytes": 5971,
+      "sha256": "2df6ee392888f8d01ceb713e777b037fe5e998ab3ec9e1f4113c2be866289930"
+    },
+    {
+      "file": "docs/work-items/2026/C02/handoff/STA-20261024-004-C02-BE-R0返工交接-v1.0.md",
+      "bytes": 7078,
+      "sha256": "469e9c80132acae26c36803bc2ef9687faf1e59f439e1f1557b5553c5a4906ce"
+    }
+  ],
+  "localLinkCount": 564,
+  "brokenLinks": [],
+  "secretFindings": [],
+  "archive": [
+    {
+      "name": "COD-20261024-534-C02-BE-R0-Receipt-v0.1.md",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "COD-20261024-535-C02-BE-R0-v0.1.md",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "EVD-20261024-003-C02-BE-R0-v0.1.md",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "archive-review.cjs",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "build-tests.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "delivery-r0-final.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "doc-links.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "file-probes.json",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "file-probes.mjs",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "integration.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "integrity.json",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "licenses.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "migration-probes.json",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "migration-probes.mjs",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "quality-audit.json",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "quality-audit.mjs",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "results.json",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "run-review.cjs",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "source-secret-scan.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "source.tar",
+      "localMatch": true,
+      "gitCopyMatch": null
+    },
+    {
+      "name": "structure.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "typecheck.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    },
+    {
+      "name": "unit.log",
+      "localMatch": true,
+      "gitCopyMatch": true
+    }
+  ],
+  "snapshots": [
+    {
+      "file": "docs/plans/MPL-0001-总体计划-v0.2.md",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/plan/PLN-20261022-001-C02-BE-v0.2.md",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/plan/PLN-20261024-001-C02-UI-v0.1.md",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/plan/PLN-20261024-001-C02-ALL-v0.1.md",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/RMP-20261024-001-C02-核心整改施工路线-v0.1.md",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/CHK-20261022-001-C02-BE-v0.4.md",
+      "matches": true
+    },
+    {
+      "file": "docs/work-items/2026/C02/route/CHK-20261024-001-C02-UI-v0.1.md",
+      "matches": true
+    }
+  ],
+  "planningBranch": "docs/position-reset-20261024",
+  "planningHead": "3217bb4dc7cefbdeb0fee7fbfd1a364e05e6fb75",
+  "backendHead": "b104ea158b76b4cc080f202ba02c8f00fda4881c",
+  "backendStatus": "",
+  "gitOperations": "no stage, commit, push or merge"
+}

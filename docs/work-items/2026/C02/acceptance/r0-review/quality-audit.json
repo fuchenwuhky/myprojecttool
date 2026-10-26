@@ -1,0 +1,990 @@
+{
+  "at": "2026-10-24T06:35:14.698Z",
+  "fixedSource": "b104ea158b76b4cc080f202ba02c8f00fda4881c",
+  "method": "read-only direct inspector, unchanged policy; Git blob comparison to cited e225baa",
+  "summary": {
+    "skippedFiles": 8,
+    "over500": 4,
+    "astIssues": 146,
+    "citedPathAbsent": 4,
+    "citedBytesEqual": 0
+  },
+  "rows": [
+    {
+      "file": "apps/desktop/renderer/c02/scripts/app.js",
+      "oldPath": "design-draft/c02/scripts/app.js",
+      "oldExists": true,
+      "sameGitBlobBytes": false,
+      "lines": 2002,
+      "lineLimitViolated": true,
+      "functions": 122,
+      "issues": [
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 59,
+          "rule": "function-lines",
+          "actual": 66,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 59,
+          "rule": "function-complexity",
+          "actual": 18,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 103,
+          "rule": "function-complexity",
+          "actual": 12,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 103,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 187,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 198,
+          "rule": "function-complexity",
+          "actual": 13,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 224,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 255,
+          "rule": "function-lines",
+          "actual": 110,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 255,
+          "rule": "function-complexity",
+          "actual": 29,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 371,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 384,
+          "rule": "function-lines",
+          "actual": 79,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 420,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 474,
+          "rule": "function-lines",
+          "actual": 65,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 490,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 491,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 492,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 516,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 518,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 535,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 566,
+          "rule": "function-complexity",
+          "actual": 21,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 586,
+          "rule": "function-lines",
+          "actual": 62,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 586,
+          "rule": "function-complexity",
+          "actual": 18,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 586,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 600,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 656,
+          "rule": "function-lines",
+          "actual": 87,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 658,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 661,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 683,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 685,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 700,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 702,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 720,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 778,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 840,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 846,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 854,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 858,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 881,
+          "rule": "function-lines",
+          "actual": 185,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 881,
+          "rule": "function-complexity",
+          "actual": 19,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 883,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 999,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1034,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1058,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1059,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1081,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1103,
+          "rule": "function-lines",
+          "actual": 69,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1117,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1126,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1183,
+          "rule": "function-lines",
+          "actual": 82,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1183,
+          "rule": "function-complexity",
+          "actual": 17,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1198,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1205,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1228,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1247,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1274,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1279,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1290,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1295,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1315,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1366,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1371,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1379,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1392,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1403,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1412,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1427,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1437,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1440,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1443,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1448,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1451,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1454,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1467,
+          "rule": "function-lines",
+          "actual": 64,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1517,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1524,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1545,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1561,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1615,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1689,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1690,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1694,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1699,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1706,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1732,
+          "rule": "function-lines",
+          "actual": 98,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1764,
+          "rule": "function-lines",
+          "actual": 65,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1764,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1881,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1882,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1889,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1894,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1901,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1907,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1929,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1935,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1940,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1944,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1945,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1947,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1952,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1963,
+          "rule": "description"
+        }
+      ],
+      "warnings": [
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 59,
+          "rule": "function-target",
+          "actual": 66
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 139,
+          "rule": "function-target",
+          "actual": 41
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 255,
+          "rule": "function-target",
+          "actual": 110
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 384,
+          "rule": "function-target",
+          "actual": 79
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 474,
+          "rule": "function-target",
+          "actual": 65
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 586,
+          "rule": "function-target",
+          "actual": 62
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 656,
+          "rule": "function-target",
+          "actual": 87
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 683,
+          "rule": "function-target",
+          "actual": 57
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 881,
+          "rule": "function-target",
+          "actual": 185
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1103,
+          "rule": "function-target",
+          "actual": 69
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1183,
+          "rule": "function-target",
+          "actual": 82
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1313,
+          "rule": "function-target",
+          "actual": 43
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1467,
+          "rule": "function-target",
+          "actual": 64
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1583,
+          "rule": "function-target",
+          "actual": 59
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1732,
+          "rule": "function-target",
+          "actual": 98
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/app.js",
+          "line": 1764,
+          "rule": "function-target",
+          "actual": 65
+        }
+      ]
+    },
+    {
+      "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+      "oldPath": "design-draft/c02/scripts/content-view.js",
+      "oldExists": false,
+      "sameGitBlobBytes": null,
+      "lines": 178,
+      "lineLimitViolated": false,
+      "functions": 38,
+      "issues": [
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 1,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 7,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 12,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 16,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 22,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 26,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 27,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 28,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 29,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 31,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 32,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 33,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 34,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 35,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 36,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 38,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 44,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 44,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 45,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 46,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 47,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 53,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 55,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 66,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 86,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 87,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 91,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 91,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 92,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 100,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 103,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 104,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 112,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 127,
+          "rule": "function-complexity",
+          "actual": 11,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 127,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 129,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 150,
+          "rule": "function-complexity",
+          "actual": 13,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 150,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 152,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/content-view.js",
+          "line": 167,
+          "rule": "description"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "file": "apps/desktop/renderer/c02/scripts/git-view.js",
+      "oldPath": "design-draft/c02/scripts/git-view.js",
+      "oldExists": false,
+      "sameGitBlobBytes": null,
+      "lines": 301,
+      "lineLimitViolated": false,
+      "functions": 24,
+      "issues": [
+        {
+          "file": "apps/desktop/renderer/c02/scripts/git-view.js",
+          "line": 33,
+          "rule": "function-complexity",
+          "actual": 14,
+          "limit": 10
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/git-view.js",
+          "line": 55,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/git-view.js",
+          "line": 276,
+          "rule": "description"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "file": "apps/desktop/renderer/c02/scripts/markdown.js",
+      "oldPath": "design-draft/c02/scripts/markdown.js",
+      "oldExists": false,
+      "sameGitBlobBytes": null,
+      "lines": 299,
+      "lineLimitViolated": false,
+      "functions": 26,
+      "issues": [
+        {
+          "file": "apps/desktop/renderer/c02/scripts/markdown.js",
+          "line": 2,
+          "rule": "function-lines",
+          "actual": 241,
+          "limit": 60
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/markdown.js",
+          "line": 2,
+          "rule": "description"
+        },
+        {
+          "file": "apps/desktop/renderer/c02/scripts/markdown.js",
+          "line": 212,
+          "rule": "function-complexity",
+          "actual": 13,
+          "limit": 10
+        }
+      ],
+      "warnings": [
+        {
+          "file": "apps/desktop/renderer/c02/scripts/markdown.js",
+          "line": 2,
+          "rule": "function-target",
+          "actual": 241
+        }
+      ]
+    },
+    {
+      "file": "apps/desktop/renderer/c02/scripts/data/mock-data.js",
+      "oldPath": "design-draft/c02/scripts/mock-data.js",
+      "oldExists": true,
+      "sameGitBlobBytes": false,
+      "lines": 1037,
+      "lineLimitViolated": true,
+      "functions": 0,
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "file": "apps/desktop/renderer/c02/styles/base.css",
+      "oldPath": "design-draft/c02/styles/base.css",
+      "oldExists": true,
+      "sameGitBlobBytes": false,
+      "lines": 583,
+      "lineLimitViolated": true,
+      "functions": 0,
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "file": "apps/desktop/renderer/c02/styles/views.css",
+      "oldPath": "design-draft/c02/styles/views.css",
+      "oldExists": true,
+      "sameGitBlobBytes": false,
+      "lines": 1358,
+      "lineLimitViolated": true,
+      "functions": 0,
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "file": "apps/desktop/renderer/c02/styles/git-view.css",
+      "oldPath": "design-draft/c02/styles/git-view.css",
+      "oldExists": false,
+      "sameGitBlobBytes": null,
+      "lines": 411,
+      "lineLimitViolated": false,
+      "functions": 0,
+      "issues": [],
+      "warnings": []
+    }
+  ]
+}

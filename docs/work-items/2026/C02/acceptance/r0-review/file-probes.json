@@ -1,0 +1,211 @@
+{
+  "at": "2026-10-24T06:34:34.129Z",
+  "node": "v24.14.0",
+  "fixtures": "isolated generated files and SQLite only; no live product",
+  "results": [
+    {
+      "id": "F01",
+      "result": {
+        "ok": true,
+        "requestId": "971a2d20-50b7-4731-9562-dd40904dc814",
+        "objectId": "docs/a.md",
+        "revision": null,
+        "confirmedAt": "2026-10-24T06:34:24.280Z",
+        "data": {
+          "path": "docs/a.md",
+          "bytes": 2,
+          "sha256": "fb04dcb6970e4c3d1873de51fd5a50d7bb46b3383113602665c350ec40b5f990",
+          "previousSha256": "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe",
+          "backupRef": ".c02/file-backup/971a2d20-50b7-4731-9562-dd40904dc814.bak",
+          "operationState": "saved"
+        }
+      },
+      "outsideFiles": [
+        "971a2d20-50b7-4731-9562-dd40904dc814.bak"
+      ],
+      "expected": "reject before backup outside root"
+    },
+    {
+      "id": "F02",
+      "injection": "staged",
+      "result": {
+        "ok": true,
+        "requestId": "de0127b5-3c8e-412a-9cc4-bbbc81475317",
+        "objectId": "docs/a.md",
+        "revision": null,
+        "confirmedAt": "2026-10-24T06:34:25.223Z",
+        "data": {
+          "path": "docs/a.md",
+          "bytes": 2,
+          "sha256": "fb04dcb6970e4c3d1873de51fd5a50d7bb46b3383113602665c350ec40b5f990",
+          "previousSha256": "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe",
+          "backupRef": ".c02/file-backup/de0127b5-3c8e-412a-9cc4-bbbc81475317.bak",
+          "operationState": "saved"
+        }
+      },
+      "actual": "v2",
+      "expected": "retain later-user-edit"
+    },
+    {
+      "id": "F03",
+      "injection": "replaced",
+      "result": {
+        "ok": false,
+        "requestId": "9d66d9d0-0429-49b7-97e5-d18dab316423",
+        "error": "STORAGE_UNAVAILABLE",
+        "message": "保存不可用或写入未完成。",
+        "impact": "没有回复成功，已确认记录可能保持不变。",
+        "retryable": true,
+        "nextStep": "保留现场，用原请求编号查询结果后再重试；数据目录与数据库文件保持原样，需要时用最近的一致快照恢复，不要删除或重建。",
+        "confirmedAt": "2026-10-24T06:34:26.109Z"
+      },
+      "actual": "v1",
+      "expected": "retain later-user-edit"
+    },
+    {
+      "id": "F04",
+      "beforeExists": true,
+      "result": {
+        "ok": false,
+        "requestId": "86a73c2c-d57a-44b8-9fb8-13b8d287cee7",
+        "error": "STORAGE_UNAVAILABLE",
+        "message": "保存不可用或写入未完成。",
+        "impact": "没有回复成功，已确认记录可能保持不变。",
+        "retryable": true,
+        "nextStep": "保留现场，用原请求编号查询结果后再重试；数据目录与数据库文件保持原样，需要时用最近的一致快照恢复，不要删除或重建。",
+        "confirmedAt": "2026-10-24T06:34:27.184Z"
+      },
+      "afterExists": false,
+      "stage": "failed",
+      "expected": "deny recovery after revocation without deleting temp or settling result"
+    },
+    {
+      "id": "F05",
+      "result": {
+        "ok": false,
+        "requestId": "1cfe565e-f8e3-4596-bc87-e0739dd4d211",
+        "error": "STORAGE_UNAVAILABLE",
+        "message": "保存不可用或写入未完成。",
+        "impact": "没有回复成功，已确认记录可能保持不变。",
+        "retryable": true,
+        "nextStep": "保留现场，用原请求编号查询结果后再重试；数据目录与数据库文件保持原样，需要时用最近的一致快照恢复，不要删除或重建。",
+        "confirmedAt": "2026-10-24T06:34:28.348Z"
+      },
+      "stage": "failed",
+      "expected": "CONFLICT_REQUEST without settling original operation"
+    },
+    {
+      "id": "F06",
+      "injected": true,
+      "stageBefore": "staged",
+      "actual": "v2",
+      "result": {
+        "ok": false,
+        "requestId": "cbc0c143-a7ff-469b-91a5-af0510f69761",
+        "error": "STORAGE_UNAVAILABLE",
+        "message": "保存不可用或写入未完成。",
+        "impact": "没有回复成功，已确认记录可能保持不变。",
+        "retryable": true,
+        "nextStep": "保留现场，用原请求编号查询结果后再重试；数据目录与数据库文件保持原样，需要时用最近的一致快照恢复，不要删除或重建。",
+        "confirmedAt": "2026-10-24T06:34:29.597Z"
+      },
+      "expected": "recognize v2 already written from actual hash"
+    },
+    {
+      "id": "F07",
+      "result": {
+        "ok": true,
+        "requestId": "75fadb64-77f9-42f6-b6d2-596fc6251a6b",
+        "objectId": "docs/a.md",
+        "revision": null,
+        "confirmedAt": "2026-10-24T06:34:30.663Z"
+      },
+      "resultHasData": true,
+      "dataIsUndefined": true,
+      "journalBackup": ".c02/file-backup/75fadb64-77f9-42f6-b6d2-596fc6251a6b.bak",
+      "storedResult": {
+        "path": "docs/a.md",
+        "bytes": 2,
+        "sha256": "fb04dcb6970e4c3d1873de51fd5a50d7bb46b3383113602665c350ec40b5f990",
+        "previousSha256": "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe",
+        "backupRef": null,
+        "operationState": "saved"
+      },
+      "expected": "success includes path/hash/actual backup reference"
+    },
+    {
+      "id": "F08",
+      "registrationOk": true,
+      "grant": {
+        "purpose": "project-root"
+      },
+      "result": {
+        "ok": false,
+        "requestId": "6916b238-2db3-4353-915a-b1b32e9091ef",
+        "error": "SCOPE_DENIED",
+        "message": "对象不属于当前项目、任务或已授权目录范围。",
+        "impact": "本次操作没有执行，其他任务的数据未被改动。",
+        "retryable": false,
+        "nextStep": "核对项目、任务与目录授权后再提交。",
+        "confirmedAt": "2026-10-24T06:34:31.681Z"
+      },
+      "expected": "properly authorized registered project can save valid document"
+    },
+    {
+      "id": "F09",
+      "first": {
+        "ok": true,
+        "requestId": "c56e6c76-597e-4b10-b50d-9171ef2fbec9",
+        "objectId": "docs/a.md",
+        "revision": null,
+        "confirmedAt": "2026-10-24T06:34:32.744Z",
+        "data": {
+          "path": "docs/a.md",
+          "bytes": 2,
+          "sha256": "fb04dcb6970e4c3d1873de51fd5a50d7bb46b3383113602665c350ec40b5f990",
+          "previousSha256": "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe",
+          "backupRef": ".c02/file-backup/c56e6c76-597e-4b10-b50d-9171ef2fbec9.bak",
+          "operationState": "saved"
+        }
+      },
+      "second": {
+        "ok": true,
+        "requestId": "c56e6c76-597e-4b10-b50d-9171ef2fbec9",
+        "objectId": "docs/a.md",
+        "revision": null,
+        "confirmedAt": "2026-10-24T06:34:32.743Z",
+        "data": {
+          "path": "docs/a.md",
+          "bytes": 2,
+          "sha256": "fb04dcb6970e4c3d1873de51fd5a50d7bb46b3383113602665c350ec40b5f990",
+          "previousSha256": "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe",
+          "backupRef": ".c02/file-backup/c56e6c76-597e-4b10-b50d-9171ef2fbec9.bak",
+          "operationState": "saved"
+        }
+      },
+      "auditCounts": [
+        0,
+        1,
+        2
+      ],
+      "expected": "one audit event per committed request, including replay"
+    },
+    {
+      "id": "F10",
+      "result": {
+        "ok": false,
+        "requestId": "9a1ef95c-dfa1-49b7-a2ad-aef1eae60486",
+        "error": "SCOPE_DENIED",
+        "message": "对象不属于当前项目、任务或已授权目录范围。",
+        "impact": "本次操作没有执行，其他任务的数据未被改动。",
+        "retryable": false,
+        "nextStep": "核对项目、任务与目录授权后再提交。",
+        "confirmedAt": "2026-10-24T06:34:34.071Z"
+      },
+      "outsideFiles": [
+        "a.md.9a1ef95c-dfa1-49b7-a2ad-aef1eae60486.tmp"
+      ],
+      "expected": "no temporary write after parent junction swap"
+    }
+  ]
+}
