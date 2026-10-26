@@ -59,7 +59,7 @@ async function verifyProjectSelectBatch(ctx) {
 /** 校验跨项目切换后折线图与工序列表无上一项目残留。 */
 async function verifyProjectSwitching(ctx) {
   const { evaluate, check } = ctx;
-  await evaluate(`switchProject('proj-beta'); setNodeTreeViewMode('linegraph');`);
+  await evaluate(`switchProject('proj-beta'); handleNodeTreeTimeFilter('month'); setNodeTreeViewMode('linegraph');`);
   await check('Switched project (proj-beta) graph & list only show proj-beta content', `(()=>{
     const graphDots = [...document.querySelectorAll('.line-node-dot')].map(e => e.id);
     const graphOk = graphDots.length === 2 && graphDots.includes('line-dot-ECOMM-001') && graphDots.includes('line-dot-ECOMM-002');
@@ -222,15 +222,17 @@ async function verifyArtifactsViewChecks(ctx) {
   })()`);
   if (capture) await capture('S17-01-artifacts-markdown-reader-1280.png');
   await evaluate(`toggleCalendarPopover('artifacts')`);
-  await check('Artifacts view STA-012: month popover shows 4 heatmap tiers, prev/next month nav, 回到今天', `(()=>{
+  await check('Artifacts view STA-20261026-001: calendar popover black/gray days without blue tiers or legend hint', `(()=>{
     const pop = document.querySelector('#calendar-popover-panel');
     const navLabel = document.querySelector('.cal-current-label')?.textContent.trim();
     const hasTodayBtn = !!document.querySelector('.cal-today-btn');
-    const hasTier0 = !!pop?.querySelector('.tier-0');
-    const hasTier3 = !!pop?.querySelector('.tier-3');
+    const hasDataDays = pop?.querySelectorAll('.calendar-day.has-data').length;
+    const noDataDays = pop?.querySelectorAll('.calendar-day.no-data').length;
+    const hasTiers = !!pop?.querySelector('.tier-0, .tier-1, .tier-2, .tier-3');
+    const hasLegend = !!pop?.querySelector('.calendar-legend-hint');
     toggleCalendarPopover('artifacts');
-    const pass = !!pop && navLabel === '2026年 10月' && hasTodayBtn && hasTier0 && hasTier3;
-    return { pass, navLabel, hasTodayBtn, hasTier0, hasTier3 };
+    const pass = !!pop && navLabel === '2026年 10月' && hasTodayBtn && hasDataDays >= 5 && noDataDays >= 10 && !hasTiers && !hasLegend;
+    return { pass, navLabel, hasTodayBtn, hasDataDays, noDataDays, hasTiers, hasLegend };
   })()`);
   await evaluate(`(()=>{ previewArtifact('ART-VIS-003'); })()`);
   await check('Artifacts view: test record renders passed/failed summary stats & log box', `(()=>{
@@ -282,9 +284,9 @@ async function verifySettingsViewChecks(ctx) {
   })()`);
 }
 
-/** 校验 STA-008/011/012 首页、工序图缩放与边缘防切断。 */
-async function verifySta008WorkbenchAndNodeTree(ctx) {
-  const { load, evaluate, check, capture } = ctx;
+/** 校验 STA-008/012 首页看板与角色泳道。 */
+async function verifySta008Workbench(ctx) {
+  const { load, evaluate, check } = ctx;
   await load('workbench', 1280);
   await evaluate(`switchProject('proj-vision')`);
   await check('STA-008 & STA-012: workbench role row consistency, kanban 1 task/role, date filter', `(()=>{
@@ -296,6 +298,11 @@ async function verifySta008WorkbenchAndNodeTree(ctx) {
     const weekMatch = matchesNodeTime(vis07.period, 'week');
     return { pass: hasRoleRow && todayMatch && weekMatch, hasRoleRow, todayMatch, weekMatch };
   })()`);
+}
+
+/** 校验 STA-011/013/STA-20261026-001 工序图时间范围、超出范围点线直接省略与首屏防切断。 */
+async function verifySta013NodeTreeTimeScopeAndGraph(ctx) {
+  const { evaluate, check, capture } = ctx;
   await evaluate(`navigateTo('nodetree')`);
   await check('STA-011 & STA-013: nodetree opens on week, night shift in view, subtitle range, lines present', `(()=>{
     const timeSelect = document.querySelector('#nodetree-time-filter');
@@ -327,7 +334,15 @@ async function verifySta008WorkbenchAndNodeTree(ctx) {
     const vis07In = d07.left >= cr.left && d07.right <= cr.right;
     return { pass: dots === 7 && vis07In, dots, vis07In };
   })()`);
-  await evaluate(`handleNodeTreeTimeFilter('week')`);
+  await evaluate(`handleNodeTreeTimeFilter('today');`);
+  await check('STA-20261026-001: out-of-scope nodes and lines directly omitted, no faint color', `(()=>{
+    const dots = document.querySelectorAll('.line-node-dot');
+    const filteredOut = document.querySelectorAll('.filtered-out');
+    const lines = document.querySelectorAll('.graph-polyline').length;
+    const onlyVis07 = dots.length === 1 && dots[0].id === 'line-dot-VIS-07';
+    return { pass: onlyVis07 && filteredOut.length === 0 && lines === 0, dots: dots.length, filteredOut: filteredOut.length, lines };
+  })()`);
+  await evaluate(`handleNodeTreeTimeFilter('week');`);
   await evaluate(`switchProject('proj-alpha'); navigateTo('nodetree');`);
   if (capture) await capture('S21-02-nodetree-linegraph-alpha-1280.png');
   await evaluate(`switchProject('proj-vision'); navigateTo('nodetree');`);
@@ -387,7 +402,8 @@ async function runStructureChainChecks(ctx) {
   await verifyArtifactsViewChecks(ctx);
   await verifyGitTeamViews(ctx);
   await verifySettingsViewChecks(ctx);
-  await verifySta008WorkbenchAndNodeTree(ctx);
+  await verifySta008Workbench(ctx);
+  await verifySta013NodeTreeTimeScopeAndGraph(ctx);
   await verifySta008ViewsAndIsolation(ctx);
 }
 

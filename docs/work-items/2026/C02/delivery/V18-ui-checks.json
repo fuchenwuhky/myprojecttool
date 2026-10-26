@@ -49,21 +49,21 @@
   ],
   "layouts": [],
   "errors": [
-    "Error: {\"exceptionId\":1,\"text\":\"Uncaught\",\"lineNumber\":5,\"columnNumber\":63,\"scriptId\":\"9\",\"stackTrace\":{\"callFrames\":[{\"functionName\":\"\",\"scriptId\":\"9\",\"url\":\"\",\"lineNumber\":5,\"columnNumber\":63},{\"functionName\":\"\",\"scriptId\":\"9\",\"url\":\"\",\"lineNumber\":10,\"columnNumber\":4}]},\"exception\":{\"type\":\"object\",\"subtype\":\"error\",\"className\":\"TypeError\",\"description\":\"TypeError: Cannot read properties of null (reading 'click')\\n    at <anonymous>:6:64\\n    at <anonymous>:11:5\",\"objectId\":\"7751087252228810876.2.2\"}}\n    at evaluate (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:102:38)\n    at async check (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:138:18)\n    at async testRecordsAndGitInteractions (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:220:3)\n    at async testInteractions (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:237:3)\n    at async main (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:386:5)"
+    "Error: {\"exceptionId\":1,\"text\":\"Uncaught\",\"lineNumber\":5,\"columnNumber\":63,\"scriptId\":\"9\",\"stackTrace\":{\"callFrames\":[{\"functionName\":\"\",\"scriptId\":\"9\",\"url\":\"\",\"lineNumber\":5,\"columnNumber\":63},{\"functionName\":\"\",\"scriptId\":\"9\",\"url\":\"\",\"lineNumber\":10,\"columnNumber\":4}]},\"exception\":{\"type\":\"object\",\"subtype\":\"error\",\"className\":\"TypeError\",\"description\":\"TypeError: Cannot read properties of null (reading 'click')\\n    at <anonymous>:6:64\\n    at <anonymous>:11:5\",\"objectId\":\"-942289522172046795.2.2\"}}\n    at evaluate (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:102:38)\n    at async check (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:138:18)\n    at async testRecordsAndGitInteractions (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:220:3)\n    at async testInteractions (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:237:3)\n    at async main (D:\\myprojecttool-worktrees\\C02-UI\\design-draft\\c02\\tools\\verify-ui.cjs:386:5)"
   ],
   "screenshots": [],
   "sources": {
-    "index.html": "312cd6139f1b7d60d2ffb9d3dacac6e982295b4808a98bd740b73f597e5f1345",
-    "scripts/app.js": "ec3b2a5b23e2a17fd4702abc89d7d9980613bfd78e9bbee34daf827e321d2780",
-    "scripts/core/content-view.js": "aa0c33845bee2b61a109309bab7b37477c817727197035a22ca0e43efa33f0b4",
-    "scripts/git-view.js": "3474a323864bd967c3ae05783f412fe6745f78dfbd512316dc2817af65fb95a3",
+    "index.html": "ed67dbd50bacc58bb433f9df8ba64ca0325f6efc9c8b046463edb172b4e41893",
+    "scripts/app.js": "3ac4bcc0bcd9f6acbdd3dcb7d604fd016da71bc41f9e71c2cbc8d99538cb0e7b",
+    "scripts/core/content-view.js": "499da0475bb902f8b437e1901558c322d62771c45eb3884d2af406f92d2a094d",
+    "scripts/git-view.js": "03678b96856ce1f59aea5567384818af7c234f5edd15ff73ab66f85c8e64288a",
     "scripts/core/markdown.js": "91930c8f6312fa9dceaece4b8d0302e95d4a71b9785c922490bba73e4e75a6ae",
-    "scripts/core/mock-data.js": "98322d7fd754c3336e62277aff0fbdb9ebf962bb808f23f3a5d784216c39f06b",
-    "styles/base.css": "cac6df230b11b2b13331d4f5096c90df48d9f7fa489b0ee8dfd709c8d0b875c2",
-    "styles/components.css": "1e54102aa8a49ff2a2f25b6d473bb42c6eb99c1d508d7df7d395159fd070ed60",
-    "styles/git-view.css": "9e82a98439cb2f91fc24e9a98d03c851cd25484d7091ea313cb7802669383621",
+    "scripts/core/mock-data.js": "f97308d2c0b3f3d9a83da2eb634c68692277eded3205781603127c5e213557be",
+    "styles/base.css": "45ae4c318f437baa5bf0a1711932d0a2c9e4fdb1928bef8b0c6fe6038c0fd685",
+    "styles/components.css": "dfa7476498ff847f542e0fdbf71656fa18a7072879c7337b7e13ca65df860cff",
+    "styles/git-view.css": "dfc7005d9c858e4aec4a736c7a7bf7e11c425ec783d681d2e24988d8d35fb70d",
     "tools/verify-ui.cjs": "55c73ea924f9112b190fb68d36d7ab8631e70dc9ffd507e52f9e6c9b529a6d68"
   },
-  "createdAt": "2026-10-24T15:12:04.423Z",
+  "createdAt": "2026-10-26T06:06:03.499Z",
   "passed": false
 }

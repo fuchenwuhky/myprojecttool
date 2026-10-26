@@ -70,19 +70,39 @@ function closeNodeDrawer() {
   document.getElementById(`line-card-${previousId}`)?.focus({ preventScroll: true });
 }
 
-/** 转换并收集工序图连线路径数据点。 */
+/** 根据坐标匹配工程中的工序节点。 */
+function findNodeByPoint(nodes, px, py) {
+  for (const n of nodes) {
+    if (n.graphPos && n.graphPos.x === px && n.graphPos.y === py) return n;
+  }
+  return null;
+}
+
+/** 将连续有效点段推入路径集合。 */
+function flushPointsRun(paths, run, kind) {
+  if (run.length >= 2) paths.push({ kind, points: run.slice() });
+}
+
+/** 构建并过滤仅连接范围内节点的折线集合。 */
 function buildGraphPaths(proj, x, y) {
   if (proj.nodes.length <= 1) return [];
   const lines = proj.graphLines || [];
   const paths = [];
   for (const line of lines) {
     const kind = ['future', 'branch'].includes(line.type) ? line.type : '';
-    const points = [];
+    let currentRun = [];
     for (const point of line.points.split(' ')) {
       const [px, py] = point.split(',').map(/** 解析单点坐标 */ n => Number(n));
-      points.push({ x: x(px), y: y(py) });
+      const node = findNodeByPoint(proj.nodes, px, py);
+      const inScope = node ? isNodeMatched(node) : false;
+      if (inScope) {
+        currentRun.push({ x: x(px), y: y(py) });
+      } else {
+        flushPointsRun(paths, currentRun, kind);
+        currentRun = [];
+      }
     }
-    paths.push({ kind, points });
+    flushPointsRun(paths, currentRun, kind);
   }
   return paths;
 }
@@ -277,19 +297,19 @@ function formatProcessNodeTitleHtml(title) {
 
 /** 渲染单个图节点圆点与浮动工序名称卡片。 */
 function renderProcessNode(node, selectedNode, position) {
-  const selected = node.id === selectedNode?.id;
   const matched = isNodeMatched(node);
-  const classes = `${selected ? 'selected' : ''} ${matched ? '' : 'filtered-out'}`;
+  if (!matched) return '';
+  const selected = node.id === selectedNode?.id;
   const label = nodeStatus(node);
   const titleHtml = formatProcessNodeTitleHtml(node.title);
-  return `<button class="line-node-dot ${classes}" id="line-dot-${escapeHtml(node.id)}"
+  return `<button class="line-node-dot ${selected ? 'selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
       style="left:${position.left}%;top:${position.top}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
-      aria-label="查看${escapeHtml(node.title)}" ${matched ? '' : 'disabled'}>${label.slice(0, 1)}</button>
-    <button class="line-node-card ${classes}" id="line-card-${escapeHtml(node.id)}"
+      aria-label="查看${escapeHtml(node.title)}">${label.slice(0, 1)}</button>
+    <button class="line-node-card ${selected ? 'selected' : ''}" id="line-card-${escapeHtml(node.id)}"
       style="left:${position.labelLeft}%;top:${position.labelTop}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
-      ${matched ? '' : 'disabled'} title="${escapeHtml(node.title)} · ${label}">
+      title="${escapeHtml(node.title)} · ${label}">
       <span class="process-node-title">${titleHtml}</span>
     </button>`;
 }

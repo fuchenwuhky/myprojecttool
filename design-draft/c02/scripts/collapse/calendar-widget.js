@@ -50,19 +50,11 @@ function countPlansOnDate(dateStr, plans) {
   return count;
 }
 
-/** 计算特定日期在特定页面中的数据条数（用于热力深浅）。 */
+/** 计算特定日期在特定页面中的数据条数。 */
 function countDayItemsForCalendar(page, dateStr, proj) {
   if (page === 'artifacts') return countArtifactsOnDate(dateStr, proj.artifacts);
   if (page === 'archive') return countPlansOnDate(dateStr, proj.plans);
   return 0;
-}
-
-/** 根据数据条目数量计算四档热力深浅等级 (0 ~ 3)。 */
-function getCalendarHeatmapTier(count) {
-  if (count <= 0) return 0;
-  if (count <= 2) return 1;
-  if (count <= 4) return 2;
-  return 3;
 }
 
 /** 切换日历浮层的展开与收起。 */
@@ -96,6 +88,7 @@ function returnCalendarToToday() {
   state.calendarYear = 2026;
   state.calendarMonth = 10;
   state.calendarDate = CALENDAR_BASE_TODAY;
+  state.userSelectedDate = true;
   state.calendarOpen = false;
   renderCurrentView();
 }
@@ -106,12 +99,13 @@ function selectCalendarDate(dateStr) {
   const state = getCalendarState();
   if (dateStr > CALENDAR_BASE_TODAY) return;
   state.calendarDate = dateStr;
+  state.userSelectedDate = true;
   state.calendarOpen = false;
   renderCurrentView();
 }
 window.selectCalendarDate = selectCalendarDate;
 
-/** 渲染单个月历日期单元格。 */
+/** 渲染单个月历日期单元格（黑灰逻辑：有数据为黑且可选，无数据或将来为灰且不可选）。 */
 function renderCalendarDayCell(dateInfo, page, proj) {
   const { day, year, month } = dateInfo;
   const mStr = String(month).padStart(2, '0');
@@ -120,17 +114,18 @@ function renderCalendarDayCell(dateInfo, page, proj) {
   const isFuture = dateStr > CALENDAR_BASE_TODAY;
   const isSelected = dateStr === AppState.calendarDate;
   const count = isFuture ? 0 : countDayItemsForCalendar(page, dateStr, proj);
-  const tier = isFuture ? 0 : getCalendarHeatmapTier(count);
+  const hasData = count > 0 && !isFuture;
 
-  const disabledAttr = isFuture ? 'disabled' : '';
+  const dayClass = hasData ? 'has-data' : 'no-data';
   const selClass = isSelected ? 'selected-day' : '';
   const futureClass = isFuture ? 'future-day' : '';
-  const countText = count > 0 ? `<span class="day-count-badge">${count}</span>` : '';
+  const disabledAttr = hasData ? '' : 'disabled';
+  const clickHandler = hasData ? `onclick="selectCalendarDate('${dateStr}')"` : '';
+  const titleAttr = hasData ? `${dateStr}: ${count} 项` : `${dateStr}: 无数据`;
 
-  return `<button type="button" class="calendar-day tier-${tier} ${selClass} ${futureClass}" ${disabledAttr}
-    onclick="selectCalendarDate('${dateStr}')" title="${dateStr}: ${count} 项">
+  return `<button type="button" class="calendar-day ${dayClass} ${selClass} ${futureClass}" ${disabledAttr}
+    ${clickHandler} title="${titleAttr}">
     <span class="day-num">${day}</span>
-    ${countText}
   </button>`;
 }
 
@@ -172,13 +167,6 @@ function renderCalendarPopoverCard(page, proj) {
       <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
     </div>
     <div class="calendar-days-grid">${cellsHtml}</div>
-    <div class="calendar-legend-hint">
-      <span>深浅表示条目数：</span>
-      <span class="legend-swatch tier-0">0</span>
-      <span class="legend-swatch tier-1">1-2</span>
-      <span class="legend-swatch tier-2">3-4</span>
-      <span class="legend-swatch tier-3">5+</span>
-    </div>
   </div>`;
 }
 
@@ -207,10 +195,12 @@ window.renderCalendarWidget = renderCalendarWidget;
 function partitionArchiveDocsByDate(plans, selectedDate, projId) {
   const longTermDocs = [];
   const datedDocs = [];
-  for (const p of plans) {
+  const state = getCalendarState();
+  const applyFilter = projId === 'proj-vision' || Boolean(state.userSelectedDate);
+  for (const p of plans || []) {
     if (LONG_TERM_PREFIXES.includes(p.prefix)) {
       longTermDocs.push(p);
-    } else if (projId !== 'proj-vision' || p.date === selectedDate) {
+    } else if (!applyFilter || p.date === selectedDate) {
       datedDocs.push(p);
     }
   }
@@ -321,10 +311,12 @@ function renderPlansViewWithCalendar() {
 
 /** 过滤特定日期的交付物集合。 */
 function filterArtifactsByCalendarDate(artifacts, dateStr, projId) {
-  if (projId && projId !== 'proj-vision') return artifacts || [];
+  const state = getCalendarState();
+  const applyFilter = projId === 'proj-vision' || Boolean(state.userSelectedDate);
+  if (!applyFilter) return artifacts || [];
   const result = [];
   for (const a of artifacts || []) {
-    const d = String(a.createdAt || '').slice(0, 10);
+    const d = String(a.createdAt || a.date || '').slice(0, 10);
     if (d === dateStr) result.push(a);
   }
   return result;

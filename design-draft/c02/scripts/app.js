@@ -156,6 +156,11 @@ function resetProjectLocalState(proj) {
   AppState.gitLoadMoreCount = 0;
   AppState.nodeTreeSelectedId = null;
   AppState.artifactFilter = { stage: 'all', type: 'all', node: 'all' };
+  AppState.calendarDate = '2026-10-25';
+  AppState.calendarYear = 2026;
+  AppState.calendarMonth = 10;
+  AppState.calendarOpen = false;
+  AppState.userSelectedDate = false;
   AppState.previousState = {};
 }
 
