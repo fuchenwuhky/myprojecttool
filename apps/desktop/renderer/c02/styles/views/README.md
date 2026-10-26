@@ -1,7 +1,7 @@
-# 页面样式
+# 视图样式模块 (`styles/views/`)
 
-- `select-workbench.css`：项目选择与工作台看板。
-- `node-tree.css`：工序折线图、节点树抽屉与节点详情。
-- `plans-records.css`：计划阅读、Markdown 正文、证据与原始记录。
-- `team-settings.css`：成品阅读、成员、设置、弹窗与通用表格。
-- `tree-empty.css`：工序树列表、空态卡片与窄视口重排。
+本目录承载前端各具体业务页面的视觉样式，按页面划分以确保单文件不超过 500 行：
+
+- `workbench.css`：工作台看板、项目选择卡片及首屏任务摘要卡样式。
+- `nodetree.css`：工序节点树（折线图与 4 级树列表）、阶段区块与节点详情面板样式。
+- `records-artifacts.css`：原始事实记录表格、成品与证据卡片及系统设置面板样式。

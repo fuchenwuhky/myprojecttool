@@ -82,6 +82,10 @@ export interface DiagnosticBridge {
   readonly syncNotifications: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 标记通知已读。 */
   readonly markNotificationsRead: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 问答列表：按项目、状态、来源与任务读取一页。 */
+  readonly listQuestions: (params: { readonly projectId: string; readonly status?: string; readonly sourceId?: string; readonly taskId?: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<unknown>>;
+  /** 问答详情：问题、答复与全部回传。 */
+  readonly readQuestion: (params: { readonly projectId: string; readonly questionId: string }) => Promise<OperationResult<unknown>>;
   /** 文档馆分类树。 */
   readonly docsTree: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 文档馆列表。 */

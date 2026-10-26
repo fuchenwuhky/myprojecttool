@@ -1,8 +1,8 @@
-/** P07 Git 提交记录：渲染本地服务读取的提交图与时间列表，不访问网络。 */
+/** P07 生产渲染层：分支节点图与时间列表，数据来自本地仓库只读读取。 */
 const GIT_VIEW_PAGE_SIZE = 6;
 const GitViewSession = { projectId: null };
 
-/** 把提交时间转为排序值；未知时间排最后，不猜测“刚刚”等相对时间。 */
+/** 将提交时间转为排序值；未知时间排最后，不猜测“刚刚”等相对时间。 */
 function gitCommitTime(commit) {
   const match = String(commit.date || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(:\d{2})?/);
   if (!match) return -Infinity;
@@ -29,21 +29,26 @@ function getGitBranches(commits) {
   return result;
 }
 
-/** 换项目时清理分支、查看形式、选中提交与分页，避免旧页面状态残留。 */
-function resetGitSession(project) {
-  if (GitViewSession.projectId !== null && GitViewSession.projectId !== project.id) {
+/** 按当前选定分支与异常场景过滤提交记录集合。 */
+function filterGitCommitsByBranch(all, branch) {
+  if (AppState.scenario === 'empty') return [];
+  if (branch === 'all') return all;
+  const result = [];
+  for (const commit of all) {
+    if (String(commit.branch || '未提供分支') === branch) result.push(commit);
+  }
+  return result;
+}
+
+/** 切换工程时同步会话状态并重置 Git 局部选项。 */
+function syncGitViewSession(projectId) {
+  if (GitViewSession.projectId !== null && GitViewSession.projectId !== projectId) {
     AppState.gitBranch = 'all';
     AppState.gitViewMode = 'graph';
     AppState.gitSelectedHash = null;
     AppState.gitLoadMoreCount = 0;
   }
-  GitViewSession.projectId = project.id;
-}
-
-/** 按当前分支筛选提交；选择全部时保留所有提交。 */
-function filterGitCommits(all) {
-  return all.filter(/** 保留符合当前分支的提交。 */ (commit) =>
-    AppState.gitBranch === 'all' || String(commit.branch || '未提供分支') === AppState.gitBranch);
+  GitViewSession.projectId = projectId;
 }
 
 /** 整理当前项目、筛选及分页；项目变化或无效选择时清理局部状态。 */
@@ -51,16 +56,17 @@ function getGitViewData() {
   const project = getProject();
   const all = Array.isArray(project.gitCommits) ? [...project.gitCommits].sort(compareGitCommits) : [];
   const branches = getGitBranches(all);
-  resetGitSession(project);
+  syncGitViewSession(project.id);
   if (AppState.gitBranch !== 'all' && !branches.includes(AppState.gitBranch)) AppState.gitBranch = 'all';
   if (!['graph', 'list'].includes(AppState.gitViewMode)) AppState.gitViewMode = 'graph';
-  const filtered = filterGitCommits(all);
+  const filtered = filterGitCommitsByBranch(all, AppState.gitBranch);
   const count = Math.max(0, Math.min(Math.ceil(filtered.length / GIT_VIEW_PAGE_SIZE), Number(AppState.gitLoadMoreCount) || 0));
   AppState.gitLoadMoreCount = Math.floor(count);
   const visible = filtered.slice(0, GIT_VIEW_PAGE_SIZE * (AppState.gitLoadMoreCount + 1));
-  const selected = visible.find(/** 只在当前切片里找选中提交。 */ function selectedCommit(commit) {
-    return commit.hash === AppState.gitSelectedHash;
-  });
+  let selected = null;
+  for (const commit of visible) {
+    if (commit.hash === AppState.gitSelectedHash) { selected = commit; break; }
+  }
   if (!selected) AppState.gitSelectedHash = null;
   return { project, all, branches, filtered, visible, selected };
 }
@@ -70,7 +76,7 @@ function getGitParents(commit) {
   return Array.isArray(commit.parents) ? commit.parents : null;
 }
 
-/** 输出当前关系来源说明；未知父关系如实披露，不声称真实仓库拓扑。 */
+/** 输出当前关系来源说明；未知与示意分别披露，不声称真实仓库拓扑。 */
 function renderGitRelationNotice(commits) {
   let illustrative = false;
   let unknown = false;
@@ -196,11 +202,11 @@ function renderGitTimeList(commits) {
 function renderGitDetails(commit) {
   if (!commit) return '';
   const parents = getGitParents(commit);
-  const relation = parents === null ? '未知（未提供，不猜测）' : (parents.join('、') || '无前序（示意起点）');
+  const relation = parents === null ? '未知（未提供，不猜测）' : (parents.join('、') || '无前序');
   return `<section class="git-details" aria-labelledby="git-detail-title">
     <div class="git-detail-heading"><h2 id="git-detail-title" tabindex="-1">提交详情 · ${escapeHtml(commit.hash)}</h2>
       <button type="button" data-git-action="close">关闭详情</button></div>
-    <p class="git-muted">提交读取自本地服务的 Git 仓库${commit.parentRelation === 'illustrative' ? ' · 分支关系为示意，非真实仓库拓扑' : ''}</p>
+    <p class="git-muted">数据来自本地仓库只读读取${commit.parentRelation === 'illustrative' ? ' · 分支关系为示意，非真实仓库拓扑' : ''}，不会改动仓库或文件。</p>
     <dl><dt>提交说明</dt><dd class="git-full-message">${escapeHtml(commit.message)}</dd>
       <dt>作者</dt><dd>${escapeHtml(commit.author)}</dd><dt>提交时间</dt><dd>${escapeHtml(commit.date)}</dd>
       <dt>标记分支</dt><dd>${escapeHtml(commit.branch || '未提供分支')}</dd>
@@ -211,11 +217,11 @@ function renderGitDetails(commit) {
   </section>`;
 }
 
-/** P07 入口：默认节点图；无提交时显示空态，不注入示例记录。 */
+/** P07 入口：默认节点图，空态保留查看形式切换，不退展示例数据。 */
 function renderGitView() {
   const data = getGitViewData();
   const empty = `<div class="git-empty"><h2>暂无 Git 提交记录</h2>
-    <p>当前项目或分支尚未生成任何代码提交记录。</p></div>`;
+    <p>当前项目或分支还没有读取到提交记录。</p></div>`;
   const body = !data.visible.length ? empty : (AppState.gitViewMode === 'graph' ? renderGitGraph(data.visible) : renderGitTimeList(data.visible));
   return `<section id="git-view" class="git-view" aria-label="Git 提交记录">
     <header class="git-heading"><h1 class="page-title">Git 提交记录</h1>${renderGitToolbar(data)}</header>
@@ -251,7 +257,7 @@ function handleGitBranchChange(branch) {
   refreshGitView('#git-branch-select');
 }
 
-/** 仅扩大现有提交数组切片；没有剩余时不再重绘。 */
+/** 兼容原加载接口，仅扩大已有提交数组切片；没有剩余时不再重绘。 */
 function loadMoreGitCommits() {
   const data = getGitViewData();
   if (data.visible.length >= data.filtered.length) return;
@@ -272,23 +278,35 @@ async function copyGitSelectedSha() {
   }
 }
 
-/** 执行固定动作白名单；提交标识只做当前已展示集合的精确查找。 */
-function handleGitAction(action, hash) {
-  const data = getGitViewData();
-  if (action === 'graph' || action === 'list') {
-    AppState.gitViewMode = action;
-    refreshGitView(`#git-view [data-git-action="${action}"]`);
-  } else if (action === 'select') {
-    // 仅查找当前切片，阻止外部数据标识打开其他项目或筛选外记录。
-    if (!data.visible.some(/** 只认可当前已展示的提交。 */ function isVisible(commit) { return commit.hash === hash; })) return;
-    AppState.gitSelectedHash = hash;
-    refreshGitView('#git-detail-title');
-  } else if (action === 'close') {
+/** 执行除视图切换与条目选中外的辅助操作。 */
+function executeSecondaryGitAction(action) {
+  if (action === 'close') {
     const previous = AppState.gitSelectedHash;
     AppState.gitSelectedHash = null;
     refreshGitView(null, previous);
   } else if (action === 'more') loadMoreGitCommits();
   else if (action === 'copy') copyGitSelectedSha();
+}
+
+/** 执行固定动作白名单；提交标识只做当前已展示集合的精确查找。 */
+function handleGitAction(action, hash) {
+  const data = getGitViewData();
+  if (action === 'graph' || action === 'list') {
+    AppState.gitViewMode = action;
+    refreshGitView('#git-view [data-git-action="' + action + '"]');
+    return;
+  }
+  if (action === 'select') {
+    let found = false;
+    for (const commit of data.visible) {
+      if (commit.hash === hash) { found = true; break; }
+    }
+    if (!found) return;
+    AppState.gitSelectedHash = hash;
+    refreshGitView('#git-detail-title');
+    return;
+  }
+  executeSecondaryGitAction(action);
 }
 
 /** 文档级点击委托限于 P07 根元素，动态渲染后无需重复绑定。 */
@@ -305,3 +323,7 @@ function onGitViewChange(event) {
 
 document.addEventListener('click', onGitViewClick);
 document.addEventListener('change', onGitViewChange);
+
+if (typeof window !== 'undefined') {
+  window.renderGitView = renderGitView;
+}

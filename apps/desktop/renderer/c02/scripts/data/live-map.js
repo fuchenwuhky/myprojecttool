@@ -1,0 +1,281 @@
+/**
+ * C02 真实数据映射：把服务返回的项目、节点、记录、文档、成员等
+ * 映射为页面视图模型行；服务没有的字段留空，由页面按未提供显示。
+ */
+
+/** 取 ISO 时间戳的日期部分；无值返回空串。 */
+function c02DateOf(value) {
+  return /^\d{4}-\d{2}-\d{2}/.test(String(value || '')) ? String(value).slice(0, 10) : '';
+}
+
+/** 取文字值；字段缺失或为空时返回兜底文字，不把 null 当内容。 */
+function c02TextOf(value, fallback) {
+  return typeof value === 'string' && value ? value : fallback;
+}
+
+/** 取路径最后一段；空路径返回空串。 */
+function c02BaseName(path) {
+  return String(path || '').split('/').pop() || '';
+}
+
+/** 把服务节点映射为页面节点；无日期的节点始终落在时间范围内。 */
+function c02MapNode(node, index, roleName, assignee) {
+  return {
+    id: node.id,
+    title: node.name || node.id,
+    stageId: 'stage-all',
+    stageName: '全部工序',
+    role: node.ownerRoleId || 'unassigned',
+    roleName: roleName || '未分配',
+    roleColor: 'frontend',
+    assignee: assignee || '',
+    model: '',
+    appointmentId: node.ownerRoleId || '',
+    timeline: { planStart: '', planEnd: '', actualStart: '', actualEnd: '', progressPercent: 0 },
+    status: node.status || 'pending',
+    period: '',
+    timeBucket: 'present',
+    isCurrent: false,
+    summary: { received: '', delivered: '', evidenceHash: '' },
+    inputs: [], outputs: [], relatedRecords: [], relatedPlanId: '',
+    hasEvidence: Boolean(node.hasEvidence),
+    updatedAt: node.updatedAt || '',
+    graphPos: { x: 120 + index * 180, y: 120 + (index % 3) * 90 }
+  };
+}
+
+/** 为节点列表补角色名与负责人，并标出当前焦点节点。 */
+function c02MapNodes(tree, roles, assignments) {
+  const nodes = ((tree && tree.nodes) || []).map(/** 逐节点映射。 */ (node, index) => {
+    const role = roles.find(/** 按角色编号匹配。 */ (r) => r.id === node.ownerRoleId);
+    const assignee = assignments.find(/** 找该角色在职任职。 */ (a) => {
+      const row = a.assignment ? a.assignment : a;
+      return row.roleId === node.ownerRoleId && row.endedAt === null;
+    });
+    const actor = assignee ? (assignee.actor || {}) : {};
+    return c02MapNode(node, index, role ? role.name : '', actor.displayName || '');
+  });
+  const focus = nodes.find(/** 优先进行中节点。 */ (n) => n.status === 'in_progress') || nodes[0] || null;
+  if (focus) focus.isCurrent = true;
+  return nodes;
+}
+
+/** 把观察摘要映射为原始事实记录行。 */
+function c02MapRecord(item) {
+  const status = item.pendingReview ? 'pending' : 'confirmed';
+  return {
+    id: item.id,
+    type: c02TextOf(item.kind, 'record'),
+    content: c02TextOf(item.summary, ''),
+    displaySummary: c02TextOf(item.summary, ''),
+    tool: c02TextOf(item.sourceId, '未提供来源'),
+    session: c02TextOf(item.sessionRef, '未提供会话'),
+    occurredAt: c02TextOf(item.occurredAt, ''),
+    receivedAt: c02TextOf(item.receivedAt, ''),
+    status: status,
+    associatedNode: c02TextOf(item.attributedTaskId, ''),
+    stageName: c02TextOf(item.attributedStageName, ''),
+    bindingId: c02TextOf(item.bindingId, '')
+  };
+}
+
+/** 从文件名取出文档编号（前缀 + 日期 + 序号），取不到时退回去掉扩展名的文件名。 */
+function c02DocNumber(base) {
+  const stem = base.replace(/\.(md|txt|json|log)$/i, '');
+  const match = stem.match(/^([A-Z]{2,4})-(\d+)(?:-(\d+))?/);
+  if (!match) return stem;
+  return match[3] ? `${match[1]}-${match[2]}-${match[3]}` : `${match[1]}-${match[2]}`;
+}
+
+/** 文档版本显示文字；未登记版本的文档直接写明。 */
+function c02PlanVersionText(version) {
+  return version ? 'r' + version.revision : '未登记版本';
+}
+
+/** 文档状态标签：已批准、未登记版本或编制中草案。 */
+function c02PlanStatusLabel(status) {
+  if (status === 'approved') return '已批准定稿';
+  if (status === null) return '未登记版本';
+  return '编制中草案';
+}
+
+/** 把文档条目映射为档案馆文档行；正文与可编辑性由读取结果补全，不在这里猜。 */
+function c02MapPlan(item) {
+  const base = c02BaseName(item.path);
+  const version = item.version || null;
+  const status = version ? version.status : null;
+  return {
+    id: item.path,
+    number: c02DocNumber(base),
+    title: item.title || base,
+    version: c02PlanVersionText(version),
+    date: c02DateOf(item.updatedAt),
+    status: status || 'unversioned',
+    statusLabel: c02PlanStatusLabel(status),
+    coveredStages: '',
+    nodeCount: 0,
+    author: '',
+    contentMarkdown: '',
+    editable: status === 'approved' ? false : undefined,
+    docSha256: '',
+    bytes: item.bytes || 0
+  };
+}
+
+/** 把证据或交付物条目映射为成品与证据行。 */
+function c02MapArtifact(item, typeName) {
+  const base = String(item.path || '').split('/').pop() || item.path || '';
+  return {
+    id: item.path,
+    title: base,
+    type: 'file',
+    typeName: typeName,
+    category: typeName,
+    path: item.path || '',
+    size: item.bytes || 0,
+    date: c02DateOf(item.updatedAt),
+    createdAt: c02DateOf(item.updatedAt),
+    author: '',
+    sha256: item.sha256 || '',
+    sha: item.sha256 || '',
+    stage: '',
+    nodeId: item.nodeId || '',
+    nodeTitle: '',
+    previewContent: null
+  };
+}
+
+/** 把提交记录映射为 Git 提交行；父关系未提供留空。 */
+function c02MapCommit(commit, branch) {
+  return {
+    hash: String(commit.hash || '').slice(0, 7),
+    fullHash: commit.hash || '',
+    author: commit.author || '',
+    date: c02DateOf(commit.committedAt),
+    committedAt: commit.committedAt || '',
+    message: commit.subject || '',
+    branch: branch || '',
+    parents: null,
+    parentRelation: ''
+  };
+}
+
+/** 拆出任职载荷：兼容 {assignment, role, actor} 与纯任职行两种返回。 */
+function c02AssignmentRow(item) {
+  return item.assignment ? item.assignment : item;
+}
+
+/** 把一条仍生效的任职映射为在岗成员卡片；来源未给的字段写明未提供。 */
+function c02ActiveRoleOf(item, row) {
+  const role = item.role || {};
+  const actor = item.actor || {};
+  return {
+    id: row.id,
+    roleName: c02TextOf(role.name, '未命名角色'),
+    roleType: '',
+    assignee: c02TextOf(actor.displayName, '未命名'),
+    model: c02TextOf(actor.model, '未提供'),
+    scope: row.scope || role.description || '',
+    lastHeartbeat: c02DateOf(row.startsAt),
+    currentNode: c02TextOf(row.taskId, ''),
+    currentNodeTitle: '',
+    status: 'online',
+    statusText: '在岗',
+    reportStatus: 'reported',
+    reportStatusText: '已登记在岗',
+    startDate: c02DateOf(row.startsAt)
+  };
+}
+
+/** 把仍生效的任职记录映射为在岗成员卡片列表。 */
+function c02MapActiveRoles(assignments) {
+  const active = [];
+  for (const item of assignments || []) {
+    const row = c02AssignmentRow(item);
+    if (row.endedAt === null) active.push(c02ActiveRoleOf(item, row));
+  }
+  return active;
+}
+
+/** 把角色列表映射为登记新任职时的角色选项。 */
+function c02MapRoleOptions(rolePage) {
+  const roles = (rolePage && rolePage.items) || [];
+  return roles.map(/** 逐角色取编号与名称。 */ (role) => ({ id: role.id, name: role.name }));
+}
+
+/** 把一条已结束任职映射为历史条目；结束时间优先 endedAt，其次计划 endsAt。 */
+function c02MemberHistoryOf(item, row) {
+  const role = item.role || {};
+  const actor = item.actor || {};
+  const started = c02DateOf(row.startsAt) || '?';
+  const ended = c02DateOf(row.endedAt || row.endsAt) || '?';
+  return {
+    id: row.id,
+    roleName: c02TextOf(role.name, ''),
+    assignee: c02TextOf(actor.displayName, ''),
+    model: c02TextOf(actor.model, ''),
+    period: started + ' ~ ' + ended,
+    reason: c02TextOf(row.endReason, ''),
+    completedNodes: []
+  };
+}
+
+/** 把已结束任职映射为成员历史条目。 */
+function c02MapMemberHistory(assignments) {
+  const history = [];
+  for (const item of assignments || []) {
+    const row = c02AssignmentRow(item);
+    if (row.endedAt === null && row.endsAt === null) continue;
+    history.push(c02MemberHistoryOf(item, row));
+  }
+  return history;
+}
+
+/** 服务问题状态的中文标签；未列出的状态原样显示，不猜测。 */
+const C02_QUESTION_STATUS_LABELS = {
+  open: '待处理', answered: '已答复', received: '已回传', acknowledged: '已收到',
+  'in-progress': '执行中', 'result-succeeded': '结果已声明·成功', 'result-failed': '结果已声明·失败',
+  'result-unknown': '结果未知', expired: '已过期', revoked: '已撤回'
+};
+
+/** 问答状态文字：未列入中文表的状态原样显示，不猜测。 */
+function c02QuestionStatusLabel(status) {
+  return C02_QUESTION_STATUS_LABELS[status] || String(status || '状态未登记');
+}
+
+/** 把问答条目映射为消息与业务问答行；答复与回执随详情读取，列表阶段不补答复。 */
+function c02MapQuestion(item) {
+  const open = item.status === 'open';
+  return {
+    id: item.id,
+    kind: 'question',
+    status: open ? 'pending' : 'closed',
+    statusLabel: c02QuestionStatusLabel(item.status),
+    role: '',
+    roleName: c02TextOf(item.sourceId, ''),
+    nodeId: c02TextOf(item.nodeId, ''),
+    taskId: c02TextOf(item.taskId, ''),
+    title: c02TextOf(item.question, ''),
+    action: c02TextOf(item.action, ''),
+    impact: c02TextOf(item.impact, ''),
+    suggestion: c02TextOf(item.suggestion, ''),
+    replyBody: '',
+    decision: '',
+    decisionEffective: null,
+    date: c02DateOf(item.createdAt),
+    serviceStatus: item.status,
+    objectVersion: c02TextOf(item.objectVersion, ''),
+    revision: item.revision
+  };
+}
+
+/** 把目录扫描结果映射为设置页目录模板检查表。 */
+function c02MapDirectoryRows(scan) {
+  const checks = (scan && scan.checks) || [];
+  return checks.map(/** 逐检查映射。 */ (check) => ({
+    path: check.itemRef || '',
+    desc: check.label || '',
+    status: check.category === 'succeeded' ? 'valid' : check.category === 'missing' ? 'missing' : 'pending',
+    notice: check.reason || ''
+  }));
+}

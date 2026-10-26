@@ -1,5 +1,7 @@
 /**
- * C02 渲染层文本冒烟：在 Node 沙箱里加载页面脚本，检查空数据与真实形状数据两种渲染，不留截图。
+ * C02 生产渲染层文本冒烟：在 Node 沙箱按 index.html 顺序加载页面脚本，
+ * 用伪桥接返回真实形状的 OperationResult，核对十个页面的空态、真实数据、未连接与读取失败，
+ * 并确认渲染结果里没有示例残留。证据只有文本，不留截图。
  */
 
 import { readFileSync } from 'node:fs';
@@ -7,8 +9,46 @@ import { resolve, join } from 'node:path';
 import vm from 'node:vm';
 
 const ROOT = resolve('apps/desktop/renderer/c02');
-const EMPTY_PAGES = ['renderProjectSelectView', 'renderWorkbenchView', 'renderNodeTreeView', 'renderNodeDetailView',
-  'renderPlansView', 'renderArtifactsView', 'renderRawRecordsView', 'renderTeamView', 'renderSettingsView', 'renderGitView'];
+
+/** 页面键与各自空态标记；空态来自真实空数据，不来自示例数据。 */
+const EMPTY_MARKERS = {
+  'project-select': '暂无登记项目',
+  workbench: '这个项目还没有任务。',
+  nodetree: '工序折线图暂无数据',
+  'node-detail': '暂无工序节点详情',
+  plans: '档案馆暂无文档',
+  artifacts: '成品与证据暂无数据',
+  'raw-records': '暂无原始事实记录',
+  questions: '当前没有待处理的问题',
+  team: '暂无在岗成员与任职',
+  settings: '还没有项目',
+  git: '暂无 Git 提交记录'
+};
+
+/** 真实数据场景下每页必须出现的服务字段值。 */
+const DATA_MARKERS = {
+  'project-select': '真实登记项目',
+  workbench: '整理真实需求',
+  nodetree: '整理真实需求',
+  'node-detail': '整理真实需求',
+  plans: '真实计划书',
+  artifacts: 'EVD-真实-001.log',
+  'raw-records': '真实采集到写入计划书',
+  questions: '真实业务问题：是否批准接线？',
+  team: '真实成员甲',
+  settings: '角色登记',
+  git: '真实提交整理接口'
+};
+
+/** 必须挂到 window 的页面渲染函数。 */
+const VIEW_EXPORTS = ['renderProjectSelectView', 'renderWorkbenchView', 'renderNodeTreeView', 'renderNodeDetailView',
+  'renderPlansView', 'renderArtifactsView', 'renderRawRecordsView', 'renderQuestionsView', 'renderTeamView',
+  'renderSettingsView', 'renderGitView', 'renderProcessGraph'];
+
+/** 示例数据残留关键词；任何页面的渲染结果都不应出现。 */
+const DEMO_WORDS = ['镜头巡检', '电商演示', '恢复示例', 'proj-vision', 'proj-beta', 'proj-broken'];
+
+const PAGES = Object.keys(EMPTY_MARKERS);
 
 /** 空方法：用于不改变状态的伪 DOM 接口。 */
 function noop() {}
@@ -44,7 +84,7 @@ function sourceOf(match) { return match[1]; }
 function fakeElement(tag) {
   return {
     tagName: String(tag).toUpperCase(), id: '', className: '', innerHTML: '', textContent: '',
-    style: {}, dataset: {}, children: [], value: '',
+    style: {}, dataset: {}, children: [], value: '', scrollTop: 0,
     classList: { add: noop, remove: noop, toggle: noop, contains: falseMethod },
     setAttribute: noop, getAttribute: nullMethod, removeAttribute: noop,
     appendChild: appendChildMethod, removeChild: noop, remove: noop, insertBefore: noop,
@@ -54,34 +94,40 @@ function fakeElement(tag) {
   };
 }
 
-/** 伪文档：按 id/选择器一律返回空，页面走空态分支。 */
-function fakeDocument() {
+/** 伪文档：只登记视口与弹窗容器，其余查询一律返回空。 */
+function fakeDocument(elements) {
   const body = fakeElement('body');
   return {
     createElement: fakeElement, createTextNode: textNode,
-    getElementById: nullMethod, querySelector: nullMethod, querySelectorAll: emptyMethod,
+    getElementById: /** 按编号取已登记元素。 */ function byId(id) { return elements[id] || null; },
+    querySelector: nullMethod, querySelectorAll: emptyMethod,
     addEventListener: noop, removeEventListener: noop, body,
     documentElement: fakeElement('html'), activeElement: null, execCommand: falseMethod
   };
 }
 
-/** 沙箱全局：包含脚本使用的最小浏览器接口，定时器不真正排队。 */
+/** 沙箱全局：window 就是全局对象（与浏览器一致），定时器立即结算，避免等待真实时间。 */
 function sandboxGlobals(documentStub) {
-  const windowStub = {
-    document: documentStub, location: { hash: '', href: '' }, history: { pushState: noop, replaceState: noop },
-    addEventListener: noop, removeEventListener: noop, setTimeout: noop, clearTimeout: noop,
-    setInterval: noop, clearInterval: noop, requestAnimationFrame: noop,
-    matchMedia: noMatch, getComputedStyle: emptyStyle, alert: noop, confirm: falseMethod,
-    localStorage: { getItem: nullMethod, setItem: noop, removeItem: noop },
-    navigator: { userAgent: 'node' }, console
-  };
-  windowStub.window = windowStub;
-  return {
-    window: windowStub, document: documentStub, console, location: windowStub.location, history: windowStub.history,
-    setTimeout: noop, clearTimeout: noop, setInterval: noop, clearInterval: noop, requestAnimationFrame: noop,
-    localStorage: windowStub.localStorage, navigator: windowStub.navigator, alert: noop,
-    confirm: falseMethod, getComputedStyle: emptyStyle, matchMedia: noMatch
-  };
+  const globalStub = {};
+  globalStub.window = globalStub;
+  globalStub.document = documentStub;
+  globalStub.location = { hash: '', href: '' };
+  globalStub.history = { pushState: noop, replaceState: noop };
+  globalStub.addEventListener = noop;
+  globalStub.removeEventListener = noop;
+  globalStub.setTimeout = /** 立即排队结算。 */ function later(fn) { Promise.resolve().then(fn); return 0; };
+  globalStub.clearTimeout = noop;
+  globalStub.setInterval = noop;
+  globalStub.clearInterval = noop;
+  globalStub.requestAnimationFrame = noop;
+  globalStub.matchMedia = noMatch;
+  globalStub.getComputedStyle = emptyStyle;
+  globalStub.alert = noop;
+  globalStub.confirm = falseMethod;
+  globalStub.localStorage = { getItem: nullMethod, setItem: noop, removeItem: noop };
+  globalStub.navigator = { userAgent: 'node' };
+  globalStub.console = console;
+  return globalStub;
 }
 
 /** 执行一段脚本并收集加载错误；错误只保留消息，不中断其他脚本。 */
@@ -106,81 +152,212 @@ function loadRenderer(context, documentStub, errors) {
   return sources.length;
 }
 
-/** 空数据渲染：十个页面都应返回空态文本且不抛错。 */
-function renderEmpty(context) {
-  const result = {};
-  for (const name of EMPTY_PAGES) {
-    try {
-      const html = vm.runInContext(`${name}()`, context);
-      result[name] = typeof html === 'string' && html.length > 0 ? 'ok' : 'EMPTY_OR_NON_STRING';
-    } catch (error) {
-      result[name] = `ERROR ${error && error.message ? error.message : error}`;
+/** 当天日期（本地时区），保证记录、提交与文档落在页面默认时间范围内。 */
+function localToday(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** 统一成功结果形状。 */
+function ok(data) { return { ok: true, data }; }
+
+/** 统一分页结果形状。 */
+function page(items) { return { ok: true, data: { items, nextCursor: null } }; }
+
+/** 真实形状的伪本地服务；测试数据全部来自这份返回值，不依赖示例项目。 */
+function buildBridge(overrides = {}) {
+  const today = localToday();
+  const base = {
+    listProjects: /** 项目登记列表。 */ async () => ok({ items: [{ id: 'proj-real-1', name: '真实登记项目', rootPath: 'D:/work/real-project', createdAt: `${today}T08:00:00Z`, isCurrent: true }] }),
+    setCurrentProject: /** 切换当前项目。 */ async () => ok({ projectId: 'proj-real-1' }),
+    nodeTree: /** 工序节点。 */ async () => ok({ nodes: [
+      { id: 'node-1', name: '整理真实需求', ownerRoleId: 'role-pm', status: 'in_progress', updatedAt: `${today}T08:10:00Z` },
+      { id: 'node-2', name: '实现真实接口', ownerRoleId: 'role-be', status: 'pending', updatedAt: `${today}T08:20:00Z` }
+    ] }),
+    listRoles: /** 角色列表。 */ async () => page([{ id: 'role-pm', name: '产品' }, { id: 'role-be', name: '后端' }]),
+    listAssignments: /** 任职列表。 */ async () => page([{ id: 'assign-real-1', roleId: 'role-pm', taskId: 'node-1', scope: '需求整理',
+      startsAt: `${today}T08:00:00Z`, endedAt: null, endsAt: null, actor: { displayName: '真实成员甲', model: '模型未取得可核验标识' } }]),
+    listObservations: /** 采集记录。 */ async () => page([{ id: 'obs-real-1', kind: 'file.write', summary: '真实采集到写入计划书',
+      sourceId: 'dsh', sessionRef: 'sess-real', occurredAt: `${today}T09:00:00Z`, receivedAt: `${today}T09:00:01Z`,
+      pendingReview: true, attributedTaskId: 'node-1' }]),
+    workbenchSummary: /** 看板聚合。 */ async () => ok({ pending: 1 }),
+    listPlanDocs: /** 文档索引。 */ async () => page([{ path: 'docs/PLN-20261020-001-真实计划-v1.0.md', title: '真实计划书',
+      bytes: 2048, updatedAt: `${today}T08:00:00Z`, version: { revision: 1, status: 'draft' } }]),
+    readDoc: /** 文档正文。 */ async () => ok({ content: '# 真实计划书正文', sha256: 'b'.repeat(64), status: 'draft', editable: true, bytes: 2048 }),
+    listEvidence: /** 证据文件。 */ async () => page([{ path: 'evidence/EVD-真实-001.log', bytes: 512, sha256: 'c'.repeat(64), updatedAt: `${today}T09:00:00Z` }]),
+    listDeliveryFiles: /** 交付物。 */ async () => page([{ path: 'deliveries/COD-真实-001.md', bytes: 1024, updatedAt: `${today}T09:10:00Z` }]),
+    readGit: /** Git 提交。 */ async () => ok({ isRepo: true, current: 'main',
+      commits: [{ hash: '1234567890abcdef', author: '真实作者', committedAt: `${today}T10:00:00Z`, subject: '真实提交整理接口' }] }),
+    listQuestions: /** 问答列表：一条待处理、一条已答复。 */ async () => page([
+      { id: 'q-real-1', status: 'open', question: '真实业务问题：是否批准接线？', action: '批准接线', impact: '阻塞真实数据显示',
+        suggestion: '批准', sourceId: 'dsh', nodeId: 'node-1', taskId: 'task-1', createdAt: `${today}T08:30:00Z`, objectVersion: 'v1', revision: 1 },
+      { id: 'q-real-2', status: 'answered', question: '真实已答复问题', action: '确认验收', impact: '无',
+        suggestion: '确认', sourceId: 'dsh', nodeId: 'node-2', taskId: 'task-2', createdAt: `${today}T08:40:00Z`, objectVersion: 'v2', revision: 1 }
+    ]),
+    readQuestion: /** 问答详情与答复。 */ async () => ok({ question: { status: 'answered' },
+      decision: { content: '真实答复正文', action: 'approve', effective: true }, receipts: [{ id: 'receipt-1' }] }),
+    scanProject: /** 目录扫描。 */ async () => ok({ issues: ['.c01/roles.json: 缺少角色登记'], checks: [
+      { category: 'succeeded', itemRef: 'docs', label: 'docs 目录' },
+      { category: 'missing', itemRef: '.c01/roles.json', label: '角色登记', reason: '缺少文件' }
+    ] }),
+    readProject: /** 项目快照。 */ async () => ok({ cycles: [{ label: '2026 第 43 周' }] }),
+    getStatus: /** 服务状态。 */ async () => ok({ receivedAt: `${today}T11:00:00Z`, servicePid: 4321 })
+  };
+  return Object.assign(base, overrides);
+}
+
+/** 让排队中的异步读取与重绘在伪定时器下结算。 */
+function settle() {
+  return new Promise(/** 让出两轮宏任务。 */ (resolveTick) => { setTimeout(resolveTick, 0); });
+}
+
+/** 创建一次完整渲染环境：伪文档、沙箱、桥接与脚本加载。 */
+function createHarness(bridge) {
+  const container = fakeElement('div');
+  container.id = 'viewport-container';
+  const modal = fakeElement('div');
+  modal.id = 'modal-container';
+  const documentStub = fakeDocument({ 'viewport-container': container, 'modal-container': modal });
+  const sandbox = sandboxGlobals(documentStub);
+  sandbox.window.myprojecttool = bridge;
+  const context = vm.createContext(sandbox);
+  const errors = [];
+  const scripts = loadRenderer(context, documentStub, errors);
+  return { container, context, errors, scripts };
+}
+
+/** 启动引导并返回最终场景（empty / offline / normal）。 */
+async function boot(context) {
+  await vm.runInContext('c02BootLive()', context);
+  await settle();
+  return vm.runInContext('AppState.scenario', context);
+}
+
+/** 渲染单个页面并返回容器文本；可带节点或问答选中项。 */
+async function capturePage(harness, page, options = {}) {
+  const nodePart = options.nodeId ? `AppState.currentNodeId = ${JSON.stringify(options.nodeId)};` : '';
+  const questionPart = options.selectedQuestionId ? `AppState.selectedQuestionId = ${JSON.stringify(options.selectedQuestionId)};` : '';
+  vm.runInContext(`AppState.currentPage = ${JSON.stringify(page)};${nodePart}${questionPart}renderCurrentView();`, harness.context);
+  await settle();
+  return harness.container.innerHTML;
+}
+
+/** 逐页渲染并收集文本；节点详情带上真实节点编号。 */
+async function captureAll(harness) {
+  const pages = {};
+  for (const page of PAGES) {
+    pages[page] = await capturePage(harness, page, page === 'node-detail' ? { nodeId: 'node-1' } : {});
+  }
+  return pages;
+}
+
+/** 检查页面渲染函数是否都已挂到 window。 */
+function exportCheck(context) {
+  const map = {};
+  for (const name of VIEW_EXPORTS) {
+    map[name] = vm.runInContext(`typeof window.${name} === 'function'`, context);
+  }
+  return map;
+}
+
+/** 单个场景逐页扫描示例关键词，返回命中清单。 */
+function sceneDemoHits(sceneName, scene) {
+  const hits = [];
+  for (const [pageName, html] of Object.entries(scene.pages || {})) {
+    for (const word of DEMO_WORDS) {
+      if (typeof html === 'string' && html.includes(word)) hits.push(`${sceneName}:${pageName}:${word}`);
     }
   }
-  return result;
+  return hits;
 }
 
-/** 真实形状数据：用服务字段映射后写入项目存储，页面应读到这些值。 */
-function storeSampleProject(context) {
-  vm.runInContext(`
-    var project = { id: 'p1', name: '样例项目', rootPath: 'D:/x', createdAt: '2026-10-24T08:00:00Z', isCurrent: true };
-    var scan = { root: 'D:/x', issues: ['.c01/roles.json: 缺少 roles'], nodeCount: 2 };
-    c02PutProject(c02ToProjectRow(project, { compliance: { p1: scan } }), true);
-    c02StoreCurrentId();
-    AppState.currentProjectId = 'p1';
-    var row = C02_PROJECTS.p1;
-    row.nodes = c02DraftNodes([
-      { id: 'n1', name: '整理需求', ownerRoleId: 'r1', updatedAt: '2026-10-24T08:10:00Z' },
-      { id: 'n2', name: '实现接口', ownerRoleId: 'r2', updatedAt: '2026-10-24T08:20:00Z' }
-    ], { r1: '产品', r2: '后端' });
-    row.currentStage = '阶段一';
-    row.rawRecords = c02DraftRecords([
-      { id: 'o1', kind: 'file.write', summary: '写入计划书', sourceId: 'dsh', sessionRef: 's1',
-        occurredAt: '2026-10-24T09:00:00Z', receivedAt: '2026-10-24T09:00:01Z', pendingReview: true },
-      { id: 'o2', kind: 'tool.call', summary: '运行测试', sourceId: 'dsh', sessionRef: 's2',
-        occurredAt: '2026-10-24T09:10:00Z', receivedAt: '2026-10-24T09:10:01Z', pendingReview: false }
-    ]);
-    row.gitCommits = c02DraftCommits({ isRepo: true, current: 'main', branches: ['main'],
-      commits: [{ hash: 'abcdef1234', author: '甲', committedAt: '2026-10-24T09:20:00Z', subject: '增加接口' }] });
-  `, context);
+/** 收集渲染文本里的示例残留关键词。 */
+function demoHits(scenarios) {
+  const hits = [];
+  for (const [sceneName, scene] of Object.entries(scenarios)) {
+    hits.push(...sceneDemoHits(sceneName, scene));
+  }
+  return hits;
 }
 
-/** 用样例项目渲染四个页面，核对展示的是服务字段而不是占位文字。 */
-function renderWithData(context) {
-  storeSampleProject(context);
-  const records = vm.runInContext('renderRawRecordsView()', context);
-  const workbench = vm.runInContext('renderWorkbenchView()', context);
-  const git = vm.runInContext('renderGitView()', context);
-  const settings = vm.runInContext('renderSettingsView()', context);
-  return {
-    recordSummary: records.includes('写入计划书'),
-    recordPending: records.includes('待核对归属 (1)'),
-    recordUnlinked: records.includes('尚未确认归属'),
-    recordTotal: records.includes('全部记录 (2)'),
-    workbenchNode: workbench.includes('实现接口'),
-    workbenchRole: workbench.includes('后端'),
-    gitCommit: git.includes('增加接口'),
-    scanNotice: settings.includes('1 项待核对'),
-    collectorUnknown: settings.includes('未提供采集状态')
-  };
+/** 逐页核对空态、真实数据与未连接提示。 */
+function pageFailures(scenarios) {
+  const failures = [];
+  for (const page of PAGES) {
+    if (!scenarios.empty.pages[page].includes(EMPTY_MARKERS[page])) failures.push(`empty:${page}`);
+    if (!scenarios.normal.pages[page].includes(DATA_MARKERS[page])) failures.push(`normal:${page}`);
+    if (!scenarios.offline.pages[page].includes('本地服务未连接')) failures.push(`offline:${page}`);
+  }
+  return failures;
 }
 
-/** 收集状态不为 ok 的名称，供退出码判断。 */
-function failuresOf(map, expected) {
-  const names = [];
-  for (const [name, value] of Object.entries(map)) if (value !== expected) names.push(name);
-  return names;
+/** 核对正文、答复与问答读取失败三项附加断言。 */
+function assertionFailures(scenarios) {
+  const failures = [];
+  if (!scenarios.normal.pages.plans.includes('真实计划书正文')) failures.push('normal:plansBody');
+  if (!scenarios.normal.pages.questionsAnswered.includes('真实答复正文')) failures.push('normal:questionsAnswer');
+  if (!scenarios.questionsFailed.pages.questions.includes('没能读到问答列表')) failures.push('questionsFailed:marker');
+  if (scenarios.questionsFailed.pages.questions.includes('当前没有待处理的问题')) failures.push('questionsFailed:isEmpty');
+  return failures;
 }
 
-const errors = [];
-const documentStub = fakeDocument();
-const context = vm.createContext(sandboxGlobals(documentStub));
-const scripts = loadRenderer(context, documentStub, errors);
-await new Promise(/** 让引导中排队的动态脚本先执行。 */ function settle(resolve) { setImmediate(resolve); });
-const pages = renderEmpty(context);
-const data = renderWithData(context);
-const pageFailures = failuresOf(pages, 'ok');
-const dataFailures = failuresOf(data, true);
-const ok = errors.length === 0 && pageFailures.length === 0 && dataFailures.length === 0;
-process.stdout.write(`${JSON.stringify({ scripts, errors, pages, data, pageFailures, dataFailures, ok })}\n`);
-process.exitCode = ok ? 0 : 1;
+/** 核对空、正常与未连接三种场景的启动判定。 */
+function scenarioFailures(scenarios) {
+  const failures = [];
+  for (const name of ['empty', 'normal', 'offline']) {
+    if (scenarios[name].scenario !== name) failures.push(`scenario:${name}`);
+  }
+  return failures;
+}
+
+/** 汇总逐项断言，返回未通过项名称。 */
+function collectFailures(scenarios) {
+  return pageFailures(scenarios).concat(assertionFailures(scenarios), scenarioFailures(scenarios));
+}
+
+/** 主流程：四种场景依次跑完并输出文本结论。 */
+async function main() {
+  const empty = createHarness(buildBridge({ listProjects: /** 没有登记项目。 */ async () => ok({ items: [] }) }));
+  const scenarios = { empty: { scenario: await boot(empty.context), pages: await captureAll(empty) } };
+
+  const live = createHarness(buildBridge());
+  const liveScenario = await boot(live.context);
+  const normalPages = await captureAll(live);
+  normalPages.questionsAnswered = await capturePage(live, 'questions', { selectedQuestionId: 'q-real-2' });
+  scenarios.normal = { scenario: liveScenario, pages: normalPages };
+
+  const offline = createHarness(buildBridge({ listProjects: /** 服务不可达。 */ async () => ({ ok: false, error: 'SERVICE_UNAVAILABLE', message: '服务未启动' }) }));
+  scenarios.offline = { scenario: await boot(offline.context), pages: await captureAll(offline) };
+
+  const failed = createHarness(buildBridge({ listQuestions: /** 问答读取失败。 */ async () => ({ ok: false, error: 'INTERNAL', message: '问答表读取失败' }) }));
+  scenarios.questionsFailed = { scenario: await boot(failed.context), pages: { questions: await capturePage(failed, 'questions') } };
+
+  const exportsMap = exportCheck(live.context);
+  const badExports = VIEW_EXPORTS.filter(/** 找未导出函数。 */ (name) => !exportsMap[name]);
+  const hits = demoHits(scenarios);
+  const failures = collectFailures(scenarios).concat(hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
+  const loadErrors = empty.errors.concat(live.errors, offline.errors, failed.errors);
+  const okResult = loadErrors.length === 0 && badExports.length === 0 && failures.length === 0;
+
+  process.stdout.write(`${JSON.stringify({
+    scripts: [empty.scripts, live.scripts, offline.scripts, failed.scripts],
+    loadErrors,
+    exports: exportsMap,
+    badExports,
+    scenarios: {
+      empty: { scenario: scenarios.empty.scenario, markers: EMPTY_MARKERS },
+      normal: { scenario: scenarios.normal.scenario, markers: DATA_MARKERS },
+      offline: scenarios.offline.scenario,
+      questionsFailed: scenarios.questionsFailed.scenario
+    },
+    demoHits: hits,
+    failures,
+    ok: okResult
+  })}\n`);
+  process.exitCode = okResult ? 0 : 1;
+}
+
+await main();

@@ -7,115 +7,131 @@ import { createContext, runInContext } from "node:vm";
 /** 渲染层脚本根；按真实相对路径读取，不复制代码进测试。 */
 const RENDERER = join(process.cwd(), "apps", "desktop", "renderer", "c02");
 
-/** 最小页面桩：脚本只在确有响应时才碰 DOM，这里记录被写入的内容。 */
-function documentStub(): { body: { appendChild: () => void }; createElement: () => Record<string, unknown>;
-  querySelector: () => null; getElementById: () => null } {
-  return { body: { appendChild: /** 忽略脚本插入。 */ () => undefined },
-    createElement: /** 返回空标签壳。 */ () => ({}), querySelector: /** 页面未渲染。 */ () => null,
-    getElementById: /** 页面未渲染。 */ () => null };
+/** 最小页面桩：脚本只在确有响应时才碰 DOM，这里让查询一律落空。 */
+function documentStub(): Record<string, unknown> {
+  return {
+    addEventListener: /** 忽略全局监听。 */ () => undefined,
+    querySelector: /** 页面未渲染。 */ () => null,
+    querySelectorAll: /** 页面未渲染。 */ () => [],
+    getElementById: /** 页面未渲染。 */ () => null
+  };
 }
 
-/** 载入若干渲染层脚本并返回上下文；window 只作为脚本自己的命名空间。 */
+/** 载入若干渲染层脚本并返回上下文；window 即全局对象，与浏览器行为一致。 */
 function load(files: readonly string[]): Record<string, unknown> {
-  const sandbox: Record<string, unknown> = { window: {}, document: documentStub(), console, Date };
+  const sandbox: Record<string, unknown> = { document: documentStub(), console, Date, setTimeout };
+  sandbox.window = sandbox;
+  sandbox.addEventListener = /** 忽略页面事件注册。 */ () => undefined;
   createContext(sandbox);
   for (const file of files) {
-    runInContext(readFileSync(join(RENDERER, "scripts", "live", file), "utf8"), sandbox, { filename: file });
+    runInContext(readFileSync(join(RENDERER, "scripts", file), "utf8"), sandbox, { filename: file });
   }
   return sandbox;
 }
 
-/** 取上下文里的函数并断言存在。 */
-function fn(context: Record<string, unknown>, name: string): (...args: unknown[]) => unknown {
-  const value = context[name];
-  if (typeof value !== "function") throw new Error(`缺少渲染函数：${name}`);
-  return value as (...args: unknown[]) => unknown;
+/** 在上下文中执行一段脚本并取回结果。 */
+function run<T>(context: Record<string, unknown>, code: string): T {
+  return runInContext(code, context) as T;
 }
 
-test("切换项目后代次递增，旧代次回包被判过期", /** 验证代次与按项目缓存的清空。 */ () => {
-  const context = load(["core/live-data.js"]);
-  const begin = fn(context, "c02BeginGeneration");
-  const stale = fn(context, "c02Stale");
-  const window = context.window as Record<string, unknown>;
-  window.__c02PageState = { mode: "pending" };
-  window.__c02RecordState = { kind: "tool_activity" };
-  const first = begin() as number;
-  const second = begin() as number;
+test("切换项目后代次递增，旧代次回包被判过期，页面筛选回到默认", /** 验证代次与按项目清空筛选。 */ () => {
+  const context = load(["data/live-map.js", "data/live-rows.js", "app.js",
+    "collapse/time-scope-widget.js", "data/live-bridge.js"]);
+  const first = run<number>(context, "c02BeginGeneration()");
+  const second = run<number>(context, "c02BeginGeneration()");
   assert.equal(second, first + 1);
-  assert.equal(stale(first), true);
-  assert.equal(stale(second), false);
-  assert.equal(window.__c02PageState, null);
-  assert.equal(window.__c02RecordState, null);
+  assert.equal(run(context, `c02Stale(${first})`), true);
+  assert.equal(run(context, `c02Stale(${second})`), false);
+  run(context, "AppState.rawRecordsTab = 'pending'; AppState.rawRecordsSearch = '关键字';"
+    + " AppState.gitBranch = 'dev'; AppState.nodeTreeFilter.time = 'month';");
+  run(context, "resetProjectLocalState({ nodes: [], plans: [], artifacts: [] })");
+  assert.equal(run(context, "AppState.rawRecordsTab"), "all");
+  assert.equal(run(context, "AppState.rawRecordsSearch"), "");
+  assert.equal(run(context, "AppState.gitBranch"), "all");
+  assert.equal(run(context, "AppState.nodeTreeFilter.time"), "week");
 });
 
-test("记录页把发生、接收、可见时间分列，步骤只显示名称或未知", /** 验证三时间列与步骤列不带绑定编号。 */ () => {
-  const context = load(["core/live-data.js", "ui/records/live-records-page.js"]);
-  runInContext("function c02KindSelectHtml() { return ''; } function c02SessionSelectHtml() { return ''; }"
-    + " function c02ModeLabel() { return '全部'; }", context);
-  const rows = fn(context, "c02PageRowsHtml") as unknown as (state: unknown, items: unknown[]) => string;
-  const state = { visibleAt: {} };
-  const html = String(rows(state, [
-    { id: "o1", kind: "tool_activity", occurredAt: "2026-10-22T01:00:00.000Z",
-      receivedAt: "2026-10-22T01:00:05.000Z", summary: "工具活动", pendingReview: true,
-      attributedStageName: "读取样例", bindingId: "binding-abc" },
-    { id: "o2", kind: "session_start", occurredAt: null, receivedAt: "2026-10-22T02:00:05.000Z",
-      summary: "<b>原始</b>", pendingReview: false, attributedStageName: null, bindingId: "binding-def" }
-  ]));
-  assert.ok(html.includes("读取样例"));
-  assert.ok(html.includes("未知"));
+test("记录行分列发生与接收时间，归属只显示任务名或待核对，不泄露绑定编号", /** 验证记录行的时间与归属口径。 */ () => {
+  const context = load(["core/modals.js", "core/content-view.js"]);
+  const html = run<string>(context, `renderRecordRow({
+    id: "o1", type: "工具活动", content: "<b>原始</b>", displaySummary: "读取样例",
+    tool: "dsh v0.2.7", session: "会话甲", occurredAt: "2026-10-22T01:00:00.000Z",
+    receivedAt: "2026-10-22T01:00:05.000Z", status: "pending",
+    associatedNode: "node-x", bindingId: "binding-abc"
+  }, { nodes: [] })`);
+  assert.ok(html.includes("2026-10-22"));
+  assert.ok(html.includes("01:00"));
+  assert.ok(html.includes("接收时间"));
+  assert.ok(html.includes("2026-10-22T01:00:05.000Z"));
+  assert.ok(html.includes("尚未确认归属"));
+  assert.ok(html.includes("待核对"));
   assert.ok(!html.includes("binding-abc"));
-  assert.ok(!html.includes("binding-def"));
-  assert.ok(html.includes("未提供"));
   assert.ok(!html.includes("<b>原始</b>"));
-  const body = fn(context, "c02RecordsPageHtml") as unknown as (state: unknown, items: unknown[]) => string;
-  const page = String(body(state, []));
-  for (const header of ["发生时间", "接收时间", "可见时间", "步骤", "摘要", "状态"]) assert.ok(page.includes(header));
+  const unknown = run<string>(context, `renderRecordRow({ id: "o2", type: "会话", content: "x",
+    displaySummary: "x", tool: "dsh", session: "s", occurredAt: "", receivedAt: "",
+    status: "confirmed", associatedNode: "", bindingId: "" }, { nodes: [] })`);
+  assert.ok(unknown.includes("发生时间未知"));
 });
 
-test("设置页把连接、心跳、新鲜度、扫描进度和发现周期分开显示", /** 验证状态口径不被合并或写成实时。 */ () => {
-  const context = load(["core/live-data.js", "ui/live-settings.js"]);
-  const rows = fn(context, "c02CollectionRowsHtml") as unknown as (status: unknown, sources: unknown[], scan: unknown) => string;
-  const html = String(rows({ receivedAt: "2026-10-24T10:20:30.000Z" },
-    [{ toolName: "Qoder", lastSuccessAt: "2026-10-24T10:00:00.000Z" },
-      { toolName: "Codex", lastSuccessAt: null }],
-    { batches: [{ agent: "qoder", status: "partial", discovered: 5, supported: 3, succeeded: 3, duplicates: 0,
-      updated: 0, rejected: 1, failed: 1, missing: 0, startedAt: "2026-10-24T09:59:00.000Z", finishedAt: null }] }));
-  for (const label of ["服务连接", "服务心跳", "数据新鲜度（最近成功）", "最近扫描进度", "日志发现周期"]) {
+test("设置页分行显示连接、端口与目录检查，未配置项写明未提供", /** 验证设置页只读真实状态。 */ () => {
+  const context = load(["data/live-map.js", "data/live-rows.js", "app.js",
+    "core/modals.js", "views/team-settings-view.js"]);
+  run(context, "LiveRows.buildAll([{ id: 'p1', name: '真实项目', rootPath: 'D:/真实',"
+    + " createdAt: '2026-10-20T00:00:00.000Z', isCurrent: true }]);");
+  run(context, "const row = LiveRows.rowOf('p1'); row.collectorStatus.connected = true;"
+    + " row.settings.collector = { dshPlugin: 'dsh 0.2.7', port: 43917, serverPid: 1,"
+    + " mode: '', autoRetry: '离线 1 秒重试' };"
+    + " row.settings.directoryTemplate.standardTree = ["
+    + " { path: '.c01/docs', desc: '文档目录', status: 'valid', notice: '' },"
+    + " { path: '.c01/evidence', desc: '证据目录', status: 'missing', notice: '缺少目录' } ];"
+    + " AppState.currentProjectId = 'p1'; AppState.scenario = 'normal';");
+  const html = String(run(context, "window.renderSettingsView()"));
+  for (const label of ["当前项目", "采集连接", "目录检查", "宿主插件", "接收端口",
+    "重试策略", "运行模式", "采集工具"]) {
     assert.ok(html.includes(label));
   }
-  assert.ok(html.includes("已连接（本次读取成功）"));
-  assert.ok(html.includes("2026-10-24 10:20:30"));
-  assert.ok(html.includes("Qoder：2026-10-24 10:00:00"));
-  assert.ok(html.includes("Codex：未知"));
-  assert.ok(html.includes("发现 5 / 支持 3"));
-  assert.ok(html.includes("拒绝 1 · 失败 1"));
-  assert.ok(html.includes("这不是实时延迟"));
-  const capability = fn(context, "c02CapabilityText") as unknown as (state: string) => string;
-  assert.equal(capability("unverified"), "未验证");
-  assert.equal(capability("verified"), "已验证");
-  assert.equal(capability("unknown"), "未知");
+  assert.ok(html.includes("已连接"));
+  assert.ok(html.includes("127.0.0.1:43917"));
+  assert.ok(html.includes("dsh 0.2.7"));
+  assert.ok(html.includes("未提供"));
+  assert.ok(html.includes("等待验证"));
+  assert.ok(html.includes("待核对"));
+  assert.ok(html.includes("缺少目录"));
+  run(context, "AppState.scenario = 'offline'");
+  const offline = String(run(context, "window.renderSettingsView()"));
+  assert.ok(offline.includes("离线"));
+  assert.ok(!offline.includes("已连接"));
 });
 
-test("旧项目迟到的记录回包不写入新项目页面", /** 验证等待期间切换代次后丢弃列表结果。 */ async () => {
-  const context = load(["core/live-data.js", "ui/records/live-records-page.js"]);
-  runInContext("function c02ItemsOf(result) { return (result && result.data && result.data.items) || []; }", context);
-  const card = { innerHTML: "", querySelector: /** 无按钮。 */ () => null, querySelectorAll: /** 无筛选。 */ () => [] };
-  (context.document as { querySelector: () => unknown }).querySelector = /** 返回记录页空态卡。 */ () => card;
-  context.AppState = { currentProjectId: "project-old" };
-  const begin = fn(context, "c02BeginGeneration");
-  const loadPage = fn(context, "c02LoadRecordsPage") as unknown as (mode: string) => Promise<void>;
-  const window = context.window as Record<string, unknown>;
-  window.myprojecttool = {
-    observationKinds: /** 无类型分布。 */ async () => ({ data: { items: [] } }),
-    observationSessions: /** 无会话分布。 */ async () => ({ data: { items: [] } }),
-    projectOverview: /** 总数一条。 */ async () => ({ data: { records: 1 } }),
-    listObservations: /** 返回前发生项目切换。 */ async () => {
-      begin();
-      return { data: { items: [{ id: "o-old", kind: "tool_activity", occurredAt: null, receivedAt: null,
-        summary: "旧项目记录", pendingReview: true }], nextCursor: null } };
-    }
-  };
-  await loadPage("all");
-  assert.equal(card.innerHTML, "");
-  assert.equal(window.__c02PageState, null);
+test("旧项目迟到的记录回包只写回旧项目，不落到新项目页面", /** 验证切项目后迟到响应的归属。 */ async () => {
+  const context = load(["data/live-bridge.js", "data/live-map.js", "data/live-rows.js", "app.js"]);
+  run(context, "LiveRows.buildAll(["
+    + " { id: 'project-old', name: '旧项目', rootPath: '', createdAt: '2026-10-01T00:00:00.000Z', isCurrent: true },"
+    + " { id: 'project-new', name: '新项目', rootPath: '', createdAt: '2026-10-02T00:00:00.000Z', isCurrent: false } ]);"
+    + " AppState.currentProjectId = 'project-old'; AppState.scenario = 'normal';");
+  run(context, "window.myprojecttool = {"
+    + " listObservations: async () => {"
+    + "   AppState.currentProjectId = 'project-new';"
+    + "   return { ok: true, data: { items: [{ id: 'o-old', kind: 'tool_activity', summary: '旧项目记录',"
+    + "     pendingReview: true, occurredAt: null, receivedAt: null }] } };"
+    + " },"
+    + " workbenchSummary: async () => ({ ok: true, data: { pending: 0 } })"
+    + " };");
+  await run<Promise<void>>(context, "LiveRows.refreshRecords()");
+  assert.equal(run(context, "PROJECT_ROWS['project-new'].rawRecords.length"), 0);
+  assert.equal(run(context, "PROJECT_ROWS['project-old'].rawRecords.length"), 1);
+});
+
+test("服务返回失败时记录切片留下失败原因，不当作空列表", /** 验证失败解包后仍可被页面读到。 */ async () => {
+  const context = load(["data/live-bridge.js", "data/live-map.js", "data/live-rows.js", "app.js"]);
+  run(context, "LiveRows.buildAll([{ id: 'p1', name: '真实项目', rootPath: '',"
+    + " createdAt: '2026-10-01T00:00:00.000Z', isCurrent: true }]);"
+    + " AppState.currentProjectId = 'p1';");
+  run(context, "window.myprojecttool = {"
+    + " listObservations: async () => ({ ok: false, error: 'INTERNAL', message: '记录表读取失败' }),"
+    + " workbenchSummary: async () => ({ ok: true, data: { pending: 2 } })"
+    + " };");
+  await run<Promise<void>>(context, "LiveRows.refreshRecords()");
+  assert.equal(run(context, "PROJECT_ROWS['p1'].rawRecords.length"), 0);
+  assert.ok(String(run(context, "window.__c02SliceErrors.records")).includes("INTERNAL"));
 });
