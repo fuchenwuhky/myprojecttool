@@ -1,6 +1,6 @@
-﻿import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { app, Menu, nativeImage, Tray } from 'electron';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { ServiceClient } from './service-client.js';
 import { createWindow, showWindow, installBridge, allowWindowExit } from './window.js';
 import { handleInstallerEvents } from './squirrel.js';
@@ -116,11 +116,18 @@ async function waitForReport(path: string, timeoutMs: number): Promise<void> {
   }
 }
 
+/** 数据目录：默认正式目录；只有显式给出绝对路径 C02_USER_DATA_DIR 时才改到隔离目录，供真实窗口回归用。 */
+function userDataProfile(): string {
+  const override = process.env.C02_USER_DATA_DIR;
+  if (override !== undefined && override.length > 0 && isAbsolute(override)) return override;
+  return join(app.getPath('appData'), 'myprojecttool C01 内部验证');
+}
+
 /** 限定当前用户单实例及本应用数据目录；特殊安装事件不运行数据库或诊断。 */
 function start(): void {
   if (handleInstallerEvents()) return;
   app.setName('MyProjectTool C01 内部验证');
-  const profile = join(app.getPath('appData'), 'myprojecttool C01 内部验证');
+  const profile = userDataProfile();
   prepareDataDirectory(profile);
   app.setPath('userData', profile);
   if (!app.requestSingleInstanceLock()) {

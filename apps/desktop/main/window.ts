@@ -1,4 +1,4 @@
-﻿import { app, BrowserWindow, ipcMain, Notification, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, ipcMain, Notification, type IpcMainInvokeEvent } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chooseDirectory } from "./bridge/directory-grant.js";
@@ -8,10 +8,10 @@ import { isVerificationRun, verificationDirectory } from "./verification/evidenc
 
 let window: BrowserWindow | undefined;
 let exiting = false;
-// Forge Vite 插件以项目根为渲染根，诊断页产物保留其相对路径，故位于 renderer/diagnostic 之下。
+// 开发时直接加载仓库内的 C02 静态渲染层（与打包后 resources/c02 同一份文件）；包内路径不变。
 const page = app.isPackaged
     ? join(process.resourcesPath, "c02", "index.html")
-    : join(__dirname, "../renderer/c02/index.html");
+    : join(app.getAppPath(), "apps", "desktop", "renderer", "c02", "index.html");
 
 /** 按真实窗口、主框架与包内 URL 生成来源证据；页面自报的身份字段不参与判定。 */
 function callerEvidence(event: IpcMainInvokeEvent): CallerEvidence {
