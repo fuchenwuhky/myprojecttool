@@ -44,6 +44,7 @@ const LiveRows = {
       plans: [], artifacts: [], gitCommits: [], rawRecords: [],
       members: { activeRoles: [], history: [] },
       pendingCount: 0,
+      slicesLoaded: false, slicesLoading: false, recordsLoaded: false,
       nodeDetails: {}, planDocs: {}, questionDetails: {},
       settings: {
         project: { name, directory: item.rootPath || '', gitRepo: '', currentCycle: '未登记周期', cycleStructure: '' },
@@ -96,6 +97,28 @@ const LiveRows = {
     return LiveRows.slice(name, fallback, invoke);
   },
 
+  /** 读取卡片级字段：周期与服务状态；启动首屏只调这一项，不取全部切片。 */
+  async refreshCard() {
+    const projectId = AppState.currentProjectId || LiveRows.currentId();
+    const row = LiveRows.rowOf(projectId);
+    if (!row) return;
+    const bridge = c02Bridge();
+    if (!bridge) return;
+    const snapshot = await LiveRows.fetchSlice('snapshot', null, /** 读项目快照以取周期。 */ async () => c02Unwrap(await bridge.readProject()));
+    if (snapshot && snapshot.cycles && snapshot.cycles.length > 0) {
+      const label = snapshot.cycles[snapshot.cycles.length - 1].label;
+      row.currentCycle = label;
+      row.settings.project.currentCycle = label;
+      row.settings.project.cycleStructure = label;
+    }
+    const status = await LiveRows.fetchSlice('status', null, /** 读服务运行状态。 */ async () => c02Unwrap(await bridge.getStatus()));
+    if (status) {
+      row.collectorStatus.connected = true;
+      row.collectorStatus.lastHeartbeat = status.receivedAt || '';
+      row.settings.collector.serverPid = status.servicePid || 0;
+    }
+  },
+
   /** 补全当前项目全部切片；逐切片独立容错，互不阻塞。 */
   async refreshCurrent() {
     const projectId = AppState.currentProjectId || LiveRows.currentId();
@@ -113,19 +136,8 @@ const LiveRows = {
       LiveRows.refreshQuestions(),
       LiveRows.refreshCompliance()
     ]);
-    const snapshot = await LiveRows.fetchSlice('snapshot', null, /** 读项目快照以取周期。 */ async () => c02Unwrap(await bridge.readProject()));
-    if (snapshot && snapshot.cycles && snapshot.cycles.length > 0) {
-      const label = snapshot.cycles[snapshot.cycles.length - 1].label;
-      row.currentCycle = label;
-      row.settings.project.currentCycle = label;
-      row.settings.project.cycleStructure = label;
-    }
-    const status = await LiveRows.fetchSlice('status', null, /** 读服务运行状态。 */ async () => c02Unwrap(await bridge.getStatus()));
-    if (status) {
-      row.collectorStatus.connected = true;
-      row.collectorStatus.lastHeartbeat = status.receivedAt || '';
-      row.settings.collector.serverPid = status.servicePid || 0;
-    }
+    await LiveRows.refreshCard();
+    row.slicesLoaded = true;
   },
 
   /** 刷新节点切片：节点树、角色与任职共同决定节点行。 */
@@ -159,6 +171,7 @@ const LiveRows = {
     row.rawRecords = page ? c02ItemsOf(page).map(c02MapRecord) : [];
     const summary = await LiveRows.fetchSlice('summary', null, /** 读看板待核对计数。 */ async () => c02Unwrap(await bridge.workbenchSummary({ projectId })));
     row.pendingCount = summary ? summary.pending : 0;
+    row.recordsLoaded = true;
   },
 
   /** 刷新档案馆切片：文档条目清单；正文与可编辑性按需读取，换清单即作废旧缓存。 */

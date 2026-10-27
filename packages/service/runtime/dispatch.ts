@@ -1,4 +1,4 @@
-﻿import { PROTOCOL_VERSION, type Method, type RequestEnvelope } from "../../contracts/common/protocol.js";
+import { PROTOCOL_VERSION, type Method, type RequestEnvelope } from "../../contracts/common/protocol.js";
 import { failure, OperationError, success, type OperationResult } from "../../contracts/common/result.js";
 import { fail } from "../../contracts/common/result.js";
 import type { SystemStatus } from "../../contracts/common/status.js";
@@ -27,7 +27,7 @@ import { workbenchSummary } from "../workbench/summary.js";
 import { detailWithStatus, treeWithStatus } from "../nodes/status.js";
 import { seedNodesFromPlan } from "../nodes/seed.js";
 import { listEvidence } from "../evidence/list.js";
-import { docsList, docsSearch, docsTree, indexDocs, listDeliveryFiles, listPlanDocs } from "../docs/list.js";
+import { docsList, docsSearch, docsTree, invalidateDocsIndex, listDeliveryFiles, listPlanDocs, rebuildDocsIndex } from "../docs/list.js";
 import { saveDocOperation, restoreDocOperation } from "../docs/save.js";
 import { attachVersionLinks, readDocument } from "../docs/version.js";
 import { projectOverview, projectRoles } from "../overview/aggregate.js";
@@ -352,8 +352,8 @@ const handlers: Readonly<Record<Method, Handler>> = {
     requireProject(deps.database, projectId);
     return readOnly(request, { items: projectRoles(deps.database, projectId) });
   },
-  "docs.index": /** 仓库文档索引（全部分类与数量，不按类截断）。 */ (deps, request) => readOnly(request,
-    indexDocs(projectRootOf(deps, requireText(request.params.projectId, 64)))),
+  "docs.index": /** 仓库文档索引（全部分类与数量，不按类截断）；显式重建，始终覆盖全部文件。 */ (deps, request) => readOnly(request,
+    rebuildDocsIndex(projectRootOf(deps, requireText(request.params.projectId, 64)))),
   "docs.read": /** 读取文档正文或指定版本；越界/类型/超限按稳定编号拒绝。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
@@ -366,8 +366,11 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const project = requireProject(deps.database, projectId);
     requireProjectGrant(deps.database, project);
     const authorize = /** 替换前复核当前授权。 */ () => { requireProjectGrant(deps.database, requireProject(deps.database, projectId)); };
-    return restoreDocOperation({ database: deps.database, request, root: projectRootOf(deps, projectId),
+    const root = projectRootOf(deps, projectId);
+    const result = restoreDocOperation({ database: deps.database, request, root,
       entry: context.entry, subject: context.entry, authorize });
+    if (result.ok) invalidateDocsIndex(root);
+    return result;
   },
   "docs.tree": /** 文档馆分类树。 */ (deps, request) => readOnly(request, { items: docsTree(projectRootOf(deps, requireText(request.params.projectId, 64))) }),
   "docs.list": /** 文档馆列表：分类/关键词过滤后按游标分页。 */ (deps, request) => {
@@ -390,8 +393,11 @@ const handlers: Readonly<Record<Method, Handler>> = {
     requireProject(deps.database, projectId);
     const authorize = /** 替换前与恢复前复核当前授权。 */ () => { requireProjectGrant(deps.database, requireProject(deps.database, projectId)); };
     authorize();
-    return saveDocOperation({ database: deps.database, request, root: projectRootOf(deps, projectId),
+    const root = projectRootOf(deps, projectId);
+    const result = saveDocOperation({ database: deps.database, request, root,
       entry: context.entry, subject: context.entry, authorize });
+    if (result.ok) invalidateDocsIndex(root);
+    return result;
   },
   "docs.plans": /** 仓库内计划书清单，附真实保存版本。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);

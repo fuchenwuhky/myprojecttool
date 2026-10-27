@@ -94,9 +94,9 @@ async function c02BootLive() {
   }
   c02BeginGeneration();
   LiveRows.buildAll(items);
+  // 首屏只需要项目选择：先取卡片级字段（周期、服务状态），其余切片在打开页面时按需读取。
+  await LiveRows.refreshCard();
   c02BootFinish('normal');
-  await LiveRows.refreshCurrent();
-  if (AppState.scenario === 'normal') renderCurrentView();
 }
 
 /** 切换当前项目：登记 setCurrent 后重建当前项目行并重绘；失败退回原项目，不假装已切换。 */
@@ -115,6 +115,7 @@ async function c02SwitchProject(projectId) {
   resetProjectLocalState(getProject());
   await LiveRows.refreshCurrent();
   if (c02Stale(generation)) return;
+  AppState.scenario = 'normal';
   updateSidebarProjectCard();
   updateTopBar();
   renderCurrentView();

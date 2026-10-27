@@ -4,7 +4,7 @@
  *  只读项目根 `docs/`，跳过链接、不跟随出根；分类计数覆盖全部文件，不设每类截断。
  */
 import { closeSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { decodeBoundCursor, pageByKey, type CursorPage } from "../../contracts/common/paging/cursor.js";
 import { fail } from "../../contracts/common/result.js";
 import type { DocVersionLink } from "../../contracts/project/docs.js";
@@ -37,6 +37,47 @@ const LISTABLE = /\.(md|json|log|txt)$/i;
 /** 标题读取上限 4KiB；避免为列表读取整份大文件。 */
 const TITLE_BYTES = 4096;
 
+/** 索引缓存有效期：期间目录未变就直接复用；文件本身按 mtime/size 单独校验标题。 */
+const INDEX_TTL_MS = 5000;
+
+/** 最多保留几个项目根的索引；超出后按写入顺序淘汰，避免长时间运行无界增长。 */
+const INDEX_CACHE_MAX = 4;
+
+/** 标题缓存上限：超过后整体清空，宁可多读一次，也不无界占用内存。 */
+const TITLE_CACHE_MAX = 20000;
+
+/** 一次索引值与每类数量；缓存与返回值共用同一份只读结果。 */
+interface DocsIndexValue {
+  readonly items: readonly DocEntry[];
+  readonly totals: Record<string, number>;
+}
+
+/** 目录时间戳：目录内新增或删除文件会改变 mtime，用来在 TTL 内发现变化。 */
+interface DirStamp {
+  readonly path: string;
+  readonly mtimeMs: number;
+}
+
+/** 索引缓存条目：值、构建时间与构建时看到的目录 mtime。 */
+interface IndexCacheEntry {
+  readonly value: DocsIndexValue;
+  readonly builtAt: number;
+  readonly dirs: readonly DirStamp[];
+}
+
+/** 标题缓存条目：文件 mtime 与大小都没变时复用标题，避免重复读盘。 */
+interface TitleCacheEntry {
+  readonly mtimeMs: number;
+  readonly size: number;
+  readonly title: string;
+}
+
+/** 项目根（绝对路径）→ 最近一次索引。 */
+const INDEX_CACHE = new Map<string, IndexCacheEntry>();
+
+/** 文件绝对路径 → 上次读到的标题及其依据。 */
+const TITLE_CACHE = new Map<string, TitleCacheEntry>();
+
 /** 单条检索片段最多 160 字，命中位置前后各取一段。 */
 const SNIPPET_MAX = 160;
 
@@ -67,11 +108,13 @@ export interface DocSearchHit {
   readonly snippet: string;
 }
 
-/** 递归收集 docs 下的普通文件；目录链接与文件链接一律跳过，避免越出项目根。 */
-function walk(root: string): readonly string[] {
+/** 递归收集 docs 下的普通文件，并记下每个目录的 mtime；目录链接与文件链接一律跳过。 */
+function walk(root: string, dirs: DirStamp[]): readonly string[] {
   const files: string[] = [];
   let entries;
   try {
+    const stat = statSync(root);
+    dirs.push({ path: root, mtimeMs: stat.mtimeMs });
     entries = readdirSync(root, { withFileTypes: true });
   } catch {
     return files;
@@ -79,7 +122,7 @@ function walk(root: string): readonly string[] {
   for (const entry of entries) {
     const path = join(root, entry.name);
     if (entry.isSymbolicLink()) continue;
-    if (entry.isDirectory()) files.push(...walk(path));
+    if (entry.isDirectory()) files.push(...walk(path, dirs));
     else if (entry.isFile()) files.push(path);
   }
   return files;
@@ -115,11 +158,22 @@ function titleOf(file: string): string {
   return "";
 }
 
-/** 文档索引：全部条目按路径升序 + 每类数量；不按类截断，分页由调用方负责。 */
-export function indexDocs(projectRoot: string): { readonly items: readonly DocEntry[]; readonly totals: Record<string, number> } {
+/** 取标题：mtime 与大小都没变时复用缓存，变了才重读文件开头。 */
+function cachedTitle(file: string, stat: { readonly mtimeMs: number; readonly size: number }): string {
+  const cached = TITLE_CACHE.get(file);
+  if (cached !== undefined && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return cached.title;
+  const title = titleOf(file);
+  if (TITLE_CACHE.size >= TITLE_CACHE_MAX) TITLE_CACHE.clear();
+  TITLE_CACHE.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, title });
+  return title;
+}
+
+/** 实际遍历并组装索引；只在缓存失效或显式重建时调用。 */
+function buildDocsIndex(projectRoot: string): { readonly value: DocsIndexValue; readonly dirs: readonly DirStamp[] } {
   const totals: Record<string, number> = {};
   const items: DocEntry[] = [];
-  for (const file of walk(join(projectRoot, "docs"))) {
+  const dirs: DirStamp[] = [];
+  for (const file of walk(join(projectRoot, "docs"), dirs)) {
     if (!LISTABLE.test(file)) continue;
     let stat;
     try {
@@ -130,10 +184,51 @@ export function indexDocs(projectRoot: string): { readonly items: readonly DocEn
     const path = relative(projectRoot, file).replace(/\\/g, "/");
     const category = categoryOf(path);
     totals[category] = (totals[category] ?? 0) + 1;
-    items.push({ path, bytes: stat.size, updatedAt: stat.mtime.toISOString(), category, title: titleOf(file), version: null });
+    items.push({ path, bytes: stat.size, updatedAt: stat.mtime.toISOString(), category,
+      title: cachedTitle(file, stat), version: null });
   }
   items.sort(/** 路径升序是游标依赖的稳定排序。 */ (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  return { items, totals };
+  return { value: { items, totals }, dirs };
+}
+
+/** 目录 mtime 是否仍与构建时一致；任一项缺失或变化即视为需要重建。 */
+function dirsCurrent(dirs: readonly DirStamp[]): boolean {
+  for (const dir of dirs) {
+    try {
+      if (statSync(dir.path).mtimeMs !== dir.mtimeMs) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** 文档索引：全部条目按路径升序 + 每类数量；不按类截断，分页由调用方负责。
+ *  目录未变且未过期时直接复用；文件标题按 mtime/size 单独缓存，扫描不再逐份读盘。 */
+export function indexDocs(projectRoot: string): DocsIndexValue {
+  const root = resolve(projectRoot);
+  const cached = INDEX_CACHE.get(root);
+  if (cached !== undefined && Date.now() - cached.builtAt < INDEX_TTL_MS && dirsCurrent(cached.dirs)) return cached.value;
+  return rebuildDocsIndex(root);
+}
+
+/** 显式重建索引：docs.index 与写入后使用，始终覆盖全部文件。 */
+export function rebuildDocsIndex(projectRoot: string): DocsIndexValue {
+  const root = resolve(projectRoot);
+  const built = buildDocsIndex(root);
+  INDEX_CACHE.delete(root);
+  INDEX_CACHE.set(root, { value: built.value, builtAt: Date.now(), dirs: built.dirs });
+  while (INDEX_CACHE.size > INDEX_CACHE_MAX) {
+    const oldest = INDEX_CACHE.keys().next().value;
+    if (oldest === undefined) break;
+    INDEX_CACHE.delete(oldest);
+  }
+  return built.value;
+}
+
+/** 作废一个项目根的索引缓存；保存或恢复文档后调用。 */
+export function invalidateDocsIndex(projectRoot: string): void {
+  INDEX_CACHE.delete(resolve(projectRoot));
 }
 
 /** 计划书清单（兼容旧接口）：全部分类为 plan 的条目。 */

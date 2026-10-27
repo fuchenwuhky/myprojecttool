@@ -364,5 +364,6 @@ function renderCurrentViewQuestionsWrapper() {
   container.innerHTML = getScenarioNoticeHtml(AppState.scenario) + renderQuestionsView();
   bindViewEvents();
   updateTopBar();
+  loadCurrentPageSlices();
 }
 window.renderCurrentView = renderCurrentViewQuestionsWrapper;

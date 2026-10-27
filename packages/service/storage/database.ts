@@ -24,24 +24,36 @@ export interface ServiceDatabase {
 class SqliteDatabase implements ServiceDatabase {
   private readonly raw: Database;
 
+  /** 同一条 SQL 只准备一次；避免每次读写都新建原生语句，造成内存堆积与退化解绑。 */
+  private readonly statements = new Map<string, ReturnType<Database["prepare"]>>();
+
   /** 打开已核验的文件句柄；失败向上抛出，不自动删除或重建。 */
   constructor(file: string) {
     this.raw = new Database(file);
   }
 
+  /** 取同一条 SQL 的复用语句；连接关闭时由数据库统一收尾。 */
+  private statement(sql: string): ReturnType<Database["prepare"]> {
+    const cached = this.statements.get(sql);
+    if (cached !== undefined) return cached;
+    const prepared = this.raw.prepare(sql);
+    this.statements.set(sql, prepared);
+    return prepared;
+  }
+
   /** 执行固定写入语句并返回实际影响行数。 */
   run(sql: string, values: readonly unknown[] = []): number {
-    return this.raw.prepare(sql).run(...values).changes;
+    return this.statement(sql).run(...values).changes;
   }
 
   /** 读取一行并按调用方声明的行类型返回。 */
   get<T>(sql: string, values: readonly unknown[] = []): T | undefined {
-    return this.raw.prepare(sql).get(...values) as T | undefined;
+    return this.statement(sql).get(...values) as T | undefined;
   }
 
   /** 读取多行并按调用方声明的行类型返回。 */
   all<T>(sql: string, values: readonly unknown[] = []): T[] {
-    return this.raw.prepare(sql).all(...values) as T[];
+    return this.statement(sql).all(...values) as T[];
   }
 
   /** 读取或设置 pragma；结构版本与日志模式都经此读取实际值。 */
@@ -56,6 +68,7 @@ class SqliteDatabase implements ServiceDatabase {
 
   /** 正常关闭连接，不删除数据库文件。 */
   close(): void {
+    this.statements.clear();
     this.raw.close();
   }
 

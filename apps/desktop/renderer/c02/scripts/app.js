@@ -342,6 +342,25 @@ function scrollSelectedNodeIntoView() {
   }, 50);
 }
 
+/** 打开项目页时按需取切片：项目选择页不取；记录页只取记录；其余页取当前项目全部切片。 */
+function loadCurrentPageSlices() {
+  const row = getProject();
+  if (!row || row.id === 'none') return;
+  if (AppState.currentPage === 'raw-records') {
+    if (row.recordsLoaded) return;
+    void LiveRows.refreshRecords().then(/** 记录读取完成后按真实结果重绘记录页。 */ function () {
+      if (AppState.scenario === 'normal' && AppState.currentPage === 'raw-records') renderCurrentView();
+    });
+    return;
+  }
+  if (row.slicesLoaded || row.slicesLoading) return;
+  row.slicesLoading = true;
+  void LiveRows.refreshCurrent().then(/** 全部切片读取完成后重绘当前项目页。 */ function () {
+    row.slicesLoading = false;
+    if (AppState.scenario === 'normal' && AppState.currentPage !== 'project-select') renderCurrentView();
+  });
+}
+
 /** 渲染整页骨架 HTML 并分发至对应子模块视图渲染器。 */
 function renderCurrentView() {
   const container = document.getElementById('viewport-container');
@@ -364,4 +383,5 @@ function renderCurrentView() {
   restoreFocusState(focusState);
   updateTopBar();
   scrollSelectedNodeIntoView();
+  if (AppState.scenario === 'normal' && AppState.currentPage !== 'project-select') loadCurrentPageSlices();
 }
