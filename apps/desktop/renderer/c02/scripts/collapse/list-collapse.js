@@ -128,9 +128,18 @@ function renderNodeStatusBadge(nodeOrStatus) {
     '受阻': '<span class="badge badge-status-blocked">✕ 受阻</span>',
     'blocked': '<span class="badge badge-status-blocked">✕ 受阻</span>',
     '待确认': '<span class="badge badge-status-future">? 待确认</span>',
-    'confirming': '<span class="badge badge-status-future">? 待确认</span>'
+    'confirming': '<span class="badge badge-status-future">? 待确认</span>',
+    '已完成': '<span class="badge badge-status-past">✓ 已完成</span>',
+    'completed': '<span class="badge badge-status-past">✓ 已完成</span>',
+    '未开始': '<span class="badge badge-status-future">○ 未开始</span>',
+    'pending': '<span class="badge badge-status-future">○ 未开始</span>'
   };
-  return badgeMap[statusText] || '<span class="badge badge-status-future">○ 未开始</span>';
+  if (badgeMap[statusText]) return badgeMap[statusText];
+  // 未登记的状态词按节点文件原文显示，不冒充「未开始」。
+  const raw = String(statusText ?? '').trim();
+  return raw === ''
+    ? '<span class="badge badge-status-future">○ 未开始</span>'
+    : `<span class="badge badge-status-future">○ ${escapeHtml(raw)}</span>`;
 }
 
 /** 渲染单个工序节点条目 HTML（严格保留人名与徽章对齐容器结构）。 */
@@ -171,6 +180,13 @@ function renderStageNodesBody(stageNodes, stageId, isStageExpanded) {
   return `<div class="tree-stage-nodes">${nodesHtml}</div>`;
 }
 
+/** 期间括号文字：期间为空时不渲染，避免出现空占位「()」。 */
+function renderPeriodSuffix(period) {
+  return period
+    ? `<span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${escapeHtml(period)})</span>`
+    : '';
+}
+
 /** 渲染工序树单个阶段分组及其子工序列表。 */
 function renderStageGroupBlock(proj, st, selectedNode, filterActive) {
   const stageNodes = [];
@@ -187,7 +203,7 @@ function renderStageGroupBlock(proj, st, selectedNode, filterActive) {
       <div style="display:flex; align-items:center; gap:6px;">
         <span style="font-size:10px;">${isStageExpanded ? '▼' : '▶'}</span>
         <span><strong>阶段: ${escapeHtml(st.name)}</strong></span>
-        <span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${escapeHtml(st.period)})</span>
+        ${renderPeriodSuffix(st.period)}
       </div>
       <span class="badge ${badgeClass}">${escapeHtml(st.statusLabel || '进行中')} · ${stageNodes.length} 项</span>
     </div>
@@ -216,7 +232,7 @@ function renderCycleBlock(cycle, ctx) {
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="font-size:10px;">${isCycleExpanded ? '▼' : '▶'}</span>
         <span><strong>周期: ${escapeHtml(cycle.name)}</strong></span>
-        <span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${escapeHtml(cycle.period)})</span>
+        ${renderPeriodSuffix(cycle.period)}
       </div>
       <span class="badge ${badgeClass}">${escapeHtml(cycle.statusLabel || '当前周期')}</span>
     </div>

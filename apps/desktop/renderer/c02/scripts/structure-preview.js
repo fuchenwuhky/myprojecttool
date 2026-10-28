@@ -127,7 +127,7 @@ function buildHomeAttentionList(proj) {
     attention.push(homeAttentionRow(`${pendingCount} 条记录还没确认属于哪个任务`, first ? recordSummary(first) : '原始记录', '去核对', `AppState.rawRecordsTab='pending'; navigateTo('raw-records')`));
   }
   if (proj.directoryCompliance && proj.directoryCompliance.pendingPaths > 0) {
-    attention.push(homeAttentionRow(`${proj.directoryCompliance.pendingPaths} 个文件还没挂到任务上`, '目录检查', '去检查', `navigateTo('settings')`));
+    attention.push(homeAttentionRow(`${proj.directoryCompliance.pendingPaths} 项目录检查问题待核对`, '目录检查', '去检查', `navigateTo('settings')`));
   }
   return attention;
 }

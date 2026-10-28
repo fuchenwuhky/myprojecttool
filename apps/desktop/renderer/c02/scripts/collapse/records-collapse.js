@@ -34,6 +34,10 @@ function renderRecordRow(rec, proj) {
   const pending = rec.status === 'pending';
   const node = findRecordNode(proj.nodes, rec.associatedNode);
   const date = shortDate(rec.occurredAt);
+  const dateParts = date.split(' ');
+  const dateSecondary = dateParts[1]
+    ? `<span class="record-secondary">${escapeHtml(dateParts[1])}</span>`
+    : '';
   const cleanTool = rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, '');
   const taskHtml = renderRecordTaskLink(node, pending);
   const statusLabel = pending ? '待核对' : '已确认';
@@ -41,7 +45,7 @@ function renderRecordRow(rec, proj) {
   const actionAction = pending ? 'confirm-record' : 'reassign-record';
 
   return `<tr data-record-id="${escapeHtml(rec.id)}">
-    <td class="record-time"><span class="record-primary">${escapeHtml(date.split(' ')[0])}</span><span class="record-secondary">${escapeHtml(date.split(' ')[1] || '发生时间未知')}</span></td>
+    <td class="record-time"><span class="record-primary">${escapeHtml(dateParts[0])}</span>${dateSecondary}</td>
     <td><strong class="record-summary record-primary" title="${escapeHtml(recordSummary(rec))}">${escapeHtml(recordSummary(rec))}</strong>
       ${renderRecordDetails(rec)}
     </td>

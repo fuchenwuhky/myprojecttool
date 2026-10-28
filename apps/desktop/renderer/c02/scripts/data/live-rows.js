@@ -151,7 +151,7 @@ const LiveRows = {
     const assignments = await LiveRows.fetchSlice('assignments', [], /** 读任职列表。 */ async () => c02Unwrap(await bridge.listAssignments({ projectId })));
     const nodes = tree ? c02MapNodes(tree, c02ItemsOf(roles), c02ItemsOf(assignments)) : [];
     row.nodes = nodes;
-    row.cycles = [{ id: 'cycle-current', name: row.currentCycle, period: '', status: 'in_progress', statusLabel: '进行中' }];
+    row.cycles = [{ id: 'cycle-current', name: row.currentCycle, period: '', status: 'in_progress', statusLabel: '进行中', stageIds: ['stage-all'] }];
     row.stages = [{
       id: 'stage-all', name: '全部工序', cycle: row.currentCycle, cycleId: 'cycle-current',
       period: '', status: nodes.length > 0 ? 'in_progress' : 'pending',

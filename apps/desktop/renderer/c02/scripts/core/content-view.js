@@ -34,15 +34,15 @@ function getNodeStatusText(node) {
   return node.statusLabel || node.status || '未开始';
 }
 
-/** 格式化节点执行状态文案及对应图形前缀符号。 */
+/** 格式化节点执行状态文案及对应图形前缀符号；未登记的状态词按原文显示，不冒充未开始。 */
 function nodeStatus(node) {
-  const text = getNodeStatusText(node);
-  if (text === '已验收') return '✓ 已验收';
-  if (text === '完成待验收') return '✓ 完成待验收';
-  if (text === '进行中') return '▶ 进行中';
-  if (text === '受阻') return '✕ 受阻';
-  if (text === '待确认') return '? 待确认';
-  return '○ 未开始';
+  const text = getNodeStatusText(node) || '未开始';
+  const glyphs = {
+    '已验收': '✓', '完成待验收': '✓', '已完成': '✓',
+    '进行中': '▶', '受阻': '✕', '待确认': '?', '未开始': '○'
+  };
+  const glyph = glyphs[text];
+  return glyph ? `${glyph} ${text}` : text;
 }
 window.hasNodeAcceptance = hasNodeAcceptance;
 window.getNodeStatusText = getNodeStatusText;
@@ -50,7 +50,7 @@ window.getNodeStatusText = getNodeStatusText;
 /** 将 ISO 时间戳截取为短日期格式 YYYY-MM-DD HH:mm。 */
 function shortDate(value) {
   const text = String(value || '未提供');
-  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 16) : '未提供';
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 16).replace('T', ' ') : '未提供';
 }
 
 /** 提取原始事实记录的一行摘要或原文内容。 */
@@ -301,11 +301,13 @@ function renderProcessNode(node, selectedNode, position) {
   if (!matched) return '';
   const selected = node.id === selectedNode?.id;
   const label = nodeStatus(node);
+  // 圆点只放图形符号；状态词未登记时用中性点，避免印成别的状态。
+  const dotLabel = /^[✓▶✕?○]/.test(label) ? label.slice(0, 1) : '·';
   const titleHtml = formatProcessNodeTitleHtml(node.title);
   return `<button class="line-node-dot ${selected ? 'selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
       style="left:${position.left}%;top:${position.top}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
-      aria-label="查看${escapeHtml(node.title)}">${label.slice(0, 1)}</button>
+      aria-label="查看${escapeHtml(node.title)}">${dotLabel}</button>
     <button class="line-node-card ${selected ? 'selected' : ''}" id="line-card-${escapeHtml(node.id)}"
       style="left:${position.labelLeft}%;top:${position.labelTop}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
@@ -333,11 +335,15 @@ function renderRecordRow(rec, proj) {
     if (n.id === rec.associatedNode) { matchedNode = n; break; }
   }
   const date = shortDate(rec.occurredAt);
+  const dateParts = date.split(' ');
+  const dateSecondary = dateParts[1]
+    ? `<span class="record-secondary">${escapeHtml(dateParts[1])}</span>`
+    : '';
   const toolName = rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, '');
   const assignmentHtml = renderRecordAssignment(matchedNode, pending);
 
   return `<tr data-record-id="${escapeHtml(rec.id)}">
-    <td class="record-time"><span class="record-primary">${escapeHtml(date.split(' ')[0])}</span><span class="record-secondary">${escapeHtml(date.split(' ')[1] || '发生时间未知')}</span></td>
+    <td class="record-time"><span class="record-primary">${escapeHtml(dateParts[0])}</span>${dateSecondary}</td>
     <td><strong class="record-summary record-primary" title="${escapeHtml(recordSummary(rec))}">${escapeHtml(recordSummary(rec))}</strong>
       <details class="record-details"><summary>${escapeHtml(rec.type)} · 查看原文</summary>
         <p>${escapeHtml(rec.content)}</p>

@@ -144,9 +144,9 @@ function renderNodeTreeView() {
 /** 渲染单个四级工序节点条目。 */
 function renderSingleTreeNodeItem(node, selectedNode) {
   const isSelected = node.id === selectedNode?.id;
-  let statusBadge = '<span class="badge badge-status-future">○ 未开始</span>';
-  if (node.status === 'completed') statusBadge = '<span class="badge badge-status-past">✓ 已验收</span>';
-  else if (node.status === 'in_progress') statusBadge = '<span class="badge badge-status-present">▶ 进行中</span>';
+  const statusBadge = typeof renderNodeStatusBadge === 'function'
+    ? renderNodeStatusBadge(node)
+    : '<span class="badge badge-status-future">○ 未开始</span>';
 
   return `<div class="tree-node-item ${isSelected ? 'selected' : ''}" id="tree-node-${node.id}" onclick="selectNodeInTree('${node.id}')">
     <div style="display:flex; align-items:center; gap:8px;">

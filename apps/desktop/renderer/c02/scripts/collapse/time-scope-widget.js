@@ -256,7 +256,12 @@ function renderRawScopeOptions(currentScope) {
 function renderRawRecordsViewEnhanced() {
   const proj = getProject();
   const state = getTimeScopeState();
-  const pendingCount = countPendingRawRecords(proj.rawRecords);
+  const loadedCount = (proj.rawRecords || []).length;
+  const loadedPending = countPendingRawRecords(proj.rawRecords);
+  const totalPending = typeof proj.pendingCount === 'number' ? proj.pendingCount : loadedPending;
+  const windowNote = totalPending > loadedPending
+    ? `<div style="font-size:12px; color:var(--text-muted);">列表按最近接收载入 ${loadedCount} 条；库内待核对归属共 ${totalPending} 条。</div>`
+    : '';
 
   if (AppState.scenario === 'empty' || (proj.rawRecords || []).length === 0) {
     return `<div style="display:flex; flex-direction:column; gap:16px;">
@@ -281,9 +286,10 @@ function renderRawRecordsViewEnhanced() {
       </div>
     </div>
     <div class="raw-records-tabs">
-      <button class="raw-tab-btn ${isAll ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('all')">全部记录 (${proj.rawRecords.length})</button>
-      <button class="raw-tab-btn ${!isAll ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核对归属 (${pendingCount})</button>
+      <button class="raw-tab-btn ${isAll ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('all')">全部记录 (已载入 ${loadedCount})</button>
+      <button class="raw-tab-btn ${!isAll ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核对归属 (已载入 ${loadedPending})</button>
     </div>
+    ${windowNote}
     ${subtitleHtml}
     ${outsideNotice}
     <div id="raw-records-table-area">${tableAreaHtml}</div>
