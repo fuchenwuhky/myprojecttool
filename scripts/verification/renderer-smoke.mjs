@@ -22,8 +22,11 @@ const EMPTY_MARKERS = {
   questions: '当前没有待处理的问题',
   team: '暂无在岗成员与任职',
   settings: '还没有项目',
-  git: '暂无 Git 提交记录'
+  git: '尚未读取本地仓库'
 };
+
+/** Git 四态中另有真实文案的两种：仓库在但无提交、目录不是仓库；各自单独核对，不合并成一条。 */
+const GIT_STATE_MARKERS = { gitEmptyRepo: '暂无 Git 提交记录', gitNotRepo: '当前项目目录不是 Git 仓库' };
 
 /** 真实数据场景下每页必须出现的服务字段值。 */
 const DATA_MARKERS = {
@@ -167,6 +170,50 @@ function ok(data) { return { ok: true, data }; }
 /** 统一分页结果形状。 */
 function page(items) { return { ok: true, data: { items, nextCursor: null } }; }
 
+/** 扫描账本夹具：一个项目结构批次与两条逐项结果，字段与 scan.list 读模型一致。 */
+function scanLedgerFixture(today) {
+  const batch = { id: 'batch-real-1', projectId: 'proj-real-1', sourceId: null, agent: 'project',
+    rootDir: 'D:/work/real-project', status: 'partial', reason: null, startedAt: `${today}T07:50:00Z`,
+    finishedAt: `${today}T07:51:00Z`, discovered: 2, supported: 2, succeeded: 1, duplicates: 0, updated: 0,
+    rejected: 0, failed: 0, missing: 1, lastSuccessAt: `${today}T07:51:00Z` };
+  const entries = [
+    { id: 'entry-1', batchId: batch.id, itemRef: 'docs', label: 'docs 目录', category: 'succeeded', reason: null,
+      format: null, occurredAt: null, recordedAt: `${today}T07:51:00Z`, observationId: null },
+    { id: 'entry-2', batchId: batch.id, itemRef: '.c01/roles.json', label: '角色登记', category: 'missing',
+      reason: '缺少文件', format: null, occurredAt: null, recordedAt: `${today}T07:51:00Z`, observationId: null }
+  ];
+  return { batch, entries };
+}
+
+/** 本轮新桥面的只读夹具：文档索引、扫描账本、来源、任职四类、能力清单与模板预演，形状与服务读模型一致。 */
+function bridgeReadExtensions(today) {
+  const { batch, entries } = scanLedgerFixture(today);
+  return {
+    indexDocs: /** 全量文档索引：条目与分类合计，形状同 docs.index。 */ async () => ok({ items: [{
+      path: 'docs/PLN-20261020-001-真实计划-v1.0.md', title: '真实计划书', bytes: 2048,
+      updatedAt: `${today}T08:00:00Z`, sha256: 'a'.repeat(64), category: 'PLN', version: null }],
+      totals: { PLN: 1 } }),
+    scanList: /** 扫描账本：不带批次号给批次清单，带批次号给该批次逐项结果。 */ async (params = {}) => (params.batchId
+      ? ok({ batchId: params.batchId, batch, batches: [], items: entries, nextCursor: null })
+      : ok({ batchId: null, batch: null, batches: [batch], items: [], nextCursor: null })),
+    readSources: /** 来源与许可：一条已登记来源，四项能力均未验证。 */ async () => ok({ sources: [{
+      id: 'source-dsh', projectId: 'proj-real-1', toolName: 'dsh', toolVersion: '未提供', format: 'unknown',
+      license: '未取得许可文本', licenseStatus: 'unknown', entryKind: '宿主插件', connectionState: 'unverified',
+      capabilities: { eventIdentity: 'unverified', stageRecognition: 'unverified', backfill: 'unverified',
+        fieldSummary: 'unverified' }, allowedRoot: null, lastVerifiedAt: null, enabled: true,
+      createdAt: `${today}T07:00:00Z`, revision: 1, discoveryExpiresAt: null, lastSuccessAt: null }],
+      discovery: { windowExpiresAt: null, candidates: [] } }),
+    assignmentActivity: /** 任职四类条数：开工一条，交付、核对与观察为零。 */ async () => ok({ items: [{
+      assignmentId: 'assign-real-1', startReports: 1, deliveries: 0, identityChecks: 0, observations: 0,
+      lastActivityAt: `${today}T08:00:00Z` }] }),
+    getCapabilities: /** 当前入口能力清单：只用于入口可见性，不构成授权。 */ async () => ok({
+      entry: 'diagnostic-window', capabilities: ['read', 'edit', 'init', 'source', 'attribute'] }),
+    previewTemplate: /** 模板只读预演：一份待创建文件、无告警与预演哈希。 */ async () => ok({ templateId: 'standard',
+      version: '1.0.0', preparedAt: `${today}T08:00:00Z`, files: [{ path: '.c01/project.json', bytes: 10,
+        sha256: 'd'.repeat(64), action: 'create', reason: null }], warnings: [], previewHash: 'e'.repeat(64) })
+  };
+}
+
 /** 真实形状的伪本地服务；测试数据全部来自这份返回值，不依赖示例项目。 */
 function buildBridge(overrides = {}) {
   const today = localToday();
@@ -189,7 +236,8 @@ function buildBridge(overrides = {}) {
     readDoc: /** 文档正文。 */ async () => ok({ content: '# 真实计划书正文', sha256: 'b'.repeat(64), status: 'draft', editable: true, bytes: 2048 }),
     listEvidence: /** 证据文件。 */ async () => page([{ path: 'evidence/EVD-真实-001.log', bytes: 512, sha256: 'c'.repeat(64), updatedAt: `${today}T09:00:00Z` }]),
     listDeliveryFiles: /** 交付物。 */ async () => page([{ path: 'deliveries/COD-真实-001.md', bytes: 1024, updatedAt: `${today}T09:10:00Z` }]),
-    readGit: /** Git 提交。 */ async () => ok({ isRepo: true, current: 'main',
+    readGit: /** Git 提交：分支清单、当前分支与下一页游标同真实读取形状。 */ async () => ok({ isRepo: true, current: 'main',
+      branches: ['main'], nextCursor: null,
       commits: [{ hash: '1234567890abcdef', author: '真实作者', committedAt: `${today}T10:00:00Z`, subject: '真实提交整理接口' }] }),
     listQuestions: /** 问答列表：一条待处理、一条已答复。 */ async () => page([
       { id: 'q-real-1', status: 'open', question: '真实业务问题：是否批准接线？', action: '批准接线', impact: '阻塞真实数据显示',
@@ -198,15 +246,21 @@ function buildBridge(overrides = {}) {
         suggestion: '确认', sourceId: 'dsh', nodeId: 'node-2', taskId: 'task-2', createdAt: `${today}T08:40:00Z`, objectVersion: 'v2', revision: 1 }
     ]),
     readQuestion: /** 问答详情与答复。 */ async () => ok({ question: { status: 'answered' },
-      decision: { content: '真实答复正文', action: 'approve', effective: true }, receipts: [{ id: 'receipt-1' }] }),
-    scanProject: /** 目录扫描。 */ async () => ok({ issues: ['.c01/roles.json: 缺少角色登记'], checks: [
-      { category: 'succeeded', itemRef: 'docs', label: 'docs 目录' },
-      { category: 'missing', itemRef: '.c01/roles.json', label: '角色登记', reason: '缺少文件' }
-    ] }),
+      decision: { content: '真实答复正文', action: 'approve', effective: true }, receipts: [{ id: 'receipt-1' }] })
+  };
+  return Object.assign(base, bridgeReadExtensions(today), bridgeMiscFixtures(today), overrides);
+}
+
+/** 写入包装、项目快照与服务状态三项夹具；页面只用它们做入口与状态提示，不用于判定内容。 */
+function bridgeMiscFixtures(today) {
+  return {
+    scanProject: /** 目录扫描写入包装：逐项结果与账本条目同形，页面不再直接读它。 */ async () => ok({
+      issues: ['.c01/roles.json: 缺少角色登记'], checks: [
+        { category: 'succeeded', itemRef: 'docs', label: 'docs 目录' },
+        { category: 'missing', itemRef: '.c01/roles.json', label: '角色登记', reason: '缺少文件' }] }),
     readProject: /** 项目快照。 */ async () => ok({ cycles: [{ label: '2026 第 43 周' }] }),
     getStatus: /** 服务状态。 */ async () => ok({ receivedAt: `${today}T11:00:00Z`, servicePid: 4321 })
   };
-  return Object.assign(base, overrides);
 }
 
 /** 让排队中的异步读取与重绘在伪定时器下结算。 */
@@ -313,9 +367,41 @@ function scenarioFailures(scenarios) {
   return failures;
 }
 
+/** 记录每种 Git 状态核对到的原文与命中结果；输出里可直接看到这两态确实跑过。 */
+function gitStateReport(scenarios) {
+  const report = {};
+  for (const [name, marker] of Object.entries(GIT_STATE_MARKERS)) {
+    report[name] = { marker, hit: scenarios[name].pages.git.includes(marker) };
+  }
+  return report;
+}
+
+/** 核对 Git 四态里「仓库存在但无提交」与「目录不是仓库」两种真实文案。 */
+function gitStateFailures(report) {
+  const failures = [];
+  for (const [name, state] of Object.entries(report)) {
+    if (!state.hit) failures.push(`${name}:marker`);
+  }
+  return failures;
+}
+
 /** 汇总逐项断言，返回未通过项名称。 */
 function collectFailures(scenarios) {
-  return pageFailures(scenarios).concat(assertionFailures(scenarios), scenarioFailures(scenarios));
+  const report = gitStateReport(scenarios);
+  return pageFailures(scenarios).concat(assertionFailures(scenarios), gitStateFailures(report), scenarioFailures(scenarios));
+}
+
+/** 造两个 Git 状态场景：仓库在但无提交、目录不是仓库；只核对页面给出的原文。 */
+async function captureGitStates() {
+  const emptyRepo = createHarness(buildBridge({ readGit: /** 仓库存在但一条提交都没有。 */ async () => ok({ isRepo: true,
+    current: 'main', branches: ['main'], commits: [], nextCursor: null }) }));
+  const notRepo = createHarness(buildBridge({ readGit: /** 目录不是 Git 仓库。 */ async () => ok({ isRepo: false,
+    current: '', branches: [], commits: [], nextCursor: null }) }));
+  return {
+    gitEmptyRepo: { scenario: await boot(emptyRepo.context), pages: { git: await capturePage(emptyRepo, 'git') } },
+    gitNotRepo: { scenario: await boot(notRepo.context), pages: { git: await capturePage(notRepo, 'git') } },
+    errors: emptyRepo.errors.concat(notRepo.errors)
+  };
 }
 
 /** 主流程：四种场景依次跑完并输出文本结论。 */
@@ -335,11 +421,15 @@ async function main() {
   const failed = createHarness(buildBridge({ listQuestions: /** 问答读取失败。 */ async () => ({ ok: false, error: 'INTERNAL', message: '问答表读取失败' }) }));
   scenarios.questionsFailed = { scenario: await boot(failed.context), pages: { questions: await capturePage(failed, 'questions') } };
 
+  const gitStates = await captureGitStates();
+  scenarios.gitEmptyRepo = gitStates.gitEmptyRepo;
+  scenarios.gitNotRepo = gitStates.gitNotRepo;
+
   const exportsMap = exportCheck(live.context);
   const badExports = VIEW_EXPORTS.filter(/** 找未导出函数。 */ (name) => !exportsMap[name]);
   const hits = demoHits(scenarios);
   const failures = collectFailures(scenarios).concat(hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
-  const loadErrors = empty.errors.concat(live.errors, offline.errors, failed.errors);
+  const loadErrors = empty.errors.concat(live.errors, offline.errors, failed.errors, gitStates.errors);
   const okResult = loadErrors.length === 0 && badExports.length === 0 && failures.length === 0;
 
   process.stdout.write(`${JSON.stringify({
@@ -353,6 +443,7 @@ async function main() {
       offline: scenarios.offline.scenario,
       questionsFailed: scenarios.questionsFailed.scenario
     },
+    stateMarkers: gitStateReport(scenarios),
     demoHits: hits,
     failures,
     ok: okResult
