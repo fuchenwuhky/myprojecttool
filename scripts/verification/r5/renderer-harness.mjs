@@ -121,19 +121,22 @@ export function settle() {
   return new Promise(/** 让出两轮宏任务。 */ function yieldTicks(resolveTick) { setTimeout(resolveTick, 0); });
 }
 
-/** 创建一次完整渲染环境：伪文档、沙箱、桥接与脚本加载。 */
+/** 创建一次完整渲染环境：伪文档、沙箱、桥接与脚本加载；弹窗容器与确定按钮供点击入口取证。 */
 export function createHarness(bridge) {
   const container = fakeElement("div");
   container.id = "viewport-container";
   const modal = fakeElement("div");
   modal.id = "modal-container";
-  const documentStub = fakeDocument({ "viewport-container": container, "modal-container": modal });
+  const confirmButton = fakeElement("button");
+  confirmButton.id = "modal-confirm-btn";
+  const documentStub = fakeDocument({ "viewport-container": container, "modal-container": modal,
+    "modal-confirm-btn": confirmButton });
   const sandbox = sandboxGlobals(documentStub);
   sandbox.window.myprojecttool = bridge;
   const context = vm.createContext(sandbox);
   const errors = [];
   const scripts = loadRenderer(context, documentStub, errors);
-  return { container, context, errors, scripts };
+  return { container, context, errors, scripts, modal };
 }
 
 /** 启动引导并返回最终场景（empty / offline / normal）；引导失败按异常抛出。 */

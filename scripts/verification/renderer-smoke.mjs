@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import vm from 'node:vm';
+import { captureScanEntry, captureScanFailure, scanEntryFailures, scanEntryReport } from './smoke/scan-entry.mjs';
 
 const ROOT = resolve('apps/desktop/renderer/c02');
 
@@ -274,13 +275,21 @@ function createHarness(bridge) {
   container.id = 'viewport-container';
   const modal = fakeElement('div');
   modal.id = 'modal-container';
-  const documentStub = fakeDocument({ 'viewport-container': container, 'modal-container': modal });
+  const confirmButton = fakeElement('button');
+  confirmButton.id = 'modal-confirm-btn';
+  const documentStub = fakeDocument({ 'viewport-container': container, 'modal-container': modal,
+    'modal-confirm-btn': confirmButton });
   const sandbox = sandboxGlobals(documentStub);
   sandbox.window.myprojecttool = bridge;
   const context = vm.createContext(sandbox);
   const errors = [];
   const scripts = loadRenderer(context, documentStub, errors);
-  return { container, context, errors, scripts };
+  return { container, context, errors, scripts, modal };
+}
+
+/** 在沙箱里执行一段脚本并返回其返回值；用于直接调用真实页面入口函数。 */
+function runInSandbox(context, expression) {
+  return vm.runInContext(expression, context);
 }
 
 /** 启动引导并返回最终场景（empty / offline / normal）。 */
@@ -355,6 +364,8 @@ function assertionFailures(scenarios) {
   if (!scenarios.normal.pages.questionsAnswered.includes('真实答复正文')) failures.push('normal:questionsAnswer');
   if (!scenarios.questionsFailed.pages.questions.includes('没能读到问答列表')) failures.push('questionsFailed:marker');
   if (scenarios.questionsFailed.pages.questions.includes('当前没有待处理的问题')) failures.push('questionsFailed:isEmpty');
+  if (!scenarios.normal.pages.settings.includes('重新扫描并读取')) failures.push('normal:settingsScanButton');
+  if (scenarios.normal.pages.settings.includes('不触发真实扫描')) failures.push('normal:settingsRetiredClaim');
   return failures;
 }
 
@@ -404,6 +415,16 @@ async function captureGitStates() {
   };
 }
 
+/** 跑设置页扫描入口两条路径并汇总：成功后账本入账、缺表时照录失败原文。 */
+async function scanEntryEvidence() {
+  const tools = { createHarness, buildBridge, boot, capturePage, settle, run: runInSandbox, ok,
+    scanLedgerFixture, today: localToday() };
+  const entry = await captureScanEntry(tools);
+  const failure = await captureScanFailure(tools);
+  const report = scanEntryReport(entry, failure);
+  return { report, failures: scanEntryFailures(report), errors: entry.errors.concat(failure.errors) };
+}
+
 /** 主流程：四种场景依次跑完并输出文本结论。 */
 async function main() {
   const empty = createHarness(buildBridge({ listProjects: /** 没有登记项目。 */ async () => ok({ items: [] }) }));
@@ -422,17 +443,17 @@ async function main() {
   scenarios.questionsFailed = { scenario: await boot(failed.context), pages: { questions: await capturePage(failed, 'questions') } };
 
   const gitStates = await captureGitStates();
-  scenarios.gitEmptyRepo = gitStates.gitEmptyRepo;
-  scenarios.gitNotRepo = gitStates.gitNotRepo;
+  Object.assign(scenarios, { gitEmptyRepo: gitStates.gitEmptyRepo, gitNotRepo: gitStates.gitNotRepo });
+
+  const scan = await scanEntryEvidence();
 
   const exportsMap = exportCheck(live.context);
   const badExports = VIEW_EXPORTS.filter(/** 找未导出函数。 */ (name) => !exportsMap[name]);
   const hits = demoHits(scenarios);
-  const failures = collectFailures(scenarios).concat(hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
-  const loadErrors = empty.errors.concat(live.errors, offline.errors, failed.errors, gitStates.errors);
-  const okResult = loadErrors.length === 0 && badExports.length === 0 && failures.length === 0;
-
-  process.stdout.write(`${JSON.stringify({
+  const failures = collectFailures(scenarios).concat(scan.failures, hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
+  const loadErrors = empty.errors.concat(live.errors, offline.errors, failed.errors, gitStates.errors,
+    scan.errors);
+  writeResult({
     scripts: [empty.scripts, live.scripts, offline.scripts, failed.scripts],
     loadErrors,
     exports: exportsMap,
@@ -444,11 +465,17 @@ async function main() {
       questionsFailed: scenarios.questionsFailed.scenario
     },
     stateMarkers: gitStateReport(scenarios),
+    scanEntry: scan.report,
     demoHits: hits,
-    failures,
-    ok: okResult
-  })}\n`);
-  process.exitCode = okResult ? 0 : 1;
+    failures
+  });
+}
+
+/** 输出文本结论并设置退出码：三项都为空才算通过。 */
+function writeResult(result) {
+  const ok = result.loadErrors.length === 0 && result.badExports.length === 0 && result.failures.length === 0;
+  process.stdout.write(`${JSON.stringify({ ...result, ok })}\n`);
+  process.exitCode = ok ? 0 : 1;
 }
 
 await main();

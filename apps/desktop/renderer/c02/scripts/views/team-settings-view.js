@@ -230,11 +230,11 @@ function renderSourceCapabilityBlock(sources) {
       <tbody>${rows}</tbody></table></div></section>`;
 }
 
-/** 块五：扫描账本，只读最近一次项目结构批次的汇总与前 20 条逐项结果，不触发扫描。 */
+/** 块五：扫描账本，显示服务端最近一次项目结构批次的汇总与前 20 条逐项结果。 */
 function renderScanLedgerBlock(row) {
   const batch = row.scanBatch;
   if (!batch) return `<section class="settings-section"><h2>扫描账本</h2>
-    <p class="secondary-text">本项目还没有项目结构扫描批次；本轮不触发扫描，也没有用空表冒充结果。</p></section>`;
+    <p class="secondary-text">本项目还没有项目结构扫描批次；点上方「重新扫描并读取」会先扫描再读取账本，不用空表冒充结果。</p></section>`;
   const counts = `发现 ${batch.discovered} · 支持 ${batch.supported} · 成功 ${batch.succeeded} · 重复 ${batch.duplicates}`
     + ` · 更新 ${batch.updated} · 拒绝 ${batch.rejected} · 失败 ${batch.failed} · 缺失 ${batch.missing}`;
   const shown = row.scanEntries.slice(0, 20);
@@ -244,7 +244,7 @@ function renderScanLedgerBlock(row) {
     : renderSourceEmptyRow(4, '该批次没有逐项结果');
   return `<section class="settings-section"><h2>扫描账本</h2>
     <p class="secondary-text">批次 ${escapeHtml(batch.id)} · ${escapeHtml(batch.status)} · 开始 ${escapeHtml(shortDate(batch.startedAt))} · ${escapeHtml(counts)}</p>
-    <p class="secondary-text">显示前 ${shown.length} / 共 ${row.scanEntries.length} 条；只读账本，不触发真实扫描。</p>
+    <p class="secondary-text">显示前 ${shown.length} / 共 ${row.scanEntries.length} 条；内容读自服务端扫描账本。</p>
     <div class="table-responsive"><table class="data-table">
       <thead><tr><th>条目</th><th>标签</th><th>类别</th><th>原因</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
@@ -309,7 +309,7 @@ function renderDirectorySettings(template) {
 
   return `<section class="settings-section">
     <div class="settings-heading"><h2>目录检查</h2>
-      <button class="btn-secondary" onclick="rescanDirectory()">重新读取扫描账本</button></div>
+      <button class="btn-secondary" onclick="rescanDirectory()">重新扫描并读取</button></div>
     <div class="directory-legend" aria-label="图例"><span>✓ 正常</span><span>! 待核对</span></div>
     <ul class="directory-list">${listHtml}</ul>
   </section>`;
@@ -332,19 +332,61 @@ function buildDirectoryScanReport(proj) {
   return `<ul style="margin:8px 0 8px 20px; font-size:12px; line-height:1.6;">${lines.join('')}</ul>`;
 }
 
-/** 重新读取最近一次项目结构扫描批次的逐项结果并展示；不触发真实扫描。 */
+/** 把服务返回的失败原文逐项列出：编号、说明、影响、可否重试与下一步照录，不改写也不吞掉。 */
+function scanFailureContent(result) {
+  const rows = [
+    ['错误编号', result.error],
+    ['说明', result.message],
+    ['影响', result.impact],
+    ['可否重试', result.retryable === true ? '可重试' : result.retryable === false ? '不可重试' : '未提供'],
+    ['下一步', result.nextStep]
+  ];
+  const items = rows.map(/** 逐项列出原文。 */ ([label, value]) =>
+    `<li>${label}：<code>${escapeHtml(value === undefined || value === null ? '未提供' : String(value))}</code></li>`).join('');
+  return `<div><p style="font-size:13px;">扫描没有成功，以下为服务返回原文：</p>
+    <ul style="margin:8px 0 8px 20px; font-size:12px; line-height:1.6;">${items}</ul></div>`;
+}
+
+/** 扫描成功后给出本次批次编号、检查与问题条数，再附刚读回的账本条目。 */
+function scanSuccessContent(data, proj) {
+  const checks = Array.isArray(data.checks) ? data.checks : [];
+  const issues = Array.isArray(data.issues) ? data.issues : [];
+  const issueItems = issues.length
+    ? issues.map(/** 逐条列出本次问题。 */ (issue) => `<li><code>${escapeHtml(String(issue))}</code></li>`).join('')
+    : '<li>没有发现问题</li>';
+  return `<div>
+    <p style="font-size:13px;">已调用服务扫描项目根 <code>.c01</code> 与证据目录，结果写入扫描账本，随后重新读取账本。</p>
+    <p style="font-size:13px;">本次批次：<code>${escapeHtml(String(data.batchId || '未返回批次编号'))}</code>；
+      检查 ${checks.length} 项，问题 ${issues.length} 项。</p>
+    <ul style="margin:8px 0 8px 20px; font-size:12px; line-height:1.6;">${issueItems}</ul>
+    <p style="font-size:13px;">账本读回：</p>
+    ${buildDirectoryScanReport(proj)}
+  </div>`;
+}
+
+/** 先调既有 project.scan 把扫描写进账本，成功后再读账本重绘；失败按服务原文展示，不伪造成功。 */
 async function rescanDirectory() {
+  const bridge = c02Bridge();
+  const projectId = AppState.currentProjectId;
+  if (!bridge || !projectId) {
+    showModal({ title: '无法扫描', content: '<p style="font-size:13px;">本地服务未连接或没有当前项目，没有发起扫描。</p>', confirmText: '完成' });
+    return;
+  }
+  let result = null;
+  try {
+    result = await bridge.scanProject({ projectId });
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    showModal({ title: '扫描失败（调用异常）', content: scanFailureContent({ error: '调用异常', message }), confirmText: '完成' });
+    return;
+  }
+  if (!result || result.ok !== true) {
+    showModal({ title: '扫描失败（服务原文）', content: scanFailureContent(result || {}), confirmText: '完成' });
+    return;
+  }
   await LiveRows.refreshCompliance();
   renderCurrentView();
-  const proj = getProject();
-  showModal({
-    title: '目录检查结果（读自扫描账本）',
-    content: `<div>
-      <p style="font-size:13px;">已重新读取最近一次项目结构扫描批次，没有触发真实扫描：</p>
-      ${buildDirectoryScanReport(proj)}
-    </div>`,
-    confirmText: '完成'
-  });
+  showModal({ title: '扫描完成（账本已刷新）', content: scanSuccessContent(result.data || {}, getProject()), confirmText: '完成' });
 }
 window.rescanDirectory = rescanDirectory;
 

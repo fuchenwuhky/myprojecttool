@@ -427,7 +427,8 @@ export async function rowSettings(service, harness, projectId) {
     page.text.includes(`发现 ${batch.discovered}`) && page.text.includes(`拒绝 ${batch.rejected}`)
     && page.text.includes(`缺失 ${batch.missing}`));
   record(row, "打开设置没有触发新扫描批次", beforeBatches, countBatches());
-  record(row, "目录检查改为读账本", true, page.text.includes("重新读取扫描账本"));
+  record(row, "目录检查改为先扫描再读取", true, page.text.includes("重新扫描并读取")
+    && !page.text.includes("不触发真实扫描"));
   const blockAt = page.text.indexOf("来源与许可");
   row.records.push({ name: "设置页五块文字", actual: blockAt < 0 ? "" : page.text.slice(blockAt, blockAt + 420) });
   return row;
