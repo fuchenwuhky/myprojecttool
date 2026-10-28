@@ -78,8 +78,8 @@ export function mustAt(deps, method, params, options = {}) {
 export function createBridge(deps, context = pageContext) {
   const bridge = {};
   for (const [name, method] of Object.entries(METHODS)) {
-    bridge[name] = /** 转交一次真实派发调用。 */ function invoke(params, expectedRevision) {
-      return Promise.resolve(call(deps, method, params ?? {}, context));
+    bridge[name] = /** 转交一次真实派发调用；修订号与预加载层一样写进请求信封。 */ function invoke(params, expectedRevision) {
+      return Promise.resolve(callAt(deps, method, params ?? {}, { expectedRevision, context }));
     };
   }
   bridge.notifyDesktop = /** 桌面通知不进入业务数据面，核对时按未接入处理。 */ function notified() {

@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const groups = {
-  unit: ['tests/quality/harness.test.mjs', 'tests/contracts/harness.test.mjs'],
+  unit: ['tests/quality/harness.test.mjs', 'tests/contracts/harness.test.mjs',
+    'tests/verification/harness.test.mjs'],
   integration: ['build/tests/tests/service', 'build/tests/tests/collector'],
   installed: ['build/tests/tests/installed'],
   performance: ['build/tests/tests/performance']
