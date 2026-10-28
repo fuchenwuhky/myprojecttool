@@ -1,4 +1,4 @@
-﻿import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
 import type { DiagnosticBridge } from "../../../packages/contracts/bridge.js";
 import type { OperationResult } from "../../../packages/contracts/common/result.js";
 import { failure } from "../../../packages/contracts/common/result.js";
@@ -59,6 +59,8 @@ const bridge: DiagnosticBridge = {
   markNotificationsRead: /** 标记已读。 */ (params) => send("notifications.read", params),
   listQuestions: /** 问答列表。 */ (params) => send("question.list", params),
   readQuestion: /** 问答详情。 */ (params) => send("question.read", params),
+  checkAnswerPermission: /** 只读检查答复权限；检查编号不存在，任何情况下都不写入答复。 */ (params) =>
+    typed(send("question.answer", { projectId: params.projectId, questionId: "permission-check" }, 0)),
   docsTree: /** 文档馆分类树。 */ (params) => send("docs.tree", params),
   docsList: /** 文档馆列表。 */ (params) => send("docs.list", params),
   docsSearch: /** 文档馆搜索。 */ (params) => send("docs.search", params),

@@ -86,6 +86,8 @@ export interface DiagnosticBridge {
   readonly listQuestions: (params: { readonly projectId: string; readonly status?: string; readonly sourceId?: string; readonly taskId?: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<unknown>>;
   /** 问答详情：问题、答复与全部回传。 */
   readonly readQuestion: (params: { readonly projectId: string; readonly questionId: string }) => Promise<OperationResult<unknown>>;
+  /** 只读检查答复权限：调管理能力通道但不写入答复；无 manage 时返回稳定拒绝。 */
+  readonly checkAnswerPermission: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 文档馆分类树。 */
   readonly docsTree: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 文档馆列表。 */

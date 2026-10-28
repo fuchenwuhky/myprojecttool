@@ -218,6 +218,22 @@ function replyCardState(selected, detailState) {
   };
 }
 
+/** 只读检查答复权限：调真实管理能力通道但不写入答复；拒绝文字原样显示，不改列表。 */
+async function checkAnswerPermission() {
+  const box = document.getElementById('question-permission-result');
+  if (!box) return;
+  const bridge = window.myprojecttool;
+  if (!bridge || typeof bridge.checkAnswerPermission !== 'function') {
+    box.textContent = '权限检查未接通：页面没有检查通道。';
+    return;
+  }
+  const result = await bridge.checkAnswerPermission({ projectId: AppState.currentProjectId });
+  box.textContent = result && result.ok === false
+    ? `未能保存答复：${result.error}（请求 ${result.requestId}）。本次没有写入答复。`
+    : '权限检查被接受；本次没有写入答复。';
+}
+window.checkAnswerPermission = checkAnswerPermission;
+
 /** 渲染答复输入区：决定类型只读，正文只读，保存按钮在接通前保持禁用。 */
 function renderQuestionReplyCard(selected, detailState) {
   const view = replyCardState(selected, detailState);
@@ -225,6 +241,9 @@ function renderQuestionReplyCard(selected, detailState) {
     ? `<button type="button" class="btn-secondary" data-question-action="retry" data-question-id="${escapeHtml(selected.id)}">重新读取</button>`
     : '';
   const saveLabel = selected.status === 'pending' ? '保存答复（未接通）' : '答复只读';
+  const permissionHtml = selected.status === 'pending'
+    ? '<button type="button" class="btn-secondary" onclick="checkAnswerPermission()">检查答复权限（只读）</button>'
+    : '';
   const decisionText = selected.decision || (selected.status === 'pending' ? '尚未答复' : '未登记决定类型');
 
   return `<div class="detail-section-card" style="margin-bottom:14px;">
@@ -238,9 +257,11 @@ function renderQuestionReplyCard(selected, detailState) {
       <span class="secondary-text">${escapeHtml(view.note)}</span>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         ${retryHtml}
+        ${permissionHtml}
         <button type="button" class="btn-primary" disabled>${escapeHtml(saveLabel)}</button>
       </div>
     </div>
+    <div id="question-permission-result" class="secondary-text" style="color:var(--status-error); margin-top:6px;"></div>
   </div>`;
 }
 
