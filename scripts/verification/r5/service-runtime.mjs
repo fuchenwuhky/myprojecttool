@@ -17,12 +17,14 @@ export const pageContext = { entry: "diagnostic-window", nativeDirectoryChoice: 
 
 /** 桥接方法名到派发方法名；与 apps/desktop/preload/bridge.ts 的映射逐条对应。 */
 const METHODS = {
-  getStatus: "system.getStatus", chooseProjectDirectory: "system.chooseProjectDirectory",
+  getStatus: "system.getStatus", getCapabilities: "system.capabilities",
+  chooseProjectDirectory: "system.chooseProjectDirectory",
   getOperationResult: "operation.getResult", saveProject: "project.save", readProject: "project.read",
   listProjects: "project.list", registerProject: "project.register", setCurrentProject: "project.setCurrent",
   scanProject: "project.scan", scanList: "scan.list", assignObservation: "observation.assign",
   projectOverview: "project.overview", createAndInitProject: "project.createAndInit",
   removeProject: "project.remove", initExistingProject: "project.initExisting", listTemplates: "templates.list",
+  previewTemplate: "templates.preview",
   applyTemplate: "templates.apply", projectRoles: "project.roles", indexDocs: "docs.index",
   createSignature: "signature.create", listSignatures: "signature.list", listNotifications: "notifications.list",
   syncNotifications: "notifications.sync", markNotificationsRead: "notifications.read",
@@ -34,7 +36,8 @@ const METHODS = {
   scanGemini: "agent.scanGemini", scanCodex: "agent.scanCodex", autoConnectAgents: "agent.autoConnect",
   scanQoder: "agent.scanQoder", saveTask: "task.save", listTasks: "task.list", savePlanRevision: "plan.saveRevision",
   readPlan: "plan.read", saveRole: "role.save", listRoles: "role.list", saveAssignment: "assignment.save",
-  endAssignment: "assignment.end", listAssignments: "assignment.list", registerSource: "source.register",
+  endAssignment: "assignment.end", listAssignments: "assignment.list",
+  assignmentActivity: "assignment.activity", registerSource: "source.register",
   readSources: "source.read", setSourceEnabled: "source.setEnabled", bindRun: "run.bind", readRun: "run.read",
   observationKinds: "observation.kinds", observationSessions: "observation.sessions",
   listObservations: "observation.list", listAudit: "audit.list"

@@ -373,9 +373,11 @@ function handleGitTimeScopeChange(scope) {
 }
 window.handleGitTimeScopeChange = handleGitTimeScopeChange;
 
+/** 时间筛选渲染期间记录真实已加载条数，供工具栏同时报「已加载」与「时间范围内」。 */
+let gitScopeLoadedCount = 0;
+
 /** 覆盖重写 Git 工具栏以加入时间范围下拉与缩放按钮。 */
-function renderGitToolbarEnhanced(data) {
-  const state = getTimeScopeState();
+function renderGitToolbarEnhanced(data) {  const state = getTimeScopeState();
   const scopes = [
     { val: 'today', label: '今天' }, { val: 'week', label: '本周' }, { val: 'month', label: '本月' }
   ];
@@ -385,10 +387,10 @@ function renderGitToolbarEnhanced(data) {
     scopeOpts.push(`<option value="${o.val}" ${sel}>${o.label}</option>`);
   }
 
-  let branchOpts = `<option value="all" ${AppState.gitBranch === 'all' ? 'selected' : ''}>全部分支</option>`;
-  for (const branch of data.branches) {
-    branchOpts += `<option value="${escapeHtml(branch)}" ${branch === AppState.gitBranch ? 'selected' : ''}>${escapeHtml(branch)}</option>`;
-  }
+  const branchOpts = renderGitBranchOptions(data);
+  const branchLabel = data.row.gitBranch || data.row.gitCurrent || '未读取';
+  const nextText = data.row.gitNextCursor ? ' · 服务端还有下一页' : ' · 已到最后一页';
+  const shown = data.commits.filter(/** 数当前时间范围内可见的提交。 */ (c) => checkDateInScope(c.date, state.gitTimeScope, {})).length;
 
   const zoomHtml = AppState.gitViewMode === 'graph' ? renderGraphZoomControls() : '';
 
@@ -398,7 +400,8 @@ function renderGitToolbarEnhanced(data) {
       <button type="button" data-git-action="list" aria-pressed="${AppState.gitViewMode === 'list'}">时间列表</button>
     </div>
     <select data-git-scope onchange="handleGitTimeScopeChange(this.value)">${scopeOpts.join('')}</select>
-    <select data-git-branch>${branchOpts}</select>
+    <select id="git-branch-select" data-git-branch>${branchOpts}</select>
+    <span id="git-count" class="git-muted" role="status" tabindex="-1">已加载 ${gitScopeLoadedCount} 条 · 时间范围内 ${shown} 条 · 分支 ${escapeHtml(branchLabel)}${nextText}</span>
     <div style="margin-left:auto;">${zoomHtml}</div>
   </div>`;
 }
@@ -408,6 +411,7 @@ function renderGitViewWithScope() {
   const state = getTimeScopeState();
   const proj = getProject();
   const originalCommits = proj.gitCommits || [];
+  gitScopeLoadedCount = originalCommits.length;
 
   const scopedCommits = [];
   for (const c of originalCommits) {

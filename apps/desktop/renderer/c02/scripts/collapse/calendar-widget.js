@@ -355,9 +355,9 @@ function renderArtifactsViewWithCalendar() {
   const curListHtml = renderArtifactCardList(filtered, selectedArtifact);
   const previewHtml = renderArtifactPreviewPane(selectedArtifact);
 
-  const stageOpts = renderArtifactStageOptions(AppState.artifactFilter.stage);
+  const stageOpts = renderArtifactStageOptions(AppState.artifactFilter.stage, proj.artifacts);
   const nodeOpts = renderArtifactNodeOptions(proj.nodes, AppState.artifactFilter.node);
-  const typeOpts = renderArtifactTypeOptions(AppState.artifactFilter.type);
+  const typeOpts = renderArtifactTypeOptions(AppState.artifactFilter.type, proj.artifacts);
   const calendarHtml = renderCalendarWidget('artifacts', proj);
 
   const filterBarHtml = `<div class="evidence-filter-bar">

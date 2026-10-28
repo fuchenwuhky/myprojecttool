@@ -35,14 +35,18 @@ const LiveRows = {
     const name = item.name || item.id;
     return {
       id: item.id, name, shortName: name, rootPath: item.rootPath || '',
+      directory: item.directory || { available: true, checkedPath: item.rootPath || '', reason: '' },
       repository: '', defaultBranch: '',
       currentCycle: '未登记周期', cycleStructure: '', currentStage: '',
       lastOpened: c02DateOf(item.createdAt), status: item.isCurrent ? 'active' : 'idle',
       collectorStatus: { connected: false, pluginVersion: '未提供', port: 0, latencyMs: 0, lastHeartbeat: '' },
       directoryCompliance: { status: 'unknown', scannedPaths: 0, validPaths: 0, pendingPaths: 0, noticeMessage: '尚未扫描' },
       cycles: [], stages: [], nodes: [], graphLines: [],
-      plans: [], artifacts: [], gitCommits: [], rawRecords: [],
+      plans: [], artifacts: [], gitCommits: [], gitBranches: [], gitCurrent: '', gitIsRepo: null,
+      gitNextCursor: null, gitBranch: null, rawRecords: [],
       members: { activeRoles: [], history: [] },
+      sources: [], scanBatches: [], scanEntries: [], scanBatch: null,
+      capabilities: [], capabilityError: '',
       pendingCount: 0,
       slicesLoaded: false, slicesLoading: false, recordsLoaded: false,
       nodeDetails: {}, planDocs: {}, questionDetails: {},
@@ -134,7 +138,9 @@ const LiveRows = {
       LiveRows.refreshGit(),
       LiveRows.refreshMembers(),
       LiveRows.refreshQuestions(),
-      LiveRows.refreshCompliance()
+      LiveRows.refreshCompliance(),
+      LiveRows.refreshSources(),
+      LiveRows.refreshCapabilities()
     ]);
     await LiveRows.refreshCard();
     row.slicesLoaded = true;
@@ -174,13 +180,13 @@ const LiveRows = {
     row.recordsLoaded = true;
   },
 
-  /** 刷新档案馆切片：文档条目清单；正文与可编辑性按需读取，换清单即作废旧缓存。 */
+  /** 刷新档案馆切片：全部分类文档索引；正文与可编辑性按需读取，换清单即作废旧缓存。 */
   async refreshPlans() {
     const projectId = AppState.currentProjectId;
     const row = LiveRows.rowOf(projectId);
     if (!row) return;
     const bridge = c02Bridge();
-    const page = await LiveRows.fetchSlice('plans', null, /** 读文档索引。 */ async () => c02Unwrap(await bridge.listPlanDocs({ projectId })));
+    const page = await LiveRows.fetchSlice('plans', null, /** 读全量文档索引。 */ async () => c02Unwrap(await bridge.indexDocs({ projectId })));
     row.plans = page ? c02ItemsOf(page).map(c02MapPlan) : [];
     row.planDocs = {};
   },
@@ -224,19 +230,65 @@ const LiveRows = {
     row.artifacts = rows;
   },
 
-  /** 刷新 Git 切片：当前分支提交，非仓库留空列表。 */
-  async refreshGit() {
+  /** 组装 Git 读取参数：分支与游标只在有值时带上，缺省由服务按当前分支读。 */
+  gitParams(projectId, branch, cursor) {
+    const params = { projectId, limit: 60 };
+    if (branch) params.branch = branch;
+    if (cursor) params.cursor = cursor;
+    return params;
+  },
+
+  /** 把 Git 读取结果写回行；追加失败时保留已加载提交，首读失败留空，不伪造。 */
+  applyGit(row, data, target, append) {
+    if (!data) {
+      if (!append) row.gitCommits = [];
+      return;
+    }
+    LiveRows.applyGitState(row, data, target);
+    const branch = row.gitBranch || '';
+    const rows = (data.commits || []).map(/** 逐条映射。 */ (commit) => c02MapCommit(commit, branch));
+    row.gitCommits = append ? row.gitCommits.concat(rows) : rows;
+  },
+
+  /** 写入分支清单、当前分支、分页游标与仓库标量字段。 */
+  applyGitState(row, data, target) {
+    row.gitIsRepo = data.isRepo === true;
+    row.gitBranches = data.branches || [];
+    row.gitCurrent = data.current || '';
+    row.gitBranch = target || row.gitCurrent;
+    row.gitNextCursor = data.nextCursor;
+    row.repository = data.isRepo ? '本地 Git 仓库' : '';
+    row.defaultBranch = data.isRepo ? row.gitCurrent : '';
+  },
+
+  /** 刷新 Git 切片：可换分支、可追加下一页；非仓库与读失败由页面按行状态显示。 */
+  async refreshGit(branch, cursor, append) {
     const projectId = AppState.currentProjectId;
     const row = LiveRows.rowOf(projectId);
     if (!row) return;
     const bridge = c02Bridge();
-    const data = await LiveRows.fetchSlice('git', null, /** 读仓库分支与提交。 */ async () => c02Unwrap(await bridge.readGit({ projectId, limit: 100 })));
-    row.gitCommits = data && data.isRepo ? (data.commits || []).map(/** 逐条映射。 */ (commit) => c02MapCommit(commit, data.current)) : [];
-    row.repository = data && data.isRepo ? '本地 Git 仓库' : '';
-    row.defaultBranch = data && data.isRepo ? data.current : '';
+    const target = typeof branch === 'string' ? branch : row.gitBranch;
+    const data = await LiveRows.fetchSlice('git', null, /** 读分支与提交。 */ async () =>
+      c02Unwrap(await bridge.readGit(LiveRows.gitParams(projectId, target, cursor))));
+    LiveRows.applyGit(row, data, target, append);
   },
 
-  /** 刷新成员切片：仍生效的任职、已结束的任职历史与可选角色。 */
+  /** 换分支后从第一页重新读取，旧提交不留在列表里。 */
+  async switchGitBranch(branch) {
+    const row = LiveRows.rowOf(AppState.currentProjectId);
+    if (!row) return;
+    row.gitBranch = branch;
+    await LiveRows.refreshGit(branch, null, false);
+  },
+
+  /** 读下一页提交并追加；没有下一页时不动。 */
+  async loadMoreGit() {
+    const row = LiveRows.rowOf(AppState.currentProjectId);
+    if (!row || !row.gitNextCursor) return;
+    await LiveRows.refreshGit(row.gitBranch, row.gitNextCursor, true);
+  },
+
+  /** 刷新成员切片：仍生效的任职、已结束的任职历史、四类条数与可选角色。 */
   async refreshMembers() {
     const projectId = AppState.currentProjectId;
     const row = LiveRows.rowOf(projectId);
@@ -244,10 +296,12 @@ const LiveRows = {
     const bridge = c02Bridge();
     const roles = await LiveRows.fetchSlice('memberRoles', null, /** 读可选角色。 */ async () => c02Unwrap(await bridge.listRoles({ projectId })));
     const assignments = await LiveRows.fetchSlice('assignments', null, /** 读任职与历史。 */ async () => c02Unwrap(await bridge.listAssignments({ projectId })));
+    const activity = await LiveRows.fetchSlice('assignmentActivity', null, /** 读四类条数。 */ async () => c02Unwrap(await bridge.assignmentActivity({ projectId })));
     const list = assignments ? c02ItemsOf(assignments) : [];
+    const index = c02MapActivityIndex(activity);
     row.members = {
-      activeRoles: c02MapActiveRoles(list),
-      history: c02MapMemberHistory(list)
+      activeRoles: c02AttachActivity(c02MapActiveRoles(list), index),
+      history: c02AttachActivity(c02MapMemberHistory(list), index)
     };
     row.roleOptions = roles ? c02MapRoleOptions(roles.data || roles) : [];
   },
@@ -304,22 +358,96 @@ const LiveRows = {
     item.receiptCount = Array.isArray(data.receipts) ? data.receipts.length : 0;
   },
 
-  /** 刷新设置切片：目录扫描结果映射为检查表与合规摘要。 */
+  /** 刷新设置切片：只读扫描账本，取本项目最近一次项目扫描批次的逐项结果，不触发扫描。 */
   async refreshCompliance() {
     const projectId = AppState.currentProjectId;
     const row = LiveRows.rowOf(projectId);
     if (!row) return;
     const bridge = c02Bridge();
-    const scan = await LiveRows.fetchSlice('scan', null, /** 读项目根规范扫描。 */ async () => c02Unwrap(await bridge.scanProject({ projectId })));
-    if (!scan) return;
-    const issues = scan.issues || [];
-    const checks = scan.checks || [];
-    const valid = checks.filter(/** 统计通过项。 */ (check) => check.category === 'succeeded').length;
+    const ledger = await LiveRows.fetchSlice('scan', null, /** 读扫描批次清单。 */ async () => c02Unwrap(await bridge.scanList({ projectId, limit: 20 })));
+    const batches = ledger ? ledger.batches || [] : [];
+    row.scanBatches = batches;
+    const projectBatch = batches.find(/** 只认项目结构扫描批次。 */ (batch) => batch.agent === 'project') || null;
+    row.scanBatch = projectBatch;
+    if (!projectBatch) {
+      row.scanEntries = [];
+      row.directoryCompliance = {
+        status: 'unknown', scannedPaths: 0, validPaths: 0, pendingPaths: 0,
+        noticeMessage: '本项目还没有项目结构扫描批次'
+      };
+      row.settings.directoryTemplate.standardTree = [];
+      return;
+    }
+    const detail = await LiveRows.fetchSlice('scanEntries', null, /** 读该批次逐项结果。 */ async () =>
+      c02Unwrap(await bridge.scanList({ projectId, batchId: projectBatch.id, limit: 100 })));
+    row.scanEntries = detail ? detail.items || [] : [];
+    const valid = row.scanEntries.filter(/** 统计通过项。 */ (entry) => entry.category === 'succeeded').length;
+    const issues = row.scanEntries.filter(/** 统计未通过项。 */ (entry) => entry.category !== 'succeeded');
     row.directoryCompliance = {
       status: issues.length === 0 ? 'valid' : 'pending',
-      scannedPaths: checks.length, validPaths: valid, pendingPaths: issues.length,
-      noticeMessage: issues.length === 0 ? '项目结构合规。' : issues.join('；')
+      scannedPaths: row.scanEntries.length, validPaths: valid, pendingPaths: issues.length,
+      noticeMessage: issues.length === 0 ? '项目结构合规。' : `最近批次有 ${issues.length} 项待核对`
     };
-    row.settings.directoryTemplate.standardTree = c02MapDirectoryRows(scan);
+    row.settings.directoryTemplate.standardTree = c02MapDirectoryRows({ checks: row.scanEntries });
+  },
+
+  /** 刷新来源切片：只读来源清单与许可核验状态，不改启用开关。 */
+  async refreshSources() {
+    const projectId = AppState.currentProjectId;
+    const row = LiveRows.rowOf(projectId);
+    if (!row) return;
+    const bridge = c02Bridge();
+    const data = await LiveRows.fetchSlice('sources', null, /** 读来源与许可。 */ async () => c02Unwrap(await bridge.readSources({ projectId })));
+    row.sources = data ? data.sources || [] : [];
+  },
+
+  /** 把文件读取结果写回证据行：正文、图片、实算哈希与不一致标记。 */
+  applyArtifactDoc(art, data) {
+    if (!data) {
+      art.docState = 'failed';
+      return;
+    }
+    art.docState = 'ready';
+    art.previewContent = typeof data.content === 'string' ? data.content : null;
+    art.imageSrc = typeof data.dataUrl === 'string' ? data.dataUrl : '';
+    art.readSha256 = data.sha256 || '';
+    art.hashMismatch = Boolean(art.sha256 && data.sha256 && art.sha256 !== data.sha256);
+    art.editableReason = data.editableReason || '';
+  },
+
+  /** 读取单份证据的真实内容；已读到就不再请求，刷新时重读并比对哈希。 */
+  async artifactDoc(art, refresh) {
+    const row = LiveRows.rowOf(AppState.currentProjectId);
+    const bridge = c02Bridge();
+    if (!row || !bridge || !art) return;
+    if (!refresh && art.docState === 'ready') return;
+    art.docState = 'loading';
+    renderCurrentView();
+    const data = await LiveRows.fetchSlice('artifactDoc', null, /** 读文件正文或图片数据。 */ async () =>
+      c02Unwrap(await bridge.readDoc({ projectId: AppState.currentProjectId, path: art.path })));
+    LiveRows.applyArtifactDoc(art, data);
+    renderCurrentView();
+  },
+
+  /** 读取当前入口的能力清单；只用于入口可见性，不写任何记录。 */
+  async refreshCapabilities() {
+    const row = LiveRows.rowOf(AppState.currentProjectId);
+    if (!row) return;
+    const bridge = c02Bridge();
+    if (!bridge || typeof bridge.getCapabilities !== 'function') {
+      row.capabilities = [];
+      row.capabilityError = '预加载层没有提供 system.capabilities';
+      return;
+    }
+    const data = await LiveRows.fetchSlice('capabilities', null, /** 读能力清单。 */ async () => c02Unwrap(await bridge.getCapabilities()));
+    row.capabilities = data ? data.capabilities || [] : [];
+    row.capabilityError = data ? '' : (window.__c02SliceErrors || {}).capabilities || '';
   }
 };
+
+/** 当前项目行是否具备某项能力；未读到能力清单时返回 false，页面据此隐藏可写入口。 */
+function c02HasCapability(name) {
+  const row = LiveRows.rowOf(AppState.currentProjectId);
+  if (!row || !row.capabilities) return false;
+  return row.capabilities.indexOf(name) >= 0;
+}

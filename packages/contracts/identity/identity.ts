@@ -79,6 +79,21 @@ export function isAssignmentEffective(assignment: Assignment, at: string): boole
   return assignment.startsAt <= at && (effectiveEnd === null || effectiveEnd > at);
 }
 
+/** 一个任职名下四类记录的实际条数与最近时间；只数已落库记录，不推断未上报的工作。 */
+export interface AssignmentActivity {
+  readonly assignmentId: string;
+  readonly startReports: number;
+  readonly deliveries: number;
+  readonly identityChecks: number;
+  readonly observations: number;
+  readonly lastActivityAt: string | null;
+}
+
+/** 项目下全部任职的活动统计；没有记录的任职也返回，条数为 0。 */
+export interface AssignmentActivityList {
+  readonly items: readonly AssignmentActivity[];
+}
+
 /** 角色列表的一页；用不透明游标翻页。 */
 export type RolePage = CursorPage<Role>;
 

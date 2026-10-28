@@ -1,6 +1,6 @@
 import type { OperationResult } from "./common/result.js";
 import type { StatusResult } from "./common/status.js";
-import type { AssignmentPage, AssignmentView, Role, RolePage } from "./identity/identity.js";
+import type { AssignmentActivityList, AssignmentPage, AssignmentView, Role, RolePage } from "./identity/identity.js";
 import type { Source, SourceReadResult } from "./identity/source.js";
 import type { TaskPage } from "./project/project.js";
 import type { AuditPage } from "./observation/audit.js";
@@ -16,10 +16,18 @@ export interface DirectoryChoiceResult {
   readonly grant: DirectoryGrant | null;
 }
 
+/** 当前入口的可信能力清单；页面只能据此决定入口是否显示，不能自行增加能力。 */
+export interface CapabilityReport {
+  readonly entry: string;
+  readonly capabilities: readonly string[];
+}
+
 /** 页面可见的受限入口；只包含已批准操作，参数、范围与身份都由主进程和业务进程重新校验。 */
 export interface DiagnosticBridge {
   /** 读取本应用实际运行与保存状态。 */
   readonly getStatus: () => Promise<StatusResult>;
+  /** 读取当前入口的可信能力清单；只用于入口可见性，不构成授权。 */
+  readonly getCapabilities: () => Promise<OperationResult<CapabilityReport>>;
   /** 通过可信原生目录选择器登记项目目录；取消返回 cancelled。 */
   readonly chooseProjectDirectory: (params: { readonly purpose: string }) => Promise<OperationResult<DirectoryChoiceResult>>;
   /** 用原请求编号查询已保存的操作结果。 */
@@ -64,6 +72,8 @@ export interface DiagnosticBridge {
   readonly initExistingProject: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 内置模板清单。 */
   readonly listTemplates: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 模板应用只读预演：给出创建/跳过/冲突，不写文件。 */
+  readonly previewTemplate: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 应用模板到项目。 */
   readonly applyTemplate: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 项目角色与在职任职数。 */
@@ -102,8 +112,9 @@ export interface DiagnosticBridge {
   readonly listPlanDocs: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 仓库内交付产物清单。 */
   readonly listDeliveryFiles: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
-  /** 读取仓库分支与最近提交。 */
-  readonly readGit: (params: { readonly projectId: string; readonly branch?: string }) => Promise<OperationResult<unknown>>;
+  /** 读取仓库分支与提交；可按分支与游标翻页。 */
+  readonly readGit: (params: { readonly projectId: string; readonly branch?: string;
+    readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<unknown>>;
   /** 列出证据文件与 SHA-256。 */
   readonly listEvidence: (params: { readonly projectId: string }) => Promise<OperationResult<unknown>>;
   /** 从计划阶段生成节点。 */
@@ -132,6 +143,8 @@ export interface DiagnosticBridge {
   readonly endAssignment: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 读取项目下的任职列表。 */
   readonly listAssignments: (params: { readonly projectId: string; readonly taskId?: string; readonly limit?: number; readonly cursor?: string }) => Promise<OperationResult<AssignmentPage>>;
+  /** 按任职读取四类记录的实际条数与最近时间；只读聚合。 */
+  readonly assignmentActivity: (params: { readonly projectId: string }) => Promise<OperationResult<AssignmentActivityList>>;
   /** 登记来源。 */
   readonly registerSource: (params: Record<string, unknown>) => Promise<OperationResult<Source>>;
   /** 读取来源与本次发现状态；指定编号时读取单个来源及其候选会话。 */

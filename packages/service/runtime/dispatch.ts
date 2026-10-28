@@ -1,12 +1,12 @@
 import { PROTOCOL_VERSION, type Method, type RequestEnvelope } from "../../contracts/common/protocol.js";
-import { failure, OperationError, success, type OperationResult } from "../../contracts/common/result.js";
-import { fail } from "../../contracts/common/result.js";
+import { fail, failure, OperationError, success, type OperationResult } from "../../contracts/common/result.js";
 import type { SystemStatus } from "../../contracts/common/status.js";
 import { optionalText, readLimit, requireText } from "../../contracts/common/validate.js";
 import type { AuditPage } from "../../contracts/observation/audit.js";
 import type { ProjectSnapshot, TaskPage } from "../../contracts/project/project.js";
 import { listChanges, recordChange } from "../audit/audit.js";
 import { endAssignment, listAssignments, saveAssignment } from "../identity/assignments/assignment.js";
+import { assignmentActivity } from "../identity/assignments/activity.js";
 import { readRoles, saveRole } from "../identity/roles/role.js";
 import { listObservations, observationKinds, observationSessions } from "../observations/observation.js";
 import type { CollectorContext } from "../observations/config.js";
@@ -177,6 +177,8 @@ function projectRootOf(deps: ServiceDeps, projectId: string): string {
 
 const handlers: Readonly<Record<Method, Handler>> = {
   "system.getStatus": getStatus,
+  "system.capabilities": /** 当前入口的可信能力清单；页面只据此决定入口可见性，不写任何记录。 */ (deps, request, context) =>
+    readOnly(request, { entry: context.entry, capabilities: [...context.capabilities] }),
   "system.chooseProjectDirectory": write(chooseDirectory),
   "operation.getResult": operationRead,
   "project.save": write(/** 保存唯一项目与周期；属于初始化权限。 */ (deps, request, context) => saveProject(deps.database, request, context.entry), "init"),
@@ -352,8 +354,13 @@ const handlers: Readonly<Record<Method, Handler>> = {
     requireProject(deps.database, projectId);
     return readOnly(request, { items: projectRoles(deps.database, projectId) });
   },
-  "docs.index": /** 仓库文档索引（全部分类与数量，不按类截断）；显式重建，始终覆盖全部文件。 */ (deps, request) => readOnly(request,
-    rebuildDocsIndex(projectRootOf(deps, requireText(request.params.projectId, 64)))),
+  "docs.index": /** 仓库文档索引（全部分类与数量，不按类截断）；显式重建，附真实保存版本。 */ (deps, request) => {
+    const projectId = requireText(request.params.projectId, 64);
+    const root = projectRootOf(deps, projectId);
+    const index = rebuildDocsIndex(root);
+    return readOnly(request, { items: attachVersionLinks(deps.database, projectId, root, index.items),
+      totals: index.totals });
+  },
   "docs.read": /** 读取文档正文或指定版本；越界/类型/超限按稳定编号拒绝。 */ (deps, request) => {
     const projectId = requireText(request.params.projectId, 64);
     requireProject(deps.database, projectId);
@@ -453,6 +460,8 @@ const handlers: Readonly<Record<Method, Handler>> = {
   "assignment.save": write(/** 建立任职。 */ (deps, request, context) => saveAssignment(deps.database, request, context.entry)),
   "assignment.end": write(/** 结束任职。 */ (deps, request, context) => endAssignment(deps.database, request, context.entry)),
   "assignment.list": /** 转交任职列表读取。 */ (deps, request) => readOnly(request, listAssignments(deps.database, request)),
+  "assignment.activity": /** 按任职统计四类已落库记录与最近时间；只读聚合，不写任何记录。 */ (deps, request) =>
+    readOnly(request, assignmentActivity(deps.database, requireText(request.params.projectId, 64))),
   "source.register": write(/** 登记来源；撤销复核已在业务事务之前完成。 */ (deps, request, context) =>
     registerSource(deps.database, request, context.entry), "source"),
   "source.read": /** 转交来源读取。 */ (deps, request) => readOnly(request, readSources(deps.database, request)),

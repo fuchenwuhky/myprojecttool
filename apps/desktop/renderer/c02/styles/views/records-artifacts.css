@@ -29,6 +29,24 @@
   border-top: 1px solid var(--border-light);
   padding-top: 12px;
 }
+.member-activity {
+  display: grid;
+  gap: 6px;
+}
+.member-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.member-activity-cell dt {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.member-activity-cell dd {
+  color: var(--text-main);
+  font-size: 16px;
+}
 .member-history {
   border-top: 1px solid var(--border-light);
   padding-top: 20px;

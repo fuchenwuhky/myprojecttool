@@ -383,6 +383,12 @@ function getMemberStatusInfo(member) {
   return { warning, label };
 }
 
+/** 四类条数的一行文字；缺数据按 0 计，不写成空。 */
+function memberActivityLine(activity) {
+  const a = activity || {};
+  return `开工 ${a.startReports || 0} / 交付 ${a.deliveries || 0} / 观察 ${a.observations || 0} / 核对 ${a.identityChecks || 0}`;
+}
+
 /** 渲染成员在岗详情内的过往只读任职列表。 */
 function renderMemberPastRoles(assignee) {
   const history = getProject().members?.history || [];
@@ -405,10 +411,23 @@ function renderMemberPastRoles(assignee) {
         <dt>任职起止</dt><dd>${escapeHtml(h.period)}</dd>
         <dt>换任原因</dt><dd>${escapeHtml(h.reason)}</dd>
         <dt>完成工序</dt><dd>${escapeHtml(nodes)}</dd>
+        <dt>四类记录</dt><dd>${memberActivityLine(h.activity)}</dd>
       </dl>
     </div>`);
   }
   return items.join('');
+}
+
+/** 四类记录分列：开工、交付、观察、核对各列条数；最近活动只按服务给的时间显示。 */
+function renderMemberActivity(member) {
+  const activity = member.activity || { startReports: 0, deliveries: 0, observations: 0,
+    identityChecks: 0, lastActivityAt: null };
+  const last = activity.lastActivityAt ? shortDate(activity.lastActivityAt) : '无记录';
+  const cell = /** 单个计数单元格。 */ (label, value) => `<div class="member-activity-cell"><dt>${label}</dt><dd>${value}</dd></div>`;
+  return `<div class="member-activity"><dl class="member-activity-grid">
+      ${cell('开工上报', activity.startReports)}${cell('交付记录', activity.deliveries)}
+      ${cell('观察记录', activity.observations)}${cell('身份核对', activity.identityChecks)}
+    </dl><span class="secondary-text">最近活动：${escapeHtml(last)}</span></div>`;
 }
 
 /** 渲染成员任职卡片。 */
@@ -419,17 +438,21 @@ function renderMemberCard(member, locked) {
   const warningClass = statusInfo.warning ? 'pending' : '';
   const footerStatus = statusInfo.warning ? escapeHtml(member.reportStatusText) : '已登记';
   const pastRolesHtml = renderMemberPastRoles(member.assignee);
+  const canEdit = c02HasCapability('edit');
+  const endEntry = canEdit
+    ? `<button class="btn-subtle" data-view-action="end-member" data-id="${escapeHtml(member.id)}" ${locked || member.status === 'offline' ? 'disabled' : ''}>结束此任职</button>`
+    : '<span class="secondary-text">当前入口没有结束或替换任职的权限，不显示可写入口</span>';
 
   return `<article class="role-card">
     <div class="role-card-header"><span class="secondary-text">${escapeHtml(member.roleName)}</span><span class="quiet-status ${warningClass}">${statusInfo.label}</span></div>
     <h3 class="role-assignee">${escapeHtml(member.assignee)}</h3>
     <div class="member-work"><span class="secondary-text">负责</span><p>${escapeHtml(member.scope)}</p>
       <span class="secondary-text">当前任务</span>${taskLinkHtml}</div>
-    <div class="member-footer"><span class="quiet-status ${warningClass}">${footerStatus}</span>
+    <div class="member-footer">${renderMemberActivity(member)}<span class="quiet-status ${warningClass}">${footerStatus}</span>
       <details class="member-details"><summary>任职详情</summary><dl>
         <dt>任职编号</dt><dd>${escapeHtml(member.id)}</dd><dt>模型</dt><dd>${escapeHtml(member.model)}</dd>
         <dt>开始时间</dt><dd>${escapeHtml(member.startDate || '未提供')}</dd><dt>最近上报</dt><dd>${escapeHtml(member.lastHeartbeat)}</dd></dl>
-        <button class="btn-subtle" data-view-action="end-member" data-id="${escapeHtml(member.id)}" ${locked || member.status === 'offline' ? 'disabled' : ''}>结束此任职</button>
+        ${endEntry}
         ${pastRolesHtml}
       </details></div>
   </article>`;

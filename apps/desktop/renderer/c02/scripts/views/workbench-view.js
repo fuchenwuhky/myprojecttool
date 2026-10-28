@@ -3,17 +3,49 @@
  * 多项目空间切换展示、卡片网格以及角色泳道看板与当前任务摘要。
  */
 
-/** 渲染单个项目选择卡片。 */
+/** 目录不可用的提示原文：可用时返回空串，不用默认文案冒充检查结果。 */
+function projectDirectoryNotice(p) {
+  const dir = p.directory || {};
+  if (dir.available !== false) return '';
+  return dir.reason || '目录不可用（服务未给出原因）';
+}
+
+/** 打开不可用目录的真实提示；只显示检查结果，不切换项目、不写任何记录。 */
+function showUnavailableDirectoryPrompt(projectId) {
+  const row = LiveRows.rowOf(projectId);
+  if (!row) return;
+  const dir = row.directory || {};
+  showModal({
+    title: `目录不可用：${row.name}`,
+    content: `<div style="font-size:13px; display:flex; flex-direction:column; gap:8px;">
+      <div><span style="color:var(--text-muted);">登记目录：</span><code>${escapeHtml(dir.checkedPath || row.rootPath || '未提供')}</code></div>
+      <div><span style="color:var(--text-muted);">服务检查结果：</span><strong>${escapeHtml(dir.reason || '未提供原因')}</strong></div>
+      <p style="margin:0; color:var(--text-muted);">这次只是打开检查结果，不会改动真实磁盘或文件，也没有切换当前项目。可随时再次点开这张卡片。</p>
+    </div>`,
+    confirmText: '知道了'
+  });
+}
+window.showUnavailableDirectoryPrompt = showUnavailableDirectoryPrompt;
+
+/** 渲染单个项目选择卡片；目录不可用时只显示检查结果，不进入项目。 */
 function renderSingleProjectCard(p, isCurrent) {
   const activeClass = isCurrent ? 'active-project' : '';
   const statusBadge = p.status === 'active' ? 'badge-status-success' : 'badge-status-past';
   const statusText = p.status === 'active' ? '当前项目' : '空闲中';
-  return `<div class="project-select-card ${activeClass}" onclick="switchProject('${p.id}'); navigateTo('workbench');">
+  const notice = projectDirectoryNotice(p);
+  const clickAction = notice
+    ? `showUnavailableDirectoryPrompt('${p.id}')`
+    : `switchProject('${p.id}'); navigateTo('workbench');`;
+  const noticeHtml = notice
+    ? `<div style="margin-top:6px; font-size:12px; color:var(--status-warning, #d97706);">⚠ ${escapeHtml(notice)}</div>`
+    : '';
+  return `<div class="project-select-card ${activeClass}" onclick="${clickAction}">
     <div class="project-card-top">
       <div>
         <div class="badge ${statusBadge}">● ${statusText}</div>
         <h2 class="project-card-title" style="margin-top:6px;">${escapeHtml(p.name)}</h2>
-        <div class="project-card-path">${escapeHtml(p.rootPath)}</div>
+        <div class="project-card-path">${escapeHtml(p.rootPath || (p.directory || {}).checkedPath || '')}</div>
+        ${noticeHtml}
       </div>
     </div>
     <div class="project-card-footer">
@@ -65,9 +97,64 @@ function renderProjectSelectView() {
       <div class="action-box" onclick="showRegisterProjectModal()">
         <div style="font-weight:600; color:var(--text-main);">登记新项目</div>
       </div>
+      <div class="action-box" onclick="showTemplatePreviewPrompt()">
+        <div style="font-weight:600; color:var(--text-main);">模板预演（只读）</div>
+        <div style="font-size:12px; color:var(--text-muted);">只看会创建／跳过哪些文件，不执行初始化</div>
+      </div>
     </div>
   </div>`;
 }
+
+/** 单份模板预演文件的动作文字：动作名来自服务，未列出的原样显示。 */
+function templateActionText(action) {
+  if (action === 'create') return '将创建';
+  if (action === 'skip') return '已存在，跳过';
+  if (action === 'conflict') return '冲突，不覆盖';
+  return String(action || '未提供动作');
+}
+
+/** 渲染模板预演文件清单行；哈希与动作都来自服务。 */
+function renderTemplatePreviewFiles(files) {
+  if (!files.length) return '<p class="secondary-text" style="font-size:12px;">这份模板没有文件。</p>';
+  const rows = files.map(/** 逐份列出。 */ (file) => `<tr>
+      <td><code style="font-size:11px;">${escapeHtml(file.path)}</code></td>
+      <td>${escapeHtml(c02SizeText(file.bytes))}</td>
+      <td><code style="font-size:11px;">${escapeHtml(String(file.sha256 || '').slice(0, 16))}…</code></td>
+      <td>${escapeHtml(templateActionText(file.action))}${file.reason ? `（${escapeHtml(file.reason)}）` : ''}</td>
+    </tr>`);
+  return `<table class="data-table"><thead><tr><th>文件</th><th>大小</th><th>SHA-256</th><th>动作</th></tr></thead>
+    <tbody>${rows.join('')}</tbody></table>`;
+}
+
+/** 打开模板预演：对当前项目做只读预演，不执行初始化、不创建任何文件。 */
+async function showTemplatePreviewPrompt() {
+  const bridge = c02Bridge();
+  const row = LiveRows.rowOf(AppState.currentProjectId);
+  if (!bridge || !row) return;
+  try {
+    const list = c02Unwrap(await bridge.listTemplates({}));
+    const first = (list.items || [])[0];
+    if (!first) {
+      showModal({ title: '模板预演', content: '<p style="font-size:13px;">服务没有内置模板。</p>', confirmText: '知道了' });
+      return;
+    }
+    const preview = c02Unwrap(await bridge.previewTemplate({ projectId: row.id, templateId: first.id, variables: {} }));
+    showModal({
+      title: `模板预演：${first.name} v${first.version}（只读）`,
+      content: `<div style="font-size:12px; display:flex; flex-direction:column; gap:10px;">
+        <div><span style="color:var(--text-muted);">来源／许可：</span>${escapeHtml(first.sourceRef)} · ${escapeHtml(first.license)}（${escapeHtml(first.licenseStatus)}）</div>
+        <div><span style="color:var(--text-muted);">预演时间：</span>${escapeHtml(preview.preparedAt)}</div>
+        <div><span style="color:var(--text-muted);">预演哈希：</span><code>${escapeHtml(preview.previewHash)}</code></div>
+        ${renderTemplatePreviewFiles(preview.files || [])}
+        <p style="margin:0; color:var(--text-muted);">这只是预演结果：没有执行初始化，没有创建或覆盖任何文件。</p>
+      </div>`,
+      confirmText: '关闭'
+    });
+  } catch (error) {
+    showModal({ title: '模板预演未取到结果', content: `<p style="font-size:13px;">${escapeHtml(String(error.message || error))}</p>`, confirmText: '知道了' });
+  }
+}
+window.showTemplatePreviewPrompt = showTemplatePreviewPrompt;
 
 /** 渲染泳道看板中的单个工序卡片。 */
 function renderKanbanNodeCard(node) {

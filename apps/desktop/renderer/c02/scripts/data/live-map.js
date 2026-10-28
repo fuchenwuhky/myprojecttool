@@ -87,9 +87,11 @@ function c02DocNumber(base) {
   return match[3] ? `${match[1]}-${match[2]}-${match[3]}` : `${match[1]}-${match[2]}`;
 }
 
-/** 文档版本显示文字；未登记版本的文档直接写明。 */
-function c02PlanVersionText(version) {
-  return version ? 'r' + version.revision : '未登记版本';
+/** 文档版本显示文字：保存版本用修订号，没有保存版本时用文件名里的 vX.Y 标注，两者都没有才写明未登记。 */
+function c02PlanVersionText(version, base) {
+  if (version) return 'r' + version.revision;
+  const marked = String(base || '').match(/-v(\d+(?:\.\d+)*)\.(?:md|txt)$/i);
+  return marked ? `文件名 v${marked[1]}` : '未登记版本';
 }
 
 /** 文档状态标签：已批准、未登记版本或编制中草案。 */
@@ -108,7 +110,7 @@ function c02MapPlan(item) {
     id: item.path,
     number: c02DocNumber(base),
     title: item.title || base,
-    version: c02PlanVersionText(version),
+    version: c02PlanVersionText(version, base),
     date: c02DateOf(item.updatedAt),
     status: status || 'unversioned',
     statusLabel: c02PlanStatusLabel(status),
@@ -117,27 +119,68 @@ function c02MapPlan(item) {
     author: '',
     contentMarkdown: '',
     editable: status === 'approved' ? false : undefined,
-    docSha256: '',
+    docSha256: item.sha256 || '',
     bytes: item.bytes || 0
   };
 }
 
-/** 把证据或交付物条目映射为成品与证据行。 */
+/** 按扩展名判定证据类型；只分不支持的与可预览的两类，不猜内容。 */
+const C02_ARTIFACT_KINDS = {
+  md: 'Markdown 文档', txt: '纯文本', log: '日志', json: 'JSON 数据',
+  png: 'PNG 图片', jpg: 'JPEG 图片', jpeg: 'JPEG 图片', webp: 'WebP 图片'
+};
+
+/** 取小写扩展名；无扩展名返回空串。 */
+function c02ExtOf(path) {
+  const match = String(path || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  return match ? match[1] : '';
+}
+
+/** 证据类型文字：按扩展名给出真实类型，未列出的写扩展名原文。 */
+function c02ArtifactKind(path) {
+  const ext = c02ExtOf(path);
+  if (C02_ARTIFACT_KINDS[ext]) return C02_ARTIFACT_KINDS[ext];
+  return ext ? `其它格式 (.${ext})` : '无扩展名';
+}
+
+/** 字节数显示：小于 1 KiB 用字节，其余按 KiB/MiB 一位小数。 */
+function c02SizeText(bytes) {
+  const size = Number(bytes);
+  if (!Number.isFinite(size) || size < 0) return '未提供大小';
+  if (size < 1024) return `${size} 字节`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KiB`;
+  return `${(size / 1024 / 1024).toFixed(1)} MiB`;
+}
+
+/** 证据版本关联文字：按保存版本与磁盘哈希是否一致说明关联、过期或未关联。 */
+function c02ArtifactVersionText(version) {
+  if (!version) return '未关联保存版本';
+  if (version.matchesDisk === false) return `关联版本 r${version.revision}（已过期）`;
+  return `关联版本 r${version.revision}（${version.status === 'approved' ? '已批准' : '草稿'}）`;
+}
+
+/** 把证据或交付物条目映射为成品与证据行；哈希与类型都取服务与扩展名的真实值。 */
 function c02MapArtifact(item, typeName) {
-  const base = String(item.path || '').split('/').pop() || item.path || '';
+  const ext = c02ExtOf(item.path || '');
+  const sha = item.sha256 || '';
+  const date = c02DateOf(item.updatedAt);
   return {
     id: item.path,
-    title: base,
-    type: 'file',
+    title: c02BaseName(item.path) || String(item.path || ''),
+    type: ext || 'unknown',
     typeName: typeName,
+    typeLabel: c02ArtifactKind(item.path),
     category: typeName,
     path: item.path || '',
     size: item.bytes || 0,
-    date: c02DateOf(item.updatedAt),
-    createdAt: c02DateOf(item.updatedAt),
+    sizeText: c02SizeText(item.bytes),
+    date: date,
+    createdAt: date,
     author: '',
-    sha256: item.sha256 || '',
-    sha: item.sha256 || '',
+    sha256: sha,
+    sha: sha,
+    versionText: c02ArtifactVersionText(item.version || null),
+    previewable: ext in C02_ARTIFACT_KINDS,
     stage: '',
     nodeId: item.nodeId || '',
     nodeTitle: '',
@@ -229,6 +272,28 @@ function c02MapMemberHistory(assignments) {
     history.push(c02MemberHistoryOf(item, row));
   }
   return history;
+}
+
+/** 四类记录条数映射：任职编号 → 开工/交付/观察/核对条数与最近时间；缺行按 0 计。 */
+function c02MapActivityIndex(activity) {
+  const index = {};
+  for (const row of (activity && activity.items) || []) index[row.assignmentId] = row;
+  return index;
+}
+
+/** 把四类条数补到成员卡与任职历史上；服务没给该任职就按 0 计，不猜。 */
+function c02AttachActivity(rows, index) {
+  for (const row of rows) {
+    const found = index[row.id];
+    row.activity = {
+      startReports: found ? found.startReports : 0,
+      deliveries: found ? found.deliveries : 0,
+      identityChecks: found ? found.identityChecks : 0,
+      observations: found ? found.observations : 0,
+      lastActivityAt: found ? found.lastActivityAt : null
+    };
+  }
+  return rows;
 }
 
 /** 服务问题状态的中文标签；未列出的状态原样显示，不猜测。 */

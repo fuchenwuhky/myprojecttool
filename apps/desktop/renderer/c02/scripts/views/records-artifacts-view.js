@@ -7,7 +7,7 @@
 function filterArtifactsList(artifacts, filter) {
   const result = [];
   for (const a of artifacts) {
-    if (filter.stage !== 'all' && a.stage !== filter.stage) continue;
+    if (filter.stage !== 'all' && c02StageOf(a.path) !== filter.stage) continue;
     if (filter.type !== 'all' && a.type !== filter.type) continue;
     if (filter.node !== 'all' && a.nodeId !== filter.node) continue;
     result.push(a);
@@ -15,19 +15,23 @@ function filterArtifactsList(artifacts, filter) {
   return result;
 }
 
-/** 渲染文件类型筛选下拉项。 */
-function renderArtifactTypeOptions(currentType) {
-  const types = [
-    { value: 'all', label: '所有类型' },
-    { value: 'markdown', label: 'Markdown 设计/交接规范' },
-    { value: 'image', label: '页面截图' },
-    { value: 'test-log', label: '文本测试记录' },
-    { value: 'binary', label: '打包固件/二进制文件' }
-  ];
-  const opts = [];
-  for (const t of types) {
-    const sel = currentType === t.value ? 'selected' : '';
-    opts.push(`<option value="${t.value}" ${sel}>${t.label}</option>`);
+/** 由文件路径取周期标记；路径里没有 C0x 段时归入「未标注周期」。 */
+function c02StageOf(path) {
+  const match = String(path || '').toUpperCase().match(/\/C0(\d)\//);
+  return match ? `C0${match[1]}` : 'unknown';
+}
+
+/** 渲染文件类型筛选下拉项；选项按当前证据清单里真实出现的扩展名生成。 */
+function renderArtifactTypeOptions(currentType, artifacts) {
+  const seen = [];
+  for (const art of artifacts || []) {
+    if (seen.indexOf(art.type) < 0) seen.push(art.type);
+  }
+  seen.sort();
+  const opts = [`<option value="all" ${currentType === 'all' ? 'selected' : ''}>所有类型</option>`];
+  for (const ext of seen) {
+    const sel = currentType === ext ? 'selected' : '';
+    opts.push(`<option value="${escapeHtml(ext)}" ${sel}>${escapeHtml(c02ArtifactKind('.' + ext))}</option>`);
   }
   return opts.join('');
 }
@@ -42,30 +46,32 @@ function renderArtifactNodeOptions(nodes, currentNode) {
   return opts.join('');
 }
 
-/** 渲染所属阶段筛选下拉项。 */
-function renderArtifactStageOptions(currentStage) {
-  const stages = [
-    { value: 'all', label: '所有阶段' },
-    { value: 'C02', label: '第二周期 (C02)' },
-    { value: 'C01', label: '第一周期 (C01)' }
-  ];
-  const opts = [];
-  for (const s of stages) {
-    const sel = currentStage === s.value ? 'selected' : '';
-    opts.push(`<option value="${s.value}" ${sel}>${s.label}</option>`);
+/** 渲染所属阶段筛选下拉项；选项按当前证据路径里真实出现的周期生成。 */
+function renderArtifactStageOptions(currentStage, artifacts) {
+  const seen = [];
+  for (const art of artifacts || []) {
+    const stage = c02StageOf(art.path);
+    if (seen.indexOf(stage) < 0) seen.push(stage);
+  }
+  seen.sort();
+  const opts = [`<option value="all" ${currentStage === 'all' ? 'selected' : ''}>所有阶段</option>`];
+  for (const stage of seen) {
+    const sel = currentStage === stage ? 'selected' : '';
+    const label = stage === 'unknown' ? '路径未标注周期' : stage;
+    opts.push(`<option value="${escapeHtml(stage)}" ${sel}>${escapeHtml(label)}</option>`);
   }
   return opts.join('');
 }
 
 /** 渲染成品与证据顶部的多维筛选工具栏。 */
 function renderArtifactsFilterBar(proj, filter, totalCount) {
-  const stageOpts = renderArtifactStageOptions(filter.stage);
+  const stageOpts = renderArtifactStageOptions(filter.stage, proj.artifacts);
   const nodeOpts = renderArtifactNodeOptions(proj.nodes, filter.node);
-  const typeOpts = renderArtifactTypeOptions(filter.type);
+  const typeOpts = renderArtifactTypeOptions(filter.type, proj.artifacts);
 
   return `<div class="evidence-filter-bar">
     <div style="display:flex; align-items:center; gap:6px;">
-      <label style="font-size:12px; color:var(--text-muted);">筛选阶段:</label>
+      <label style="font-size:12px; color:var(--text-muted);">所属阶段:</label>
       <select onchange="handleArtifactStageFilter(this.value)">${stageOpts}</select>
     </div>
     <div style="display:flex; align-items:center; gap:6px;">
@@ -85,75 +91,55 @@ function renderArtifactMarkdownContent(art) {
   return `<article class="markdown-rendered-view artifact-markdown-view">${renderMarkdownToHtml(art.previewContent)}</article>`;
 }
 
-/** 渲染测试页面截图类型交付物正文。 */
+/** 渲染图片类型交付物正文；服务没给 dataUrl 时如实说明，不补占位图。 */
 function renderArtifactImageContent(art) {
   if (!art.imageSrc) {
-    return `<div class="artifact-unavailable"><strong>此交付物没有可预览的截图内容</strong><p>${escapeHtml(art.previewContent || '')}</p></div>`;
+    return `<div class="artifact-unavailable"><strong>服务没有返回这张图片的可预览内容</strong><p>文件路径：${escapeHtml(art.path)}</p></div>`;
   }
-  const src = escapeHtml(art.imageSrc);
   return `<div class="artifact-image-pane">
     <div class="artifact-image-wrap">
-      <img src="${src}" alt="${escapeHtml(art.title)}" class="artifact-preview-img">
+      <img src="${escapeHtml(art.imageSrc)}" alt="${escapeHtml(art.title)}" class="artifact-preview-img">
     </div>
-    <p class="artifact-image-caption">${escapeHtml(art.previewContent || '')}</p>
+    <p class="artifact-image-caption">${escapeHtml(art.path)}</p>
   </div>`;
 }
 
-/** 渲染测试记录统计指标卡片。 */
-function renderTestStatsCards(summary) {
-  const total = summary.total || 0;
-  const passed = summary.passed || 0;
-  const failed = summary.failed || 0;
-  const failClass = failed > 0 ? 'fail' : 'zero';
-  return `<div class="test-stats-grid">
-    <div class="test-stat-card"><span class="stat-num">${total}</span><span class="stat-label">运行测试项</span></div>
-    <div class="test-stat-card pass"><span class="stat-num">${passed}</span><span class="stat-label">通过</span></div>
-    <div class="test-stat-card ${failClass}"><span class="stat-num">${failed}</span><span class="stat-label">失败</span></div>
-  </div>`;
-}
-
-/** 渲染测试记录与执行统计指标正文。 */
-function renderArtifactTestLogContent(art) {
-  const summary = art.testSummary || { runner: '自动化测试套件', total: 0, passed: 0, failed: 0, duration: '0s' };
-  const cardsHtml = renderTestStatsCards(summary);
-  return `<div class="artifact-test-summary">
-    <div class="test-summary-header">
-      <span class="test-badge-pass">自动化测试执行记录</span>
-      <span class="test-duration">耗时：${escapeHtml(summary.duration || '4.8s')}</span>
-    </div>
-    ${cardsHtml}
-  </div>
-  <div class="test-log-pane">
-    <div class="log-title">测试控制台日志输出</div>
-    <pre class="artifact-text artifact-log-pre">${escapeHtml(art.previewContent)}</pre>
-  </div>`;
-}
-
-/** 渲染不能在浏览器中直接预览的二进制文件说明。 */
-function renderArtifactBinaryContent(art) {
+/** 渲染不支持预览的格式说明；大小与哈希都取服务返回值。 */
+function renderArtifactUnsupportedContent(art) {
   return `<div class="artifact-unavailable">
-    <strong>此文件不能在浏览器中直接预览</strong>
-    <p>${escapeHtml(art.previewContent)}</p>
-    <div class="artifact-file-specs">文件大小：${escapeHtml(art.size)} · SHA-256：<code>${escapeHtml(art.sha256)}</code></div>
+    <strong>此格式不在只读预览范围内</strong>
+    <p>${escapeHtml(art.typeLabel)}，服务未提供正文预览。</p>
+    <div class="artifact-file-specs">文件大小：${escapeHtml(art.sizeText)} · SHA-256：<code>${escapeHtml(art.sha256 || '服务未提供')}</code></div>
   </div>`;
 }
 
-/** 根据文件类型分发交付物预览正文内容。 */
-function renderArtifactBodyContent(art) {
-  if (!art.previewable) return renderArtifactBinaryContent(art);
-  if (art.type === 'markdown') return renderArtifactMarkdownContent(art);
-  if (art.type === 'image') return renderArtifactImageContent(art);
-  if (art.type === 'test-log') return renderArtifactTestLogContent(art);
-  return `<pre class="artifact-text">${escapeHtml(art.previewContent)}</pre>`;
+/** 渲染正在读取或读取失败的状态；失败给真实原因与重新读取入口。 */
+function renderArtifactReadState(art) {
+  const reason = (window.__c02SliceErrors || {}).artifactDoc || '服务未返回文件内容';
+  return `<div class="artifact-unavailable">
+    <strong>文件内容读取失败</strong>
+    <p>${escapeHtml(reason)}。真实文件没有被改动。</p>
+    <button type="button" class="btn-secondary" style="margin-top:8px;" onclick="previewArtifact('${art.id}', true)">重新读取</button>
+  </div>`;
 }
 
-/** 渲染选中交付物的元信息横条。 */
+/** 根据读取到的真实内容分发交付物预览正文。 */
+function renderArtifactBodyContent(art) {
+  if (art.docState === 'loading') return '<p class="secondary-text">正在读取文件内容…</p>';
+  if (art.docState === 'failed') return renderArtifactReadState(art);
+  if (!art.previewable) return renderArtifactUnsupportedContent(art);
+  if (art.imageSrc) return renderArtifactImageContent(art);
+  if (art.previewContent === null || art.previewContent === undefined) return '<p class="secondary-text">尚未读取文件内容。</p>';
+  if (art.type === 'md') return renderArtifactMarkdownContent(art);
+  return `<pre class="artifact-text artifact-log-pre">${escapeHtml(art.previewContent)}</pre>`;
+}
+
+/** 渲染选中交付物的元信息横条：类型、版本关联与实算哈希。 */
 function renderArtifactMetaBar(art) {
-  const shortSha = art.sha256 ? `${art.sha256.slice(0, 8)}...` : '未提供';
+  const shortSha = art.sha256 ? `${art.sha256.slice(0, 8)}...` : '服务未提供';
   return `<div class="artifact-meta-bar">
-    <span class="meta-item"><strong>类型：</strong>${escapeHtml(art.typeName || art.type)}</span>
-    <span class="meta-item"><strong>所属节点：</strong>${escapeHtml(art.nodeTitle || art.nodeId)}</span>
-    <span class="meta-item"><strong>提交任职：</strong>${escapeHtml(art.author)}</span>
+    <span class="meta-item"><strong>类型：</strong>${escapeHtml(art.typeLabel || art.type)}（${escapeHtml(art.typeName || '')}）</span>
+    <span class="meta-item"><strong>版本：</strong>${escapeHtml(art.versionText || '未关联保存版本')}</span>
     <span class="meta-item"><strong>SHA-256：</strong><code>${escapeHtml(shortSha)}</code></span>
   </div>`;
 }
@@ -163,20 +149,25 @@ function renderArtifactPreviewPane(selectedArtifact) {
   if (!selectedArtifact) return '<div class="artifact-empty-pane">请在左侧选择要查看的成品或证据</div>';
   const metaBarHtml = renderArtifactMetaBar(selectedArtifact);
   const bodyHtml = renderArtifactBodyContent(selectedArtifact);
+  const nodeAction = selectedArtifact.nodeId
+    ? `<button class="btn-subtle" onclick="navigateTo('node-detail', { nodeId: '${escapeHtml(selectedArtifact.nodeId)}' })">查看所属任务 →</button>`
+    : '<span class="secondary-text" style="font-size:12px;">未登记所属节点</span>';
 
   return `<section class="artifact-reader">
     <div class="artifact-reader-heading">
       <h2 class="artifact-reader-title" title="${escapeHtml(selectedArtifact.title)}">${escapeHtml(selectedArtifact.title)}</h2>
-      <button class="btn-subtle" onclick="navigateTo('node-detail', { nodeId: '${selectedArtifact.nodeId}' })">查看所属任务 →</button>
+      ${nodeAction}
     </div>
     ${metaBarHtml}
     <details class="artifact-metadata">
       <summary>完整文件校验值与信息</summary>
       <dl>
-        <dt>文件名</dt><dd>${escapeHtml(selectedArtifact.title)}</dd>
-        <dt>大小</dt><dd>${escapeHtml(selectedArtifact.size)}</dd>
-        <dt>提交任职</dt><dd>${escapeHtml(selectedArtifact.author)}</dd>
-        <dt>SHA-256</dt><dd><code>${escapeHtml(selectedArtifact.sha256)}</code></dd>
+        <dt>文件路径</dt><dd><code>${escapeHtml(selectedArtifact.path)}</code></dd>
+        <dt>大小</dt><dd>${escapeHtml(selectedArtifact.sizeText)}</dd>
+        <dt>修改日期</dt><dd>${escapeHtml(selectedArtifact.date || '未提供')}</dd>
+        <dt>类别</dt><dd>${escapeHtml(selectedArtifact.typeName || '未提供')}</dd>
+        <dt>版本关联</dt><dd>${escapeHtml(selectedArtifact.versionText || '未关联保存版本')}</dd>
+        <dt>SHA-256</dt><dd><code>${escapeHtml(selectedArtifact.sha256 || '服务未提供')}</code></dd>
       </dl>
     </details>
     ${bodyHtml}
@@ -198,9 +189,9 @@ function renderSingleArtifactCard(art, isSelected) {
   return `<button type="button" class="artifact-card-item ${selClass}" onclick="previewArtifact('${art.id}')">
     <div class="artifact-card-title" title="${escapeHtml(art.title)}">${escapeHtml(cleanTitle)}</div>
     <div class="artifact-card-subline">
-      <span class="artifact-card-type">${escapeHtml(art.typeName || art.type)}</span>
+      <span class="artifact-card-type">${escapeHtml(art.typeLabel || art.typeName || art.type)}</span>
       <span class="artifact-card-time">${escapeHtml(dateStr)}</span>
-      <span class="artifact-card-size">${escapeHtml(art.size)}</span>
+      <span class="artifact-card-size">${escapeHtml(art.sizeText || '')}</span>
     </div>
   </button>`;
 }
@@ -294,9 +285,14 @@ function handleArtifactNodeFilter(node) {
   renderCurrentView();
 }
 
-/** 切换当前选定预览的交付物编号并即时重绘视图。 */
-function previewArtifact(artId) {
+/** 切换当前选定预览的交付物编号；需要时按需读取真实文件内容。 */
+function previewArtifact(artId, refresh) {
   AppState.selectedArtifactId = artId;
+  const row = LiveRows.rowOf(AppState.currentProjectId);
+  if (row) {
+    const art = (row.artifacts || []).find(/** 按路径找证据行。 */ (item) => item.id === artId);
+    if (art) void LiveRows.artifactDoc(art, Boolean(refresh));
+  }
   renderCurrentView();
 }
 

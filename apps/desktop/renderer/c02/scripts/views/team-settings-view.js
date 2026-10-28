@@ -15,16 +15,24 @@ function renderActiveRolesSection(activeRoles) {
   return `<div class="active-roles-grid">${cards.join('')}</div>`;
 }
 
+/** 登记或替换任职的入口；无 edit 能力时不显示可写按钮，只说明原因。 */
+function renderAppointmentEntry() {
+  if (!c02HasCapability('edit')) {
+    return '<span class="secondary-text">当前入口没有登记或替换任职的权限，不显示可写入口</span>';
+  }
+  return '<button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>';
+}
+
 /** 渲染成员空态占位区块。 */
 function renderTeamEmptyState() {
   return `<div class="team-container">
     <div class="page-title-row">
       <div><h1 class="page-title">成员与分工</h1></div>
-      <button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button>
+      ${renderAppointmentEntry()}
     </div>
     <div style="text-align:center; padding:60px 20px; background:#FFFFFF; border:1px solid var(--border-light); border-radius:8px; box-shadow:var(--shadow-sm);">
       <h2 style="font-size:18px; color:var(--text-main);">暂无在岗成员与任职</h2>
-      <p style="color:var(--text-muted); max-width:440px; margin:8px auto 20px auto; font-size:13px;">当前项目还没有登记任何执行智能体或人员任职。可点击上方按钮登记开工任职。</p>
+      <p style="color:var(--text-muted); max-width:440px; margin:8px auto 20px auto; font-size:13px;">当前项目还没有登记任何执行智能体或人员任职。</p>
     </div>
   </div>`;
 }
@@ -36,7 +44,7 @@ function renderTeamView() {
   const rolesHtml = renderActiveRolesSection(proj.members.activeRoles);
 
   return `<div class="team-container">
-    <div class="page-title-row"><div><h1 class="page-title">成员与分工</h1></div><button class="btn-primary" onclick="showNewAppointmentModal()">+ 登记新任职</button></div>
+    <div class="page-title-row"><div><h1 class="page-title">成员与分工</h1></div>${renderAppointmentEntry()}</div>
     <div><h2 style="font-size:14px; font-weight:600; margin-bottom:10px; color:var(--text-main);">当前在岗人员 / 智能体</h2>${rolesHtml}</div>
   </div>`;
 }
@@ -152,6 +160,95 @@ function showNewAppointmentModal() {
   });
 }
 
+/** 来源许可状态中文：未取得文本就写未知，不冒认已授权。 */
+const C02_LICENSE_LABELS = { declared: '已声明许可', unknown: '未取得许可文本' };
+/** 连接状态中文；停用单独列出，不与撤回混写。 */
+const C02_CONNECTION_LABELS = { unconfigured: '未配置', unverified: '未验证', observable: '可观察',
+  unavailable: '不可用', disabled: '已停用', unknown: '未知' };
+/** 逐工具能力状态中文；未验证不等于可用。 */
+const C02_CAPABILITY_LABELS = { unknown: '未知', unverified: '未验证', verified: '已验证', unsupported: '明确不支持' };
+
+/** 来源显示名：工具名带版本；空字段写未提供，不拼造名称。 */
+function c02SourceName(source) {
+  const name = String(source.toolName || '未命名来源');
+  return source.toolVersion ? `${name} ${source.toolVersion}` : name;
+}
+
+/** 来源类空表行；表空时写明没有来源，不留空表。 */
+function renderSourceEmptyRow(columns, text) {
+  return `<tr><td colspan="${columns}" class="table-empty">${escapeHtml(text)}</td></tr>`;
+}
+
+/** 块一：来源与许可，逐来源给出许可原文与服务登记的许可状态。 */
+function renderSourceLicenseBlock(sources) {
+  const rows = sources.length ? sources.map(/** 逐来源给出许可原文。 */ (s) =>
+    `<tr><td>${escapeHtml(c02SourceName(s))}</td><td>${escapeHtml(s.license || '未登记许可文字')}</td>
+      <td>${escapeHtml(C02_LICENSE_LABELS[s.licenseStatus] || String(s.licenseStatus || '未知'))}</td></tr>`).join('')
+    : renderSourceEmptyRow(3, '本项目还没有登记来源');
+  return `<section class="settings-section"><h2>来源与许可</h2>
+    <div class="table-responsive"><table class="data-table">
+      <thead><tr><th>来源</th><th>许可</th><th>许可状态</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+/** 块二：启用与撤回状态，逐来源给出是否撤回采集、连接状态与最近成功时间。 */
+function renderSourceRevocationBlock(sources) {
+  const rows = sources.length ? sources.map(/** 逐来源给出启用与撤回。 */ (s) => {
+    const state = s.enabled ? '启用中' : '已停用（撤回采集）';
+    const connection = C02_CONNECTION_LABELS[s.connectionState] || String(s.connectionState || '未知');
+    return `<tr><td>${escapeHtml(c02SourceName(s))}</td><td>${escapeHtml(state)}</td>
+      <td>${escapeHtml(connection)}</td><td>${escapeHtml(s.lastSuccessAt ? shortDate(s.lastSuccessAt) : '无成功记录')}</td></tr>`;
+  }).join('') : renderSourceEmptyRow(4, '本项目还没有登记来源');
+  return `<section class="settings-section"><h2>启用与撤回</h2>
+    <div class="table-responsive"><table class="data-table">
+      <thead><tr><th>来源</th><th>启用状态</th><th>连接状态</th><th>最近成功</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+/** 块三：工具格式，逐来源给出日志／入口格式与入口种类；未登记写未登记。 */
+function renderSourceFormatBlock(sources) {
+  const rows = sources.length ? sources.map(/** 逐来源给出格式。 */ (s) => {
+    const format = s.format && s.format !== 'unknown' ? s.format : '未登记格式';
+    return `<tr><td>${escapeHtml(c02SourceName(s))}</td><td>${escapeHtml(format)}</td>
+      <td>${escapeHtml(s.entryKind || '未登记入口种类')}</td></tr>`;
+  }).join('') : renderSourceEmptyRow(3, '本项目还没有登记来源');
+  return `<section class="settings-section"><h2>工具格式</h2>
+    <div class="table-responsive"><table class="data-table">
+      <thead><tr><th>来源</th><th>格式</th><th>入口种类</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+/** 块四：逐工具能力，四类能力分别列出服务登记的验证状态。 */
+function renderSourceCapabilityBlock(sources) {
+  const label = /** 能力状态转中文。 */ (state) => C02_CAPABILITY_LABELS[state] || String(state || '未知');
+  const rows = sources.length ? sources.map(/** 逐来源列出四项能力。 */ (s) => {
+    const c = s.capabilities || {};
+    return `<tr><td>${escapeHtml(c02SourceName(s))}</td><td>${escapeHtml(label(c.eventIdentity))}</td>
+      <td>${escapeHtml(label(c.stageRecognition))}</td><td>${escapeHtml(label(c.backfill))}</td>
+      <td>${escapeHtml(label(c.fieldSummary))}</td></tr>`;
+  }).join('') : renderSourceEmptyRow(5, '本项目还没有登记来源');
+  return `<section class="settings-section"><h2>逐工具能力</h2>
+    <div class="table-responsive"><table class="data-table">
+      <thead><tr><th>来源</th><th>事件身份</th><th>阶段识别</th><th>回填</th><th>字段摘要</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></section>`;
+}
+
+/** 块五：扫描账本，只读最近一次项目结构批次的汇总与前 20 条逐项结果，不触发扫描。 */
+function renderScanLedgerBlock(row) {
+  const batch = row.scanBatch;
+  if (!batch) return `<section class="settings-section"><h2>扫描账本</h2>
+    <p class="secondary-text">本项目还没有项目结构扫描批次；本轮不触发扫描，也没有用空表冒充结果。</p></section>`;
+  const counts = `发现 ${batch.discovered} · 支持 ${batch.supported} · 成功 ${batch.succeeded} · 重复 ${batch.duplicates}`
+    + ` · 更新 ${batch.updated} · 拒绝 ${batch.rejected} · 失败 ${batch.failed} · 缺失 ${batch.missing}`;
+  const shown = row.scanEntries.slice(0, 20);
+  const rows = shown.length ? shown.map(/** 逐项结果行。 */ (e) =>
+    `<tr><td><code>${escapeHtml(e.itemRef)}</code></td><td>${escapeHtml(e.label || '未登记标签')}</td>
+      <td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.reason || '—')}</td></tr>`).join('')
+    : renderSourceEmptyRow(4, '该批次没有逐项结果');
+  return `<section class="settings-section"><h2>扫描账本</h2>
+    <p class="secondary-text">批次 ${escapeHtml(batch.id)} · ${escapeHtml(batch.status)} · 开始 ${escapeHtml(shortDate(batch.startedAt))} · ${escapeHtml(counts)}</p>
+    <p class="secondary-text">显示前 ${shown.length} / 共 ${row.scanEntries.length} 条；只读账本，不触发真实扫描。</p>
+    <div class="table-responsive"><table class="data-table">
+      <thead><tr><th>条目</th><th>标签</th><th>类别</th><th>原因</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
 /** 渲染系统设置视图主骨架 (P10)。 */
 function renderSettingsView() {
   const proj = getProject();
@@ -163,6 +260,7 @@ function renderSettingsView() {
   const collector = proj.settings.collector;
   const connected = AppState.scenario !== 'offline' && proj.collectorStatus.connected;
   const portText = collector.port ? `127.0.0.1:${collector.port}` : '未配置';
+  const sources = proj.sources || [];
 
   return `<div class="settings-container">
     <h1 class="page-title">系统设置</h1>
@@ -183,9 +281,14 @@ function renderSettingsView() {
         <div><dt>接收端口</dt><dd>${escapeHtml(portText)}</dd></div>
         <div><dt>重试策略</dt><dd>${escapeHtml(collector.autoRetry)}</dd></div>
         <div><dt>运行模式</dt><dd>${escapeHtml(collector.mode || '未提供')}</dd></div>
-        <div><dt>采集工具</dt><dd>dsh / Qoder / Codex / 反重力：等待验证（尚无通路证明）</dd></div>
+        <div><dt>采集来源</dt><dd>已登记 ${sources.length} 个，逐工具能力见下方「逐工具能力」</dd></div>
       </dl>
     </section>
+    ${renderSourceLicenseBlock(sources)}
+    ${renderSourceRevocationBlock(sources)}
+    ${renderSourceFormatBlock(sources)}
+    ${renderSourceCapabilityBlock(sources)}
+    ${renderScanLedgerBlock(proj)}
     ${renderDirectorySettings(proj.settings.directoryTemplate)}
   </div>`;
 }
@@ -206,13 +309,13 @@ function renderDirectorySettings(template) {
 
   return `<section class="settings-section">
     <div class="settings-heading"><h2>目录检查</h2>
-      <button class="btn-secondary" onclick="rescanDirectory()">重新扫描目录</button></div>
+      <button class="btn-secondary" onclick="rescanDirectory()">重新读取扫描账本</button></div>
     <div class="directory-legend" aria-label="图例"><span>✓ 正常</span><span>! 待核对</span></div>
     <ul class="directory-list">${listHtml}</ul>
   </section>`;
 }
 
-/** 构造本地目录检查结果条目列表。 */
+/** 构造目录账本结果条目列表；数字取自账本条目，不再现扫描。 */
 function buildDirectoryScanReport(proj) {
   const tree = proj?.settings?.directoryTemplate?.standardTree || [];
   const total = tree.length;
@@ -222,22 +325,22 @@ function buildDirectoryScanReport(proj) {
   }
   const validCount = total - pendingItems.length;
   const lines = [];
-  lines.push(`<li>共检查 ${total} 项路径，其中 ${validCount} 项规范正常</li>`);
+  lines.push(`<li>账本共 ${total} 项路径，其中 ${validCount} 项规范正常</li>`);
   for (const item of pendingItems) {
     lines.push(`<li><code>${escapeHtml(item.path)}</code> ${escapeHtml(item.notice || '待核对')}</li>`);
   }
   return `<ul style="margin:8px 0 8px 20px; font-size:12px; line-height:1.6;">${lines.join('')}</ul>`;
 }
 
-/** 重新扫描当前项目目录并展示真实检查结果。 */
+/** 重新读取最近一次项目结构扫描批次的逐项结果并展示；不触发真实扫描。 */
 async function rescanDirectory() {
   await LiveRows.refreshCompliance();
   renderCurrentView();
   const proj = getProject();
   showModal({
-    title: '目录检查结果',
+    title: '目录检查结果（读自扫描账本）',
     content: `<div>
-      <p style="font-size:13px;">已按当前项目目录重新检查：</p>
+      <p style="font-size:13px;">已重新读取最近一次项目结构扫描批次，没有触发真实扫描：</p>
       ${buildDirectoryScanReport(proj)}
     </div>`,
     confirmText: '完成'

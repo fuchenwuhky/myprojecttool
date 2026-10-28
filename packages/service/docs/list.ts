@@ -3,19 +3,21 @@
  * @description 仓库内文档索引与检索：按目录关键词分类，支持整份分页列表和文件名/正文全文检索；
  *  只读项目根 `docs/`，跳过链接、不跟随出根；分类计数覆盖全部文件，不设每类截断。
  */
+import { createHash } from "node:crypto";
 import { closeSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { decodeBoundCursor, pageByKey, type CursorPage } from "../../contracts/common/paging/cursor.js";
 import { fail } from "../../contracts/common/result.js";
 import type { DocVersionLink } from "../../contracts/project/docs.js";
 
-/** 一条文档记录；version 由调用方按项目保存记录补齐，索引本身不读库。 */
+/** 一条文档记录；sha256 为磁盘当前内容的实算哈希，version 由调用方按项目保存记录补齐。 */
 export interface DocEntry {
   readonly path: string;
   readonly bytes: number;
   readonly updatedAt: string;
   readonly category: string;
   readonly title: string;
+  readonly sha256: string;
   readonly version: DocVersionLink | null;
 }
 
@@ -36,6 +38,9 @@ const LISTABLE = /\.(md|json|log|txt)$/i;
 
 /** 标题读取上限 4KiB；避免为列表读取整份大文件。 */
 const TITLE_BYTES = 4096;
+
+/** 哈希分块大小；整份文件按块读，避免一次读入超大日志。 */
+const HASH_CHUNK = 1 << 20;
 
 /** 索引缓存有效期：期间目录未变就直接复用；文件本身按 mtime/size 单独校验标题。 */
 const INDEX_TTL_MS = 5000;
@@ -65,18 +70,19 @@ interface IndexCacheEntry {
   readonly dirs: readonly DirStamp[];
 }
 
-/** 标题缓存条目：文件 mtime 与大小都没变时复用标题，避免重复读盘。 */
-interface TitleCacheEntry {
+/** 文件指纹：标题与内容哈希；mtime 与大小都没变时整条复用。 */
+interface FileFingerprint {
   readonly mtimeMs: number;
   readonly size: number;
   readonly title: string;
+  readonly sha256: string;
 }
 
 /** 项目根（绝对路径）→ 最近一次索引。 */
 const INDEX_CACHE = new Map<string, IndexCacheEntry>();
 
-/** 文件绝对路径 → 上次读到的标题及其依据。 */
-const TITLE_CACHE = new Map<string, TitleCacheEntry>();
+/** 文件绝对路径 → 上次读到的标题、哈希及其依据。 */
+const TITLE_CACHE = new Map<string, FileFingerprint>();
 
 /** 单条检索片段最多 160 字，命中位置前后各取一段。 */
 const SNIPPET_MAX = 160;
@@ -158,14 +164,36 @@ function titleOf(file: string): string {
   return "";
 }
 
-/** 取标题：mtime 与大小都没变时复用缓存，变了才重读文件开头。 */
-function cachedTitle(file: string, stat: { readonly mtimeMs: number; readonly size: number }): string {
+/** 分块读取整份文件算 SHA-256；读不到返回空串，不阻断索引。 */
+function hashOf(file: string): string {
+  let descriptor: number | null = null;
+  try {
+    descriptor = openSync(file, "r");
+    const hash = createHash("sha256");
+    const buffer = Buffer.alloc(HASH_CHUNK);
+    let position = 0;
+    let read = readSync(descriptor, buffer, 0, HASH_CHUNK, position);
+    while (read > 0) {
+      hash.update(buffer.subarray(0, read));
+      position += read;
+      read = readSync(descriptor, buffer, 0, HASH_CHUNK, position);
+    }
+    return hash.digest("hex");
+  } catch {
+    return "";
+  } finally {
+    if (descriptor !== null) closeSync(descriptor);
+  }
+}
+
+/** 取文件指纹：mtime 与大小都没变时复用缓存，变了才重读标题与哈希。 */
+function fingerprintOf(file: string, stat: { readonly mtimeMs: number; readonly size: number }): FileFingerprint {
   const cached = TITLE_CACHE.get(file);
-  if (cached !== undefined && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return cached.title;
-  const title = titleOf(file);
+  if (cached !== undefined && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return cached;
+  const entry = { mtimeMs: stat.mtimeMs, size: stat.size, title: titleOf(file), sha256: hashOf(file) };
   if (TITLE_CACHE.size >= TITLE_CACHE_MAX) TITLE_CACHE.clear();
-  TITLE_CACHE.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, title });
-  return title;
+  TITLE_CACHE.set(file, entry);
+  return entry;
 }
 
 /** 实际遍历并组装索引；只在缓存失效或显式重建时调用。 */
@@ -183,9 +211,10 @@ function buildDocsIndex(projectRoot: string): { readonly value: DocsIndexValue; 
     }
     const path = relative(projectRoot, file).replace(/\\/g, "/");
     const category = categoryOf(path);
+    const fingerprint = fingerprintOf(file, stat);
     totals[category] = (totals[category] ?? 0) + 1;
     items.push({ path, bytes: stat.size, updatedAt: stat.mtime.toISOString(), category,
-      title: cachedTitle(file, stat), version: null });
+      title: fingerprint.title, sha256: fingerprint.sha256, version: null });
   }
   items.sort(/** 路径升序是游标依赖的稳定排序。 */ (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return { value: { items, totals }, dirs };

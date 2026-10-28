@@ -27,6 +27,7 @@ function typed<T>(result: Promise<OperationResult<unknown>>): Promise<OperationR
 
 const bridge: DiagnosticBridge = {
   getStatus: /** 读取实际运行与保存状态。 */ () => typed(send("system.getStatus", {})),
+  getCapabilities: /** 读取当前入口的能力清单，只用于入口可见性。 */ () => typed(send("system.capabilities", {})),
   chooseProjectDirectory: /** 请求可信原生目录选择器登记目录。 */ (params) => typed(send("system.chooseProjectDirectory", { purpose: params.purpose })),
   getOperationResult: /** 用原请求编号查询已保存结果。 */ (params) => typed(send("operation.getResult", { requestId: params.requestId })),
   saveProject: /** 保存唯一项目与周期。 */ (params, expectedRevision) => typed(send("project.save", params, expectedRevision)),
@@ -48,6 +49,7 @@ const bridge: DiagnosticBridge = {
   removeProject: /** 移除空项目登记。 */ (params) => send("project.remove", params),
   initExistingProject: /** 补初始化。 */ (params) => send("project.initExisting", params),
   listTemplates: /** 内置模板清单。 */ (params) => send("templates.list", params),
+  previewTemplate: /** 模板应用只读预演。 */ (params) => send("templates.preview", params),
   applyTemplate: /** 应用模板。 */ (params) => send("templates.apply", params),
   projectRoles: /** 项目角色与在职任职数。 */ (params) => send("project.roles", params),
   indexDocs: /** 仓库文档索引。 */ (params) => send("docs.index", params),
@@ -90,6 +92,7 @@ const bridge: DiagnosticBridge = {
   saveAssignment: /** 建立任职。 */ (params) => typed(send("assignment.save", params)),
   endAssignment: /** 结束任职。 */ (params, expectedRevision) => typed(send("assignment.end", params, expectedRevision)),
   listAssignments: /** 读取任职列表。 */ (params) => typed(send("assignment.list", { ...params })),
+  assignmentActivity: /** 按任职读取四类记录条数。 */ (params) => typed(send("assignment.activity", { ...params })),
   registerSource: /** 登记来源。 */ (params) => typed(send("source.register", params)),
   readSources: /** 读取来源。 */ (params) => typed(send("source.read", { ...params })),
   setSourceEnabled: /** 启用或停用来源。 */ (params, expectedRevision) => typed(send("source.setEnabled", params, expectedRevision)),

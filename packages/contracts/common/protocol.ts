@@ -2,10 +2,10 @@
 export const PROTOCOL_VERSION = "C02/1" as const;
 
 export const METHODS = [
-  "system.getStatus", "system.chooseProjectDirectory", "operation.getResult",
+  "system.getStatus", "system.capabilities", "system.chooseProjectDirectory", "operation.getResult",
   "project.save", "project.read", "project.list", "project.register", "project.setCurrent", "project.scan", "workbench.summary", "node.tree", "node.seed", "evidence.list", "docs.plans", "docs.index", "docs.tree", "docs.list", "docs.search", "docs.read", "docs.save", "docs.restore", "project.overview", "project.roles", "project.createAndInit", "project.initExisting", "project.previewInit", "project.remove", "notifications.list", "notifications.sync", "notifications.read", "signature.create", "signature.list", "templates.list", "templates.preview", "templates.apply", "docs.deliveries", "git.read", "observation.assign", "node.detail", "agent.scanQoder", "agent.scanCodex", "agent.scanGemini", "agent.listRoots", "agent.autoConnect", "agent.setRoot", "agent.removeRoot", "task.save", "task.list",
   "plan.saveRevision", "plan.read", "role.save", "role.list",
-  "assignment.save", "assignment.end", "assignment.list",
+  "assignment.save", "assignment.end", "assignment.list", "assignment.activity",
   "source.register", "source.read", "source.setEnabled", "run.bind", "run.read",
   "observation.list", "observation.kinds", "observation.sessions", "scan.list", "audit.list",
   "report.start", "report.deliver", "approval.record", "review.record",

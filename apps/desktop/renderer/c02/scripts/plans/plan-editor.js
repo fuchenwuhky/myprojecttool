@@ -72,14 +72,46 @@ function renderPlanBody(plan, docState) {
     <button type="button" class="btn-secondary" style="margin-top:8px;" data-plan-action="retry" data-plan-id="${escapeHtml(plan.id)}">重新读取</button>`;
 }
 
-/** 渲染阅读区右上角的编辑按钮；正文未读到真实内容前不允许进入编辑。 */
+/** 渲染阅读区右上角的编辑按钮；未获编辑权限时不出现，正文未读到真实内容前不可点。 */
 function renderPlanEditButton(plan, approved, docState) {
+  if (!c02HasCapability('edit')) return '<span class="secondary-text" style="font-size:12px;">当前入口没有编辑权限，不显示可写入口</span>';
   const mode = approved ? 'newDraft' : 'edit';
   const label = approved ? '修订并另存' : '编辑';
   const disabled = docState === 'ready' ? '' : 'disabled';
   return `<button type="button" class="btn-primary" id="btn-plan-edit" data-plan-action="edit"
     data-plan-id="${escapeHtml(plan.id)}" data-plan-mode="${mode}" ${disabled}>${label}</button>`;
 }
+
+/** 渲染节点跳转按钮；项目没有工序节点时不出现。 */
+function renderPlanNodeJumpButton(proj) {
+  const nodes = proj.nodes || [];
+  if (nodes.length === 0) return '';
+  return '<button type="button" class="btn-secondary" onclick="showPlanNodeJumpPrompt()">节点跳转</button>';
+}
+
+/** 渲染节点跳转弹窗中的工序节点行；每行只带真实节点编号与名称。 */
+function renderPlanNodeJumpRows(nodes) {
+  return nodes.map(/** 逐节点出一行。 */ (node) => `<button type="button" class="plan-list-item" style="text-align:left; width:100%;"
+      data-plan-action="node" data-node-id="${escapeHtml(node.id)}">
+      <div style="font-weight:600; font-size:13px;">${escapeHtml(node.title)}</div>
+      <div style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">${escapeHtml(node.id)}</div>
+    </button>`).join('');
+}
+
+/** 打开节点跳转清单：文档与节点未在库内登记关联，只列本项目现有节点，选一个进入详情。 */
+function showPlanNodeJumpPrompt() {
+  const proj = getProject();
+  const nodes = proj.nodes || [];
+  showModal({
+    title: '节点跳转',
+    content: `<div style="display:flex; flex-direction:column; gap:8px;">
+      <p style="margin:0; font-size:12px; color:var(--text-muted);">文档与工序节点未在库内登记关联，下列为本项目现有工序节点，选中后进入节点详情。</p>
+      ${renderPlanNodeJumpRows(nodes)}
+    </div>`,
+    confirmText: '关闭'
+  });
+}
+window.showPlanNodeJumpPrompt = showPlanNodeJumpPrompt;
 
 /** 渲染档案馆右侧排版阅读预览区。 */
 function renderPlanReaderPane(selectedPlan) {
@@ -101,6 +133,7 @@ function renderPlanReaderPane(selectedPlan) {
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           ${renderPlanEditButton(selectedPlan, approved, docState)}
+          ${renderPlanNodeJumpButton(getProject())}
           <button type="button" class="btn-secondary" id="btn-plan-return-workbench" onclick="navigateTo('workbench')">返回工作台</button>
         </div>
       </div>
@@ -315,14 +348,19 @@ async function saveAndExitPlanEditor() {
 }
 window.saveAndExitPlanEditor = saveAndExitPlanEditor;
 
-/** 档案馆点击委托：选中条目、打开编辑、重试读取都只认固定动作名与已有文档路径。 */
+/** 档案馆点击委托：选中条目、打开编辑、重试读取、节点跳转都只认固定动作名与已有编号。 */
 function onPlanActionClick(event) {
   const target = event.target.closest?.('[data-plan-action]');
   if (!target) return;
   const planId = target.dataset.planId || '';
-  if (target.dataset.planAction === 'select') selectPlan(planId);
-  else if (target.dataset.planAction === 'retry') retryPlanContent(planId);
-  else if (target.dataset.planAction === 'edit') openPlanEditorModal(planId, target.dataset.planMode);
+  const action = target.dataset.planAction;
+  if (action === 'select') selectPlan(planId);
+  else if (action === 'retry') retryPlanContent(planId);
+  else if (action === 'edit') openPlanEditorModal(planId, target.dataset.planMode);
+  else if (action === 'node') {
+    closeModal();
+    navigateTo('node-detail', { nodeId: target.dataset.nodeId });
+  }
 }
 document.addEventListener('click', onPlanActionClick);
 
