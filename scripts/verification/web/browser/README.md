@@ -23,6 +23,9 @@ node scripts/verification/web/browser/run.mjs
 
 默认值：测试根 `D:/tmp-c02-data`、壳端口 `8795`、证据目录 `D:/tmp-c02-browser-evidence`、视口 `1280×900`。
 
+联调脚本自己起的壳用 **8795**，与手工起停时的默认 **8791** 分开：人工窗口开着 8791 时联调照样能跑，
+两边不会抢端口；两个端口都只监听 `127.0.0.1`，页面地址一律以 `report.json.shell.url` 为准。
+
 ```bash
 # 换目录或端口；参数未知时直接失败，不套默认值误跑
 node scripts/verification/web/browser/run.mjs --workspace D:/tmp-c02-data --port 8795 \
