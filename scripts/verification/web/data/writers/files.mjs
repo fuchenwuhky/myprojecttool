@@ -3,7 +3,7 @@
  * 只写调用方给出的合成测试根之内，文件名与内容都是合成测试数据，不冒称真实业务记录。
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EMPTY_DAYS, RANGE_DAYS, dayText, iso, dayAt, pickDay } from "../seed.mjs";
 
@@ -73,6 +73,12 @@ function docRecord(category, index, random) {
   return { path: `${category.dir}/${dayText(day)}/${nested}${id}.md`, title, content: docBody(title, random), day };
 }
 
+/** 把文件修改时间改到归档日：文档列表按修改时间取日期，造数必须铺满整段区间才有黑白格。 */
+function stampDay(file, day) {
+  const at = new Date(dayAt(day, 12));
+  utimesSync(file, at, at);
+}
+
 /** 写全部文档并返回清单；计划分类另写四份长期文档，合计 5000 份可索引文件。 */
 export function writeDocs(paths, random) {
   const records = [];
@@ -88,8 +94,10 @@ export function writeDocs(paths, random) {
     for (let index = 1; index <= category.count; index += 1) records.push(docRecord(category, index, random));
   }
   for (const record of records) {
+    const file = join(paths.project, record.path);
     mkdirSync(join(paths.project, record.path, ".."), { recursive: true });
-    writeFileSync(join(paths.project, record.path), record.content, "utf8");
+    writeFileSync(file, record.content, "utf8");
+    stampDay(file, record.day);
   }
   return records;
 }

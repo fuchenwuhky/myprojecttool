@@ -133,6 +133,7 @@ function renderPlanReaderPane(selectedPlan) {
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           ${renderPlanEditButton(selectedPlan, approved, docState)}
+          ${renderPlanRestoreButton(selectedPlan)}
           ${renderPlanNodeJumpButton(getProject())}
           <button type="button" class="btn-secondary" id="btn-plan-return-workbench" onclick="navigateTo('workbench')">返回工作台</button>
         </div>
@@ -146,6 +147,7 @@ function renderPlanReaderPane(selectedPlan) {
       </div>
     </div>
     <div class="markdown-rendered-view" id="plan-reader-content">${renderPlanBody(selectedPlan, docState)}</div>
+    ${renderPlanRestoreNote()}
     <div style="margin-top:20px; padding-top:12px; border-top:1px solid var(--border-light); font-size:12px; color:var(--text-muted);">
       正文读取自当前项目 docs/ 目录；保存在大弹窗内完成后由本地服务写入并登记版本。
     </div>
@@ -311,23 +313,37 @@ function showPlanEditorError(message) {
   if (banner) banner.hidden = false;
 }
 
-/** 把排版正文写回服务：更新沿用原路径，另存走新路径且不覆盖已有文件。 */
-async function savePlanDocument(plan, markdown, mode, draftPath) {
-  const bridge = c02Bridge();
-  if (!bridge) return '本地服务不可用';
+/** 按保存模式拼服务参数：更新沿用原路径并带基线摘要，另存走新路径且不带基线。 */
+function planSaveParams(plan, markdown, mode, draftPath) {
   const isDraft = mode === 'newDraft';
-  const params = {
+  return {
     projectId: AppState.currentProjectId, path: plan.id, content: markdown,
     intent: isDraft ? 'newDraft' : 'update', newPath: isDraft ? draftPath : null,
     baseSha256: isDraft ? null : (plan.docSha256 || null)
   };
+}
+
+/** 拼保存成功提示：写清落到哪条路径、服务返回的修订号与摘要前缀。 */
+function planSaveNote(path, data) {
+  return `已保存 ${path}：服务返回 r${data.revision}，SHA-256 ${String(data.sha256 || '').slice(0, 12)}…`;
+}
+
+/** 把排版正文写回服务：更新沿用原路径，另存走新路径且不覆盖已有文件。 */
+async function savePlanDocument(plan, markdown, mode, draftPath) {
+  const bridge = c02Bridge();
+  if (!bridge) return '本地服务不可用';
+  if (typeof plan.docRevision !== 'number') return '这份文档的已登记修订还没有读到，不能保存';
+  let data;
   try {
-    c02Unwrap(await bridge.saveDoc(params));
+    data = c02Unwrap(await bridge.saveDoc(planSaveParams(plan, markdown, mode, draftPath), plan.docRevision));
   } catch (error) {
     return String(error.message || error);
   }
-  if (isDraft) AppState.selectedPlanId = draftPath;
+  const savedPath = mode === 'newDraft' ? draftPath : plan.id;
+  if (mode === 'newDraft') AppState.selectedPlanId = draftPath;
+  AppState.planRestoreNote = planSaveNote(savedPath, data);
   await LiveRows.refreshPlans();
+  applyPlanWriteResult(savedPath, data);
   return null;
 }
 
@@ -356,6 +372,7 @@ function onPlanActionClick(event) {
   const action = target.dataset.planAction;
   if (action === 'select') selectPlan(planId);
   else if (action === 'retry') retryPlanContent(planId);
+  else if (action === 'restore') void restorePlanFromBackup(planId);
   else if (action === 'edit') openPlanEditorModal(planId, target.dataset.planMode);
   else if (action === 'node') {
     closeModal();

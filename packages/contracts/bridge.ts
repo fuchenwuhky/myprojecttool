@@ -104,8 +104,10 @@ export interface DiagnosticBridge {
   readonly docsList: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
   /** 文档馆搜索。 */
   readonly docsSearch: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
-  /** 保存仓库文档正文。 */
-  readonly saveDoc: (params: Record<string, unknown>) => Promise<OperationResult<unknown>>;
+  /** 保存仓库文档正文；修订号必须由页面按已读版本报出，服务端不代填。 */
+  readonly saveDoc: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
+  /** 按备份引用恢复文档正文，生成新草稿；修订号同样由页面报出。 */
+  readonly restoreDoc: (params: Record<string, unknown>, expectedRevision?: number) => Promise<OperationResult<unknown>>;
   /** 读取仓库文档正文。 */
   readonly readDoc: (params: { readonly projectId: string; readonly path: string }) => Promise<OperationResult<unknown>>;
   /** 仓库内计划书清单。 */

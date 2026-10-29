@@ -29,7 +29,8 @@ const METHODS = {
   createSignature: "signature.create", listSignatures: "signature.list", listNotifications: "notifications.list",
   syncNotifications: "notifications.sync", markNotificationsRead: "notifications.read",
   listQuestions: "question.list", readQuestion: "question.read", docsTree: "docs.tree", docsList: "docs.list",
-  docsSearch: "docs.search", readDoc: "docs.read", saveDoc: "docs.save", listPlanDocs: "docs.plans",
+  docsSearch: "docs.search", readDoc: "docs.read", saveDoc: "docs.save", restoreDoc: "docs.restore",
+  listPlanDocs: "docs.plans",
   listDeliveryFiles: "docs.deliveries", readGit: "git.read", listEvidence: "evidence.list",
   seedNodes: "node.seed", nodeTree: "node.tree", nodeDetail: "node.detail", workbenchSummary: "workbench.summary",
   listAgentRoots: "agent.listRoots", setAgentRoot: "agent.setRoot", removeAgentRoot: "agent.removeRoot",
@@ -82,6 +83,10 @@ export function createBridge(deps, context = pageContext) {
       return Promise.resolve(callAt(deps, method, params ?? {}, { expectedRevision, context }));
     };
   }
+  bridge.checkAnswerPermission = /** 与预加载一致：只读检查，检查编号固定不存在，任何情况下都不写答复。 */ function checked(params) {
+    return Promise.resolve(callAt(deps, "question.answer",
+      { projectId: params?.projectId, questionId: "permission-check" }, { expectedRevision: 0, context }));
+  };
   bridge.notifyDesktop = /** 桌面通知不进入业务数据面，核对时按未接入处理。 */ function notified() {
     return Promise.resolve({ ok: true, data: { delivered: false } });
   };

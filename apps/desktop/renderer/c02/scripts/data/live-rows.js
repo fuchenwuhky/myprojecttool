@@ -210,6 +210,7 @@ const LiveRows = {
     if (!plan || !data) return;
     plan.contentMarkdown = typeof data.content === 'string' ? data.content : '';
     plan.docSha256 = data.sha256 || '';
+    plan.docRevision = typeof data.revision === 'number' ? data.revision : 0;
     plan.status = data.status || plan.status;
     plan.statusLabel = data.status === 'approved' ? '已批准定稿' : plan.statusLabel;
     plan.editable = data.editable !== false;

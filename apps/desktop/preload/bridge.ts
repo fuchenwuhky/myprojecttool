@@ -67,7 +67,10 @@ const bridge: DiagnosticBridge = {
   docsList: /** 文档馆列表。 */ (params) => send("docs.list", params),
   docsSearch: /** 文档馆搜索。 */ (params) => send("docs.search", params),
   readDoc: /** 读取仓库文档正文。 */ (params) => send("docs.read", params),
-  saveDoc: /** 保存仓库文档正文。 */ (params) => send("docs.save", params),
+  saveDoc: /** 保存仓库文档正文；修订号随信封，缺失时服务端拒绝。 */ (params, expectedRevision) =>
+    send("docs.save", params, expectedRevision),
+  restoreDoc: /** 按备份引用恢复文档正文。 */ (params, expectedRevision) =>
+    send("docs.restore", params, expectedRevision),
   listPlanDocs: /** 计划书清单。 */ (params) => send("docs.plans", params),
   listDeliveryFiles: /** 交付产物清单。 */ (params) => send("docs.deliveries", params),
   readGit: /** 读取仓库分支与提交。 */ (params) => send("git.read", params),

@@ -34,7 +34,7 @@ test("桥方法表与 preload 同源且不多给方法", /** 用例：桥方法�
   const script = await send(port, { path: "/web-bridge.js" });
   assert.equal(script.status, 200);
   const defined = script.body.match(/"\w+": function \(params, expectedRevision\)/g) ?? [];
-  assert.equal(defined.length, 68);
+  assert.equal(defined.length, 70);
   assert.match(script.body, /"getStatus": function/);
   assert.match(script.body, /"workbenchSummary": function/);
   assert.equal(script.body.includes('"indexDocsDanger"'), false);
@@ -44,7 +44,7 @@ test("真实派发可读状态且返回本次隔离库的结构版本", /** 用�
   const status = await send(port, { path: "/__shell/status" });
   assert.equal(status.status, 200);
   const shellStatus = JSON.parse(status.body);
-  assert.equal(shellStatus.data.methods, 68);
+  assert.equal(shellStatus.data.methods, 70);
   assert.equal(shellStatus.data.marker, "synthetic-test-data");
   const call = await rpc(port, "getStatus");
   assert.equal(call.status, 200);

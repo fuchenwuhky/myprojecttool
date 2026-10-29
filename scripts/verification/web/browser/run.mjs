@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import { Cdp, collectDiagnostics, enableDiagnostics, evaluate, launchBrowser, screenshot, setViewport, waitFor } from "./cdp.mjs";
 import { PAGES, factsOf } from "./pages.mjs";
 import { offlineFlow, permissionFlow, planCancelFlow, planConflictFlow, planDraftFlow, planEditFlow,
-  planSaveProbeFlow, refreshRecoveryFlow, retryFlow, switchProjectFlow } from "./flows.mjs";
+  chartRenderFlow, planRestoreFlow, planSaveProbeFlow, questionPermissionFlow, refreshRecoveryFlow,
+  retryFlow, switchProjectFlow } from "./flows.mjs";
 
 /** 仓库根：本文件在 scripts/verification/web/browser 下，向上四层即仓库根。 */
 export const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -167,10 +168,12 @@ async function runFlows(cdp, ctx) {
   };
   await step("planEdit", /** 保存并读回。 */ () => planEditFlow(cdp, ctx));
   ctx.savedPath = flows.planEdit.target.planId;
+  await step("planRestore", /** 按保存留下的备份恢复。 */ () => planRestoreFlow(cdp, ctx));
   await step("planConflict", /** 制造冲突。 */ () => planConflictFlow(cdp, ctx));
   await step("planDraft", /** 另存新草稿。 */ () => planDraftFlow(cdp, ctx));
   await step("planCancel", /** 取消不保存。 */ () => planCancelFlow(cdp, ctx));
   await step("permission", /** 越界写入被拒。 */ () => permissionFlow(cdp));
+  await step("questionPermission", /** 问答答复权限的只读检查。 */ () => questionPermissionFlow(cdp, ctx));
   await step("planSaveProbe", /** 补上修订号再保存，定位页面被拒的原因。 */ () => planSaveProbeFlow(cdp, ctx));
   ctx.recoveredPath = flows.planSaveProbe.target.planId;
   ctx.recoveredMarker = ctx.markerProbe;
@@ -240,6 +243,7 @@ async function main() {
     await waitFor(cdp, `document.readyState === 'complete' && ${PAGES[0].ready}`, 90_000);
     report.bootMs = Date.now() - bootStart;
     report.pages = await runPages(cdp, ctx);
+    report.charts = await chartRenderFlow(cdp, ctx);
     report.flows = await runFlows(cdp, ctx);
     report.switchProject = await switchProjectFlow(cdp, ctx);
     report.databaseAfterFlows = sampleDatabase(state.data);

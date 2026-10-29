@@ -67,7 +67,8 @@ node scripts/verification/web/browser/run.mjs --workspace D:/tmp-c02-data --port
 | `finishedAt` / `failure` | 结束时间；失败时的编号与栈顶 |
 
 截图命名固定：`01-project-select`～`10-settings`、`11`～`14` 为文档编辑流程、`15-switch-alt-project`、
-`16-service-offline`、`17-service-recovered`。
+`16-service-offline`、`17-service-recovered`、`18-plan-restore`、`19-question-permission`、
+`20-chart-linegraph`、`21-chart-git-graph`、`22-chart-calendar`。
 
 ## 5. 覆盖范围
 
@@ -90,29 +91,41 @@ node scripts/verification/web/browser/run.mjs --workspace D:/tmp-c02-data --port
 
 | 流程 | 做什么 | 期望 |
 |---|---|---|
-| `planEdit` | 打开文档、追加段落、点保存 | 成功则以读回内容含标记为准 |
-| `planConflict` | 先改一次再用旧摘要保存 | `CONFLICT_VERSION` |
-| `planDraft` | 另存为新草稿 | 新路径存在、原文档不变 |
+| `planEdit` | 打开文档、追加段落、点保存 | 弹窗关闭、服务读回含标记且修订号加一 |
+| `planRestore` | 点「恢复保存前版本」 | 服务读回回到保存前的字节与摘要，修订号再加一 |
+| `planConflict` | 先改一次再用旧摘要保存 | `CONFLICT_VERSION`，正文不变 |
+| `planDraft` | 另存为新草稿（每次运行用新路径），再对同一路径另存一次 | 新路径存在、原文档不变；第二次按 `CONFLICT_VERSION` 拒绝，草稿内容不变 |
 | `planCancel` | 编辑后点取消 | 内容与版本号都不变 |
 | `permission` | 写 `package.json`（不带修订号）、读 `../../package.json`、读 `.git/config`、写 `.c02/denied.md`（带修订号与基线） | 四条都按拒绝记录；后两条应命中范围拒绝 `SCOPE_DENIED` |
-| `planSaveProbe` | 同一座桥补上修订号再保存；再用错摘要保存；查 `restoreDoc` 是否暴露 | 保存成功且标记读回；错摘要 `CONFLICT_VERSION`；`restore` 未暴露 |
+| `questionPermission` | 选中一条待处理问题、点「检查答复权限（只读）」 | 拒绝原因 `PERMISSION_DENIED`，答复仍为空、状态仍为 `open` |
+| `planSaveProbe` | 同一座桥补上修订号再保存；再用错摘要保存；查 `restoreDoc` 是否暴露 | 保存成功且标记读回；错摘要 `CONFLICT_VERSION`；`restoreDoc` 已暴露为函数 |
 | `refreshRecovery` | 整页重载后直接读同一份文档 | 标记仍在、修订号不丢 |
 | `switchProject` | 回项目选择、按编号进第二个项目再切回 | 两边节点／文档数互不顶替，卡片当前标记随切换移动 |
+| `chartRenderFlow` | 折线图、Git 分支图、档案馆月历逐个量外框与图元 | 见下 §6 图表一节；量不到容器记 `found=false` |
 | `outage` | 停壳 → 看离线提示 → 重启 → 点「重试连接」 | 离线提示出现；重试后 `scenario` 回到 `normal`，再在观察窗内看数据是否自己回来（记录耗时，不回来自动导航） |
 
-本轮实测：`planEdit`、`planConflict`、`planDraft` 三个页面级保存都被 F1 的 `INVALID_INPUT` 拦在到达
-冲突判定与另存分支之前（文档未变、草稿未生成）；冲突真正测到的是 `planSaveProbe`，
-它用同一座桥补上修订号。权限流程里前两条同样先被输入校验拦下，范围拒绝由后两条覆盖。
+本轮实测（2026-10-29）：页面保存、备份恢复、冲突、另存、取消、权限拒绝、刷新回读八条都按真实入口走通，
+细节与耗意见 COD/EVD。问答答复写入仍被服务拒绝，原因见 §6 F3。
 
-## 6. 本次查出的产品问题（如实记录，不在本轮修）
+## 6. 写链路与图表的本轮结论（2026-10-29）
 
-- **F1 页面保存计划书不可用**：`apps/desktop/preload/bridge.ts` 的 `saveDoc` 与渲染层 `savePlanDocument`
-  都不传修订号，而 `packages/service/docs/save.ts` 的 `readPinnedRevision` 在
-  `expectedRevision === undefined` 时直接 `INVALID_INPUT`。所以页面点保存必定失败；
-  `planSaveProbe` 用同一座桥补上修订号即可成功，证明是参数缺口而不是服务拒绝。
-  修它要动预加载层与渲染层写入路径，超出本轮「测试入口 + 联调」交接范围。
-- **F2 文档恢复未暴露**：`window.myprojecttool` 上没有 `restoreDoc`（`typeof` 为 `undefined`），
-  「恢复备份」在本轮记为**未覆盖**，不能算通过。
+- **F1 页面保存已打通并实测**：预加载层 `saveDoc` 现在把修订号一起放进信封，页面 `savePlanDocument`
+  先取已登记修订再保存；实测点保存后弹窗关闭（1.3 秒内），服务读回 576 字节、含标记、修订号加一，
+  侧栏回填「已保存 … rN」与服务返回的摘要。
+- **F2 备份恢复已接通并实测**：保存或恢复结果里的 `backupRef` 按文档路径记在 `AppState.planBackupRefs`，
+  阅读区出现「恢复保存前版本」；实测按钮标题带 `.c02/file-backup/<uuid>.bak`，点后读回 532 字节、
+  摘要回到保存前、修订号再加一，备份目录多一份。服务没有按文档读备份引用的接口，所以这个入口只在本次
+  会话保存或恢复过之后出现，按事实披露，不假装随时可恢复任意历史版本。
+- **F3 问答答复写入本轮不放开**：页面「保存答复（未接通）」仍禁用，「检查答复权限（只读）」点了返回
+  `PERMISSION_DENIED`，答复没有写入、状态仍是 `open`。原因是 `question.answer` 同时要求 `manage`
+  能力与 `main-process` 入口，而页面入口按 DEC-20261028-001 只给 read/edit/init/source/attribute。
+  放开它要改授权模型或能力清单，属交接写明的停手项，本轮不自行扩范围。
+- **图表实测**（`report.charts`）：折线图画布 951×655、横向 180320 px，1000 个圆点与 1000 张卡片全部
+  绘出，角色轨道 8 条、工具栏 8 个控件；但只有「全部工序」一列阶段标签、没有连线——真实数据映射
+  `scripts/data/live-map.js` 把节点排成按序号递增的一条横带，服务侧也没有任何连线记录。Git 分支图
+  5 个提交节点、1 条分支、5 行摘要，同样没有连线，页面图例如实写「父关系未提供」（提交列表不含父提交）。
+  月历 34 格：26 天有数据且可点、5 天灰且禁用、3 格空白，月份 2026 年 10 月。只记录量到的事实；
+  折线图缺阶段分列与连线是接线后的排版缺口，未在本轮改。
 
 ## 7. 其它如实记录
 
@@ -124,6 +137,13 @@ node scripts/verification/web/browser/run.mjs --workspace D:/tmp-c02-data --port
 - 第二个合成项目没有任务（合同接口只能给最早项目的周期建任务），切换后首页显示「这个项目还没有任务」，
   这是造数限制，不是页面缺陷。
 - 应用内通知、原生目录选择等依赖 Electron 的能力在浏览器里按「不适用」记录，不参与判定。
+- 造数把每份文档的修改时间改成它所在的归档日：文档列表按修改时间取日期，不这样做月历只会有一天黑格。
+  这一步只改文件时间、不改内容，同种子的摘要不变。
+- `planSaveProbe` 里原来那条「补修订号后再恢复一次」的子探针已去掉：恢复改由页面入口 `planRestore`
+  实测，探针只保留「座桥上有没有 `restoreDoc`」这一条只读检查。
+- 另存路径带运行时刻（`GOV-0009-联调另存-<时间戳>.md`）：服务按设计不允许 `newDraft` 覆盖已有文件，
+  固定路径会让第二次运行撞上一轮草稿并被 `CONFLICT_VERSION` 拒绝。重跑不再受此影响，同一路径不许覆盖
+  这条规则另外单独点一次并记进 `overwriteRejected`。
 
 ## 8. 相关文件
 
@@ -131,5 +151,5 @@ node scripts/verification/web/browser/run.mjs --workspace D:/tmp-c02-data --port
 |---|---|
 | `run.mjs` | 联调入口：参数、起停壳、页面与流程编排、报告与截图登记 |
 | `pages.mjs` | 十个页面组的打开方式、就绪条件、事实取值与逐条期望 |
-| `flows.mjs` | 写入、冲突、另存、取消、权限、切换、刷新、离线与重试流程 |
+| `flows.mjs` | 写入、恢复、冲突、另存、取消、权限、问答权限检查、图表量测、切换、刷新、离线与重试流程 |
 | `cdp.mjs` | 无第三方依赖的 CDP 客户端：找浏览器、启动、求值、等待、截图、诊断采集 |
