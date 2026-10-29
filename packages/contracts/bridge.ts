@@ -9,6 +9,7 @@ import type { RunView } from "./observation/run.js";
 import type { DirectoryGrant } from "./project/project.js";
 import type { PlanRevision } from "./project/plan.js";
 import type { ProjectCore, ProjectSnapshot, Task } from "./project/project.js";
+import type { AnswerSurfaceOpened } from "./question/answer-surface.js";
 
 /** 目录选择结果：取消是正常结果，既不显示为保存成功，也不显示为系统故障。 */
 export interface DirectoryChoiceResult {
@@ -24,6 +25,10 @@ export interface CapabilityReport {
 
 /** 页面可见的受限入口；只包含已批准操作，参数、范围与身份都由主进程和业务进程重新校验。 */
 export interface DiagnosticBridge {
+  /** 请求主进程打开答复窗口；只做导航并携带项目与问题编号，不携带身份或能力。 */
+  readonly openAnswerSurface: (params: { readonly projectId: string; readonly questionId?: string }) => Promise<AnswerSurfaceOpened>;
+  /** 订阅主进程答复保存事件；只带问题编号，返回取消订阅函数。 */
+  readonly onAnswerSaved: (listener: (payload: { readonly questionId: string }) => void) => () => void;
   /** 读取本应用实际运行与保存状态。 */
   readonly getStatus: () => Promise<StatusResult>;
   /** 读取当前入口的可信能力清单；只用于入口可见性，不构成授权。 */

@@ -3,6 +3,7 @@ import type { DiagnosticBridge } from "../../../packages/contracts/bridge.js";
 import type { OperationResult } from "../../../packages/contracts/common/result.js";
 import { failure } from "../../../packages/contracts/common/result.js";
 import { PROTOCOL_VERSION, type Method } from "../../../packages/contracts/common/protocol.js";
+import { ANSWER_OPEN_CHANNEL, ANSWER_SAVED_CHANNEL } from "../../../packages/contracts/question/answer-surface.js";
 
 /** 固定通道名；页面只能发到这里，其他通道与方法都由主进程拒绝。 */
 const channel = "myprojecttool:request";
@@ -56,6 +57,14 @@ const bridge: DiagnosticBridge = {
   createSignature: /** 写入智能体签名。 */ (params) => send("signature.create", params),
   listSignatures: /** 列出智能体签名。 */ (params) => send("signature.list", params),
   notifyDesktop: /** 系统通知。 */ (payload) => ipcRenderer.invoke("c02:notify", payload),
+  openAnswerSurface: /** 请求主进程打开答复窗口；页面只提供项目与问题编号，不提供身份。 */ (params) =>
+    ipcRenderer.invoke(ANSWER_OPEN_CHANNEL, { projectId: params.projectId, questionId: params.questionId })
+      .catch(/** 主进程不可达时如实报告没有打开。 */ () => ({ opened: false, reason: "主进程没有响应" })),
+  onAnswerSaved: /** 订阅答复保存事件；只接收问题编号，返回取消订阅函数。 */ (listener) => {
+    const handler = /** 把主进程事件转给页面订阅者。 */ (_event: unknown, payload: { questionId: string }) => listener(payload);
+    ipcRenderer.on(ANSWER_SAVED_CHANNEL, handler);
+    return /** 取消本次订阅，避免窗口重绘后重复刷新。 */ () => { ipcRenderer.removeListener(ANSWER_SAVED_CHANNEL, handler); };
+  },
   listNotifications: /** 通知列表。 */ (params) => send("notifications.list", params),
   syncNotifications: /** 扫描完成事件。 */ (params) => send("notifications.sync", params),
   markNotificationsRead: /** 标记已读。 */ (params) => send("notifications.read", params),

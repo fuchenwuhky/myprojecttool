@@ -9,6 +9,8 @@ import { resolve, join } from 'node:path';
 import vm from 'node:vm';
 import { captureScanEntry, captureScanFailure, scanEntryFailures, scanEntryReport } from './smoke/scan-entry.mjs';
 import { captureScoped, scopedFailures, scopedReport } from './smoke/scoped-slicing.mjs';
+import { captureGitStates } from './smoke/git-states.mjs';
+import { answerEntryEvidence } from './smoke/answer-entry.mjs';
 
 const ROOT = resolve('apps/desktop/renderer/c02');
 
@@ -261,6 +263,9 @@ function bridgeMiscFixtures(today) {
         { category: 'succeeded', itemRef: 'docs', label: 'docs 目录' },
         { category: 'missing', itemRef: '.c01/roles.json', label: '角色登记', reason: '缺少文件' }] }),
     readProject: /** 项目快照。 */ async () => ok({ cycles: [{ label: '2026 第 43 周' }] }),
+    openAnswerSurface: /** 主进程答复窗口入口：冒烟环境没有窗口，按未打开如实回报。 */ async () => ({ opened: false,
+      reason: '冒烟环境没有主进程窗口' }),
+    onAnswerSaved: /** 主进程答复保存事件：冒烟环境没有事件，返回空的取消订阅函数。 */ () => /** 取消一次并不存在的订阅。 */ () => {},
     getStatus: /** 服务状态。 */ async () => ok({ receivedAt: `${today}T11:00:00Z`, servicePid: 4321 })
   };
 }
@@ -270,22 +275,23 @@ function settle() {
   return new Promise(/** 让出两轮宏任务。 */ (resolveTick) => { setTimeout(resolveTick, 0); });
 }
 
-/** 创建一次完整渲染环境：伪文档、沙箱、桥接与脚本加载。 */
-function createHarness(bridge) {
+/** 创建一次完整渲染环境：伪文档、沙箱、桥接与脚本加载；可补登记页面要按编号取的元素。 */
+function createHarness(bridge, extraElements = {}) {
   const container = fakeElement('div');
   container.id = 'viewport-container';
   const modal = fakeElement('div');
   modal.id = 'modal-container';
   const confirmButton = fakeElement('button');
   confirmButton.id = 'modal-confirm-btn';
-  const documentStub = fakeDocument({ 'viewport-container': container, 'modal-container': modal,
-    'modal-confirm-btn': confirmButton });
+  const elements = Object.assign({ 'viewport-container': container, 'modal-container': modal,
+    'modal-confirm-btn': confirmButton }, extraElements);
+  const documentStub = fakeDocument(elements);
   const sandbox = sandboxGlobals(documentStub);
   sandbox.window.myprojecttool = bridge;
   const context = vm.createContext(sandbox);
   const errors = [];
   const scripts = loadRenderer(context, documentStub, errors);
-  return { container, context, errors, scripts, modal };
+  return { container, context, errors, scripts, modal, elements };
 }
 
 /** 在沙箱里执行一段脚本并返回其返回值；用于直接调用真实页面入口函数。 */
@@ -415,60 +421,55 @@ function collectFailures(scenarios, scoped) {
     scenarioFailures(scenarios), scopedFailures(scoped, SCOPED_MARKERS));
 }
 
-/** 造两个 Git 状态场景：仓库在但无提交、目录不是仓库；只核对页面给出的原文。 */
-async function captureGitStates() {
-  const emptyRepo = createHarness(buildBridge({ readGit: /** 仓库存在但一条提交都没有。 */ async () => ok({ isRepo: true,
-    current: 'main', branches: ['main'], commits: [], nextCursor: null }) }));
-  const notRepo = createHarness(buildBridge({ readGit: /** 目录不是 Git 仓库。 */ async () => ok({ isRepo: false,
-    current: '', branches: [], commits: [], nextCursor: null }) }));
-  return {
-    gitEmptyRepo: { scenario: await boot(emptyRepo.context), pages: { git: await capturePage(emptyRepo, 'git') } },
-    gitNotRepo: { scenario: await boot(notRepo.context), pages: { git: await capturePage(notRepo, 'git') } },
-    errors: emptyRepo.errors.concat(notRepo.errors)
-  };
-}
-
 /** 跑设置页扫描入口两条路径并汇总：成功后账本入账、缺表时照录失败原文。 */
-async function scanEntryEvidence() {
-  const tools = { createHarness, buildBridge, boot, capturePage, settle, run: runInSandbox, ok,
-    scanLedgerFixture, today: localToday() };
+async function scanEntryEvidence(tools) {
   const entry = await captureScanEntry(tools);
   const failure = await captureScanFailure(tools);
   const report = scanEntryReport(entry, failure);
   return { report, failures: scanEntryFailures(report), errors: entry.errors.concat(failure.errors) };
 }
 
-/** 主流程：四种场景依次跑完并输出文本结论。 */
-async function main() {
-  const empty = createHarness(buildBridge({ listProjects: /** 没有登记项目。 */ async () => ok({ items: [] }) }));
-  const scenarios = { empty: { scenario: await boot(empty.context), pages: await captureAll(empty) } };
+/** 造空、真实、未连接与问答读取失败四组场景；返回场景与各自运行环境。 */
+async function captureScenarios(tools) {
+  const empty = createHarness(buildBridge({ listProjects: /** 没有登记项目。 */ async () => tools.ok({ items: [] }) }));
+  const scenarios = { empty: { scenario: await tools.boot(empty.context), pages: await captureAll(empty) } };
 
   const live = createHarness(buildBridge());
-  const liveScenario = await boot(live.context);
+  const liveScenario = await tools.boot(live.context);
   const normalPages = await captureAll(live);
-  normalPages.questionsAnswered = await capturePage(live, 'questions', { selectedQuestionId: 'q-real-2' });
+  normalPages.questionsAnswered = await tools.capturePage(live, 'questions', { selectedQuestionId: 'q-real-2' });
   scenarios.normal = { scenario: liveScenario, pages: normalPages };
 
   const offline = createHarness(buildBridge({ listProjects: /** 服务不可达。 */ async () => ({ ok: false, error: 'SERVICE_UNAVAILABLE', message: '服务未启动' }) }));
-  scenarios.offline = { scenario: await boot(offline.context), pages: await captureAll(offline) };
+  scenarios.offline = { scenario: await tools.boot(offline.context), pages: await captureAll(offline) };
 
   const failed = createHarness(buildBridge({ listQuestions: /** 问答读取失败。 */ async () => ({ ok: false, error: 'INTERNAL', message: '问答表读取失败' }) }));
-  scenarios.questionsFailed = { scenario: await boot(failed.context), pages: { questions: await capturePage(failed, 'questions') } };
+  scenarios.questionsFailed = { scenario: await tools.boot(failed.context), pages: { questions: await tools.capturePage(failed, 'questions') } };
+  return { scenarios, empty, live, offline, failed };
+}
 
-  const gitStates = await captureGitStates();
+/** 主流程：四组场景依次跑完并输出文本结论。 */
+async function main() {
+  const tools = { createHarness, buildBridge, boot, capturePage, settle, run: runInSandbox, ok,
+    scanLedgerFixture, today: localToday() };
+  const run = await captureScenarios(tools);
+  const scenarios = run.scenarios;
+  const gitStates = await captureGitStates(tools);
   Object.assign(scenarios, { gitEmptyRepo: gitStates.gitEmptyRepo, gitNotRepo: gitStates.gitNotRepo });
 
   const scoped = await scopedSlicing();
-  const scan = await scanEntryEvidence();
+  const scan = await scanEntryEvidence(tools);
+  const answerEntry = await answerEntryEvidence(tools);
 
-  const exportsMap = exportCheck(live.context);
+  const exportsMap = exportCheck(run.live.context);
   const badExports = VIEW_EXPORTS.filter(/** 找未导出函数。 */ (name) => !exportsMap[name]);
   const hits = demoHits(scenarios);
-  const failures = collectFailures(scenarios, scoped).concat(scan.failures, hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
-  const loadErrors = empty.errors.concat(live.errors, offline.errors, failed.errors, gitStates.errors,
-    scoped.errors, scan.errors);
+  const failures = collectFailures(scenarios, scoped).concat(scan.failures, answerEntry.failures,
+    hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
+  const loadErrors = run.empty.errors.concat(run.live.errors, run.offline.errors, run.failed.errors,
+    gitStates.errors, scoped.errors, scan.errors, answerEntry.errors);
   writeResult({
-    scripts: [empty.scripts, live.scripts, offline.scripts, failed.scripts],
+    scripts: [run.empty.scripts, run.live.scripts, run.offline.scripts, run.failed.scripts],
     loadErrors,
     exports: exportsMap,
     badExports,
@@ -481,6 +482,7 @@ async function main() {
     stateMarkers: gitStateReport(scenarios),
     scoped: scopedReport(scoped, SCOPED_MARKERS),
     scanEntry: scan.report,
+    answerEntry: answerEntry.report,
     demoHits: hits,
     failures
   });

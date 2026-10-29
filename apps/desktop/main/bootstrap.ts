@@ -2,6 +2,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { app, Menu, nativeImage, Tray } from 'electron';
 import { isAbsolute, join } from 'node:path';
 import { ServiceClient } from './service-client.js';
+import { installAnswerSurface } from './answer/surface.js';
 import { createWindow, showWindow, installBridge, allowWindowExit } from './window.js';
 import { handleInstallerEvents } from './squirrel.js';
 import { prepareDataDirectory } from '../../../packages/service/storage/directory.js';
@@ -87,6 +88,7 @@ async function ready(): Promise<void> {
   if (process.platform === 'win32') app.setAppUserModelId('com.myprojecttool.c01.internal');
   service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
   installBridge(service);
+  installAnswerSurface(service);
   tray = await createTray();
   const window = createWindow();
   const verified = await verifyInstalled(window, service);

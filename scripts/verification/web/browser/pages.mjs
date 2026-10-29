@@ -50,7 +50,7 @@ export const PAGES = [
     id: "workbench",
     title: "工作台",
     open: "document.querySelectorAll('.project-select-card')[0].click()",
-    ready: `AppState.currentPage === 'workbench' && ${SLICES_READY}`,
+    ready: `AppState.currentPage === 'workbench' && ${SLICES_READY} && document.querySelectorAll('.home-board').length > 0`,
     extra: `{ projectId: AppState.currentProjectId,
       boardCount: document.querySelectorAll('.home-board').length,
       homeItems: document.querySelectorAll('.home-list > li').length,

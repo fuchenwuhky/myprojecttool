@@ -38,6 +38,15 @@ test("桥方法表与 preload 同源且不多给方法", /** 用例：桥方法�
   assert.match(script.body, /"getStatus": function/);
   assert.match(script.body, /"workbenchSummary": function/);
   assert.equal(script.body.includes('"indexDocsDanger"'), false);
+  assert.equal(script.body.includes('"openAnswerSurface"'), false);
+  assert.equal(script.body.includes('"submitAnswer"'), false);
+});
+
+test("测试壳不冒充主进程答复窗口", /** 用例：答复窗口入口只能由主进程提供，测试壳按未登记方法拒绝。 */ async () => {
+  const denied = await rpc(port, "openAnswerSurface", { projectId: "any-project", questionId: "any-question" });
+  assert.equal(denied.status, 400);
+  assert.equal(denied.body.ok, false);
+  assert.equal(denied.body.error, "SHELL_METHOD_NOT_ALLOWED");
 });
 
 test("真实派发可读状态且返回本次隔离库的结构版本", /** 用例：真实派发可读状态且返回本次隔离库的结构版本。 */ async () => {

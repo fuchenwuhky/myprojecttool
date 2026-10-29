@@ -1,7 +1,7 @@
 /**
  * C02 生产渲染层 - 消息与业务问答视图控制器
- * 列表读真实 question.list，答复正文读 question.read；答复写入需 manage 能力，
- * 页面如实标注未接通，不代答、不补示例问题。
+ * 列表读真实 question.list，答复正文读 question.read；答复写入在主进程答复窗口完成，
+ * 本页只做导航与状态展示，不代答、不补示例问题、不持有写权限。
  */
 
 /** 问答八段流转阶段的界面说明。 */
@@ -73,14 +73,14 @@ function renderSingleQuestionListItem(item, selectedId) {
   const isSelected = item.id === selectedId;
   const badgeClass = item.status === 'pending' ? 'badge-status-present' : 'badge-status-past';
   return `<div class="plan-list-item ${isSelected ? 'selected' : ''}" data-question-action="select" data-question-id="${escapeHtml(item.id)}">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${escapeHtml(item.id)}</span>
-      <span class="badge ${badgeClass}">${escapeHtml(item.statusLabel)}</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <span title="${escapeHtml(item.id)}" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.id)}</span>
+      <span class="badge ${badgeClass}" style="flex-shrink:0; white-space:nowrap;">${escapeHtml(item.statusLabel)}</span>
     </div>
     <div style="font-weight:600; font-size:13px; color:var(--text-main); margin-top:4px;">${escapeHtml(item.title)}</div>
-    <div style="font-size:11px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between;">
-      <span>${escapeHtml(item.roleName)}</span>
-      <span>节点: ${escapeHtml(item.nodeId || '未登记')}</span>
+    <div style="font-size:11px; color:var(--text-muted); margin-top:6px; display:flex; justify-content:space-between; gap:8px;">
+      <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.roleName)}</span>
+      <span style="flex-shrink:0; white-space:nowrap;">节点: ${escapeHtml(item.nodeId || '未登记')}</span>
     </div>
   </div>`;
 }
@@ -204,7 +204,7 @@ function replyCardState(selected, detailState) {
   if (detailState === 'loading') return { text: '', note: '正在读取服务端答复…', retry: false };
   if (detailState === 'failed') return { text: '', note: questionDetailFailureNote(), retry: true };
   if (detailState === 'none') {
-    return { text: '', note: '服务里这条问题还没有答复；答复需经主进程可信入口执行，页面当前未接通，不在此处代答。', retry: false };
+    return { text: '', note: '服务里这条问题还没有答复；写答复要在主进程答复窗口里做，本页只显示状态，不在此代答。', retry: false };
   }
   const receipts = questionReceiptText(selected);
   if (!selected.replyBody && !selected.decision) {
@@ -234,13 +234,68 @@ async function checkAnswerPermission() {
 }
 window.checkAnswerPermission = checkAnswerPermission;
 
-/** 渲染答复输入区：决定类型只读，正文只读，保存按钮在接通前保持禁用。 */
+/** 答复入口是否接通：有打开通道才给可点按钮，没有就如实说未接通。 */
+function answerEntryState() {
+  const bridge = window.myprojecttool;
+  if (!bridge || typeof bridge.openAnswerSurface !== 'function') {
+    return { ready: false, label: '答复未接通', note: '本页没有打开主进程答复窗口的通道。' };
+  }
+  return { ready: true, label: '在主进程窗口答复', note: '' };
+}
+
+/** 打开主进程答复窗口；只带项目编号与问题编号，结果如实写回本页。 */
+async function openAnswerInMainWindow(questionId) {
+  const box = document.getElementById('question-answer-entry-result');
+  const entry = answerEntryState();
+  if (!box) return;
+  if (!entry.ready) {
+    box.textContent = `答复未接通：${entry.note}`;
+    return;
+  }
+  box.textContent = '正在打开主进程答复窗口…';
+  const result = await window.myprojecttool.openAnswerSurface({ projectId: AppState.currentProjectId, questionId });
+  box.textContent = result && result.opened === true
+    ? '已在主进程答复窗口打开这条问题；保存后本页会重新读取列表与答复。'
+    : `没有打开答复窗口：${(result && result.reason) || '主进程没有返回原因'}。`;
+}
+window.openAnswerInMainWindow = openAnswerInMainWindow;
+
+let answerSavedBound = false;
+
+/** 订阅主进程答复保存事件：只按问题编号重读问答切片，不代填答复正文。 */
+function subscribeAnswerSaved() {
+  const bridge = window.myprojecttool;
+  if (answerSavedBound || !bridge || typeof bridge.onAnswerSaved !== 'function') return;
+  answerSavedBound = true;
+  bridge.onAnswerSaved(/** 收到保存事件后重读列表并按真实结果重绘。 */ (payload) => {
+    if (!payload || !payload.questionId) return;
+    void LiveRows.refreshQuestions().then(/** 重读完成后再绘一页。 */ () => window.renderCurrentView());
+  });
+}
+
+/** 答复信息行：只列服务真正返回的适用范围、依据、答复人与答复时间，缺项不补。 */
+function decisionMetaHtml(selected) {
+  const rows = [];
+  if (selected.decisionScope) rows.push(['适用范围', selected.decisionScope]);
+  if (selected.decisionBasis) rows.push(['依据', selected.decisionBasis]);
+  if (selected.decidedBy) rows.push(['答复人', selected.decidedBy]);
+  if (selected.decidedAt) rows.push(['答复时间', shortDate(selected.decidedAt)]);
+  if (rows.length === 0) return '';
+  const lines = rows.map(/** 每条答复信息一行。 */ ([label, value]) =>
+    `<div><span class="secondary-text">${escapeHtml(label)}：</span>${escapeHtml(value)}</div>`).join('');
+  return `<div style="display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--text-body); margin-top:8px;">${lines}</div>`;
+}
+
+/** 渲染答复输入区：正文只读，写答复在主进程答复窗口完成，本页只做导航与状态。 */
 function renderQuestionReplyCard(selected, detailState) {
   const view = replyCardState(selected, detailState);
   const retryHtml = view.retry
     ? `<button type="button" class="btn-secondary" data-question-action="retry" data-question-id="${escapeHtml(selected.id)}">重新读取</button>`
     : '';
-  const saveLabel = selected.status === 'pending' ? '保存答复（未接通）' : '答复只读';
+  const entry = answerEntryState();
+  const openHtml = selected.status === 'pending'
+    ? `<button type="button" class="btn-primary"${entry.ready ? '' : ' disabled'} data-question-action="open-answer" data-question-id="${escapeHtml(selected.id)}">${escapeHtml(entry.label)}</button>`
+    : '';
   const permissionHtml = selected.status === 'pending'
     ? '<button type="button" class="btn-secondary" onclick="checkAnswerPermission()">检查答复权限（只读）</button>'
     : '';
@@ -252,15 +307,17 @@ function renderQuestionReplyCard(selected, detailState) {
       <label style="font-size:13px; color:var(--text-muted);">决定类型:</label>
       <span style="font-size:13px; color:var(--text-main);">${escapeHtml(decisionText)}</span>
     </div>
+    ${decisionMetaHtml(selected)}
     <textarea id="question-reply-input" rows="3" style="width:100%;" disabled>${escapeHtml(view.text)}</textarea>
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <span class="secondary-text">${escapeHtml(view.note)}</span>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         ${retryHtml}
         ${permissionHtml}
-        <button type="button" class="btn-primary" disabled>${escapeHtml(saveLabel)}</button>
+        ${openHtml}
       </div>
     </div>
+    <div id="question-answer-entry-result" class="secondary-text" style="margin-top:6px;"></div>
     <div id="question-permission-result" class="secondary-text" style="color:var(--status-error); margin-top:6px;"></div>
   </div>`;
 }
@@ -361,7 +418,7 @@ function selectQuestionItem(qId) {
 }
 window.selectQuestionItem = selectQuestionItem;
 
-/** 处理问答列表的选中与重试点击；动作与编号放在数据集，不拼内联脚本。 */
+/** 处理问答列表的选中、重试与打开答复窗口点击；编号放在数据集，不拼内联脚本。 */
 function onQuestionActionClick(event) {
   const target = event.target.closest?.('[data-question-action]');
   if (!target) return;
@@ -369,6 +426,7 @@ function onQuestionActionClick(event) {
   const id = target.getAttribute('data-question-id');
   if (action === 'select' && id) selectQuestionItem(id);
   if (action === 'retry' && id) retryQuestionDetail(id);
+  if (action === 'open-answer' && id) void openAnswerInMainWindow(id);
 }
 document.addEventListener('click', onQuestionActionClick);
 
@@ -380,6 +438,7 @@ function renderCurrentViewQuestionsWrapper() {
     origRenderCurrentViewQuestions();
     return;
   }
+  subscribeAnswerSaved();
   const container = document.getElementById('viewport-container');
   if (!container) return;
   if (c02PageDataPending()) {

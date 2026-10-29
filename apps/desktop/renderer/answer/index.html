@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>答复业务问题</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="surface-head">
+    <div class="head-titles">
+      <h1>答复业务问题</h1>
+      <p class="muted" id="context-line">正在读取当前项目…</p>
+    </div>
+    <div class="head-actions">
+      <button type="button" class="btn" id="refresh-button">重新读取</button>
+      <button type="button" class="btn btn-quiet" id="close-button">关闭</button>
+    </div>
+  </header>
+
+  <main class="surface-body">
+    <aside class="list-pane" aria-label="待答复问题">
+      <div class="pane-title">
+        <span>待答复</span>
+        <span class="muted" id="list-count"></span>
+      </div>
+      <p class="muted list-state" id="list-state">正在读取待答复问题…</p>
+      <ul class="question-list" id="question-list"></ul>
+      <button type="button" class="btn btn-quiet" id="load-more" hidden>加载更多</button>
+    </aside>
+
+    <section class="detail-pane" aria-label="问题详情">
+      <div class="state-card" id="detail-state">正在读取问题…</div>
+      <div id="detail-body" hidden></div>
+    </section>
+  </main>
+
+  <footer class="surface-foot">
+    <p class="notice" id="surface-notice" role="status">答复由主进程可信入口写入；本窗口只读取真实服务记录。</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

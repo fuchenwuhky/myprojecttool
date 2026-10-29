@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, Notification, type IpcMainInvokeEvent } from "electron";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { callerEvidenceFor } from "./bridge/caller-evidence.js";
 import { chooseDirectory } from "./bridge/directory-grant.js";
 import { isTrustedCaller, routeRequest, type CallerEvidence, type DirectoryChoice } from "./bridge/router.js";
 import type { ServiceClient } from "./service-client.js";
@@ -13,15 +13,19 @@ const page = app.isPackaged
     ? join(process.resourcesPath, "c02", "index.html")
     : join(app.getAppPath(), "apps", "desktop", "renderer", "c02", "index.html");
 
+/** 主窗口当前实例；答复窗口等主进程模块按真实窗口核对来源时使用。 */
+export function mainWindow(): BrowserWindow | undefined {
+  return window;
+}
+
+/** 主窗口页面路径；答复窗口打开入口按此核对包内 URL。 */
+export function mainPagePath(): string {
+  return page;
+}
+
 /** 按真实窗口、主框架与包内 URL 生成来源证据；页面自报的身份字段不参与判定。 */
 function callerEvidence(event: IpcMainInvokeEvent): CallerEvidence {
-  const target = window;
-  const frame = event.senderFrame;
-  if (!target || target.isDestroyed() || frame === null) {
-    return { sameWebContents: false, mainFrame: false, packagedUrl: false };
-  }
-  return { sameWebContents: event.sender === target.webContents, mainFrame: frame === target.webContents.mainFrame,
-    packagedUrl: frame.url === pathToFileURL(page).href };
+  return callerEvidenceFor(window, page, event);
 }
 
 /** 决定本次目录选择结果：固定验证模式用受控目录替代人工对话框，其他情况走真实选择器。 */

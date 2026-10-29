@@ -59,6 +59,8 @@ export default {
     extraResource: [
       // 已认可草案 UI：随包放到 resources/c02，窗口按 app.isPackaged 选择路径加载。
       'apps/desktop/renderer/c02',
+      // 主进程答复窗口页面：随包放到 resources/answer，只由主进程窗口加载。
+      'apps/desktop/renderer/answer',
       'docs/work-items/2026/C01/delivery/S01/THIRD_PARTY_NOTICES.json',
       'docs/work-items/2026/C01/delivery/S01/license-declarations.json',
       'docs/work-items/2026/C01/delivery/S01/license-standard-texts.json',
@@ -92,6 +94,8 @@ export default {
       build: [
         { entry: 'apps/desktop/main/bootstrap.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'main' },
         { entry: 'apps/desktop/preload/bridge.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'preload' },
+        // 主进程答复窗口的受控预加载：独立入口，只暴露答复窗口需要的四个方法。
+        { entry: 'apps/desktop/preload/answer.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'preload' },
         { entry: 'packages/service/runtime/entry.ts', config: 'apps/desktop/packaging/vite.runtime.config.mjs', target: 'main' }
       ],
       renderer: [{ name: 'diagnostic', config: 'apps/desktop/packaging/vite.diagnostic.config.mjs' }]
