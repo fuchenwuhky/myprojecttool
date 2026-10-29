@@ -367,19 +367,27 @@ export async function offlineFlow(cdp) {
 const RECOVERY_WAIT_MS = 45_000;
 
 /**
- * 重试后观察当前项目的数据是否自己回来：切片读完且节点数大于 0 才算恢复。
- * 超时只记录「没恢复」并返回 0，不替页面点导航或整页重载，否则看不出恢复能力。
+ * 重连后连续取样：逐次记录页面是否停在读取中、是否出现假空态、节点数何时大于 0。
+ * 超时只记录「没恢复」，不替页面点导航或整页重载，否则看不出恢复能力。
  */
-async function observeRecovery(cdp, startedAt) {
-  const expr = `(() => { const row = LiveRows.rowOf(AppState.currentProjectId);
-    const nodes = (row && row.nodes) || [];
-    return row && row.slicesLoaded === true && nodes.length > 0 ? nodes.length : false; })()`;
-  try {
-    const nodes = await waitFor(cdp, expr, RECOVERY_WAIT_MS);
-    return { recovered: true, recoveredMs: Date.now() - startedAt, nodes };
-  } catch {
-    return { recovered: false, recoveredMs: null, nodes: 0 };
+async function sampleRecovery(cdp, startedAt) {
+  const expr = `(() => { const text = document.getElementById('viewport-container')?.innerText || '';
+    const row = LiveRows.rowOf(AppState.currentProjectId);
+    return { loading: text.includes('正在读取本地项目数据'),
+      falseEmpty: text.includes('这个项目还没有任务。'), nodes: ((row && row.nodes) || []).length }; })()`;
+  const samples = [];
+  let recoveredMs = null;
+  while (Date.now() - startedAt <= RECOVERY_WAIT_MS) {
+    samples.push({ ms: Date.now() - startedAt, ...(await evaluate(cdp, expr)) });
+    const last = samples[samples.length - 1];
+    if (last.nodes > 0 && !last.loading) { recoveredMs = last.ms; break; }
+    await new Promise(/** 等一次再取样。 */ (settle) => setTimeout(settle, 300));
   }
+  const last = samples.length > 0 ? samples[samples.length - 1] : { nodes: 0 };
+  return { recovered: recoveredMs !== null, recoveredMs, nodes: last.nodes,
+    loadingSeen: samples.some(/** 是否出现过读取中。 */ (sample) => sample.loading),
+    falseEmptySeen: samples.some(/** 是否出现过假空态。 */ (sample) => sample.falseEmpty),
+    sampleCount: samples.length, samples: samples.slice(0, 20) };
 }
 
 /**
@@ -392,7 +400,7 @@ export async function retryFlow(cdp) {
   await evaluate(cdp, "document.querySelector('.system-notice-bar button').click()");
   await waitFor(cdp, "AppState.scenario === 'normal' && !document.querySelector('.system-notice-bar')", 90_000);
   const normalMs = Date.now() - startedAt;
-  const recovery = await observeRecovery(cdp, startedAt);
+  const recovery = await sampleRecovery(cdp, startedAt);
   const after = await evaluate(cdp, `({ scenario: AppState.scenario, page: AppState.currentPage,
     projectId: AppState.currentProjectId,
     text: (document.getElementById('viewport-container')?.innerText || '').slice(0, 200) })`);

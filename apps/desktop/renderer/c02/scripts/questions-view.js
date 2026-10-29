@@ -376,12 +376,18 @@ const origRenderCurrentViewQuestions = window.renderCurrentView;
 
 /** 包装全局渲染入口支持定向处理 questions 页面重绘。 */
 function renderCurrentViewQuestionsWrapper() {
-  if (AppState.currentPage !== 'questions' || AppState.scenario === 'loading') {
+  if (AppState.currentPage !== 'questions' || AppState.scenario !== 'normal') {
     origRenderCurrentViewQuestions();
     return;
   }
   const container = document.getElementById('viewport-container');
   if (!container) return;
+  if (c02PageDataPending()) {
+    container.innerHTML = getScenarioNoticeHtml(AppState.scenario) + c02LoadingPanelHtml();
+    updateTopBar();
+    loadCurrentPageSlices();
+    return;
+  }
   container.innerHTML = getScenarioNoticeHtml(AppState.scenario) + renderQuestionsView();
   bindViewEvents();
   updateTopBar();

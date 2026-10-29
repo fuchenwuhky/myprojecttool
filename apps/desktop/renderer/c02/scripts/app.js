@@ -342,23 +342,34 @@ function scrollSelectedNodeIntoView() {
   }, 50);
 }
 
-/** 打开项目页时按需取切片：项目选择页不取；记录页只取记录；其余页取当前项目全部切片。 */
+/** 打开项目页时按当前页需要的切片取数；同一页读取中不重复发起，读完后按真实结果重绘。 */
 function loadCurrentPageSlices() {
   const row = getProject();
-  if (!row || row.id === 'none') return;
-  if (AppState.currentPage === 'raw-records') {
-    if (row.recordsLoaded) return;
-    void LiveRows.refreshRecords().then(/** 记录读取完成后按真实结果重绘记录页。 */ function () {
-      if (AppState.scenario === 'normal' && AppState.currentPage === 'raw-records') renderCurrentView();
-    });
-    return;
-  }
-  if (row.slicesLoaded || row.slicesLoading) return;
-  row.slicesLoading = true;
-  void LiveRows.refreshCurrent().then(/** 全部切片读取完成后重绘当前项目页。 */ function () {
-    row.slicesLoading = false;
+  const page = AppState.currentPage;
+  if (!row || row.id === 'none' || page === 'project-select') return;
+  if (LiveRows.pageReady(page) || row.slicesLoading === page) return;
+  row.slicesLoading = page;
+  void LiveRows.refreshForPage(page).then(/** 本页切片读取完成后重绘。 */ function () {
+    row.slicesLoading = null;
     if (AppState.scenario === 'normal' && AppState.currentPage !== 'project-select') renderCurrentView();
   });
+}
+
+/** 读取中骨架：场景加载与页面数据未到位共用，不用空态冒充读取中。 */
+function c02LoadingPanelHtml() {
+  return `<div style="text-align:center; padding:80px 20px;">
+      <div style="width:22px; height:22px; margin:0 auto; border:3px solid var(--border-light); border-top-color:var(--text-muted); border-radius:50%; animation:spin 1s linear infinite;"></div>
+      <h2 style="font-size:16px; margin-top:12px; color:var(--text-main);">正在读取本地项目数据...</h2>
+      <p style="color:var(--text-muted); font-size:12px; margin-top:6px;">连接本地服务并加载项目登记与采集记录，请稍候</p>
+    </div>`;
+}
+
+/** 正常态下当前页切片还没读到：此时画读取中，不让页面按零数据画成空态。 */
+function c02PageDataPending() {
+  if (AppState.scenario !== 'normal') return false;
+  if (AppState.currentPage === 'project-select') return false;
+  if (!LiveRows.rowOf(AppState.currentProjectId)) return false;
+  return !LiveRows.pageReady(AppState.currentPage);
 }
 
 /** 渲染整页骨架 HTML 并分发至对应子模块视图渲染器。 */
@@ -368,20 +379,21 @@ function renderCurrentView() {
   const focusState = captureFocusState();
 
   if (AppState.scenario === 'loading') {
-    container.innerHTML = `<div style="text-align:center; padding:80px 20px;">
-      <div style="width:22px; height:22px; margin:0 auto; border:3px solid var(--border-light); border-top-color:var(--text-muted); border-radius:50%; animation:spin 1s linear infinite;"></div>
-      <h2 style="font-size:16px; margin-top:12px; color:var(--text-main);">正在读取本地项目数据...</h2>
-      <p style="color:var(--text-muted); font-size:12px; margin-top:6px;">连接本地服务并加载项目登记与采集记录，请稍候</p>
-    </div>`;
+    container.innerHTML = c02LoadingPanelHtml();
     return;
   }
 
   const noticeHtml = getScenarioNoticeHtml(AppState.scenario);
+  if (c02PageDataPending()) {
+    container.innerHTML = noticeHtml + c02LoadingPanelHtml();
+    updateTopBar();
+    loadCurrentPageSlices();
+    return;
+  }
   const renderer = getViewRenderer(AppState.currentPage);
   container.innerHTML = noticeHtml + renderer();
   bindViewEvents();
   restoreFocusState(focusState);
   updateTopBar();
   scrollSelectedNodeIntoView();
-  if (AppState.scenario === 'normal' && AppState.currentPage !== 'project-select') loadCurrentPageSlices();
 }

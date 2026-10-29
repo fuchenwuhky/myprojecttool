@@ -27,6 +27,25 @@ function c02DecisionEffectiveOf(decision) {
   return decision ? decision.effective !== false : null;
 }
 
+/** 各页面渲染要读的切片组；不在这张表里的页只读卡片字段，进页不再等全部切片。 */
+const C02_PAGE_SLICES = {
+  workbench: ['nodes', 'records', 'questions', 'compliance'],
+  nodetree: ['nodes', 'records'],
+  'node-detail': ['nodes', 'records', 'artifacts', 'members'],
+  plans: ['plans', 'artifacts', 'nodes', 'capabilities'],
+  artifacts: ['artifacts', 'plans', 'nodes', 'capabilities', 'records'],
+  git: ['git', 'records'],
+  'raw-records': ['records', 'git'],
+  questions: ['questions', 'capabilities'],
+  team: ['members', 'sources', 'capabilities', 'nodes'],
+  settings: ['compliance', 'sources', 'capabilities', 'members']
+};
+
+/** 取某一页要读的切片组；文档索引只在档案馆与成品证据页读，冷启动重建数千份要十几秒。 */
+function c02PageSlices(page) {
+  return C02_PAGE_SLICES[page] || [];
+}
+
 /** 项目行存储与切片刷新入口。 */
 const LiveRows = {
 
@@ -48,7 +67,7 @@ const LiveRows = {
       sources: [], scanBatches: [], scanEntries: [], scanBatch: null,
       capabilities: [], capabilityError: '',
       pendingCount: 0,
-      slicesLoaded: false, slicesLoading: false, recordsLoaded: false,
+      loadedSlices: {}, slicesLoaded: false, slicesLoading: null,
       nodeDetails: {}, planDocs: {}, questionDetails: {},
       settings: {
         project: { name, directory: item.rootPath || '', gitRepo: '', currentCycle: '未登记周期', cycleStructure: '' },
@@ -123,27 +142,28 @@ const LiveRows = {
     }
   },
 
-  /** 补全当前项目全部切片；逐切片独立容错，互不阻塞。 */
-  async refreshCurrent() {
-    const projectId = AppState.currentProjectId || LiveRows.currentId();
-    const row = LiveRows.rowOf(projectId);
-    if (!row) return;
-    const bridge = c02Bridge();
-    if (!bridge) return;
-    await Promise.all([
-      LiveRows.refreshNodes(),
-      LiveRows.refreshRecords(),
-      LiveRows.refreshPlans(),
-      LiveRows.refreshArtifacts(),
-      LiveRows.refreshGit(),
-      LiveRows.refreshMembers(),
-      LiveRows.refreshQuestions(),
-      LiveRows.refreshCompliance(),
-      LiveRows.refreshSources(),
-      LiveRows.refreshCapabilities()
-    ]);
+  /** 当前页要读的切片是否都已到位；未到位时页面画读取中，不按空数据画空态。 */
+  pageReady(page) {
+    const row = LiveRows.rowOf(AppState.currentProjectId);
+    if (!row) return false;
+    return c02PageSlices(page).every(/** 逐组核对已读标记。 */ (name) => row.loadedSlices[name] === true);
+  },
+
+  /** 只补读当前页缺少的切片并记账；读失败的组也记账，由各页自己的错误态显示。 */
+  async refreshForPage(page) {
+    const row = LiveRows.rowOf(AppState.currentProjectId);
+    if (!row || !c02Bridge()) return false;
+    const pending = c02PageSlices(page).filter(/** 找出还没读的组。 */ (name) => row.loadedSlices[name] !== true);
+    await Promise.all(pending.map(/** 读一组并记账。 */ async (name) => {
+      try {
+        await C02_SLICE_LOADERS[name]();
+      } finally {
+        row.loadedSlices[name] = true;
+      }
+    }));
     await LiveRows.refreshCard();
-    row.slicesLoaded = true;
+    row.slicesLoaded = LiveRows.pageReady(page);
+    return row.slicesLoaded;
   },
 
   /** 刷新节点切片：节点树、角色与任职共同决定节点行。 */
@@ -177,7 +197,6 @@ const LiveRows = {
     row.rawRecords = page ? c02ItemsOf(page).map(c02MapRecord) : [];
     const summary = await LiveRows.fetchSlice('summary', null, /** 读看板待核对计数。 */ async () => c02Unwrap(await bridge.workbenchSummary({ projectId })));
     row.pendingCount = summary ? summary.pending : 0;
-    row.recordsLoaded = true;
   },
 
   /** 刷新档案馆切片：全部分类文档索引；正文与可编辑性按需读取，换清单即作废旧缓存。 */
@@ -444,6 +463,20 @@ const LiveRows = {
     row.capabilities = data ? data.capabilities || [] : [];
     row.capabilityError = data ? '' : (window.__c02SliceErrors || {}).capabilities || '';
   }
+};
+
+/** 切片名 → 读取函数；按页面组逐个调用，每组各自容错。 */
+const C02_SLICE_LOADERS = {
+  nodes: /** 读节点、角色与任职。 */ () => LiveRows.refreshNodes(),
+  records: /** 读记录与待核对计数。 */ () => LiveRows.refreshRecords(),
+  plans: /** 读全量文档索引。 */ () => LiveRows.refreshPlans(),
+  artifacts: /** 读证据与交付物。 */ () => LiveRows.refreshArtifacts(),
+  git: /** 读分支与提交。 */ () => LiveRows.refreshGit(),
+  members: /** 读任职、历史与条数。 */ () => LiveRows.refreshMembers(),
+  questions: /** 读问题列表。 */ () => LiveRows.refreshQuestions(),
+  compliance: /** 读最近一次扫描账本。 */ () => LiveRows.refreshCompliance(),
+  sources: /** 读来源与许可。 */ () => LiveRows.refreshSources(),
+  capabilities: /** 读当前入口能力清单。 */ () => LiveRows.refreshCapabilities()
 };
 
 /** 当前项目行是否具备某项能力；未读到能力清单时返回 false，页面据此隐藏可写入口。 */

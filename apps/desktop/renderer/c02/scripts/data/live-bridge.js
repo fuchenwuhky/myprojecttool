@@ -113,7 +113,6 @@ async function c02SwitchProject(projectId) {
   }
   AppState.currentProjectId = projectId;
   resetProjectLocalState(getProject());
-  await LiveRows.refreshCurrent();
   if (c02Stale(generation)) return;
   AppState.scenario = 'normal';
   updateSidebarProjectCard();

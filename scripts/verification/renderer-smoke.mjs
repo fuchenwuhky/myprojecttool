@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import vm from 'node:vm';
 import { captureScanEntry, captureScanFailure, scanEntryFailures, scanEntryReport } from './smoke/scan-entry.mjs';
+import { captureScoped, scopedFailures, scopedReport } from './smoke/scoped-slicing.mjs';
 
 const ROOT = resolve('apps/desktop/renderer/c02');
 
@@ -369,6 +370,17 @@ function assertionFailures(scenarios) {
   return failures;
 }
 
+/** 读取中提示的页面原文；分片读取用例用它判断页面是读取中还是空态。 */
+const LOADING_MARKER = '正在读取本地项目数据';
+
+/** 分片读取用例要核对的三种页面文字：空态标记、真实数据标记与读取中提示。 */
+const SCOPED_MARKERS = { empty: EMPTY_MARKERS, data: DATA_MARKERS, loading: LOADING_MARKER };
+
+/** 跑分片读取用例：文档索引挂住时看工作台与档案馆各自画什么。 */
+function scopedSlicing() {
+  return captureScoped({ createHarness, buildBridge, boot, capturePage });
+}
+
 /** 核对空、正常与未连接三种场景的启动判定。 */
 function scenarioFailures(scenarios) {
   const failures = [];
@@ -397,9 +409,10 @@ function gitStateFailures(report) {
 }
 
 /** 汇总逐项断言，返回未通过项名称。 */
-function collectFailures(scenarios) {
+function collectFailures(scenarios, scoped) {
   const report = gitStateReport(scenarios);
-  return pageFailures(scenarios).concat(assertionFailures(scenarios), gitStateFailures(report), scenarioFailures(scenarios));
+  return pageFailures(scenarios).concat(assertionFailures(scenarios), gitStateFailures(report),
+    scenarioFailures(scenarios), scopedFailures(scoped, SCOPED_MARKERS));
 }
 
 /** 造两个 Git 状态场景：仓库在但无提交、目录不是仓库；只核对页面给出的原文。 */
@@ -445,14 +458,15 @@ async function main() {
   const gitStates = await captureGitStates();
   Object.assign(scenarios, { gitEmptyRepo: gitStates.gitEmptyRepo, gitNotRepo: gitStates.gitNotRepo });
 
+  const scoped = await scopedSlicing();
   const scan = await scanEntryEvidence();
 
   const exportsMap = exportCheck(live.context);
   const badExports = VIEW_EXPORTS.filter(/** 找未导出函数。 */ (name) => !exportsMap[name]);
   const hits = demoHits(scenarios);
-  const failures = collectFailures(scenarios).concat(scan.failures, hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
+  const failures = collectFailures(scenarios, scoped).concat(scan.failures, hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
   const loadErrors = empty.errors.concat(live.errors, offline.errors, failed.errors, gitStates.errors,
-    scan.errors);
+    scoped.errors, scan.errors);
   writeResult({
     scripts: [empty.scripts, live.scripts, offline.scripts, failed.scripts],
     loadErrors,
@@ -465,6 +479,7 @@ async function main() {
       questionsFailed: scenarios.questionsFailed.scenario
     },
     stateMarkers: gitStateReport(scenarios),
+    scoped: scopedReport(scoped, SCOPED_MARKERS),
     scanEntry: scan.report,
     demoHits: hits,
     failures
