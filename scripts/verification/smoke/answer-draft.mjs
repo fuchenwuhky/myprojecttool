@@ -365,6 +365,30 @@ async function runD2() {
   return { report, failures, errors: surface.errors };
 }
 
+/** D2b：服务失败后按「重新读取」，核对草稿回填时字节计数按正文重算，不残留初值 0。 */
+async function runDraftRestoreCounter() {
+  const state = makeState(questionFixture("q-d2b"), /** 提交按服务失败返回。 */ async () => ({
+    ok: false, error: "SERVICE_UNAVAILABLE", message: "服务未启动" }));
+  const { bridge } = makeBridge(state);
+  const surface = await openSurface(bridge);
+  fillAll(surface.document, { content: "恢复草稿正文", scope: "影响范围甲" });
+  await submit(surface.document);
+  const reload = surface.document.getElementById("refresh-button");
+  if (reload && reload.listeners.click) dispatch(reload, "click");
+  await settle();
+  await settle();
+  const page = bodyText(surface.document);
+  const matched = page.match(/\d+ \/ 16384 字节/);
+  const report = { reloadFound: reload !== null, contentKept: fieldOf(surface.document, "content")?.value ?? null,
+    counter: matched ? matched[0] : null, page };
+  const failures = [];
+  check(failures, report.reloadFound, "d2b:reloadFound");
+  check(failures, report.contentKept === "恢复草稿正文", "d2b:draftRestored");
+  check(failures, report.counter === "18 / 16384 字节", "d2b:counterRecomputed");
+  check(failures, report.counter !== "0 / 16384 字节", "d2b:counterNotZero");
+  return { report, failures, errors: surface.errors };
+}
+
 /** D3 逐项边界：每个用例只改一个字段，核对超限是否在发送前被拦、合法边界是否照常提交。 */
 const BOUNDARY_CASES = [
   { name: "scopeOver", field: "scope", value: "范".repeat(301), blocked: true, marker: "适用范围", limit: 300 },
@@ -398,11 +422,12 @@ async function runBoundary(item) {
   return { report, failures, errors: surface.errors };
 }
 
-/** 依次跑 D1、服务失败、D2 与六条边界用例，汇总报告与未通过项。 */
+/** 依次跑 D1、服务失败、D2、D2b 与六条边界用例，汇总报告与未通过项。 */
 export async function answerDraftEvidence() {
   const d1 = await runD1();
   const failure = await runServiceFailure();
   const d2 = await runD2();
+  const d2b = await runDraftRestoreCounter();
   const boundaries = [];
   for (const item of BOUNDARY_CASES) boundaries.push(await runBoundary(item));
   const report = {
@@ -415,13 +440,15 @@ export async function answerDraftEvidence() {
     d2: { submitCalls: d2.report.submitCalls, retryFound: d2.report.retryFound, draftKept: d2.report.page.includes("我的本地草稿"),
       persistedShown: d2.report.page.includes("竞争答复"), bodyVisible: d2.report.bodyVisible,
       conflictPage: d2.report.conflictPage.slice(0, 300), page: d2.report.page.slice(0, 600) },
+    d2b: { reloadFound: d2b.report.reloadFound, contentKept: d2b.report.contentKept,
+      counter: d2b.report.counter, page: d2b.report.page.slice(0, 400) },
     boundaries: boundaries.map(/** 每条只留判定要用的数。 */ (entry, index) => ({
       name: BOUNDARY_CASES[index].name, submitCalls: entry.report.submitCalls,
       page: entry.report.page.slice(0, 200) }))
   };
-  const failures = d1.failures.concat(failure.failures, d2.failures,
+  const failures = d1.failures.concat(failure.failures, d2.failures, d2b.failures,
     boundaries.flatMap(/** 合并边界用例的未通过项。 */ (entry) => entry.failures));
-  const errors = [d1, failure, d2].concat(boundaries)
+  const errors = [d1, failure, d2, d2b].concat(boundaries)
     .flatMap(/** 合并各用例的脚本加载错误。 */ (entry) => entry.errors);
   return { report, failures, errors };
 }

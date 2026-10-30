@@ -110,7 +110,10 @@ function assembleForm(controls, limits, onInput) {
 /** 建答复表单：把主进程下发的上限与本地草稿一并带上，返回各控件供控制器读写。 */
 function buildAnswerForm(options) {
   const form = assembleForm(createControls(options.question), options.limits, options.onInput);
-  if (options.draft) C02AnswerForm.applyDraft(form, options.draft);
+  if (options.draft) {
+    C02AnswerForm.applyDraft(form, options.draft);
+    form.counter.textContent = `${C02AnswerForm.byteLength(form.content.value)} / ${options.limits.contentBytes} 字节`;
+  }
   return form;
 }
 
