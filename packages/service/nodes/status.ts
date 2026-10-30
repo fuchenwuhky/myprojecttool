@@ -6,6 +6,7 @@
 import type { NodeStatus } from "../../contracts/report/status.js";
 import { nodeStatusOf } from "../review/status.js";
 import type { ServiceDatabase } from "../storage/database.js";
+import { readProjectDependencies, type TaskDependencyFact } from "./dependencies.js";
 import { readStageFacts, type NodeStageFact } from "./stages.js";
 import { readNodeDetail, readNodeTree, type NodeDetail, type TreeNode } from "./tree.js";
 
@@ -25,12 +26,14 @@ export function withTreeStatus(database: ServiceDatabase, projectId: string,
   return nodes.map(/** 逐个节点补齐状态。 */ (node) => ({ ...node, work: nodeStatusOf(database, projectId, node.id) }));
 }
 
-/** 读取整棵树并附状态与库内阶段事实；`.c01` 的问题清单原样返回，阶段事实一次批量取。 */
+/** 读取整棵树并附状态、库内阶段事实与任务依赖；`.c01` 的问题清单原样返回，两者都一次批量取。 */
 export function treeWithStatus(database: ServiceDatabase, projectId: string, root: string):
-{ nodes: readonly TreeNodeStatus[]; issues: readonly string[]; stages: readonly NodeStageFact[] } {
+{ nodes: readonly TreeNodeStatus[]; issues: readonly string[]; stages: readonly NodeStageFact[];
+  dependencies: readonly TaskDependencyFact[] } {
   const tree = readNodeTree(root);
   return { nodes: withTreeStatus(database, projectId, tree.nodes), issues: tree.issues,
-    stages: readStageFacts(database, projectId) };
+    stages: readStageFacts(database, projectId),
+    dependencies: readProjectDependencies(database, projectId) };
 }
 
 /** 读取单节点详情并附状态；节点不存在返回 null。 */

@@ -48,7 +48,8 @@ test("切换项目后代次递增，旧代次回包被判过期，页面筛选�
   assert.equal(run(context, "AppState.rawRecordsTab"), "all");
   assert.equal(run(context, "AppState.rawRecordsSearch"), "");
   assert.equal(run(context, "AppState.gitBranch"), "all");
-  assert.equal(run(context, "AppState.nodeTreeFilter.time"), "week");
+  assert.equal(run(context, "AppState.nodeTreeFilter.time"), "today");
+  assert.equal(run(context, "AppState.nodeTreeFilter.day"), null);
 });
 
 test("记录行分列发生与接收时间，归属只显示任务名或待核对，不泄露绑定编号", /** 验证记录行的时间与归属口径。 */ () => {

@@ -1,36 +1,11 @@
 /**
- * 工序图阶段顺序连线与 Git 父子边的文本核对：用真实形状的读模型跑页面同一条映射链，
- * 逐值记录阶段列数、连线条数、父边条数、窗口外父提交数与未提供计数，并用反例证明没有凭空造关系。
+ * 关系图核对的汇总入口：工序图侧（角色轨道、阶段列、顺序线与任务依赖、默认当天与空日）与
+ * Git 父关系侧一起跑，并把三处的数值、反例与未通过项汇总成一份文本结论。
  */
 
-/** 阶段用例的节点树：三条链（含一条隔号链）与一个库内没有阶段的节点；事实只来自「阶段」表。 */
-const STAGE_TREE = {
-  nodes: [
-    { id: 'n1', name: '立项', ownerRoleId: 'role-pm', status: 'in_progress', updatedAt: '' },
-    { id: 'n2', name: '设计', ownerRoleId: 'role-pm', status: 'pending', updatedAt: '' },
-    { id: 'n3', name: '开发', ownerRoleId: 'role-be', status: 'pending', updatedAt: '' },
-    { id: 'n10', name: '复开工', ownerRoleId: 'role-be', status: 'pending', updatedAt: '' },
-    { id: 'n4', name: '立项', ownerRoleId: 'role-pm', status: 'pending', updatedAt: '' },
-    { id: 'n5', name: '设计', ownerRoleId: 'role-pm', status: 'pending', updatedAt: '' },
-    { id: 'n8', name: '验收', ownerRoleId: 'role-qa', status: 'pending', updatedAt: '' },
-    { id: 'n9', name: '回顾', ownerRoleId: 'role-qa', status: 'pending', updatedAt: '' },
-    { id: 'n7', name: '无阶段节点', ownerRoleId: 'role-be', status: 'pending', updatedAt: '' }
-  ],
-  stages: [
-    { nodeId: 'n1', taskId: 'T1', revisionId: 'R1', ordinal: 1, name: '立项' },
-    { nodeId: 'n2', taskId: 'T1', revisionId: 'R1', ordinal: 2, name: '设计' },
-    { nodeId: 'n3', taskId: 'T1', revisionId: 'R1', ordinal: 3, name: '开发' },
-    { nodeId: 'n10', taskId: 'T1', revisionId: 'R3', ordinal: 2, name: '复开工' },
-    { nodeId: 'n4', taskId: 'T2', revisionId: 'R2', ordinal: 1, name: '立项' },
-    { nodeId: 'n5', taskId: 'T2', revisionId: 'R2', ordinal: 2, name: '设计' },
-    { nodeId: 'n8', taskId: 'T3', revisionId: 'R4', ordinal: 2, name: '验收' },
-    { nodeId: 'n9', taskId: 'T3', revisionId: 'R4', ordinal: 4, name: '回顾' }
-  ]
-};
-
-/** 阶段用例的期望值：列序号、列名、连线端点与无阶段节点；逐值比对，不做包含式断言。 */
-const STAGE_EXPECT = { ordinals: [1, 2, 3, 4, null], names: ['立项', '设计', '开发', '回顾', '阶段未提供'],
-  pairs: ['n1>n2', 'n2>n3', 'n4>n5'], unmatchedId: 'n7' };
+import { layoutEvidence } from './process-layout.mjs';
+import { scopeEvidence } from './process-scope.mjs';
+import { negativeControl } from './negative-control.mjs';
 
 /** Git 用例的完整提交编号：前七位有两条相同（C、D），专门验证短编号前缀不误连。 */
 const GIT_FULL = {
@@ -38,93 +13,6 @@ const GIT_FULL = {
   d: '3333333b' + '0'.repeat(32), e: '4444444' + 'c'.repeat(33), f: '5555555' + 'd'.repeat(33),
   g: '6666666' + 'e'.repeat(33), out: '9999999' + 'f'.repeat(33)
 };
-
-/** 在沙箱里按页面同一条映射链算出阶段列、顺序连线与提示；返回普通 JSON。缺映射时记成模型缺失。 */
-function stageModel(context, run) {
-  const expression = `JSON.stringify((function () {
-    const tree = ${JSON.stringify(STAGE_TREE)};
-    const nodes = c02MapNodes(tree, [], []);
-    const layout = c02StageLayout(nodes, tree.stages);
-    return { stages: layout.stages, graphLines: layout.graphLines, notice: layout.notice,
-      nodes: nodes.map(function (node) { return { id: node.id, stageId: node.stageId, stageName: node.stageName,
-        point: node.graphPos.x + ',' + node.graphPos.y }; }) };
-  })())`;
-  try {
-    return JSON.parse(run(context, expression));
-  } catch (error) {
-    return { error: String(error && error.message ? error.message : error) };
-  }
-}
-
-/** 把一条连线的两个端点换回节点编号；任一端对不上节点都返回 null，代表这条线凭空来的。 */
-function linePair(line, byPoint) {
-  const parts = String(line.points || '').split(' ');
-  const left = byPoint[parts[0]];
-  const right = byPoint[parts[1]];
-  return left && right ? `${left.id}>${right.id}` : null;
-}
-
-/** 页面上阶段标签、折线与提示的命中情况；模型缺失时也照实记录这几项。 */
-function stagePageNumbers(page) {
-  return {
-    pageStages: (page.match(/class="process-stage"/g) || []).length,
-    pageLines: (page.match(/class="graph-polyline/g) || []).length,
-    legend: page.includes('阶段顺序，非依赖关系'),
-    noticeHit: page.includes('1 个节点在库内没有对应阶段') && page.includes('第 2 列存在不同名称')
-  };
-}
-
-/** 统计阶段用例：列、连线、坐标唯一性、无阶段节点与页面上阶段标签和折线数量。 */
-function stageNumbers(model, page) {
-  const pageNumbers = stagePageNumbers(page);
-  if (model.error) return { ...pageNumbers, error: model.error };
-  const byPoint = {};
-  for (const node of model.nodes) byPoint[node.point] = node;
-  const unmatched = model.nodes.find(/** 取库内没有阶段的节点。 */ (node) => node.id === STAGE_EXPECT.unmatchedId) || {};
-  const variant = (model.notice.variants || [])[0] || null;
-  return {
-    ...pageNumbers,
-    columns: model.stages.map(/** 取列序号、列名与成员数。 */ (stage) => ({ ordinal: stage.stageOrdinal,
-      name: stage.name, count: stage.nodeIds.length })),
-    pairs: model.graphLines.map(/** 换回节点编号。 */ (line) => linePair(line, byPoint)),
-    kinds: [...new Set(model.graphLines.map(/** 取线型。 */ (line) => line.type))],
-    uniquePoints: new Set(model.nodes.map(/** 收集坐标。 */ (node) => node.point)).size,
-    nodeCount: model.nodes.length,
-    unmatched: { id: unmatched.id, stageId: unmatched.stageId, stageName: unmatched.stageName },
-    noticeUnmatched: model.notice.unmatched,
-    variant: variant ? { ordinal: variant.ordinal, names: variant.names } : null
-  };
-}
-
-/** 阶段模型侧逐项核对，返回「是否成立 + 失败编号」表；每项只比较一次，便于逐条报出。 */
-function stageModelChecks(numbers) {
-  const ordinals = numbers.columns.map(/** 取序号。 */ (column) => column.ordinal);
-  const names = numbers.columns.map(/** 取列名。 */ (column) => column.name);
-  const sortedPairs = numbers.pairs.slice().sort().join(',');
-  const expectedPairs = STAGE_EXPECT.pairs.slice().sort().join(',');
-  return [
-    [ordinals.join(',') === STAGE_EXPECT.ordinals.join(','), 'stage:ordinals'],
-    [names.join(',') === STAGE_EXPECT.names.join(','), 'stage:names'],
-    [sortedPairs === expectedPairs, 'stage:pairs'],
-    [numbers.kinds.join(',') === 'solid', 'stage:kinds'],
-    [numbers.uniquePoints === numbers.nodeCount, 'stage:duplicatePoints'],
-    [numbers.unmatched.stageId === 'stage-unmatched' && numbers.unmatched.stageName === '阶段未提供',
-      'stage:unmatchedNode'],
-    [numbers.noticeUnmatched === 1 && !!numbers.variant && numbers.variant.ordinal === 2, 'stage:notice']
-  ];
-}
-
-/** 核对阶段侧：列的序号与列名、连线端点、无阶段节点不参与、坐标唯一、页面标签与折线数量。 */
-function stageFailures(numbers) {
-  const checks = [];
-  if (numbers.error) checks.push([false, 'stage:model']);
-  else checks.push(...stageModelChecks(numbers));
-  checks.push([numbers.pageStages === 5, 'stage:pageStages'],
-    [numbers.pageLines === 3, 'stage:pageLines'],
-    [numbers.legend === true, 'stage:legend'],
-    [numbers.noticeHit === true, 'stage:noticePage']);
-  return checks.filter(/** 只留未成立项。 */ (entry) => !entry[0]).map(/** 取失败编号。 */ (entry) => entry[1]);
-}
 
 /** Git 用例：链式、合并、根提交、未知父关系、窗口外父提交与短编号前缀相同六种情形。 */
 function gitFixture(today) {
@@ -198,17 +86,17 @@ function gitFailures(numbers) {
   return failures;
 }
 
-/** 汇总两处关系图的文本证据：阶段侧与 Git 侧的数值、反例结果与未通过项。 */
+/** 汇总四处关系图证据：工序布局、单日口径、旧规则负向对照与 Git 父关系的数值、反例结果和未通过项。 */
 export async function relationsEvidence(tools) {
-  const stageHarness = tools.createHarness(tools.buildBridge({ nodeTree: /** 节点树带阶段事实。 */ async () => tools.ok(STAGE_TREE) }));
-  await tools.boot(stageHarness.context);
-  const stagePage = await tools.capturePage(stageHarness, 'nodetree');
-  const stage = stageNumbers(stageModel(stageHarness.context, tools.run), stagePage);
+  const layout = await layoutEvidence(tools);
+  const scope = await scopeEvidence(tools);
+  const control = await negativeControl(tools);
   const git = await captureGit(tools);
   const gitStat = gitNumbers(git.page, git.rootDetail, git.unknownDetail);
   return {
-    report: { stage, git: gitStat, scenarios: { stage: 'normal', git: git.scenario } },
-    failures: stageFailures(stage).concat(gitFailures(gitStat)),
-    errors: stageHarness.errors.concat(git.errors)
+    report: { layout: layout.report, scope: scope.report, control: control.report, git: gitStat,
+      scenarios: { layout: layout.report.scenario, emptyDay: scope.report.scenario, git: git.scenario } },
+    failures: layout.failures.concat(scope.failures, control.failures, gitFailures(gitStat)),
+    errors: layout.errors.concat(scope.errors, control.errors, git.errors)
   };
 }

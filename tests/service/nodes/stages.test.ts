@@ -56,6 +56,9 @@ test("阶段事实按任务分组带出真实序号与计划版本", /** 验证�
     assert.ok(firstFacts.every(/** 同一任务同一版本。 */ (fact) => fact.revisionId === firstPlan.id));
     assert.ok(secondFacts.every(/** 同一任务同一版本。 */ (fact) => fact.revisionId === secondPlan.id));
     assert.deepEqual(firstFacts.map(/** 取节点编号。 */ (fact) => fact.nodeId), firstPlan.stages.map(/** 取阶段编号。 */ (stage) => stage.id));
+    assert.ok(firstFacts.every(/** 任务名与版本号取自同一条批量查询。 */ (fact) => fact.taskName === "任务甲"
+      && fact.revisionNumber === 1));
+    assert.ok(secondFacts.every(/** 另一任务的阶段带自己的任务名。 */ (fact) => fact.taskName === "任务乙"));
     assert.deepEqual(readStageFacts(harness.deps.database, "no-such-project"), []);
   } finally {
     closeHarness(harness);
@@ -78,6 +81,10 @@ test("同一任务的第二个计划版本独立成链，不与上一版混排",
       const list = facts.filter(/** 取同一版本的阶段。 */ (fact) => fact.revisionId === revisionId);
       assert.deepEqual(ordinalsOf(list), [1, 2, 3]);
     }
+    assert.deepEqual(facts.filter(/** 取第一版的阶段。 */ (fact) => fact.revisionId === firstPlan.id)
+      .map(/** 取版本号。 */ (fact) => fact.revisionNumber), [1, 1, 1]);
+    assert.deepEqual(facts.filter(/** 取第二版的阶段。 */ (fact) => fact.revisionId === secondPlan.id)
+      .map(/** 取版本号。 */ (fact) => fact.revisionNumber), [2, 2, 2]);
   } finally {
     closeHarness(harness);
   }

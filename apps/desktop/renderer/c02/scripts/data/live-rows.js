@@ -68,7 +68,7 @@ const LiveRows = {
       lastOpened: c02DateOf(item.createdAt), status: item.isCurrent ? 'active' : 'idle',
       collectorStatus: { connected: false, pluginVersion: '未提供', port: 0, latencyMs: 0, lastHeartbeat: '' },
       directoryCompliance: { status: 'unknown', scannedPaths: 0, validPaths: 0, pendingPaths: 0, noticeMessage: '尚未扫描' },
-      cycles: [], stages: [], nodes: [], graphLines: [],
+      cycles: [], stages: [], nodes: [], stageFacts: [], dependencies: [], tracks: [],
       plans: [], artifacts: [], gitCommits: [], gitBranches: [], gitCurrent: '', gitIsRepo: null,
       gitNextCursor: null, gitBranch: null, rawRecords: [],
       members: { activeRoles: [], history: [] },

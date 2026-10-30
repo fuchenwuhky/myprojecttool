@@ -80,13 +80,25 @@ function renderNodeTreeMonthSubtitle(offset) {
   </div>`;
 }
 
-/** 渲染工序节点树周月时间范围副标题与翻页控件。 */
+/** 渲染工序节点树周月时间范围副标题与翻页控件；选到单日时只写那一天，不给翻页。 */
 function renderNodeTreeRangeSubtitle() {
   const filter = AppState.nodeTreeFilter;
   const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
   if (filter.time === 'week') return renderNodeTreeWeekSubtitle(state.nodetreeWeekOffset || 0);
   if (filter.time === 'month') return renderNodeTreeMonthSubtitle(state.nodetreeMonthOffset || 0);
+  if (filter.time === 'day' && filter.day) {
+    return `<div class="raw-range-subtitle nodetree-range-subtitle" style="margin-top:8px;">
+      <span class="range-text">单日 ${escapeHtml(filter.day)}</span>
+    </div>`;
+  }
   return '';
+}
+
+/** 时间下拉选项：选过某一天时把这一天并进选项，保证回看时下拉显示的是正看的那天。 */
+function nodeTreeTimeOptions(filter) {
+  if (filter.time !== 'day' || !filter.day) return TIME_OPTIONS;
+  const others = TIME_OPTIONS.filter(/** 去掉重名的单日项。 */ (opt) => opt.value !== 'day');
+  return [{ value: 'day', label: `单日 ${filter.day}` }].concat(others);
 }
 
 /** 渲染工序节点树顶部过滤检索工具栏。 */
@@ -97,7 +109,7 @@ function renderNodeTreeToolbar() {
   const listStyle = isList ? 'background:var(--text-main); color:#FFFFFF;' : 'background:#FFFFFF;';
   const roleOpts = renderFilterOptions(ROLE_OPTIONS, filter.role);
   const statusOpts = renderFilterOptions(STATUS_OPTIONS, filter.status);
-  const timeOpts = renderFilterOptions(TIME_OPTIONS, filter.time);
+  const timeOpts = renderFilterOptions(nodeTreeTimeOptions(filter), filter.time);
   const subtitleHtml = renderNodeTreeRangeSubtitle();
 
   return `<div class="linegraph-toolbar" id="linegraph-toolbar-area">
@@ -244,7 +256,7 @@ function renderNodeTreeBodyContent(proj, selectedNode) {
   if (AppState.nodeTreeFilter.viewMode === 'list') {
     return renderTreeListView(proj, selectedNode, stages, cycles);
   }
-  return renderProcessGraph(proj, selectedNode, stages);
+  return renderProcessGraph(proj, selectedNode);
 }
 
 /** 渲染右侧选定工序节点的摘要信息抽屉面板。 */
@@ -343,15 +355,25 @@ function changeNodeTreeMonth(dir) {
 }
 window.changeNodeTreeMonth = changeNodeTreeMonth;
 
-/** 响应时间范围选择下拉切换并重置偏移量。 */
+/** 响应时间范围选择下拉切换并重置偏移量；换档时丢掉单日，避免留着旧的一天。 */
 function handleNodeTreeTimeFilter(timeVal) {
   AppState.nodeTreeFilter.time = timeVal;
+  if (timeVal !== 'day') AppState.nodeTreeFilter.day = null;
   const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
   state.nodetreeWeekOffset = 0;
   state.nodetreeMonthOffset = 0;
   renderCurrentView();
 }
 window.handleNodeTreeTimeFilter = handleNodeTreeTimeFilter;
+
+/** 跳到库内确实有数据的那一天；只接受 YYYY-MM-DD，不按偏移猜日子。 */
+function jumpNodeTreeDay(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return;
+  AppState.nodeTreeFilter.time = 'day';
+  AppState.nodeTreeFilter.day = day;
+  renderCurrentView();
+}
+window.jumpNodeTreeDay = jumpNodeTreeDay;
 
 /** 清除特定选择器匹配元素上的选中状态类名。 */
 function clearElementSelection(selector) {

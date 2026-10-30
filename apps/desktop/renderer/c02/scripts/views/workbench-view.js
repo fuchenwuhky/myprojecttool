@@ -316,24 +316,27 @@ function checkNodeInMonthScope(start, end, monthOffset) {
   return start.slice(0, 7) <= range.ym && end.slice(0, 7) >= range.ym;
 }
 
-/** 校验节点时间是否覆盖今天。 */
-function checkNodeInTodayScope(start, end) {
-  const today = formatLocalDate(new Date());
-  return start <= today && today <= end;
+/** 校验节点时间范围是否覆盖指定的一天；单日节点当天的起止相同。 */
+function checkNodeInDayScope(start, end, day) {
+  return start <= day && day <= end;
 }
 
-/** 校验节点时间范围是否匹配过滤条件。 */
-function matchesNodeTime(period, timeFilter) {
+/** 校验节点时间范围是否匹配过滤条件；没有可解析日期的节点进不了任何按日/周/月的档位。 */
+function matchesNodeTime(period, timeFilter, day) {
   if (timeFilter === 'all') return true;
   const { start, end } = parseNodePeriodDates(period);
-  if (!start) return true;
-  if (timeFilter === 'today') return checkNodeInTodayScope(start, end);
-  const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
-  const wOff = state.nodetreeWeekOffset || 0;
-  const mOff = state.nodetreeMonthOffset || 0;
-  if (timeFilter === 'week') return checkNodeInWeekScope(start, end, wOff);
-  if (timeFilter === 'month') return checkNodeInMonthScope(start, end, mOff);
+  if (!start) return false;
+  if (timeFilter === 'today') return checkNodeInDayScope(start, end, formatLocalDate(new Date()));
+  if (timeFilter === 'day') return !!day && checkNodeInDayScope(start, end, day);
+  return matchesCalendarScope(start, end, timeFilter);
+}
+
+/** 周、月与更早三档的判定；偏移量取自时间范围控件，未初始化时按当期算。 */
+function matchesCalendarScope(start, end, timeFilter) {
   if (timeFilter === 'earlier') return end < getWeekRange().monStr;
+  const state = typeof getTimeScopeState === 'function' ? getTimeScopeState() : {};
+  if (timeFilter === 'week') return checkNodeInWeekScope(start, end, state.nodetreeWeekOffset || 0);
+  if (timeFilter === 'month') return checkNodeInMonthScope(start, end, state.nodetreeMonthOffset || 0);
   return true;
 }
 
@@ -373,7 +376,7 @@ function isNodeMatched(n) {
   if (!matchesNodeStatus(n, filter.status)) return false;
   if (filter.viewMode === 'list' && n.isEarlierCycle) {
     // 树列表模式下展开更早周期时保留展示
-  } else if (!matchesNodeTime(n.period, filter.time)) {
+  } else if (!matchesNodeTime(n.period, filter.time, filter.day)) {
     return false;
   }
   return matchesNodeSearch(n, filter.search);

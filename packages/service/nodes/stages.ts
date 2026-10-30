@@ -5,11 +5,13 @@
  */
 import type { ServiceDatabase } from "../storage/database.js";
 
-/** 节点阶段事实：节点编号即阶段行编号，另带所属任务、计划版本与同版本内顺序。 */
+/** 节点阶段事实：节点编号即阶段行编号，另带所属任务、任务名、计划版本与同版本内顺序。 */
 export interface NodeStageFact {
   readonly nodeId: string;
   readonly taskId: string;
+  readonly taskName: string;
   readonly revisionId: string;
+  readonly revisionNumber: number;
   readonly ordinal: number;
   readonly name: string;
 }
@@ -18,13 +20,16 @@ export interface NodeStageFact {
 interface StageFactRow {
   readonly node_id: string;
   readonly task_id: string;
+  readonly task_name: string;
   readonly revision_id: string;
+  readonly revision_number: number;
   readonly ordinal: number;
   readonly name: string;
 }
 
-/** 阶段事实的查询语句：按项目过滤，一次取全，不做逐节点查询。 */
-const STAGE_FACT_SQL = "SELECT s.id AS node_id, r.task_id AS task_id, s.plan_revision_id AS revision_id,"
+/** 阶段事实的查询语句：按项目过滤，一次取全，不做逐节点查询；任务名取自同一批 JOIN。 */
+const STAGE_FACT_SQL = "SELECT s.id AS node_id, r.task_id AS task_id, t.name AS task_name,"
+  + " s.plan_revision_id AS revision_id, r.revision_number AS revision_number,"
   + " s.ordinal AS ordinal, s.name AS name FROM plan_stage s"
   + " JOIN plan_revision r ON r.id = s.plan_revision_id JOIN task t ON t.id = r.task_id"
   + " WHERE t.project_id = ? ORDER BY r.task_id, s.plan_revision_id, s.ordinal";
@@ -33,5 +38,6 @@ const STAGE_FACT_SQL = "SELECT s.id AS node_id, r.task_id AS task_id, s.plan_rev
 export function readStageFacts(database: ServiceDatabase, projectId: string): readonly NodeStageFact[] {
   return database.all<StageFactRow>(STAGE_FACT_SQL, [projectId])
     .map(/** 逐行映射为共用阶段事实。 */ (row) => ({ nodeId: row.node_id, taskId: row.task_id,
-      revisionId: row.revision_id, ordinal: row.ordinal, name: row.name }));
+      taskName: row.task_name, revisionId: row.revision_id, revisionNumber: row.revision_number,
+      ordinal: row.ordinal, name: row.name }));
 }

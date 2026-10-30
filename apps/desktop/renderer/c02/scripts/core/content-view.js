@@ -70,228 +70,76 @@ function closeNodeDrawer() {
   document.getElementById(`line-card-${previousId}`)?.focus({ preventScroll: true });
 }
 
-/** 根据坐标匹配工程中的工序节点。 */
-function findNodeByPoint(nodes, px, py) {
-  for (const n of nodes) {
-    if (n.graphPos && n.graphPos.x === px && n.graphPos.y === py) return n;
-  }
-  return null;
+/** 渲染空态：当天单独写「今天没有工序」并给最近有数据的一天的入口；其它档位沿用原提示。 */
+function renderEmptyProcessGraph(layout) {
+  const isToday = layout.filterTime === 'today';
+  const title = isToday ? '今天没有工序' : '这一范围没有工序';
+  const note = isToday ? `今天（${escapeHtml(layout.today)}）没有工序节点`
+    : '当前所选时间范围内未安排工序节点';
+  const jump = isToday && layout.nearestDay
+    ? `<button class="btn-secondary" style="margin-top:12px;" onclick="jumpNodeTreeDay('${escapeHtml(layout.nearestDay)}')"
+        >看最近有数据的一天（${escapeHtml(layout.nearestDay)}）</button>` : '';
+  return `<div class="linegraph-container empty-scope-container" id="linegraph-scroll-container" tabindex="0"
+      aria-label="任务流转图，当前范围无工序" style="display:flex; align-items:center; justify-content:center; min-height:360px; background:#FAFAFA; border:1px solid var(--border-light); border-radius:8px;">
+    <div style="text-align:center; padding:40px 20px;">
+      <h2 style="font-size:16px; font-weight:600; color:var(--text-main); margin-bottom:6px;">${title}</h2>
+      <p class="secondary-text" style="font-size:12px; color:var(--text-muted);">${note}</p>${jump}
+    </div>
+  </div>`;
 }
 
-/** 将连续有效点段推入路径集合。 */
-function flushPointsRun(paths, run, kind) {
-  if (run.length >= 2) paths.push({ kind, points: run.slice() });
+/** 渲染角色轨道：每条轨道一条参考线，标签在该道左端；纵坐标与节点共用同一份布局。 */
+function renderRoleTracks(tracks) {
+  return tracks.map(/** 逐轨道生成参考线与标签。 */ (track) =>
+    `<div class="role-track-guide" style="top:${track.y}px"><span class="role-track-label">${escapeHtml(track.roleName)}</span></div>`).join('');
 }
 
-/** 构建并过滤仅连接范围内节点的折线集合。 */
-function buildGraphPaths(proj, x, y) {
-  if (proj.nodes.length <= 1) return [];
-  const lines = proj.graphLines || [];
-  const paths = [];
-  for (const line of lines) {
-    const kind = ['future', 'branch'].includes(line.type) ? line.type : '';
-    let currentRun = [];
-    for (const point of line.points.split(' ')) {
-      const [px, py] = point.split(',').map(/** 解析单点坐标 */ n => Number(n));
-      const node = findNodeByPoint(proj.nodes, px, py);
-      const inScope = node ? isNodeMatched(node) : false;
-      if (inScope) {
-        currentRun.push({ x: x(px), y: y(py) });
-      } else {
-        flushPointsRun(paths, currentRun, kind);
-        currentRun = [];
-      }
-    }
-    flushPointsRun(paths, currentRun, kind);
-  }
-  return paths;
+/** 把带坐标的连线生成为折线；线型只来自布局给出的 kind，不在渲染时改判。 */
+function renderGraphLines(lines) {
+  return lines.map(/** 逐条生成折线。 */ (line) =>
+    `<polyline points="${line.from.x},${line.from.y} ${line.to.x},${line.to.y}" class="graph-polyline ${line.kind}" />`).join('');
 }
 
-/** 渲染折线图主画布与图例；阶段标签、图例条目与提示见 graph-labels.js。 */
-function renderProcessGraph(proj, selectedNode, stages) {
-  const positions = proj.nodes.map(/** 读取节点预设坐标 */ n => n.graphPos || { x: 180, y: 185 });
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const p of positions) {
-    if (p.x < minX) minX = p.x;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y > maxY) maxY = p.y;
-  }
-  const width = Math.max(1000, Math.max(stages.length * 520, maxX + 380));
-  const x = /** X 轴水平线性映射 */ value => minX === maxX ? width / 2 : 160 + (value - minX) / (maxX - minX) * (width - 320);
-  const y = /** Y 轴垂直层高计算 */ value => 90 + value * 1.4;
-  const height = y(maxY) + 130;
-  const nodes = positions.map(/** 计算画布绝对点坐标 */ p => ({ x: x(p.x), y: y(p.y) }));
-  const paths = buildGraphPaths(proj, x, y);
-  const labels = placeProcessLabels(nodes, paths, { width, height });
-  const linesHtml = paths.map(/** 生成折线 SVG */ path => `<polyline points="${path.points.map(/** 格式化坐标对 */ p => `${p.x},${p.y}`).join(' ')}" class="graph-polyline ${path.kind}" />`).join('');
-  const stageLabels = renderStageLabels(stages, proj, { x, minX, width });
-
-  const nodeElements = [];
-  for (let i = 0; i < proj.nodes.length; i += 1) {
-    const pos = { left: nodes[i].x / width * 100, top: nodes[i].y, labelLeft: labels[i].x / width * 100, labelTop: labels[i].y };
-    nodeElements.push(renderProcessNode(proj.nodes[i], selectedNode, pos));
-  }
-
-  const roleTracks = [];
-  const seenRoles = new Set();
-  for (const n of proj.nodes) {
-    if (!seenRoles.has(n.role)) {
-      seenRoles.add(n.role);
-      roleTracks.push(`<div class="role-track-guide" style="top:${y(n.graphPos?.y || 185)}px"><span class="role-track-label">${escapeHtml(n.roleName)}</span></div>`);
-    }
-  }
+/** 渲染折线图主画布与图例；列、轨道、连线与画布尺寸都取自按当前筛选算出的布局。 */
+function renderProcessGraph(proj, selectedNode) {
+  const layout = c02BuildProcessLayout(proj);
+  if (layout.nodes.length === 0) return renderEmptyProcessGraph(layout);
+  const width = layout.canvas.width;
+  const height = layout.canvas.height;
+  const linesHtml = renderGraphLines(layout.orderLines.concat(layout.dependencyLines));
+  const nodeElements = layout.nodes.map(/** 逐节点落点。 */ (node) =>
+    renderProcessNode(node, selectedNode, node.graphPos));
 
   return `<div class="linegraph-container" id="linegraph-scroll-container" tabindex="0" aria-label="任务流转图，可横向滚动">
     <div class="linegraph-canvas" style="min-width:${width}px;height:${height}px">
-      ${stageLabels}
-      ${roleTracks.join('')}
+      ${renderStageLabels(layout.columns)}
+      ${renderRoleTracks(layout.tracks)}
       <svg class="linegraph-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${linesHtml}</svg>
       ${nodeElements.join('')}
     </div>
   </div>
   <div class="linegraph-legend-bar secondary-text" aria-label="图例">
-    ${processLegendItems(paths)}
+    ${processLegendItems(layout)}
     <span>✓ 已验收</span><span>✓ 完成待验收</span><span>▶ 进行中</span><span>○ 未开始</span>
-  </div>${processStageNotice(proj)}`;
+  </div>${processLineStats(layout)}${processStageNotice(layout)}`;
 }
 
-/** 射线求交检验折线线段是否碰撞特定矩形遮挡框。 */
-function processSegmentHitsBox(a, b, box) {
-  let start = 0;
-  let end = 1;
-  for (const axis of ['x', 'y']) {
-    const delta = b[axis] - a[axis];
-    const low = box[axis];
-    const high = low + (axis === 'x' ? box.width : box.height);
-    if (delta === 0) {
-      if (a[axis] < low || a[axis] > high) return false;
-      continue;
-    }
-    const near = (low - a[axis]) / delta;
-    const far = (high - a[axis]) / delta;
-    start = Math.max(start, Math.min(near, far));
-    end = Math.min(end, Math.max(near, far));
-    if (start > end) return false;
-  }
-  return true;
-}
-
-/** 检查矩形是否超出可用画布安全边界。 */
-function isBoxOutOfBounds(box, bounds) {
-  return box.x < 8 || box.x + box.width > bounds.width - 8 || box.y < 45 || box.y + box.height > bounds.height;
-}
-
-/** 检查测试候选矩形是否与既有元素或折线相撞。 */
-function isBoxColliding(box, bounds, occupied, segments) {
-  if (isBoxOutOfBounds(box, bounds)) return true;
-  for (const other of occupied) {
-    if (box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y) return true;
-  }
-  for (const [a, b] of segments) {
-    if (processSegmentHitsBox(a, b, box)) return true;
-  }
-  return false;
-}
-
-/** 生成节点周边的所有备选摆放坐标组合（圆点严格居于标题正上方/正下方，零横向漂移）。 */
-function generateLabelCandidates(node) {
-  const candidates = [];
-  for (const gap of [22, -75, 36, -88, -120, 50, -105, 68]) {
-    candidates.push({ x: node.x, y: node.y + gap });
-  }
-  return candidates;
-}
-
-/** 搜索单节点周边的合适标签摆放坐标。 */
-function searchNodeLabelSlot(node, bounds, occupied, segments) {
-  const candidates = generateLabelCandidates(node);
-  for (const candidate of candidates) {
-    const box = { x: candidate.x - 100, y: candidate.y - 6, width: 200, height: 50 };
-    if (!isBoxColliding(box, bounds, occupied, segments)) return candidate;
-  }
-  return null;
-}
-
-/** 为所有节点计算无遮挡的文本卡片落点坐标。 */
-function placeProcessLabels(nodes, paths, bounds) {
-  const occupied = [];
-  for (const p of nodes) {
-    occupied.push({ x: p.x - 18, y: p.y - 18, width: 36, height: 36 });
-    occupied.push({ x: 0, y: p.y - 14, width: 100, height: 28 });
-  }
-  const segments = [];
-  for (const path of paths) {
-    for (let i = 1; i < path.points.length; i += 1) {
-      segments.push([path.points[i - 1], path.points[i]]);
-    }
-  }
-  const result = [];
-  for (const node of nodes) {
-    const chosen = searchNodeLabelSlot(node, bounds, occupied, segments);
-    if (!chosen) throw new Error('节点标签没有可用空白位置');
-    occupied.push({ x: chosen.x - 100, y: chosen.y - 6, width: 200, height: 50 });
-    result.push(chosen);
-  }
-  return result;
-}
-
-/** 寻找标题最佳断句索引（优先中文标点、空格或连词）。 */
-function findTitleSplitIndex(title) {
-  if (title.includes('：')) return title.indexOf('：') + 1;
-  if (title.includes('、')) {
-    const commas = [...title.matchAll(/、/g)].map(/** 获取索引 */ m => m.index);
-    const mid = title.length / 2;
-    commas.sort(/** 靠近中点优先 */ (a, b) => Math.abs(a - mid) - Math.abs(b - mid));
-    return commas[0] + 1;
-  }
-  if (title.includes(' ')) {
-    const spaces = [...title.matchAll(/ /g)].map(/** 获取索引 */ m => m.index).filter(/** 排除边缘 */ i => i >= 4 && i <= title.length - 4);
-    if (spaces.length > 0) {
-      const mid = title.length / 2;
-      spaces.sort(/** 靠近中点优先 */ (a, b) => Math.abs(a - mid) - Math.abs(b - mid));
-      return spaces[0];
-    }
-  }
-  const conns = [...title.matchAll(/与|和|及/g)].map(/** 获取索引 */ m => m.index).filter(/** 排除边缘 */ i => i >= 4 && i <= title.length - 4);
-  if (conns.length > 0) {
-    const mid = title.length / 2;
-    conns.sort(/** 靠近中点优先 */ (a, b) => Math.abs(a - mid) - Math.abs(b - mid));
-    return conns[0];
-  }
-  return Math.round(title.length / 2);
-}
-
-/** 格式化折线图节点卡片标题文本（按标点或词义边界折行，防单字掉落，单行放得下则单行）。 */
-function formatProcessNodeTitleHtml(title) {
-  if (title.length <= 15) {
-    return `<span style="white-space:nowrap;">${escapeHtml(title)}</span>`;
-  }
-  const splitIdx = findTitleSplitIndex(title);
-  const line1 = title.slice(0, splitIdx).trim();
-  const line2 = title.slice(splitIdx).trim();
-  return `<span style="white-space:nowrap;">${escapeHtml(line1)}</span><br><span style="white-space:nowrap;">${escapeHtml(line2)}</span>`;
-}
-
-/** 渲染单个图节点圆点与浮动工序名称卡片。 */
+/** 渲染单个图节点圆点与工序卡片；卡片写「任务名 · 阶段序号」，坐标与连线同取一份布局。 */
 function renderProcessNode(node, selectedNode, position) {
-  const matched = isNodeMatched(node);
-  if (!matched) return '';
   const selected = node.id === selectedNode?.id;
   const label = nodeStatus(node);
   // 圆点只放图形符号；状态词未登记时用中性点，避免印成别的状态。
   const dotLabel = /^[✓▶✕?○]/.test(label) ? label.slice(0, 1) : '·';
-  const titleHtml = formatProcessNodeTitleHtml(node.title);
+  const cardText = node.cardText || node.title;
   return `<button class="line-node-dot ${selected ? 'selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
-      style="left:${position.left}%;top:${position.top}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      style="left:${position.x}px;top:${position.y}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
       aria-label="查看${escapeHtml(node.title)}">${dotLabel}</button>
     <button class="line-node-card ${selected ? 'selected' : ''}" id="line-card-${escapeHtml(node.id)}"
-      style="left:${position.labelLeft}%;top:${position.labelTop}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      style="left:${position.x}px;top:${position.y + 22}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
-      title="${escapeHtml(node.title)} · ${label}">
-      <span class="process-node-title">${titleHtml}</span>
+      title="${escapeHtml(node.title)} · ${label} · ${escapeHtml(cardText)}">
+      <span class="process-node-title">${escapeHtml(cardText)}</span>
     </button>`;
 }
 
