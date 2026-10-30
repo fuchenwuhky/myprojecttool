@@ -1,24 +1,16 @@
 /**
  * C02 主进程答复窗口页面控制器
  * 只通过 window.myprojecttoolAnswer 读取上下文、待答复列表与详情并提交答复；
- * 页面拿不到主进程身份，动作与参数由主进程重新取用，本地不把失败显示成成功。
+ * 页面拿不到主进程身份，动作与参数由主进程重新取用。提交被拒或冲突时保留表单与本地草稿，
+ * 把草稿和已存答复分开显示，不自动写入，也不把失败显示成成功。
  */
-
-/** 答复正文的字节上限；只用于提前提示，最终以服务端校验为准。 */
-const ANSWER_BYTE_LIMIT = 16 * 1024;
 
 /** 底部提示条的默认说明；读取成功后回到这句，不把上一次的冲突或错误留在画面上。 */
 const DEFAULT_NOTICE = '答复由主进程可信入口写入；本窗口只读取真实服务记录。';
 
-/** 服务状态到中文标签；未列出的状态原样显示，不猜测。 */
-const STATUS_LABELS = {
-  open: '待答复', answered: '已答复', received: '已回传', acknowledged: '已收到', 'in-progress': '执行中',
-  'result-succeeded': '结果已声明·成功', 'result-failed': '结果已声明·失败', 'result-unknown': '结果未知',
-  expired: '已过期', revoked: '已撤回'
-};
-
-/** 页面状态：上下文、列表分页、当前详情与两个进行中标记。 */
-const surface = { context: null, items: [], nextCursor: null, detail: null, selectedId: null, submitting: false };
+/** 页面状态：上下文、列表分页、当前详情、进行中标记与按问题编号保存的本地草稿。 */
+const surface = { context: null, items: [], nextCursor: null, detail: null, selectedId: null, submitting: false,
+  drafts: new Map() };
 
 /** 取答复桥；缺失返回 null，不用假实现代替。 */
 function bridge() {
@@ -31,36 +23,49 @@ function byId(id) {
   return document.getElementById(id);
 }
 
-/** 建元素并设置样式类与纯文本；不拼 HTML，不从服务文本执行任何东西。 */
-function node(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined && text !== null) element.textContent = String(text);
-  return element;
+/** 取主进程下发的输入上限；缺失时由规则模块逐项退回兜底值。 */
+function limitsOf() {
+  return C02AnswerForm.limitsOf(surface.context);
 }
 
-/** 清空容器并放入新的子节点列表。 */
-function fill(container, children) {
-  container.replaceChildren();
-  for (const child of children) container.append(child);
+/** 取某条问题保存的本地草稿；没有草稿返回 null。 */
+function draftOf(questionId) {
+  return surface.drafts.get(String(questionId)) || null;
 }
 
-/** 文字字段转显示值；缺失时用给定占位，不显示 undefined。 */
-function textOf(value, fallback) {
-  return typeof value === 'string' && value.length > 0 ? value : fallback;
+/** 记住表单当前内容；提交被拒或冲突后重读时用它恢复，不覆盖服务记录。 */
+function rememberDraft(form) {
+  const question = surface.detail ? surface.detail.question : null;
+  if (!question || !form) return;
+  surface.drafts.set(String(question.id), C02AnswerForm.snapshot(form, question.revision));
 }
 
-/** 服务状态的中文标签；未知状态原样显示。 */
-function statusText(status) {
-  return STATUS_LABELS[status] || textOf(status, '状态未登记');
+/** 丢掉某条问题的本地草稿；保存成功或用户主动放弃时调用。 */
+function forgetDraft(questionId) {
+  surface.drafts.delete(String(questionId));
 }
 
-/** ISO 时间转本地可读时间；空值显示未提供，不推测。 */
-function timeText(value) {
-  if (typeof value !== 'string' || value.length === 0) return '未提供';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('zh-CN', { hour12: false });
+/** 在表单内显示可改字段的说明，并把焦点移到该字段；字段不合法时不发送。 */
+function showFormError(form, problem) {
+  if (!form || !form.errorSlot) return;
+  form.errorSlot.textContent = problem.message;
+  form.errorSlot.hidden = false;
+  const control = form[problem.field];
+  if (control && typeof control.focus === 'function') control.focus();
+}
+
+/** 清掉上一次的字段说明与补救区；重新提交前调用，避免旧提示留在画面上。 */
+function clearFormError(form) {
+  if (!form || !form.errorSlot) return;
+  form.errorSlot.textContent = '';
+  form.errorSlot.hidden = true;
+  if (form.recovery) { fill(form.recovery, []); form.recovery.hidden = true; }
+}
+
+/** 提交进行中禁用或恢复两个按钮，避免重复提交。 */
+function toggleButtons(form, disabled) {
+  if (form.submitButton) form.submitButton.disabled = disabled;
+  if (form.cancelButton) form.cancelButton.disabled = disabled;
 }
 
 /** 显示底部提示条；tone 为空表示普通说明。 */
@@ -71,14 +76,12 @@ function notice(text, tone) {
   box.className = tone ? `notice ${tone}` : 'notice';
 }
 
-/** 在详情区显示状态卡片；给出问题编号时附带重新读取入口。 */
+/** 在详情区显示状态卡片并收起正文；给出问题编号时附带重新读取入口。 */
 function showState(kind, title, detail, retryId) {
   const card = byId('detail-state');
   const body = byId('detail-body');
   if (!card || !body) return;
-  const heading = node('span', 'state-title', title);
-  const text = node('span', 'state-detail', detail);
-  const children = [heading, text];
+  const children = [node('span', 'state-title', title), node('span', 'state-detail', detail)];
   if (typeof retryId === 'string') {
     const retry = node('button', 'btn', '重新读取这条问题');
     retry.type = 'button';
@@ -139,8 +142,7 @@ function renderList() {
   count.textContent = `${surface.items.length} 条`;
   listState.hidden = surface.items.length > 0;
   if (surface.items.length === 0) listState.textContent = '当前项目没有待答复的问题。';
-  const rows = surface.items.map(/** 逐条生成列表项。 */ (item) => buildListItem(item));
-  fill(list, rows);
+  fill(list, surface.items.map(/** 逐条生成列表项。 */ (item) => buildListItem(item)));
   more.hidden = surface.nextCursor === null;
 }
 
@@ -215,145 +217,51 @@ function applyDetail(data) {
   }
 }
 
-/** 建一行只读字段；值缺失时显示占位。 */
-function buildField(label, value) {
-  const row = node('div', 'field');
-  row.append(node('span', '', label));
-  row.append(node('span', 'field-value', textOf(value, '未登记')));
-  return row;
-}
-
-/** 建带标签的输入区，返回表单控件容器。 */
-function buildInput(labelText, control, hint) {
-  const wrapper = node('div', 'form-field');
-  wrapper.append(node('span', 'form-label', labelText));
-  wrapper.append(control);
-  if (hint) wrapper.append(node('span', 'form-hint', hint));
-  return wrapper;
-}
-
-/** 建答复表单：正文、范围、动作、依据与可选期限；动作默认带出问题里的待决定动作。 */
-function buildAnswerForm(question) {
-  const content = node('textarea');
-  content.rows = 5;
-  content.placeholder = '写清楚你的决定与边界。';
-  const scope = node('input', '');
-  scope.type = 'text';
-  scope.placeholder = '这项决定影响哪些范围，例如：本问题相关子项';
-  const action = node('input', '');
-  action.type = 'text';
-  action.value = textOf(question.action, '');
-  const basis = node('textarea');
-  basis.rows = 2;
-  basis.placeholder = '依据或已核对的事实；不要写口令、令牌或隐私正文。';
-  const deadline = node('input', '');
-  deadline.type = 'datetime-local';
-  content.dataset.answerField = 'content';
-  scope.dataset.answerField = 'scope';
-  action.dataset.answerField = 'action';
-  basis.dataset.answerField = 'basis';
-  deadline.dataset.answerField = 'deadline';
-  const counter = node('span', 'form-hint', `0 / ${ANSWER_BYTE_LIMIT} 字节`);
-  content.addEventListener('input', /** 实时统计正文字节数。 */ () => {
-    counter.textContent = `${new TextEncoder().encode(content.value).length} / ${ANSWER_BYTE_LIMIT} 字节`;
-  });
-  const form = node('div');
-  form.append(buildInput('答复正文（必填）', content, '按 UTF-8 字节计，超过上限整次拒绝。'));
-  form.append(buildInput('适用范围（必填）', scope));
-  form.append(buildInput('待决定动作（必填）', action));
-  form.append(buildInput('依据（必填）', basis));
-  form.append(buildInput('答复期限（可选）', deadline, '留空表示不设期限；非空时按本地时间换算为 UTC。'));
-  form.append(counter);
-  return { element: form, content, scope, action, basis, deadline, counter };
-}
-
-/** 渲染答复记录：正文、范围、动作、依据、期限与生效状态都只认服务返回。 */
-function buildDecisionBlock(decision) {
-  if (!decision) {
-    return node('p', 'state-detail', '服务里这条问题没有答复记录。');
+/** 渲染可答复表单：把上限与本地草稿交给视图，草稿在输入时持续记住。 */
+function renderAnswerForm(answer, question, draft) {
+  let form = null;
+  form = C02AnswerView.buildAnswerForm({ question, limits: limitsOf(), draft, onInput: /** 输入即记住草稿。 */ () => {
+    rememberDraft(form);
+  } });
+  answer.append(node('div', 'section-title', '答复'));
+  if (draft) {
+    answer.append(node('p', 'form-hint',
+      `已恢复本地草稿：基于第 ${String(draft.revision)} 版；本次提交前请核对内容与修订。`));
   }
-  const card = node('div', 'decision-card');
-  card.append(buildField('答复正文', decision.content));
-  card.append(buildField('适用范围', decision.scope));
-  card.append(buildField('待决定动作', decision.action));
-  card.append(buildField('依据', decision.basis));
-  card.append(buildField('答复期限', decision.deadline ? timeText(decision.deadline) : '未设期限'));
-  card.append(buildField('答复入口', decision.decidedBy));
-  card.append(buildField('答复时间', timeText(decision.createdAt)));
-  card.append(buildField('当前是否生效', decision.effective === false ? '已过期或不再生效' : '生效'));
-  return card;
+  answer.append(form.element);
+  answer.append(C02AnswerView.buildFormActions(form, {
+    onSubmit: /** 按表单内容提交答复。 */ () => { void submitAnswer(form); },
+    onCancel: /** 取消不提交，直接关闭窗口。 */ () => { window.close(); }
+  }));
 }
 
-/** 建详情头部：问题正文、来源与节点、状态徽标。 */
-function buildDetailHead(question) {
-  const head = node('div', 'detail-head');
-  const titles = node('div');
-  titles.append(node('h2', '', textOf(question.question, '未登记问题正文')));
-  titles.append(node('p', 'muted', `${textOf(question.sourceId, '来源未登记')} · 节点 ${textOf(question.nodeId, '未登记')}`));
-  head.append(titles, node('span', `chip ${question.status === 'open' ? 'open' : 'answered'}`, statusText(question.status)));
-  return head;
+/** 渲染已存答复；本地还有草稿时单独成卡，写明两边的修订号并可放弃。 */
+function renderDecision(answer, question, decision, draft) {
+  answer.append(node('div', 'section-title', '答复记录'));
+  answer.append(C02AnswerView.buildDecisionBlock(decision));
+  if (question.status === 'expired') answer.append(node('p', 'state-detail', '这条问题已过期，不能答复。'));
+  if (draft) {
+    answer.append(C02AnswerView.buildDraftCard(draft, question, /** 放弃草稿只清本地内容。 */ () => {
+      forgetDraft(question.id);
+      renderDetail();
+    }));
+  }
 }
 
-/** 建只读元信息区：编号、任务、修订、对象版本、期限、提出时间与回传条数。 */
-function buildDetailMeta(question, receipts) {
-  const meta = node('div', 'section');
-  meta.append(buildField('问题编号', question.id));
-  meta.append(buildField('任务', question.taskId));
-  meta.append(buildField('修订', `第 ${String(question.revision)} 版`));
-  meta.append(buildField('对象版本', question.objectVersion));
-  meta.append(buildField('有效期限', question.validUntil ? timeText(question.validUntil) : '未设期限'));
-  meta.append(buildField('提出问题时间', timeText(question.createdAt)));
-  meta.append(buildField('回传记录', `${receipts.length} 条`));
-  return meta;
-}
-
-/** 建背景区：只用服务给出的待决定动作、影响与建议。 */
-function buildDetailBackground(question) {
-  const background = node('div', 'section');
-  background.append(node('div', 'section-title', '背景'));
-  background.append(buildField('待决定动作', question.action));
-  background.append(buildField('不决定的影响', question.impact));
-  background.append(buildField('建议方案', question.suggestion));
-  return background;
-}
-
-/** 渲染问题详情主面板：头部、字段、正文、背景，以及答复表单或已有答复记录。 */
+/** 渲染问题详情主面板：头部、字段、背景，以及答复表单或已有答复记录。 */
 function renderDetail() {
   const card = byId('detail-state');
   const body = byId('detail-body');
   if (!card || !body || !surface.detail) return;
   const { question, decision, receipts } = surface.detail;
+  const draft = draftOf(question.id);
   const answer = node('div', 'section');
-  fill(body, [buildDetailHead(question), buildDetailMeta(question, receipts), buildDetailBackground(question), answer]);
-  if (question.status === 'open') {
-    const form = buildAnswerForm(question);
-    answer.append(node('div', 'section-title', '答复'));
-    answer.append(form.element);
-    answer.append(buildFormActions(form));
-  } else {
-    answer.append(node('div', 'section-title', '答复记录'));
-    answer.append(buildDecisionBlock(decision));
-    if (question.status === 'expired') answer.append(node('p', 'state-detail', '这条问题已过期，不能答复。'));
-  }
+  fill(body, [C02AnswerView.buildDetailHead(question), C02AnswerView.buildDetailMeta(question, receipts),
+    C02AnswerView.buildDetailBackground(question), answer]);
+  if (question.status === 'open') renderAnswerForm(answer, question, draft);
+  else renderDecision(answer, question, decision, draft);
   card.hidden = true;
   body.hidden = false;
-}
-
-/** 建表单按钮区：提交与取消；取消只关闭窗口，不写入任何答复。 */
-function buildFormActions(form) {
-  const actions = node('div', 'form-actions');
-  const cancel = node('button', 'btn', '取消');
-  cancel.type = 'button';
-  cancel.dataset.answerAction = 'cancel';
-  cancel.addEventListener('click', /** 取消不提交，直接关闭窗口。 */ () => { window.close(); });
-  const submit = node('button', 'btn btn-primary', '提交答复');
-  submit.type = 'button';
-  submit.dataset.answerAction = 'submit';
-  submit.addEventListener('click', /** 按表单内容提交答复。 */ () => { void submitAnswer(form); });
-  form.submitButton = submit;
-  form.cancelButton = cancel;
-  actions.append(cancel, submit);
-  return actions;
 }
 
 /** 读取表单值；期限留空为 null，格式不合法为 undefined，由校验统一拒绝。 */
@@ -368,70 +276,76 @@ function readForm(form) {
     action: form.action.value.trim(), basis: form.basis.value.trim(), deadline };
 }
 
-/** 校验表单：四段正文必填、期限合法、正文不超过字节上限；返回问题说明或 null。 */
-function validateForm(values) {
-  if (!values.content) return '答复正文不能为空。';
-  if (!values.scope) return '适用范围不能为空。';
-  if (!values.action) return '待决定动作不能为空。';
-  if (!values.basis) return '依据不能为空。';
-  if (values.deadline === undefined) return '答复期限格式不合法，请重新选择。';
-  const bytes = new TextEncoder().encode(values.content).length;
-  if (bytes > ANSWER_BYTE_LIMIT) return `答复正文 ${bytes} 字节，超过 ${ANSWER_BYTE_LIMIT} 字节上限。`;
-  return null;
-}
-
-/** 提交答复：把已读取的修订与对象版本原样报出，结果按编号分状态显示。 */
+/** 提交答复：先按主进程上限拦下可改的问题，再按已读取的修订与对象版本原样报出。 */
 async function submitAnswer(form) {
   const api = bridge();
   const question = surface.detail ? surface.detail.question : null;
   if (!api || !question || surface.submitting) return;
   const values = readForm(form);
-  const problem = validateForm(values);
-  if (problem !== null) { notice(problem, 'error'); return; }
+  const problem = C02AnswerForm.validate(values, limitsOf());
+  if (problem !== null) { showFormError(form, problem); notice(problem.message, 'error'); return; }
+  clearFormError(form);
+  rememberDraft(form);
   surface.submitting = true;
-  if (form.submitButton) form.submitButton.disabled = true;
-  if (form.cancelButton) form.cancelButton.disabled = true;
+  toggleButtons(form, true);
   notice('正在提交答复…', '');
   const result = await api.submitAnswer({ questionId: question.id, revision: question.revision,
     objectVersion: question.objectVersion, content: values.content, scope: values.scope,
     action: values.action, basis: values.basis, deadline: values.deadline });
   surface.submitting = false;
-  if (form.submitButton) form.submitButton.disabled = false;
-  if (form.cancelButton) form.cancelButton.disabled = false;
-  applySubmitResult(result);
+  toggleButtons(form, false);
+  applySubmitResult(result, form);
 }
 
-/** 保存成功：用服务返回的问题与答复重绘，再重读列表。 */
+/** 保存成功：丢掉已写入的草稿，用服务返回的问题与答复重绘，再重读列表。 */
 function applySaved(result) {
   const data = result.data || {};
-  if (data.question) surface.detail = { question: data.question, decision: data.decision || null, receipts: [] };
+  if (data.question) {
+    forgetDraft(data.question.id);
+    surface.detail = { question: data.question, decision: data.decision || null, receipts: [] };
+  }
   renderDetail();
   notice(`答复已保存：第 ${String(result.revision)} 版。`, 'ok');
   void loadList();
 }
 
-/** 冲突说明：本次没有覆盖任何内容，要求先重新读取并核对差异。 */
-function applyConflict() {
-  notice('冲突：这条问题在你提交前已被改动，本次没有覆盖任何内容。', 'error');
-  showState('conflict', '冲突：修订不是当前修订',
-    '问题已被答复或改动；请先重新读取，核对差异后再决定是否重新提交。', surface.selectedId || undefined);
+/** 冲突说明：本次没有覆盖任何内容，草稿留在表单里，另给重新读取入口。 */
+function applyConflict(form) {
+  const message = '冲突：这条问题在你提交前已被改动，本次没有覆盖任何内容；草稿仍保留在下方。';
+  notice(message, 'error');
+  showFormError(form, { field: '', message });
+  if (!form || !form.recovery) return;
+  const retry = node('button', 'btn', '读取当前答复并对比');
+  retry.type = 'button';
+  retry.dataset.answerAction = 'reload-conflict';
+  retry.addEventListener('click', /** 重新读取后把已存答复与本地草稿分开显示。 */ () => { void selectQuestion(surface.selectedId); });
+  fill(form.recovery, [retry]);
+  form.recovery.hidden = false;
 }
 
-/** 无权限说明：答复必须从主进程可信窗口发起。 */
-function applyDenied() {
-  notice('无权限：本次没有写入答复。', 'error');
-  showState('denied', '无权限：当前窗口不能答复', '答复必须从主进程可信窗口发起。', surface.selectedId || undefined);
+/** 无权限说明：答复必须从主进程可信窗口发起，本次草稿仍留在表单里。 */
+function applyDenied(form) {
+  const message = '无权限：本次没有写入答复；草稿仍保留在下方。';
+  notice(message, 'error');
+  showFormError(form, { field: '', message });
+}
+
+/** 普通失败：照录服务给出的编号与原因，表单与草稿保持可改。 */
+function failSubmit(form, headline, detail) {
+  const message = detail ? `${headline}（${detail}）草稿仍保留在表单里，可直接修改后重新提交。`
+    : `${headline}草稿仍保留在表单里，可直接修改后重新提交。`;
+  notice(message, 'error');
+  showFormError(form, { field: '', message });
 }
 
 /** 按提交结果更新界面：成功、冲突、无权限、未接通与普通失败各自说明。 */
-function applySubmitResult(result) {
-  if (!result) { notice('未接通：没有取得已确认结果。', 'error'); return; }
+function applySubmitResult(result, form) {
+  if (!result) { failSubmit(form, '未接通：没有取得已确认结果。', ''); return; }
   if (result.ok === true) { applySaved(result); return; }
-  if (result.error === 'CONFLICT_VERSION') { applyConflict(); return; }
-  if (result.error === 'PERMISSION_DENIED') { applyDenied(); return; }
+  if (result.error === 'CONFLICT_VERSION') { applyConflict(form); return; }
+  if (result.error === 'PERMISSION_DENIED') { applyDenied(form); return; }
   const code = textOf(result.error, '未知错误');
-  notice(`答复没有保存：${code}。`, 'error');
-  showState('error', '答复没有保存', `${textOf(result.message, '服务没有返回原因')}（${code}）`, surface.selectedId || undefined);
+  failSubmit(form, `答复没有保存：${code}。`, textOf(result.message, ''));
 }
 
 /** 显示上下文行：项目名与编号；项目名读不到时如实说明。 */
@@ -462,7 +376,7 @@ async function boot() {
   return loadList();
 }
 
-/** 重新读取：清掉旧详情后重走上下文、列表与详情；窗口禁止页面导航，所以不用刷新地址。 */
+/** 重新读取：清掉旧详情后重走上下文、列表与详情；本地草稿按问题编号保留。 */
 async function reloadWindow() {
   surface.detail = null;
   const ok = await boot();

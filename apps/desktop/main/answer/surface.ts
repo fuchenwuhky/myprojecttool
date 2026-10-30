@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { isRecord } from "../../../../packages/contracts/common/protocol.js";
 import { failure, success, type OperationResult } from "../../../../packages/contracts/common/result.js";
 import { MAIN_CAPABILITIES } from "../../../../packages/contracts/identity/capabilities.js";
-import { ANSWER_OPEN_CHANNEL, ANSWER_SAVED_CHANNEL, ANSWER_SURFACE_CHANNEL,
+import { ANSWER_LIMITS, ANSWER_OPEN_CHANNEL, ANSWER_SAVED_CHANNEL, ANSWER_SURFACE_CHANNEL,
   type AnswerSurfaceContext, type AnswerSurfaceOpened } from "../../../../packages/contracts/question/answer-surface.js";
 import { callerEvidenceFor } from "../bridge/caller-evidence.js";
 import { isTrustedCaller } from "../bridge/router.js";
@@ -80,7 +80,7 @@ export async function openAnswerSurface(service: ServiceInvoker, input: unknown)
   const params = readOpenParams(input);
   if (params === null) return { opened: false, reason: "缺少项目编号或参数不合法" };
   const projectName = await readProjectName(service, params.projectId);
-  surfaceContext = { projectId: params.projectId, projectName, questionId: params.questionId };
+  surfaceContext = { projectId: params.projectId, projectName, questionId: params.questionId, limits: ANSWER_LIMITS };
   if (!showSurface()) return { opened: false, reason: "答复窗口没有建立" };
   return { opened: true, reason: projectName === null ? "已打开答复窗口；项目名未能读取" : "已打开答复窗口" };
 }

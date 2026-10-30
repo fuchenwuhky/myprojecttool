@@ -14,11 +14,23 @@ export const ANSWER_OPEN_CHANNEL = "c02:open-answer";
 /** 答复完成后主进程通知诊断窗口刷新所用的通道名；只带问题编号，不带正文。 */
 export const ANSWER_SAVED_CHANNEL = "c02:answer-saved";
 
-/** 答复窗口的只读上下文：项目与初始问题都由主进程在打开时写入。 */
+/** 答复四段正文的输入上限；正文按 UTF-8 字节计，其余两段按字符计。 */
+export interface AnswerSurfaceLimits {
+  readonly contentBytes: number;
+  readonly scope: number;
+  readonly action: number;
+  readonly basis: number;
+}
+
+/** 当前生效的输入上限；与服务端 question.answer 的校验同源，页面只用于提前提示。 */
+export const ANSWER_LIMITS: AnswerSurfaceLimits = { contentBytes: 16384, scope: 300, action: 100, basis: 2000 };
+
+/** 答复窗口的只读上下文：项目、初始问题与输入上限都由主进程在打开时写入。 */
 export interface AnswerSurfaceContext {
   readonly projectId: string;
   readonly projectName: string | null;
   readonly questionId: string | null;
+  readonly limits: AnswerSurfaceLimits;
 }
 
 /** 答复窗口可以发起的四种动作；参数由主进程按动作白名单重新取用。 */

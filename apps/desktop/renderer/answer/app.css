@@ -268,6 +268,37 @@ input:focus, textarea:focus { outline: 2px solid var(--accent-weak); border-colo
   background: var(--bg-subtle);
 }
 
+.form-error {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--error);
+  border-radius: var(--radius);
+  background: var(--error-weak);
+  color: var(--error);
+  font-size: 12px;
+}
+
+.form-recovery { margin-top: 8px; }
+
+.draft-card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.draft-title {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.draft-card .form-hint { margin-bottom: 6px; }
+
+.draft-card .btn { margin-top: 8px; }
+
 .surface-foot {
   padding: 10px 22px 14px;
   border-top: 1px solid var(--border);

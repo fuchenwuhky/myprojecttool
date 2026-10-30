@@ -5,7 +5,7 @@
  */
 import type { ErrorCode } from "../../../../packages/contracts/common/errors.js";
 import { isRecord, type Method } from "../../../../packages/contracts/common/protocol.js";
-import type { AnswerSurfaceRequest } from "../../../../packages/contracts/question/answer-surface.js";
+import { ANSWER_LIMITS, type AnswerSurfaceRequest } from "../../../../packages/contracts/question/answer-surface.js";
 
 /** 一次答复窗口请求对应的服务调用；项目已由主进程填入，不来自页面。 */
 export interface AnswerServiceCall {
@@ -72,10 +72,10 @@ function answerCall(params: Record<string, unknown>, projectId: string): AnswerC
   const questionId = text(params.questionId, 64);
   const revision = params.revision;
   const objectVersion = text(params.objectVersion, 100);
-  const content = text(params.content, 16384);
-  const scope = text(params.scope, 300);
-  const action = text(params.action, 100);
-  const basis = text(params.basis, 2000);
+  const content = text(params.content, ANSWER_LIMITS.contentBytes);
+  const scope = text(params.scope, ANSWER_LIMITS.scope);
+  const action = text(params.action, ANSWER_LIMITS.action);
+  const basis = text(params.basis, ANSWER_LIMITS.basis);
   const deadline = optional(params.deadline, 40);
   if (questionId === null || objectVersion === null || content === null || scope === null
     || action === null || basis === null || deadline === undefined) return { ok: false, error: "INVALID_INPUT" };
