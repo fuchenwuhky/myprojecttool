@@ -67,3 +67,29 @@ test("提交按游标分页且游标绑定分支，超过上限拒绝", /** 验�
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("提交带出真实父提交编号：根为空数组、线性一父、合并两父", /** 验证 %P 解析按提交原样给出完整父编号，不用空数组冒充未知。 */ () => {
+  const root = fixture();
+  try {
+    const current = execFileSync("git", ["-C", root, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8", windowsHide: true }).trim();
+    execFileSync("git", ["-C", root, "commit", "-q", "--allow-empty", "-m", "线性一"], { windowsHide: true });
+    execFileSync("git", ["-C", root, "checkout", "-q", "-b", "side"], { windowsHide: true });
+    execFileSync("git", ["-C", root, "commit", "-q", "--allow-empty", "-m", "旁支"], { windowsHide: true });
+    execFileSync("git", ["-C", root, "checkout", "-q", current], { windowsHide: true });
+    execFileSync("git", ["-C", root, "commit", "-q", "--allow-empty", "-m", "主干"], { windowsHide: true });
+    execFileSync("git", ["-C", root, "merge", "-q", "--no-ff", "-m", "合并", "side"], { windowsHide: true });
+    const log = readGitLog(root, null, 10);
+    const bySubject = new Map(log.commits.map(/** 按提交说明索引。 */ (commit) => [commit.subject, commit]));
+    const merged = bySubject.get("合并");
+    const trunk = bySubject.get("主干");
+    const side = bySubject.get("旁支");
+    const rootCommit = bySubject.get("首次提交");
+    assert.ok(merged && trunk && side && rootCommit);
+    assert.deepEqual(merged.parents, [trunk.hash, side.hash]);
+    assert.deepEqual(trunk.parents, [bySubject.get("线性一")?.hash]);
+    assert.deepEqual(rootCommit.parents, []);
+    assert.ok(log.commits.every(/** 父编号是完整四十位十六进制。 */ (commit) => (commit.parents ?? ["x"]).every(/** 逐条核对。 */ (hash) => /^[0-9a-f]{40}$/.test(hash))));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

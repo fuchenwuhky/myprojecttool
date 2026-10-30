@@ -107,26 +107,7 @@ function buildGraphPaths(proj, x, y) {
   return paths;
 }
 
-/** 渲染工序阶段列标签集合。 */
-function renderStageLabels(stages, proj, layout) {
-  const { x, minX, width } = layout;
-  const labels = [];
-  for (let index = 0; index < stages.length; index += 1) {
-    const stage = stages[index];
-    const sNodes = proj.nodes.filter(/** 匹配阶段工序 */ n => stage.nodeIds.includes(n.id));
-    let left = 20;
-    if (sNodes.length > 0) {
-      let minNodeX = Infinity;
-      for (const n of sNodes) minNodeX = Math.min(minNodeX, x(n.graphPos?.x || minX));
-      left = Math.max(16, minNodeX - 24);
-    }
-    const cleanName = stage.name.replace(/^阶段\s*[^:：]+[:：]\s*/, '');
-    labels.push(`<div class="process-stage" style="left:${left / width * 100}%">${escapeHtml(cleanName)}</div>`);
-  }
-  return labels.join('');
-}
-
-/** 渲染折线图主画布与图例。 */
+/** 渲染折线图主画布与图例；阶段标签、图例条目与提示见 graph-labels.js。 */
 function renderProcessGraph(proj, selectedNode, stages) {
   const positions = proj.nodes.map(/** 读取节点预设坐标 */ n => n.graphPos || { x: 180, y: 185 });
   let minX = Infinity;
@@ -171,11 +152,9 @@ function renderProcessGraph(proj, selectedNode, stages) {
     </div>
   </div>
   <div class="linegraph-legend-bar secondary-text" aria-label="图例">
-    <span><i class="process-legend-line" aria-hidden="true"></i>已推进</span>
-    <span><i class="process-legend-line future" aria-hidden="true"></i>待推进</span>
-    <span><i class="process-legend-line branch" aria-hidden="true"></i>并行</span>
+    ${processLegendItems(paths)}
     <span>✓ 已验收</span><span>✓ 完成待验收</span><span>▶ 进行中</span><span>○ 未开始</span>
-  </div>`;
+  </div>${processStageNotice(proj)}`;
 }
 
 /** 射线求交检验折线线段是否碰撞特定矩形遮挡框。 */

@@ -12,6 +12,7 @@ import { captureScoped, scopedFailures, scopedReport } from './smoke/scoped-slic
 import { captureGitStates, gitStateFailures, gitStateReport } from './smoke/git-states.mjs';
 import { answerEntryEvidence } from './smoke/answer-entry.mjs';
 import { answerDraftEvidence } from './smoke/answer-draft.mjs';
+import { relationsEvidence } from './smoke/relations/graph-relations.mjs';
 
 const ROOT = resolve('apps/desktop/renderer/c02');
 
@@ -441,14 +442,15 @@ async function main() {
   const scan = await scanEntryEvidence(tools);
   const answerEntry = await answerEntryEvidence(tools);
   const answerDraft = await answerDraftEvidence();
+  const relations = await relationsEvidence(tools);
 
   const exportsMap = exportCheck(run.live.context);
   const badExports = VIEW_EXPORTS.filter(/** 找未导出函数。 */ (name) => !exportsMap[name]);
   const hits = demoHits(scenarios);
   const failures = collectFailures(scenarios, scoped).concat(scan.failures, answerEntry.failures, answerDraft.failures,
-    hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
+    relations.failures, hits.map(/** 标记示例残留。 */ (hit) => `demo:${hit}`));
   const loadErrors = run.empty.errors.concat(run.live.errors, run.offline.errors, run.failed.errors,
-    gitStates.errors, scoped.errors, scan.errors, answerEntry.errors, answerDraft.errors);
+    gitStates.errors, scoped.errors, scan.errors, answerEntry.errors, answerDraft.errors, relations.errors);
   writeResult({
     scripts: [run.empty.scripts, run.live.scripts, run.offline.scripts, run.failed.scripts],
     loadErrors,
@@ -465,6 +467,7 @@ async function main() {
     scanEntry: scan.report,
     answerEntry: answerEntry.report,
     answerDraft: answerDraft.report,
+    relations: relations.report,
     demoHits: hits,
     failures
   });

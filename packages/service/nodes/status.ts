@@ -6,6 +6,7 @@
 import type { NodeStatus } from "../../contracts/report/status.js";
 import { nodeStatusOf } from "../review/status.js";
 import type { ServiceDatabase } from "../storage/database.js";
+import { readStageFacts, type NodeStageFact } from "./stages.js";
 import { readNodeDetail, readNodeTree, type NodeDetail, type TreeNode } from "./tree.js";
 
 /** 带状态的树条目；登记字段原样保留。 */
@@ -24,11 +25,12 @@ export function withTreeStatus(database: ServiceDatabase, projectId: string,
   return nodes.map(/** 逐个节点补齐状态。 */ (node) => ({ ...node, work: nodeStatusOf(database, projectId, node.id) }));
 }
 
-/** 读取整棵树并附状态；`.c01` 的问题清单原样返回。 */
+/** 读取整棵树并附状态与库内阶段事实；`.c01` 的问题清单原样返回，阶段事实一次批量取。 */
 export function treeWithStatus(database: ServiceDatabase, projectId: string, root: string):
-{ nodes: readonly TreeNodeStatus[]; issues: readonly string[] } {
+{ nodes: readonly TreeNodeStatus[]; issues: readonly string[]; stages: readonly NodeStageFact[] } {
   const tree = readNodeTree(root);
-  return { nodes: withTreeStatus(database, projectId, tree.nodes), issues: tree.issues };
+  return { nodes: withTreeStatus(database, projectId, tree.nodes), issues: tree.issues,
+    stages: readStageFacts(database, projectId) };
 }
 
 /** 读取单节点详情并附状态；节点不存在返回 null。 */

@@ -174,7 +174,7 @@ const LiveRows = {
     return row.slicesLoaded;
   },
 
-  /** 刷新节点切片：节点树、角色与任职共同决定节点行。 */
+  /** 刷新节点切片：节点树、角色与任职共同决定节点行；阶段列与顺序连线只取库内阶段事实。 */
   async refreshNodes() {
     const projectId = AppState.currentProjectId;
     const row = LiveRows.rowOf(projectId);
@@ -184,14 +184,7 @@ const LiveRows = {
     const roles = await LiveRows.fetchSlice('roles', [], /** 读角色列表。 */ async () => c02Unwrap(await bridge.listRoles({ projectId })));
     const assignments = await LiveRows.fetchSlice('assignments', [], /** 读任职列表。 */ async () => c02Unwrap(await bridge.listAssignments({ projectId })));
     const nodes = tree ? c02MapNodes(tree, c02ItemsOf(roles), c02ItemsOf(assignments)) : [];
-    row.nodes = nodes;
-    row.cycles = [{ id: 'cycle-current', name: row.currentCycle, period: '', status: 'in_progress', statusLabel: '进行中', stageIds: ['stage-all'] }];
-    row.stages = [{
-      id: 'stage-all', name: '全部工序', cycle: row.currentCycle, cycleId: 'cycle-current',
-      period: '', status: nodes.length > 0 ? 'in_progress' : 'pending',
-      statusLabel: nodes.length > 0 ? '进行中' : '未开始',
-      nodeIds: nodes.map(/** 取节点编号。 */ (node) => node.id)
-    }];
+    c02ApplyStageRows(row, nodes, tree);
     row.nodeDetails = {};
   },
 

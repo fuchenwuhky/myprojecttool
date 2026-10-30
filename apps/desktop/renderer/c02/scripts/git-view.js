@@ -70,6 +70,11 @@ function getGitParents(commit) {
   return Array.isArray(commit.parents) ? commit.parents : null;
 }
 
+/** 提交在图中的标识：优先完整 SHA，缺完整值退回短码；父子两端都按同一标识空间匹配。 */
+function gitGraphKey(commit) {
+  return commit.fullHash || commit.hash;
+}
+
 /** 输出当前关系来源说明；未知与示意分别披露，不声称真实仓库拓扑。 */
 function renderGitRelationNotice(commits) {
   let illustrative = false;
@@ -124,7 +129,7 @@ function renderGitCommitSummary(commit, graph) {
   </div>`;
 }
 
-/** 为已展示节点安排分支列及时间行；坐标只来自数字索引，不从数据拼样式。 */
+/** 为已展示节点安排分支列及时间行；坐标只来自数字索引，键用完整 SHA，父子按同一空间匹配。 */
 function getGitGraphLayout(commits) {
   const branches = getGitBranches(commits);
   const positions = new Map();
@@ -132,47 +137,55 @@ function getGitGraphLayout(commits) {
   const rowHeight = 104;
   for (const [index, commit] of commits.entries()) {
     const lane = branches.indexOf(String(commit.branch || '未提供分支'));
-    positions.set(commit.hash, { x: (lane + 0.5) * laneWidth, y: (index + 0.5) * rowHeight });
+    positions.set(gitGraphKey(commit), { x: (lane + 0.5) * laneWidth, y: (index + 0.5) * rowHeight });
   }
   return { branches, positions, laneWidth, rowHeight, width: Math.max(1, branches.length) * laneWidth, height: commits.length * rowHeight };
 }
 
-/** 仅对显式父关系且双端可见的边生成曲线；第二前序用虚线区分合并。 */
+/** 仅对显式父关系且双端可见的边生成曲线；第二前序用虚线区分合并，窗口外父提交只计数不连线。 */
 function renderGitGraphEdges(commits, layout) {
   let edges = '';
+  let outside = 0;
   for (const commit of commits) {
-    const from = layout.positions.get(commit.hash);
+    const from = layout.positions.get(gitGraphKey(commit));
     for (const [index, hash] of (getGitParents(commit) || []).entries()) {
       const to = layout.positions.get(hash);
-      if (!to || hash === commit.hash) continue;
+      if (!to) {
+        outside += 1;
+        continue;
+      }
+      if (hash === gitGraphKey(commit)) continue;
       const middle = (from.y + to.y) / 2;
       edges += `<path class="git-edge ${index > 0 ? 'git-edge-merge' : ''}" d="M ${from.x} ${from.y} C ${from.x} ${middle}, ${to.x} ${middle}, ${to.x} ${to.y}" />`;
     }
   }
-  return edges;
+  return { html: edges, outside };
 }
 
-/** 生成线型与节点图例；关系来源用短标识和悬停文字披露。 */
-function renderGitGraphLegend(commits) {
+/** 生成线型与节点图例；关系来源、窗口外父提交条数与未知父关系都如实披露。 */
+function renderGitGraphLegend(commits, outside) {
+  const outsideHtml = outside > 0
+    ? `<span class="git-outside-parents" title="父提交不在已加载的提交窗口内，不猜测、不连线。">窗口外父提交 ${outside} 条未连线</span>` : '';
   return `<div class="git-legend" id="git-graph-legend" role="group" aria-label="图例">
     <span>新 → 旧</span>
     <span><i class="git-legend-node" aria-hidden="true"></i>提交</span>
     <span><i class="git-legend-node git-legend-node-merge" aria-hidden="true"></i>合并</span>
     <span><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><path class="git-legend-line" d="M 0 7 H 28" /></svg>前序</span>
     <span><svg viewBox="0 0 28 14" aria-hidden="true" focusable="false"><path class="git-legend-line git-legend-line-merge" d="M 0 7 H 28" /></svg>合并前序</span>
-    ${renderGitRelationNotice(commits)}
+    ${renderGitRelationNotice(commits)}${outsideHtml}
   </div>`;
 }
 
 /** 生成分支列标题、节点按钮与同行摘要；窄屏只横滚，纵向随页面展开。 */
 function renderGitGraph(commits) {
   const layout = getGitGraphLayout(commits);
+  const edges = renderGitGraphEdges(commits, layout);
   let headers = '';
   let nodes = '';
   let summaries = '';
   for (const branch of layout.branches) headers += `<div class="git-lane-label">${escapeHtml(branch)}</div>`;
   for (const commit of commits) {
-    const pos = layout.positions.get(commit.hash);
+    const pos = layout.positions.get(gitGraphKey(commit));
     const selected = commit.hash === AppState.gitSelectedHash;
     const merge = (getGitParents(commit) || []).length > 1;
     nodes += `<button type="button" class="git-node ${merge ? 'git-node-merge' : ''}" style="left:${pos.x - 18}px;top:${pos.y - 18}px"
@@ -180,7 +193,7 @@ function renderGitGraph(commits) {
       aria-label="${merge ? '合并示意，' : ''}查看提交 ${escapeHtml(commit.hash)} 的完整详情" title="${escapeHtml(commit.message)}"></button>`;
     summaries += renderGitCommitSummary(commit, true);
   }
-  return `${renderGitGraphLegend(commits)}
+  return `${renderGitGraphLegend(commits, edges.outside)}
     <div class="git-graph-scroll" tabindex="0" role="region" aria-label="分支提交节点图" aria-describedby="git-graph-legend">
       <div class="git-graph-canvas" style="--git-graph-width:${layout.width}px;--git-lane-width:${layout.laneWidth}px;--git-row-height:${layout.rowHeight}px">
         <div class="git-graph-head">
@@ -188,7 +201,7 @@ function renderGitGraph(commits) {
         </div>
         <div class="git-graph-body">
           <div class="git-node-plane" style="height:${layout.height}px">
-            <svg width="${layout.width}" height="${layout.height}" aria-hidden="true" focusable="false">${renderGitGraphEdges(commits, layout)}</svg>${nodes}
+            <svg width="${layout.width}" height="${layout.height}" aria-hidden="true" focusable="false">${edges.html}</svg>${nodes}
           </div>
           <div>${summaries}</div>
         </div>

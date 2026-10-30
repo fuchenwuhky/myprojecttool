@@ -7,12 +7,13 @@ import { execFileSync } from "node:child_process";
 import { decodeBoundCursor, encodeBoundCursor } from "../../contracts/common/paging/cursor.js";
 import { fail } from "../../contracts/common/result.js";
 
-/** 单条提交。 */
+/** 单条提交；parents 为 git 输出的完整父提交编号，空数组表示 git 明确给出根提交，null 表示未取得。 */
 export interface GitCommit {
   readonly hash: string;
   readonly author: string;
   readonly committedAt: string;
   readonly subject: string;
+  readonly parents: readonly string[] | null;
 }
 
 /** 仓库读取结果；nextCursor 为空表示已到最后一页。 */
@@ -61,6 +62,12 @@ function allHashes(root: string, target: string): readonly string[] | null {
   return raw.split("\n").map(/** 去掉空白。 */ (line) => line.trim()).filter(/** 跳过空行。 */ (line) => line.length > 0);
 }
 
+/** 把 git 的 `%P` 字段拆成完整父提交编号；字段缺失返回 null 表示未知，空字段返回空数组表示 git 给出的根提交。 */
+function readParents(field: string | undefined): readonly string[] | null {
+  if (field === undefined) return null;
+  return field.split(" ").map(/** 去掉空白。 */ (hash) => hash.trim()).filter(/** 跳过空项。 */ (hash) => hash.length > 0);
+}
+
 /** 读取一页提交；after 为上一页最后一条提交编号，下一页从它更旧的一条继续。 */
 function readCommits(root: string, target: string, paging: { readonly limit: number; readonly after: string | null }):
 { commits: readonly GitCommit[]; hasMore: boolean } {
@@ -75,10 +82,11 @@ function readCommits(root: string, target: string, paging: { readonly limit: num
   }
   const picked = hashes.slice(start, start + paging.limit + 1);
   if (picked.length === 0) return { commits: [], hasMore: false };
-  const raw = runGit(root, ["show", "--no-patch", "--format=%H%x1f%an%x1f%aI%x1f%s", ...picked]) ?? "";
+  const raw = runGit(root, ["show", "--no-patch", "--format=%H%x1f%an%x1f%aI%x1f%s%x1f%P", ...picked]) ?? "";
   const commits = raw.split("\n").filter(/** 跳过空行。 */ (line) => line.length > 0).map(/** 拆成字段。 */ (line) => {
     const parts = line.split("\x1f");
-    return { hash: parts[0] ?? "", author: parts[1] ?? "", committedAt: parts[2] ?? "", subject: parts[3] ?? "" };
+    return { hash: parts[0] ?? "", author: parts[1] ?? "", committedAt: parts[2] ?? "", subject: parts[3] ?? "",
+      parents: readParents(parts[4]) };
   });
   return { commits: commits.slice(0, paging.limit), hasMore: commits.length > paging.limit };
 }
