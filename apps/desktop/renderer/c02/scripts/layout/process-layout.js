@@ -16,6 +16,9 @@ const C02_TRACK_RIGHT_MARGIN = 160;
 const C02_TRACK_BOTTOM_MARGIN = 0;
 const C02_TRACK_MIN_WIDTH = 1000;
 const C02_TRACK_MIN_HEIGHT = 328;
+const C02_BASE_1280_WIDTH = 949;
+const C02_BASE_1280_HEIGHT = 460;
+const C02_TRACK_MAX_COL_GAP = 360;
 
 /** 节点无框文字相对于圆点中心的候选偏移：优先点下或点右，其次点下左右偏置、点左与点上。 */
 const C02_CARD_OFFSETS = [
@@ -141,15 +144,31 @@ function c02TracksOf(nodes, order) {
   return tracks;
 }
 
-/** 给计划列定横坐标：列数少时按可见宽度拉开列距，列数多时保持最小列距向右侧延展。 */
+/** 计算在 1280 基准宽度下的列间距，作为大屏封顶的比对基准。 */
+function c02Base1280Gap(columns) {
+  const span = Math.max(0, columns.length - 1);
+  if (span === 0) return C02_TRACK_COL_GAP;
+  const minGap = columns.length <= 3 ? 240 : C02_TRACK_COL_GAP;
+  const rawGap = Math.floor((C02_BASE_1280_WIDTH - C02_TRACK_ORIGIN_X - C02_TRACK_RIGHT_MARGIN) / span);
+  return Math.max(minGap, rawGap);
+}
+
+/** 给计划列定横坐标：1280 下铺满可见区；大窗下列中心距 <= 1280 的 1.25 倍且 <= 360px，多出留白。 */
 function c02AssignColumnX(columns, targetWidth) {
   const span = Math.max(0, columns.length - 1);
+  if (span === 0) {
+    const xOf = {};
+    for (const column of columns) { column.x = C02_TRACK_ORIGIN_X; xOf[column.id] = column.x; }
+    return xOf;
+  }
   const minGap = columns.length <= 3 ? 240 : C02_TRACK_COL_GAP;
-  const naturalW = C02_TRACK_ORIGIN_X + span * minGap + C02_TRACK_RIGHT_MARGIN;
-  const canvasW = Math.max(targetWidth || C02_TRACK_MIN_WIDTH, naturalW);
-  const gap = span > 0
-    ? Math.max(minGap, Math.floor((canvasW - C02_TRACK_ORIGIN_X - C02_TRACK_RIGHT_MARGIN) / span))
-    : C02_TRACK_COL_GAP;
+  const canvasW = Math.max(targetWidth || C02_TRACK_MIN_WIDTH, C02_TRACK_ORIGIN_X + span * minGap + C02_TRACK_RIGHT_MARGIN);
+  let gap = Math.max(minGap, Math.floor((canvasW - C02_TRACK_ORIGIN_X - C02_TRACK_RIGHT_MARGIN) / span));
+  if (canvasW > C02_BASE_1280_WIDTH) {
+    const baseGap = c02Base1280Gap(columns);
+    const maxAllowedGap = Math.min(C02_TRACK_MAX_COL_GAP, Math.floor(baseGap * 1.25));
+    if (gap > maxAllowedGap) gap = maxAllowedGap;
+  }
   const xOf = {};
   for (const [index, column] of columns.entries()) {
     column.x = C02_TRACK_ORIGIN_X + index * gap;
@@ -195,19 +214,39 @@ function c02StageFields(node, index) {
   };
 }
 
-/** 行数少时把剩余可见高度匀进各角色道，让最下一道底边贴齐画布底边。 */
+/** 计算角色道在 1280 基准下的增量，用于大窗下单道高度封顶 <= 1280 该道 x 1.25。 */
+function c02Base1280TrackAdd(tracks) {
+  if (!tracks.length) return 0;
+  const last = tracks[tracks.length - 1];
+  const extra1280 = Math.max(0, C02_BASE_1280_HEIGHT - (last.y + last.height));
+  return Math.floor(extra1280 / tracks.length);
+}
+
+/** 计算单道在拉伸时获得的增量，大窗下限制单道高度 <= 1280 该道 x 1.25。 */
+function c02SingleTrackAdd(track, add, isLarge, baseAdd) {
+  if (!isLarge) return add;
+  const h1280 = track.height + baseAdd;
+  const maxH = Math.floor(h1280 * 1.25);
+  if (track.height + add > maxH) return Math.max(0, maxH - track.height);
+  return add;
+}
+
+/** 行数少时匀高；1280 下贴齐底边，大窗下单道高度不超过 1280 该道的 1.25 倍。 */
 function c02StretchTracks(tracks, nodes, targetHeight) {
   if (!tracks.length) return;
   const last = tracks[tracks.length - 1];
   const extra = Math.max(0, (targetHeight || C02_TRACK_MIN_HEIGHT) - (last.y + last.height));
   if (extra <= 0) return;
+  const baseAdd = c02Base1280TrackAdd(tracks);
   const perTrack = Math.floor(extra / tracks.length);
+  const isLarge = (targetHeight || 0) > C02_BASE_1280_HEIGHT;
   const byId = {};
   for (const node of nodes) byId[node.id] = node;
   let shift = 0;
   for (let i = 0; i < tracks.length; i += 1) {
     const track = tracks[i];
-    const add = i === tracks.length - 1 ? extra - perTrack * (tracks.length - 1) : perTrack;
+    const rawAdd = i === tracks.length - 1 ? extra - perTrack * (tracks.length - 1) : perTrack;
+    const add = c02SingleTrackAdd(track, rawAdd, isLarge, baseAdd);
     track.y += shift;
     track.height += add;
     for (const id of track.nodeIds) if (byId[id]) byId[id].graphPos.y += shift;
@@ -318,15 +357,21 @@ function c02ResolveLines(lines, byId) {
   return resolved;
 }
 
-/** 画布宽高按当前可见区与这一集的列、行共同决定；最下一道底边直达画布底边。 */
+/** 画布宽高按当前可见区与这一集的列、行共同决定；大窗下列距封顶留白，1280 档铺满。 */
 function c02CanvasOf(columns, tracks, nodes) {
   const targetBox = c02TargetCanvasBox(nodes);
   let maxX = 0;
   let maxY = 0;
   for (const column of columns) maxX = Math.max(maxX, column.x);
   for (const track of tracks) maxY = Math.max(maxY, track.y + track.height);
-  return { width: Math.max(targetBox.width, maxX + C02_TRACK_RIGHT_MARGIN),
-    height: Math.max(targetBox.height, maxY + C02_TRACK_BOTTOM_MARGIN) };
+  const contentW = maxX + C02_TRACK_RIGHT_MARGIN;
+  const contentH = maxY + C02_TRACK_BOTTOM_MARGIN;
+  const isLargeWin = targetBox.width > C02_BASE_1280_WIDTH;
+  const isTallWin = targetBox.height > C02_BASE_1280_HEIGHT;
+  return {
+    width: isLargeWin ? contentW : Math.max(targetBox.width, contentW),
+    height: isTallWin ? contentH : Math.max(targetBox.height, contentH)
+  };
 }
 
 /** 生成整套布局：计划步序列、角色道、三类连线、提示与画布；入参节点应当已经过时间筛选并带上参照。 */

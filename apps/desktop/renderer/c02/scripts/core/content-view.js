@@ -316,6 +316,70 @@ function handleViewActionClick(event) {
 
 document.addEventListener('click', handleViewActionClick);
 
+/** 检查键盘事件是否匹配放大键。 */
+function c02IsZoomInKey(event) {
+  return event.key === '=' || event.key === '+' || event.code === 'NumpadAdd';
+}
+
+/** 检查键盘事件是否匹配缩小键。 */
+function c02IsZoomOutKey(event) {
+  return event.key === '-' || event.key === '_' || event.code === 'NumpadSubtract';
+}
+
+/** 检查键盘事件是否匹配重置 100% 键。 */
+function c02IsZoomResetKey(event) {
+  return event.key === '0' || event.code === 'Numpad0';
+}
+
+/** 判断当前视图是否为工序折线图且支持快捷键缩放。 */
+function c02IsLineGraphActive() {
+  if (typeof AppState === 'undefined' || AppState.currentPage !== 'nodetree') return false;
+  return !AppState.nodeTreeFilter || AppState.nodeTreeFilter.viewMode !== 'list';
+}
+
+/** 响应折线图容器上的 Ctrl + 滚轮缩放事件；无 Ctrl 时保持原生滚动。 */
+function handleLineGraphWheel(event) {
+  if (!event || !event.ctrlKey) return;
+  const target = event.target;
+  const inGraph = target && target.closest && target.closest('#linegraph-scroll-container, .linegraph-zoom-wrapper');
+  if (!inGraph) return;
+  event.preventDefault();
+  if (typeof window.applyGraphZoomStep === 'function') {
+    window.applyGraphZoomStep(event.deltaY < 0 ? 1 : -1);
+  }
+}
+
+/** 执行单次快捷键缩放动作。 */
+function c02DispatchZoomAction(event) {
+  if (c02IsZoomInKey(event)) {
+    event.preventDefault();
+    if (typeof window.applyGraphZoomStep === 'function') window.applyGraphZoomStep(1);
+    return;
+  }
+  if (c02IsZoomOutKey(event)) {
+    event.preventDefault();
+    if (typeof window.applyGraphZoomStep === 'function') window.applyGraphZoomStep(-1);
+    return;
+  }
+  if (c02IsZoomResetKey(event)) {
+    event.preventDefault();
+    if (typeof window.resetGraphZoomFit === 'function') window.resetGraphZoomFit();
+  }
+}
+
+/** 响应工序节点树视图下的 Ctrl + '+', '-', '0' 快捷键缩放。 */
+function handleLineGraphKeydown(event) {
+  if (!event) return;
+  if (!event.ctrlKey && !event.metaKey) return;
+  if (!c02IsLineGraphActive()) return;
+  c02DispatchZoomAction(event);
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('wheel', handleLineGraphWheel, { passive: false });
+  document.addEventListener('keydown', handleLineGraphKeydown);
+}
+
 if (typeof window !== 'undefined') {
   window.renderProcessGraph = renderProcessGraph;
 }
