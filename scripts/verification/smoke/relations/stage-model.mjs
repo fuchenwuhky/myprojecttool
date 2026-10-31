@@ -3,8 +3,9 @@
  * 当前页面上的布局结果与页面文字计数。全部跑页面自己的函数，不另造一套几何。
  */
 
-/** 四类角色：轨道标签就取这里的名称与升序编号。 */
+/** 五类角色：行标签就取这里的名称；总体计划方负责长期不变的文档。 */
 const RELATION_ROLES = [
+  { id: 'role-global', name: '总体计划方' },
   { id: 'role-pm', name: '计划方' },
   { id: 'role-be', name: '后端' },
   { id: 'role-fe', name: '前端' },
@@ -30,6 +31,14 @@ function shiftDay(day, offset) {
   return localDayOf(date);
 }
 
+/** 日期列标签的期望文字：MM-DD 加星期，另写一份同样口径的格式，不复用页面函数。 */
+function dayLabel(day) {
+  if (!day) return '日期未提供';
+  const date = new Date(`${day}T12:00:00`);
+  const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
+  return `${day.slice(5)} ${weekday}`;
+}
+
 /** 覆盖节点树与角色清单，其余桥面沿用真实形状夹具。 */
 function stageBridge(tools, tree) {
   return tools.buildBridge({
@@ -51,14 +60,15 @@ function layoutProbe(filter) {
     return {
       nodes: layout.nodes.map(function (node) { return { id: node.id, x: node.graphPos.x, y: node.graphPos.y,
         stageId: node.stageId, stageName: node.stageName, stageOrdinal: node.stageOrdinal, cardText: node.cardText,
-        roleId: node.role }; }),
-      columns: layout.columns.map(function (column) { return { id: column.id, ordinal: column.ordinal,
-        label: column.label, x: column.x, count: column.nodeIds.length, nodeIds: column.nodeIds }; }),
+        roleId: node.role, context: Boolean(node.isContext) }; }),
+      columns: layout.columns.map(function (column) { return { id: column.id, day: column.day, label: column.label,
+        x: column.x, count: column.nodeIds.length, nodeIds: column.nodeIds }; }),
       tracks: layout.tracks.map(function (track) { return { roleId: track.roleId, roleName: track.roleName,
         y: track.y, count: track.nodeIds.length }; }),
-      orderLines: layout.orderLines, dependencyLines: layout.dependencyLines, notice: layout.notice,
-      canvas: layout.canvas, today: layout.today, nearestDay: layout.nearestDay, filterTime: layout.filterTime,
-      depTotal: layout.dependencyTotal, depUnconnected: layout.dependencyUnconnected, facts: facts,
+      orderLines: layout.orderLines, revisionLines: layout.revisionLines, dependencyLines: layout.dependencyLines,
+      notice: layout.notice, canvas: layout.canvas, today: layout.today, nearestDay: layout.nearestDay,
+      filterTime: layout.filterTime, depTotal: layout.dependencyTotal, depUnconnected: layout.dependencyUnconnected,
+      primaryCount: layout.primaryCount, contextCount: layout.contextCount, facts: facts,
       time: AppState.nodeTreeFilter.time, day: AppState.nodeTreeFilter.day
     };
   })()`;
@@ -98,23 +108,31 @@ function patchedProbe(context, run, spec, filter) {
   }
 }
 
-/** 从页面文字里数出阶段标签、轨道标签、两类折线、卡片与图例原文。 */
+/** 从页面文字里数出日期列标签、角色行标签、三类折线、卡片、图例与统计原文。 */
 function pageGraphNumbers(page) {
-  const stageLabels = [...page.matchAll(/class="process-stage" style="left:([\d.]+)px[^"]*">([^<]*)</g)]
-    .map(/** 取横坐标与标签文字。 */ (match) => ({ x: Number(match[1]), text: match[2] }));
-  const trackLabels = [...page.matchAll(/class="role-track-guide" style="top:([\d.]+)px"><span class="role-track-label">([^<]*)</g)]
-    .map(/** 取纵坐标与角色名。 */ (match) => ({ y: Number(match[1]), name: match[2] }));
-  const lines = [...page.matchAll(/<polyline points="([\d.]+),([\d.]+) ([\d.]+),([\d.]+)" class="graph-polyline ?(dependency)?"/g)]
-    .map(/** 取线型与两端坐标。 */ (match) => ({ kind: match[5] ? 'dependency' : 'order',
+  const stageLabels = [...page.matchAll(/class="process-stage( is-today)?" style="left:([\d.]+)px[^"]*">([^<]*)</g)]
+    .map(/** 取是否今天、横坐标与标签文字。 */ (match) => ({ today: Boolean(match[1]), x: Number(match[2]), text: match[3] }));
+  const trackLabels = [...page.matchAll(
+    /class="role-track-band( alt)?" style="top:([-\d.]+)px;height:([\d.]+)px"\s*><span class="role-track-label">([^<]*)</g)]
+    .map(/** 取是否隔行、纵坐标、行高与角色名。 */ (match) =>
+      ({ alt: Boolean(match[1]), y: Number(match[2]), height: Number(match[3]), name: match[4] }));
+  const lines = [...page.matchAll(
+    /<polyline points="([\d.]+),([\d.]+) ([\d.]+),([\d.]+)" class="graph-polyline ([a-z]+)( ghost)?"/g)]
+    .map(/** 取线型、是否范围外与两端坐标。 */ (match) => ({ kind: match[5], ghost: Boolean(match[6]),
       from: [Number(match[1]), Number(match[2])], to: [Number(match[3]), Number(match[4])] }));
   const cardIds = [...page.matchAll(/id="line-card-([^"]+)"/g)].map(/** 取卡片编号。 */ (match) => match[1]);
   const cardTexts = [...page.matchAll(/class="process-node-title">([^<]*)</g)].map(/** 取卡片文字。 */ (match) => match[1]);
-  const stats = page.match(/顺序线 (\d+) 条 · 任务依赖线 (\d+) 条（共 (\d+) 条，未连线 (\d+) 条）/);
-  return { stageLabels, trackLabels, lines, cards: cardIds.map(/** 编号与文字配对。 */ (id, index) => ({ id, text: cardTexts[index] })),
-    legendOrder: page.includes('同一计划版本内相邻阶段（阶段顺序，非依赖关系）'),
+  const stats = page.match(/阶段线 (\d+) 条 · 修订自连 (\d+) 条 · 任务依赖线 (\d+) 条（共 (\d+) 条，未连线 (\d+) 条） · 范围外参照 (\d+) 项/);
+  return {
+    stageLabels, trackLabels, lines,
+    cards: cardIds.map(/** 编号与文字配对。 */ (id, index) => ({ id, text: cardTexts[index] })),
+    legendStage: page.includes('同一计划版本内相邻阶段'),
+    legendRevision: page.includes('同阶段的上一版 → 这一版'),
     legendDependency: page.includes('任务依赖（来自 task_dependency）'),
-    stats: stats ? { order: Number(stats[1]), dependency: Number(stats[2]), total: Number(stats[3]),
-      unconnected: Number(stats[4]) } : null };
+    legendContext: page.includes('范围外参照（只为接上前后节点）'),
+    stats: stats ? { stage: Number(stats[1]), revision: Number(stats[2]), dependency: Number(stats[3]),
+      total: Number(stats[4]), unconnected: Number(stats[5]), context: Number(stats[6]) } : null
+  };
 }
 
 /** 端点坐标文字：模型给的是 {x,y}，页面解析出的是 [x,y]，两种都按「x,y」取键。 */
@@ -131,10 +149,10 @@ function pairIds(line, model) {
   return from && to ? `${from}>${to}` : null;
 }
 
-/** 三类文字块的几何框：轨道标签（左端 150 宽）、阶段标签与卡片（236 宽居中）。 */
+/** 三类文字块的几何框：角色行标签（左上 150×18）、日期列标签与卡片（236 宽居中）。 */
 function textBoxes(model) {
   const boxes = [];
-  for (const track of model.tracks) boxes.push({ kind: `track:${track.roleName}`, x: 0, y: track.y - 10, width: 150, height: 20 });
+  for (const track of model.tracks) boxes.push({ kind: `track:${track.roleName}`, x: 8, y: track.y - 26, width: 150, height: 18 });
   for (const column of model.columns) boxes.push({ kind: `stage:${column.label}`, x: column.x - 118, y: 8, width: 236, height: 20 });
   for (const node of model.nodes) boxes.push({ kind: `card:${node.id}`, x: node.x - 118, y: node.y + 22, width: 236, height: 24 });
   return boxes;
@@ -155,5 +173,5 @@ function overlapPairs(boxes) {
   return hits;
 }
 
-export { RELATION_ROLES, localDayOf, noonIso, shiftDay, stageBridge, layoutModel, patchedProbe, compareRows,
-  pageGraphNumbers, pairIds, textBoxes, overlapPairs };
+export { RELATION_ROLES, localDayOf, noonIso, shiftDay, dayLabel, stageBridge, layoutModel, patchedProbe,
+  compareRows, pageGraphNumbers, pairIds, textBoxes, overlapPairs };

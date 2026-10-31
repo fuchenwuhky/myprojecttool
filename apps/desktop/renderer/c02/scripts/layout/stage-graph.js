@@ -1,10 +1,14 @@
 /**
- * 工序图的关系事实层：把库内阶段事实与任务依赖折成阶段列、同版本链与两类连线。
+ * 工序图的关系事实层：把库内阶段事实折成按日期次序的列、同任务链与三类连线
+ * （同版本相邻阶段、同一阶段的新旧版本、任务依赖）；树列表仍按阶段序号分组。
  * 纯函数，不读数据、不写记录、不碰页面状态；坐标与画布尺寸见 process-layout.js。
  */
 
-/** 库内找不到对应阶段的节点单独成列，明确写「阶段未提供」，不参与连线。 */
+/** 库内找不到对应阶段的节点沿用「阶段未提供」，不参与连线。 */
 const C02_STAGE_UNMATCHED = { id: 'stage-unmatched', name: '阶段未提供' };
+
+/** 没有登记日期的节点单独成列，排在最后。 */
+const C02_UNDATED_COLUMN = { id: 'day-undated', label: '日期未提供' };
 
 /** 按节点编号建阶段事实索引；服务没给的节点不在索引里。 */
 function c02StageFactIndex(facts) {
@@ -33,7 +37,16 @@ function c02StageNodeKey(node, index) {
   return fact ? `${fact.taskId}|${fact.revisionId}|${node.id}` : `~|~|${node.id}`;
 }
 
-/** 按 ordinal 归并阶段列：同序号同列，列名取出现最多的一种；并列时按名称排序取第一。 */
+/** 格内堆叠顺序：按任务名、版本号、阶段序号排，前后两天的同一任务尽量落在相近子位。 */
+function c02CellSortKey(node, index) {
+  const fact = index[node.id];
+  if (!fact) return `~~|${node.id}`;
+  const version = String(fact.revisionNumber).padStart(4, '0');
+  const ordinal = String(fact.ordinal).padStart(4, '0');
+  return `${fact.taskName}|${version}|${ordinal}|${node.id}`;
+}
+
+/** 按 ordinal 归并阶段列（树列表沿用）：同序号同列，列名取出现最多的一种；并列时按名称排序取第一。 */
 function c02StageColumns(nodes, index) {
   const groups = new Map();
   for (const node of nodes) {
@@ -55,7 +68,7 @@ function c02StageColumnOf(group, index) {
     c02StageNodeKey(a, index).localeCompare(c02StageNodeKey(b, index)));
   const inProgress = members.some(/** 找进行中节点。 */ (node) => node.status === 'in_progress');
   return {
-    id: 'stage-ordinal-' + group.ordinal, ordinal: group.ordinal, name: names[0][0],
+    id: 'stage-ordinal-' + group.ordinal, ordinal: group.ordinal, day: '', name: names[0][0],
     label: c02StageLabel(names[0][0]), cycle: '', cycleId: 'cycle-current',
     period: `共 ${members.length} 项`, status: inProgress ? 'in_progress' : 'pending',
     statusLabel: inProgress ? '进行中' : '未开始',
@@ -69,10 +82,61 @@ function c02StageUnmatchedColumn(nodes) {
   const inProgress = nodes.some(/** 找进行中节点。 */ (node) => node.status === 'in_progress');
   const members = nodes.slice().sort(/** 按节点编号稳定排序。 */ (a, b) => a.id.localeCompare(b.id));
   return {
-    id: C02_STAGE_UNMATCHED.id, ordinal: null, name: C02_STAGE_UNMATCHED.name,
+    id: C02_STAGE_UNMATCHED.id, ordinal: null, day: '', name: C02_STAGE_UNMATCHED.name,
     label: C02_STAGE_UNMATCHED.name, cycle: '', cycleId: 'cycle-current',
     period: `共 ${members.length} 项`, status: inProgress ? 'in_progress' : 'pending',
     statusLabel: inProgress ? '进行中' : '未开始',
+    nodeIds: members.map(/** 取节点编号。 */ (node) => node.id), variant: null
+  };
+}
+
+/** 树列表用的阶段分组：有阶段事实的按序号成列，没有的并入「阶段未提供」列。 */
+function c02ListStageColumns(nodes, facts) {
+  const index = c02StageFactIndex(facts);
+  const columns = c02StageColumns(nodes, index);
+  const unmatched = nodes.filter(/** 挑出库内没有对应阶段的节点。 */ (node) => !index[node.id]);
+  if (unmatched.length > 0) columns.push(c02StageUnmatchedColumn(unmatched));
+  return columns;
+}
+
+/** 日期列文字：MM-DD 加星期；不是合法日期时原样写，空日期写「日期未提供」。 */
+function c02DayLabel(day) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+  if (!match) return C02_UNDATED_COLUMN.label;
+  const date = new Date(`${match[1]}-${match[2]}-${match[3]}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return day;
+  const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
+  return `${match[2]}-${match[3]} ${weekday}`;
+}
+
+/** 列编号：有日期用 day-YYYY-MM-DD，没有日期用固定的未提供列。 */
+function c02DayColumnIdOf(day) {
+  return day ? 'day-' + day : C02_UNDATED_COLUMN.id;
+}
+
+/** 按日期归并列：每个有节点的日期一列、升序，未提供日期排在最后；空日期不补列。 */
+function c02DayColumns(nodes, index) {
+  const groups = new Map();
+  for (const node of nodes) {
+    const day = String(node.period || '');
+    const id = c02DayColumnIdOf(day);
+    if (!groups.has(id)) groups.set(id, { id, day, nodes: [] });
+    groups.get(id).nodes.push(node);
+  }
+  return [...groups.values()].sort(/** 日期升序，未提供日期排最后。 */ (a, b) =>
+    a.day && b.day ? (a.day < b.day ? -1 : a.day > b.day ? 1 : 0) : a.day ? -1 : b.day ? 1 : 0)
+    .map(/** 逐列成形。 */ (group) => c02DayColumnOf(group, index));
+}
+
+/** 把一组同一天的节点写成列：列名是日期加星期，成员按格内顺序排，条数照实写。 */
+function c02DayColumnOf(group, index) {
+  const members = group.nodes.slice().sort(/** 格内稳定排序。 */ (a, b) =>
+    c02CellSortKey(a, index).localeCompare(c02CellSortKey(b, index)));
+  const inProgress = members.some(/** 找进行中节点。 */ (node) => node.status === 'in_progress');
+  return {
+    id: group.id, ordinal: null, day: group.day, name: '', label: c02DayLabel(group.day),
+    cycle: '', cycleId: 'cycle-current', period: `共 ${members.length} 项`,
+    status: inProgress ? 'in_progress' : 'pending', statusLabel: inProgress ? '进行中' : '未开始',
     nodeIds: members.map(/** 取节点编号。 */ (node) => node.id), variant: null
   };
 }
@@ -91,13 +155,42 @@ function c02StageChains(nodes, index) {
   return chains;
 }
 
-/** 顺序连线：只连同链内 ordinal 相邻的两点，跨任务、跨版本、隔号都不连。 */
-function c02OrderLines(nodes, index) {
+/** 阶段顺序线：只连同链内 ordinal 相邻的两点，跨任务、跨版本、隔号都不连。 */
+function c02StageOrderLines(nodes, index) {
   const lines = [];
   for (const chain of c02StageChains(nodes, index).values()) {
     for (let i = 1; i < chain.length; i += 1) {
       if (chain[i].ordinal !== chain[i - 1].ordinal + 1) continue;
-      lines.push({ kind: '', fromId: chain[i - 1].node.id, toId: chain[i].node.id });
+      lines.push({ kind: 'stage', fromId: chain[i - 1].node.id, toId: chain[i].node.id });
+    }
+  }
+  return lines;
+}
+
+/** 同任务同阶段序号按计划版本分组，版本号升序、同号按版本编号；供修订自连线与范围外参照共用。 */
+function c02RevisionGroups(nodes, index) {
+  const groups = new Map();
+  for (const node of nodes) {
+    const fact = index[node.id];
+    if (!fact) continue;
+    const key = fact.taskId + '|' + fact.ordinal;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ revisionNumber: fact.revisionNumber, revisionId: fact.revisionId, node });
+  }
+  for (const group of groups.values()) {
+    group.sort(/** 版本号升序，同号按版本编号。 */ (a, b) =>
+      a.revisionNumber - b.revisionNumber || (a.revisionId < b.revisionId ? -1 : a.revisionId > b.revisionId ? 1 : 0));
+  }
+  return groups;
+}
+
+/** 修订自连线：同一任务同一阶段序号，按版本号相邻的旧→新各连一条；跨任务同号不连。 */
+function c02RevisionLines(nodes, index) {
+  const lines = [];
+  for (const group of c02RevisionGroups(nodes, index).values()) {
+    for (let i = 1; i < group.length; i += 1) {
+      if (group[i].revisionId === group[i - 1].revisionId) continue;
+      lines.push({ kind: 'revision', fromId: group[i - 1].node.id, toId: group[i].node.id });
     }
   }
   return lines;
@@ -152,9 +245,9 @@ function c02DependencyLines(dependencies, endpoints, visibleById) {
   return { lines, total: (dependencies || []).length, unconnected };
 }
 
-/** 阶段提示：未找到阶段的节点数与列内并列名称如实列出，没有异常时计数为 0、列表为空。 */
-function c02StageNotice(columns, unmatchedCount) {
-  const variants = [];
-  for (const column of columns || []) if (column.variant) variants.push(column.variant);
-  return { unmatched: unmatchedCount, variants };
+/** 阶段提示：未找到阶段事实的节点数如实计数；范围外参照数由布局单独记录。 */
+function c02StageNotice(nodes, index) {
+  let unmatched = 0;
+  for (const node of nodes) if (!index[node.id]) unmatched += 1;
+  return { unmatched };
 }

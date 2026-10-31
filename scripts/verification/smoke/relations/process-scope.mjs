@@ -1,17 +1,17 @@
 /**
  * 工序图默认「今天」与单日口径核对：今天没有工序时照实写空日、给最近有数据的一天的入口，
- * 不自动跳、不改日期、不借别天的节点；选到那一天后列、轨道与画布按那一天重算。
+ * 不自动跳、不改日期、不借别天的节点；选到那一天后列、行、参照与画布按那一天重算。
  */
 
-import { noonIso, shiftDay, stageBridge, layoutModel, compareRows, pageGraphNumbers }
-  from './stage-model.mjs';
+import { noonIso, shiftDay, dayLabel, stageBridge, layoutModel, compareRows, pageGraphNumbers } from './stage-model.mjs';
 
-/** 单日用例：昨天两个节点（序号 1、4，两个角色），八天前两个节点（序号 2、9 同一角色）。 */
+/** 单日用例：昨天两个节点（序号 1、4，两个角色），八天前两个节点（序号 2、9 同一角色）；E 依赖 F。 */
 function scopeTree(today) {
   const near = shiftDay(today, -1);
   const far = shiftDay(today, -8);
   return {
     near,
+    far,
     tree: {
       nodes: [
         { id: 'e1', name: '任务 E · 需求核对', ownerRoleId: 'role-pm', status: 'in_progress', updatedAt: noonIso(near) },
@@ -30,13 +30,13 @@ function scopeTree(today) {
   };
 }
 
-/** 只取本用例要逐值核对的数：节点数、列、轨道、画布与依赖连线。 */
+/** 只取本用例要逐值核对的数：节点、日期列、角色行、画布、依赖与范围外参照。 */
 function scopeNumbers(model) {
   if (model.error) return { error: model.error };
   return {
-    nodeCount: model.nodes.length,
-    ordinals: model.columns.map(/** 取列序号。 */ (column) => column.ordinal),
-    columnX: model.columns.map(/** 取列横坐标。 */ (column) => column.x),
+    nodeCount: model.nodes.length, primaryCount: model.primaryCount, contextCount: model.contextCount,
+    days: model.columns.map(/** 取日期。 */ (column) => column.day),
+    columnX: model.columns.map(/** 取横坐标。 */ (column) => column.x),
     trackNames: model.tracks.map(/** 取角色名。 */ (track) => track.roleName),
     canvas: [model.canvas.width, model.canvas.height],
     depLines: model.dependencyLines.length, depTotal: model.depTotal, depUnconnected: model.depUnconnected,
@@ -54,43 +54,47 @@ function emptyDayFailures(page, model, near) {
   if (model.day !== null) failures.push('scope:autoJump');
   if (model.nearestDay !== near) failures.push('scope:nearestDay');
   if (!Array.isArray(model.nodes) || model.nodes.length !== 0) failures.push('scope:todayNodes');
+  if (model.contextCount !== 0) failures.push('scope:emptyContext');
   return failures;
 }
 
-/** 核对全量：四列按库内序号铺开、三条轨道、画布按全量算、依赖两端都在范围内故画出。 */
-function allScopeFailures(all) {
+/** 核对全量：两天两列、三条角色行、画布按全量算、依赖两端都在范围内故画出。 */
+function allScopeFailures(all, far, near) {
   const failures = [];
-  if (JSON.stringify(all.ordinals) !== JSON.stringify([1, 2, 4, 9])) failures.push('scope:allOrdinals');
-  if (JSON.stringify(all.columnX) !== JSON.stringify([280, 540, 1060, 2360])) failures.push('scope:allColumnX');
+  if (JSON.stringify(all.days) !== JSON.stringify([far, near])) failures.push('scope:allDays');
+  if (JSON.stringify(all.columnX) !== JSON.stringify([280, 540])) failures.push('scope:allColumnX');
   if (JSON.stringify(all.trackNames) !== JSON.stringify(['后端', '计划方', '验收'])) failures.push('scope:allTracks');
-  if (JSON.stringify(all.canvas) !== JSON.stringify([2500, 740])) failures.push('scope:allCanvas');
+  if (JSON.stringify(all.canvas) !== JSON.stringify([1000, 586])) failures.push('scope:allCanvas');
+  if (all.nodeCount !== 4 || all.contextCount !== 0) failures.push('scope:allNodes');
   if (all.depLines !== 1 || all.depTotal !== 1 || all.depUnconnected !== 0) failures.push('scope:allDependency');
   return failures;
 }
 
-/** 单日口径的期望值：只昨天两个节点、序号 1 与 4 各自成列、两条轨道、画布按这一天算。 */
+/** 单日口径的期望值：昨天两个节点为主范围，依赖另一端的两个节点作参照带入。 */
 const DAY_EXPECT = {
-  ordinals: [1, 4], columnX: [280, 1060], trackNames: ['计划方', '验收'], canvas: [1200, 520], depLines: 0
+  nodeCount: 4, primaryCount: 2, contextCount: 2, tracks: ['后端', '计划方', '验收'], canvas: [1000, 586]
 };
 
-/** 核对单日：只画昨天两个节点、两条轨道、序号 4 仍在第 4 列、画布按这一天重算、依赖因端点越界只计未连线。 */
-function dayScopeFailures(day, page) {
+/** 核对单日：本日两个节点在前、八天前的依赖端点作参照；列按日期次序、依赖线接上、画布按这一集重算。 */
+function dayScopeFailures(day, page, far, near) {
   return compareRows([
     { name: 'scope:dayFilter', value: day.time, expect: 'day' },
-    { name: 'scope:dayNodes', value: day.nodeCount, expect: 2 },
-    { name: 'scope:dayOrdinals', value: day.ordinals, expect: DAY_EXPECT.ordinals },
-    { name: 'scope:dayColumnX', value: day.columnX, expect: DAY_EXPECT.columnX },
-    { name: 'scope:dayTracks', value: day.trackNames, expect: DAY_EXPECT.trackNames },
+    { name: 'scope:dayNodes', value: [day.nodeCount, day.primaryCount, day.contextCount],
+      expect: [DAY_EXPECT.nodeCount, DAY_EXPECT.primaryCount, DAY_EXPECT.contextCount] },
+    { name: 'scope:dayDays', value: day.days, expect: [far, near] },
+    { name: 'scope:dayLabels', value: pageGraphNumbers(page).stageLabels.map(/** 取列标签。 */ (item) => item.text),
+      expect: [dayLabel(far), dayLabel(near)] },
+    { name: 'scope:dayColumnX', value: day.columnX, expect: [280, 540] },
+    { name: 'scope:dayTracks', value: day.trackNames, expect: DAY_EXPECT.tracks },
     { name: 'scope:dayCanvas', value: day.canvas, expect: DAY_EXPECT.canvas },
-    { name: 'scope:dayDependency', value: [day.depLines, day.depTotal, day.depUnconnected],
-      expect: [DAY_EXPECT.depLines, 1, 1] },
+    { name: 'scope:dayDependency', value: [day.depLines, day.depTotal, day.depUnconnected], expect: [1, 1, 0] },
     { name: 'scope:dayPageStages', value: pageGraphNumbers(page).stageLabels.length, expect: 2 }
   ]);
 }
 
 /** 跑空日 → 点入口 → 单日三档，并另取全量一档作画布重算对照。 */
 async function scopeEvidence(tools) {
-  const { near, tree } = scopeTree(tools.today);
+  const { near, far, tree } = scopeTree(tools.today);
   const harness = tools.createHarness(stageBridge(tools, tree));
   const scenario = await tools.boot(harness.context);
   await tools.capturePage(harness, 'nodetree');
@@ -105,8 +109,8 @@ async function scopeEvidence(tools) {
   if (emptyModel.error) failures.push('scope:model');
   else failures.push(...emptyDayFailures(emptyPage, emptyModel, near));
   if (allNumbers.error || day.error) failures.push('scope:model');
-  else failures.push(...allScopeFailures(allNumbers), ...dayScopeFailures(day, dayPage));
-  return { report: { scenario, today: tools.today, near, empty: { pageHasEmptyTitle: emptyPage.includes('今天没有工序'),
+  else failures.push(...allScopeFailures(allNumbers, far, near), ...dayScopeFailures(day, dayPage, far, near));
+  return { report: { scenario, today: tools.today, near, far, empty: { pageHasEmptyTitle: emptyPage.includes('今天没有工序'),
     nearestDay: emptyModel.nearestDay, nodeCount: emptyModel.nodes ? emptyModel.nodes.length : null }, all: allNumbers, day },
   failures, errors: harness.errors };
 }

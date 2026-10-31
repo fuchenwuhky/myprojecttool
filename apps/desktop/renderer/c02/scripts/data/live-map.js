@@ -61,18 +61,17 @@ function c02MapNodes(tree, roles, assignments) {
   return nodes;
 }
 
-/** 把节点与库内阶段事实、任务依赖写回项目行；几何在渲染时按当前筛选重算，不在这里定死。 */
+/** 把节点与库内阶段事实、任务依赖写回项目行；树列表仍按阶段序号分组，图上的日期列与行在渲染时现算。 */
 function c02ApplyStageRows(row, nodes, tree) {
   const facts = tree && Array.isArray(tree.stages) ? tree.stages : [];
   const dependencies = tree && Array.isArray(tree.dependencies) ? tree.dependencies : [];
-  const layout = c02StageLayout(nodes, facts, dependencies);
+  const stageColumns = c02ListStageColumns(nodes, facts);
   row.nodes = nodes;
   row.stageFacts = facts;
   row.dependencies = dependencies;
-  row.stages = layout.columns;
-  row.tracks = layout.tracks;
+  row.stages = stageColumns;
   row.cycles = [{ id: 'cycle-current', name: row.currentCycle, period: '', status: 'in_progress',
-    statusLabel: '进行中', stageIds: layout.columns.map(/** 取阶段编号。 */ (column) => column.id) }];
+    statusLabel: '进行中', stageIds: stageColumns.map(/** 取阶段编号。 */ (column) => column.id) }];
 }
 
 /** 把观察摘要映射为原始事实记录行。 */

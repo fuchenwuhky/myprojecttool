@@ -369,17 +369,20 @@ function matchesNodeStatus(n, statusFilter) {
   return n.status === statusFilter;
 }
 
-/** 判断单项工序节点是否符合当前页面多维筛选条件。 */
-function isNodeMatched(n) {
+/** 判断节点是否符合角色、状态与检索条件；时间条件单独判断，供范围外参照只放宽时间。 */
+function isNodeMatchedExceptTime(n) {
   const filter = AppState.nodeTreeFilter;
   if (filter.role !== 'all' && n.role !== filter.role) return false;
   if (!matchesNodeStatus(n, filter.status)) return false;
-  if (filter.viewMode === 'list' && n.isEarlierCycle) {
-    // 树列表模式下展开更早周期时保留展示
-  } else if (!matchesNodeTime(n.period, filter.time, filter.day)) {
-    return false;
-  }
   return matchesNodeSearch(n, filter.search);
+}
+
+/** 判断单项工序节点是否符合当前页面多维筛选条件。 */
+function isNodeMatched(n) {
+  const filter = AppState.nodeTreeFilter;
+  if (!isNodeMatchedExceptTime(n)) return false;
+  if (filter.viewMode === 'list' && n.isEarlierCycle) return true;
+  return matchesNodeTime(n.period, filter.time, filter.day);
 }
 
 if (typeof window !== 'undefined') {

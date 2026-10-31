@@ -88,31 +88,32 @@ function renderEmptyProcessGraph(layout) {
   </div>`;
 }
 
-/** 渲染角色轨道：每条轨道一条参考线，标签在该道左端；纵坐标与节点共用同一份布局。 */
+/** 渲染角色行：每行一条底带与左端标签；带子从标签上方延伸到本行最后一格。 */
 function renderRoleTracks(tracks) {
-  return tracks.map(/** 逐轨道生成参考线与标签。 */ (track) =>
-    `<div class="role-track-guide" style="top:${track.y}px"><span class="role-track-label">${escapeHtml(track.roleName)}</span></div>`).join('');
+  return tracks.map(/** 逐行生成底带与标签。 */ (track, index) =>
+    `<div class="role-track-band${index % 2 === 1 ? ' alt' : ''}" style="top:${track.y - 34}px;height:${track.height + 34}px"
+      ><span class="role-track-label">${escapeHtml(track.roleName)}</span></div>`).join('');
 }
 
-/** 把带坐标的连线生成为折线；线型只来自布局给出的 kind，不在渲染时改判。 */
+/** 把带坐标的连线生成为折线；线型与范围外淡化都只来自布局给出的字段，不在渲染时改判。 */
 function renderGraphLines(lines) {
   return lines.map(/** 逐条生成折线。 */ (line) =>
-    `<polyline points="${line.from.x},${line.from.y} ${line.to.x},${line.to.y}" class="graph-polyline ${line.kind}" />`).join('');
+    `<polyline points="${line.from.x},${line.from.y} ${line.to.x},${line.to.y}" class="graph-polyline ${line.kind}${line.ghost ? ' ghost' : ''}" />`).join('');
 }
 
-/** 渲染折线图主画布与图例；列、轨道、连线与画布尺寸都取自按当前筛选算出的布局。 */
+/** 渲染折线图主画布与图例；列、行、三类连线与画布尺寸都取自按当前筛选算出的布局。 */
 function renderProcessGraph(proj, selectedNode) {
   const layout = c02BuildProcessLayout(proj);
   if (layout.nodes.length === 0) return renderEmptyProcessGraph(layout);
   const width = layout.canvas.width;
   const height = layout.canvas.height;
-  const linesHtml = renderGraphLines(layout.orderLines.concat(layout.dependencyLines));
+  const linesHtml = renderGraphLines(layout.orderLines.concat(layout.revisionLines, layout.dependencyLines));
   const nodeElements = layout.nodes.map(/** 逐节点落点。 */ (node) =>
     renderProcessNode(node, selectedNode, node.graphPos));
 
   return `<div class="linegraph-container" id="linegraph-scroll-container" tabindex="0" aria-label="任务流转图，可横向滚动">
     <div class="linegraph-canvas" style="min-width:${width}px;height:${height}px">
-      ${renderStageLabels(layout.columns)}
+      ${renderStageLabels(layout.columns, layout.today)}
       ${renderRoleTracks(layout.tracks)}
       <svg class="linegraph-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${linesHtml}</svg>
       ${nodeElements.join('')}
@@ -131,14 +132,16 @@ function renderProcessNode(node, selectedNode, position) {
   // 圆点只放图形符号；状态词未登记时用中性点，避免印成别的状态。
   const dotLabel = /^[✓▶✕?○]/.test(label) ? label.slice(0, 1) : '·';
   const cardText = node.cardText || node.title;
-  return `<button class="line-node-dot ${selected ? 'selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
+  const contextClass = node.isContext ? ' context' : '';
+  const scopeNote = node.isContext ? '（范围外参照）' : '';
+  return `<button class="line-node-dot${contextClass}${selected ? ' selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
       style="left:${position.x}px;top:${position.y}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
-      aria-label="查看${escapeHtml(node.title)}">${dotLabel}</button>
-    <button class="line-node-card ${selected ? 'selected' : ''}" id="line-card-${escapeHtml(node.id)}"
+      aria-label="查看${escapeHtml(node.title)}${scopeNote}">${dotLabel}</button>
+    <button class="line-node-card${contextClass}${selected ? ' selected' : ''}" id="line-card-${escapeHtml(node.id)}"
       style="left:${position.x}px;top:${position.y + 22}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(node.status || '')}"
-      title="${escapeHtml(node.title)} · ${label} · ${escapeHtml(cardText)}">
+      title="${escapeHtml(node.title)} · ${label} · ${escapeHtml(cardText)}${scopeNote}">
       <span class="process-node-title">${escapeHtml(cardText)}</span>
     </button>`;
 }
