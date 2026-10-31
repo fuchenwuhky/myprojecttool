@@ -43,16 +43,16 @@ function c02FormatCardTitle(text) {
 function processLegendItems(layout) {
   const items = [];
   if (layout.orderLines.length > 0) {
-    items.push('<span><i class="process-legend-line" aria-hidden="true"></i>同一计划版本内相邻阶段（阶段顺序，非依赖关系）</span>');
+    items.push('<span><i class="process-legend-line" aria-hidden="true"></i>阶段顺序</span>');
   }
   if (layout.revisionLines.length > 0) {
-    items.push('<span><i class="process-legend-line revision" aria-hidden="true"></i>同阶段的上一版 → 这一版</span>');
+    items.push('<span><i class="process-legend-line revision" aria-hidden="true"></i>修订自连</span>');
   }
   if (layout.dependencyLines.length > 0) {
-    items.push('<span><i class="process-legend-line dependency" aria-hidden="true"></i>任务依赖（来自 task_dependency）</span>');
+    items.push('<span><i class="process-legend-line dependency" aria-hidden="true"></i>任务依赖</span>');
   }
   if (layout.contextCount > 0) {
-    items.push('<span><i class="process-legend-dot" aria-hidden="true"></i>范围外参照（只为接上前后节点）</span>');
+    items.push('<span><i class="process-legend-dot" aria-hidden="true"></i>范围外参照</span>');
   }
   return items.join('');
 }

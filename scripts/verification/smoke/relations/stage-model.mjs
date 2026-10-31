@@ -127,10 +127,10 @@ function pageGraphNumbers(page) {
   return {
     stageLabels, trackLabels, lines,
     cards: cardIds.map(/** 编号与文字配对。 */ (id, index) => ({ id, text: cardTexts[index] })),
-    legendStage: page.includes('同一计划版本内相邻阶段'),
-    legendRevision: page.includes('同阶段的上一版 → 这一版'),
-    legendDependency: page.includes('任务依赖（来自 task_dependency）'),
-    legendContext: page.includes('范围外参照（只为接上前后节点）'),
+    legendStage: page.includes('class="process-legend-line" aria-hidden="true"></i>阶段顺序'),
+    legendRevision: page.includes('class="process-legend-line revision" aria-hidden="true"></i>修订自连'),
+    legendDependency: page.includes('class="process-legend-line dependency" aria-hidden="true"></i>任务依赖'),
+    legendContext: page.includes('class="process-legend-dot" aria-hidden="true"></i>范围外参照'),
     stats: stats ? { stage: Number(stats[1]), revision: Number(stats[2]), dependency: Number(stats[3]),
       total: Number(stats[4]), unconnected: Number(stats[5]), context: Number(stats[6]) } : null
   };

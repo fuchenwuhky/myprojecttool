@@ -121,7 +121,7 @@ function renderProcessGraph(proj, selectedNode) {
   </div>
   <div class="linegraph-legend-bar secondary-text" aria-label="图例">
     ${processLegendItems(layout)}
-    <span>✓ 已验收</span><span>✓ 完成待验收</span><span>▶ 进行中</span><span>○ 未开始</span>
+    <span>✓ 已验收</span><span>✓ 待验收</span><span>▶ 进行中</span><span>○ 未开始</span>
   </div>${processLineStats(layout)}${processStageNotice(layout)}`;
 }
 
