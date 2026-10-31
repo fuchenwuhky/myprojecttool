@@ -132,6 +132,7 @@ function jumpToPendingRecordDate(dateStr) {
   state.rawRecordsTab = 'pending';
   if (state.rawRecordsScope === 'week') state.rawRecordsWeekOffset = calcDateOffset(dateStr, 'week');
   else if (state.rawRecordsScope === 'month') state.rawRecordsMonthOffset = calcDateOffset(dateStr, 'month');
+  else if (state.rawRecordsScope === 'today') { state.rawRecordsScope = 'week'; state.rawRecordsWeekOffset = calcDateOffset(dateStr, 'week'); }
   state.rawRecordsPage = 1;
   renderCurrentView();
 }
