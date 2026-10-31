@@ -183,57 +183,6 @@ function reloadQuestionsSlice() {
 }
 window.reloadQuestionsSlice = reloadQuestionsSlice;
 
-/** 答复读取失败的说明文字：带上服务给的原因，只描述读取失败。 */
-function questionDetailFailureNote() {
-  const errors = window.__c02SliceErrors || {};
-  return `答复读取失败：${errors.questionDetail || '服务未返回答复'}。真实记录没有被改动。`;
-}
-
-/** 回传记录说明；没有回传记录时不留尾巴。 */
-function questionReceiptText(selected) {
-  return selected.receiptCount > 0 ? `，回传记录 ${selected.receiptCount} 条` : '';
-}
-
-/** 答复正文为空时的说明：写明服务状态与回传条数，不补答复。 */
-function emptyReplyNote(selected, receipts) {
-  return `服务里这条问题没有答复记录（服务状态：${selected.statusLabel}）${receipts}。`;
-}
-
-/** 汇总答复区的正文与说明文字；只有读到真实答复才显示内容。 */
-function replyCardState(selected, detailState) {
-  if (detailState === 'loading') return { text: '', note: '正在读取服务端答复…', retry: false };
-  if (detailState === 'failed') return { text: '', note: questionDetailFailureNote(), retry: true };
-  if (detailState === 'none') {
-    return { text: '', note: '服务里这条问题还没有答复；写答复要在主进程答复窗口里做，本页只显示状态，不在此代答。', retry: false };
-  }
-  const receipts = questionReceiptText(selected);
-  if (!selected.replyBody && !selected.decision) {
-    return { text: '', note: emptyReplyNote(selected, receipts), retry: false };
-  }
-  const effective = selected.decisionEffective === false ? '已过期或不再生效' : '已生效';
-  return {
-    text: selected.replyBody || '',
-    note: `答复由服务端记录，当前${effective}${receipts}，此处只读展示。`,
-    retry: false
-  };
-}
-
-/** 只读检查答复权限：调真实管理能力通道但不写入答复；拒绝文字原样显示，不改列表。 */
-async function checkAnswerPermission() {
-  const box = document.getElementById('question-permission-result');
-  if (!box) return;
-  const bridge = window.myprojecttool;
-  if (!bridge || typeof bridge.checkAnswerPermission !== 'function') {
-    box.textContent = '权限检查未接通：页面没有检查通道。';
-    return;
-  }
-  const result = await bridge.checkAnswerPermission({ projectId: AppState.currentProjectId });
-  box.textContent = result && result.ok === false
-    ? `未能保存答复：${result.error}（请求 ${result.requestId}）。本次没有写入答复。`
-    : '权限检查被接受；本次没有写入答复。';
-}
-window.checkAnswerPermission = checkAnswerPermission;
-
 /** 答复入口是否接通：有打开通道才给可点按钮，没有就如实说未接通。 */
 function answerEntryState() {
   const bridge = window.myprojecttool;
@@ -241,6 +190,16 @@ function answerEntryState() {
     return { ready: false, label: '答复未接通', note: '本页没有打开主进程答复窗口的通道。' };
   }
   return { ready: true, label: '在主进程窗口答复', note: '' };
+}
+
+/** 简化报错说明，直白呈现原因。 */
+function friendlyAnswerError(raw) {
+  if (!raw) return '操作失败';
+  const s = String(raw);
+  if (s.includes('PERMISSION_DENIED') || s.includes('权限')) return '无答复权限：当前环境未授权提交答复。';
+  if (s.includes('SERVICE_UNAVAILABLE') || s.includes('服务未启动')) return '服务未就绪，请稍后再试。';
+  if (s.includes('NOT_FOUND')) return '未找到对应的问题记录。';
+  return s.replace(/（请求\s*[^）]+）/g, '').replace(/\(请求\s*[^)]+\)/g, '').trim();
 }
 
 /** 打开主进程答复窗口；只带项目编号与问题编号，结果如实写回本页。 */
@@ -255,8 +214,8 @@ async function openAnswerInMainWindow(questionId) {
   box.textContent = '正在打开主进程答复窗口…';
   const result = await window.myprojecttool.openAnswerSurface({ projectId: AppState.currentProjectId, questionId });
   box.textContent = result && result.opened === true
-    ? '已在主进程答复窗口打开这条问题；保存后本页会重新读取列表与答复。'
-    : `没有打开答复窗口：${(result && result.reason) || '主进程没有返回原因'}。`;
+    ? '已在主进程答复窗口打开这条问题'
+    : `未能打开答复窗口：${friendlyAnswerError(result && result.reason)}`;
 }
 window.openAnswerInMainWindow = openAnswerInMainWindow;
 
@@ -286,61 +245,68 @@ function decisionMetaHtml(selected) {
   return `<div style="display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--text-body); margin-top:8px;">${lines}</div>`;
 }
 
-/** 渲染答复输入区：正文只读，写答复在主进程答复窗口完成，本页只做导航与状态。 */
+/** 渲染答复核心状态区：不放置大文本框，提供直截了当的答复入口或已答复正文。 */
 function renderQuestionReplyCard(selected, detailState) {
-  const view = replyCardState(selected, detailState);
-  const retryHtml = view.retry
+  const isPending = selected.status === 'pending';
+  const entry = answerEntryState();
+  const retryHtml = detailState === 'failed'
     ? `<button type="button" class="btn-secondary" data-question-action="retry" data-question-id="${escapeHtml(selected.id)}">重新读取</button>`
     : '';
-  const entry = answerEntryState();
-  const openHtml = selected.status === 'pending'
+  const openHtml = isPending
     ? `<button type="button" class="btn-primary"${entry.ready ? '' : ' disabled'} data-question-action="open-answer" data-question-id="${escapeHtml(selected.id)}">${escapeHtml(entry.label)}</button>`
     : '';
-  const permissionHtml = selected.status === 'pending'
-    ? '<button type="button" class="btn-secondary" onclick="checkAnswerPermission()">检查答复权限（只读）</button>'
+
+  if (isPending) {
+    return `<div class="detail-section-card" style="margin-bottom:14px;">
+      <div class="detail-section-title"><span>答复</span></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="secondary-text">当前状态：</span>
+          <span class="badge badge-status-present">尚未答复</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          ${retryHtml}
+          ${openHtml}
+        </div>
+      </div>
+      <div id="question-answer-entry-result" class="secondary-text" style="margin-top:6px;"></div>
+    </div>`;
+  }
+
+  const decisionText = selected.decision || '已答复';
+  const replyBodyHtml = selected.replyBody
+    ? `<div style="background:var(--bg-card-subtle); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:10px 12px; font-size:13px; line-height:1.6; margin-top:8px;">${escapeHtml(selected.replyBody)}</div>`
     : '';
-  const decisionText = selected.decision || (selected.status === 'pending' ? '尚未答复' : '未登记决定类型');
 
   return `<div class="detail-section-card" style="margin-bottom:14px;">
-    <div class="detail-section-title"><span>答复</span></div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-      <label style="font-size:13px; color:var(--text-muted);">决定类型:</label>
-      <span style="font-size:13px; color:var(--text-main);">${escapeHtml(decisionText)}</span>
+    <div class="detail-section-title"><span>答复记录</span></div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span class="secondary-text">决定类型：</span>
+      <span style="font-weight:600; color:var(--text-main); font-size:13px;">${escapeHtml(decisionText)}</span>
     </div>
+    ${replyBodyHtml}
     ${decisionMetaHtml(selected)}
-    <textarea id="question-reply-input" rows="3" style="width:100%;" disabled>${escapeHtml(view.text)}</textarea>
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <span class="secondary-text">${escapeHtml(view.note)}</span>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        ${retryHtml}
-        ${permissionHtml}
-        ${openHtml}
-      </div>
-    </div>
     <div id="question-answer-entry-result" class="secondary-text" style="margin-top:6px;"></div>
-    <div id="question-permission-result" class="secondary-text" style="color:var(--status-error); margin-top:6px;"></div>
   </div>`;
 }
 
-/** 渲染问答背景区：只用服务给出的动作、影响与建议，不编造为什么必须由你决定。 */
+/** 渲染问答背景区：平铺展示动作、影响与建议，超长截断以节省垂直空间。 */
 function renderQuestionBackground(selected) {
-  return `<details class="question-bg-details" ${AppState.questionBgOpen ? 'open' : ''} ontoggle="AppState.questionBgOpen = this.open" style="border:1px solid var(--border-light); border-radius:var(--radius-md); padding:10px 14px; margin-bottom:14px; background:var(--bg-card-subtle);">
-      <summary style="font-weight:600; font-size:13px; color:var(--text-main); cursor:pointer;">背景</summary>
-      <div class="question-bg-lines" style="margin-top:8px; display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--text-body); line-height:1.6;">
-        <div><span class="secondary-text">待决定动作：</span>${escapeHtml(selected.action || '未登记')}</div>
-        <div><span class="secondary-text">不决定的影响：</span>${escapeHtml(selected.impact || '未登记')}</div>
-        <div><span class="secondary-text">建议方案：</span>${escapeHtml(selected.suggestion || '来源没有给建议')}</div>
-        <div><span class="secondary-text">来源与任务：</span>${escapeHtml(selected.roleName)} · ${escapeHtml(selected.taskId || '未登记任务')}</div>
-      </div>
-    </details>`;
+  const clampStyle = 'display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;';
+  return `<div class="detail-section-card" style="margin-bottom:14px;">
+    <div class="detail-section-title"><span>背景与诉求</span></div>
+    <div style="display:flex; flex-direction:column; gap:8px; font-size:13px; line-height:1.6;">
+      <div><span class="secondary-text">待决定动作：</span><strong style="color:var(--text-main);">${escapeHtml(selected.action || '未登记')}</strong></div>
+      <div style="${clampStyle}"><span class="secondary-text">不决定的影响：</span>${escapeHtml(selected.impact || '未登记')}</div>
+      <div style="${clampStyle}"><span class="secondary-text">建议方案：</span>${escapeHtml(selected.suggestion || '未提供建议')}</div>
+      <div><span class="secondary-text">来源与任务：</span>${escapeHtml(selected.roleName)} · ${escapeHtml(selected.taskId || '未登记任务')}</div>
+    </div>
+  </div>`;
 }
 
 /** 渲染问答详情右侧主面板：问题、背景、答复与由服务状态派生的进展。 */
 function renderQuestionDetailPane(selected, detailState) {
   const stage = findQuestionStage(selected);
-  const stageDesc = stage
-    ? stage.desc
-    : `服务状态为「${selected.statusLabel}」，不在八段流转之内。`;
   const replyCardHtml = renderQuestionReplyCard(selected, detailState);
 
   return `<div class="plans-reader-pane">
@@ -353,7 +319,6 @@ function renderQuestionDetailPane(selected, detailState) {
     <div class="detail-section-card">
       <div class="detail-section-title"><span>进展</span></div>
       ${renderQuestionTrajectoryBar(stage ? stage.id : 0)}
-      <p class="secondary-text" style="margin:0;">${escapeHtml(stageDesc)}</p>
     </div>
   </div>`;
 }
