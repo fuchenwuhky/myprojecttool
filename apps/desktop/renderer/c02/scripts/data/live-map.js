@@ -65,6 +65,13 @@ function c02MapNodes(tree, roles, assignments) {
 function c02ApplyStageRows(row, nodes, tree) {
   const facts = tree && Array.isArray(tree.stages) ? tree.stages : [];
   const dependencies = tree && Array.isArray(tree.dependencies) ? tree.dependencies : [];
+  for (const n of nodes) {
+    const f = facts.find(/** 找阶段事实。 */ (fact) => fact.nodeId === n.id);
+    if (f) {
+      n.taskId = f.taskId;
+      n.stageName = f.name;
+    }
+  }
   const stageColumns = c02ListStageColumns(nodes, facts);
   row.nodes = nodes;
   row.stageFacts = facts;
@@ -87,7 +94,7 @@ function c02MapRecord(item) {
     occurredAt: c02TextOf(item.occurredAt, ''),
     receivedAt: c02TextOf(item.receivedAt, ''),
     status: status,
-    associatedNode: c02TextOf(item.attributedTaskId, ''),
+    associatedNode: c02TextOf(item.attributedTaskId || item.taskId, ''),
     stageName: c02TextOf(item.attributedStageName, ''),
     bindingId: c02TextOf(item.bindingId, '')
   };
@@ -235,7 +242,7 @@ function c02ActiveRoleOf(item, row) {
     scope: row.scope || role.description || '',
     lastHeartbeat: c02DateOf(row.startsAt),
     currentNode: c02TextOf(row.taskId, ''),
-    currentNodeTitle: '',
+    currentNodeTitle: c02TextOf(row.scope, c02TextOf(row.taskId, '')),
     status: 'online',
     statusText: '在岗',
     reportStatus: 'reported',

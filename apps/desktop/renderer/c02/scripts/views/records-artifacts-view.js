@@ -244,6 +244,9 @@ function renderArtifactsView() {
 
   const filtered = filterArtifactsList(proj.artifacts, AppState.artifactFilter);
   const selectedArtifact = findSelectedArtifact(filtered, proj.artifacts);
+  if (selectedArtifact && !selectedArtifact.previewContent && selectedArtifact.docState === undefined && typeof LiveRows !== 'undefined' && LiveRows.artifactDoc) {
+    void LiveRows.artifactDoc(selectedArtifact, false);
+  }
   const { currentArtifacts, earlierArtifacts } = splitArtifactsByCycle(filtered);
   const showEarlier = Boolean(AppState.collapseState?.artifactsEarlier);
 

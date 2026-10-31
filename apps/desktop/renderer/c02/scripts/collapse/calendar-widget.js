@@ -352,6 +352,9 @@ function renderArtifactsViewWithCalendar() {
   const dayArtifacts = filterArtifactsByCalendarDate(proj.artifacts, state.calendarDate);
   const filtered = filterArtifactsList(dayArtifacts, AppState.artifactFilter);
   const selectedArtifact = findSelectedArtifact(filtered, proj.artifacts);
+  if (selectedArtifact && !selectedArtifact.previewContent && selectedArtifact.docState === undefined && typeof LiveRows !== 'undefined' && LiveRows.artifactDoc) {
+    void LiveRows.artifactDoc(selectedArtifact, false);
+  }
   const curListHtml = renderArtifactCardList(filtered, selectedArtifact);
   const previewHtml = renderArtifactPreviewPane(selectedArtifact);
 

@@ -181,6 +181,28 @@ function findCurrentNode(proj) {
   return proj.nodes[0] || null;
 }
 
+/** 提取工序节点前置依据清单（优先节点自身登记，无显式登记时从计划获取）。 */
+function collectNodeInputs(node, proj) {
+  if (Array.isArray(node.inputs) && node.inputs.length > 0) return node.inputs;
+  const plans = proj.plans || [];
+  if (plans.length === 0) return [];
+  const plan = node.relatedPlanId
+    ? plans.find(/** 找对应计划。 */ (p) => p.id === node.relatedPlanId || p.number === node.relatedPlanId)
+    : null;
+  const target = plan || plans[0];
+  return [{ type: '前置依据', title: target.title || '总体工作计划书', path: target.id || 'docs/plans/', previewContent: target.contentMarkdown || '' }];
+}
+
+/** 提取与本工序节点直接关联的原始采集记录编号列表。 */
+function collectNodeRecordIds(node, proj) {
+  if (Array.isArray(node.relatedRecords) && node.relatedRecords.length > 0) {
+    return node.relatedRecords;
+  }
+  const raw = proj.rawRecords || [];
+  return raw.filter(/** 匹配任务归属。 */ (r) => r.associatedNode === node.id || r.associatedNode === node.taskId || r.associatedNode === node.appointmentId)
+    .map(/** 取记录编号。 */ (r) => r.id);
+}
+
 /** 渲染节点详情主视图 (P04)。 */
 function renderNodeDetailView() {
   const proj = getProject();
@@ -197,9 +219,11 @@ function renderNodeDetailView() {
   const returnLabel = PAGE_TITLES[AppState.previousPage] || '上一页';
   const contextNotice = getNodeContextNotice(AppState.previousPage);
   const headerCardHtml = renderNodeDetailHeaderCard(node);
-  const inputsHtml = renderNodeDetailInputs(node.inputs || [], node.id);
+  const inputs = collectNodeInputs(node, proj);
+  const inputsHtml = renderNodeDetailInputs(inputs, node.id);
   const outputsHtml = renderNodeDetailOutputs(node, proj);
-  const recordsHtml = renderNodeDetailRelatedRecords(node.relatedRecords || [], proj.rawRecords || []);
+  const relatedIds = collectNodeRecordIds(node, proj);
+  const recordsHtml = renderNodeDetailRelatedRecords(relatedIds, proj.rawRecords || []);
 
   return `<div class="view-node-detail">
     <div style="display:flex; align-items:center; justify-content:space-between;">
@@ -218,8 +242,10 @@ function previewInputDoc(nodeId, inputIdx) {
   const proj = getProject();
   let node = null;
   for (const n of proj.nodes) if (n.id === nodeId) { node = n; break; }
-  if (!node || !node.inputs?.[inputIdx]) return;
-  const doc = node.inputs[inputIdx];
+  if (!node) return;
+  const inputs = collectNodeInputs(node, proj);
+  if (!inputs[inputIdx]) return;
+  const doc = inputs[inputIdx];
 
   showModal({
     title: `输入依据预览: ${doc.title}`,

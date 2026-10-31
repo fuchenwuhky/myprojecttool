@@ -39,7 +39,7 @@ function c02ApplyQuestionStatus(item, question) {
 const C02_PAGE_SLICES = {
   workbench: ['nodes', 'records', 'questions', 'compliance'],
   nodetree: ['nodes', 'records'],
-  'node-detail': ['nodes', 'records', 'artifacts', 'members'],
+  'node-detail': ['nodes', 'records', 'artifacts', 'members', 'plans'],
   plans: ['plans', 'artifacts', 'nodes', 'capabilities'],
   artifacts: ['artifacts', 'plans', 'nodes', 'capabilities', 'records'],
   git: ['git', 'records'],
