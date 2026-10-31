@@ -13,9 +13,56 @@ const C02_TRACK_ROW_GAP = 16;
 const C02_TRACK_FIRST_TOP = 56;
 const C02_TRACK_ORIGIN_X = 280;
 const C02_TRACK_RIGHT_MARGIN = 160;
-const C02_TRACK_BOTTOM_MARGIN = 64;
+const C02_TRACK_BOTTOM_MARGIN = 0;
 const C02_TRACK_MIN_WIDTH = 1000;
-const C02_TRACK_MIN_HEIGHT = 280;
+const C02_TRACK_MIN_HEIGHT = 328;
+
+/** 节点无框文字相对于圆点中心的候选偏移：优先点下或点右，其次点下左右偏置、点左与点上。 */
+const C02_CARD_OFFSETS = [
+  { dx: 0, dy: 16 },
+  { dx: 76, dy: -14 },
+  { dx: 64, dy: 16 },
+  { dx: -64, dy: 16 },
+  { dx: -76, dy: -14 },
+  { dx: 0, dy: -46 },
+  { dx: 64, dy: -46 },
+  { dx: -64, dy: -46 }
+];
+
+/** 读取主内容视口左右内边距之和。 */
+function c02ViewportPadX(vc) {
+  if (typeof window === 'undefined' || !window.getComputedStyle) return 0;
+  const cs = window.getComputedStyle(vc);
+  return (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+}
+
+/** 读取主内容视口除去左右内边距后的可用像素宽度；沙箱无布局时返回 0。 */
+function c02ViewportInnerWidth() {
+  if (typeof document === 'undefined') return 0;
+  const vc = document.getElementById('viewport-container');
+  if (!vc) return 0;
+  const width = vc.clientWidth || vc.getBoundingClientRect().width || 0;
+  return width - c02ViewportPadX(vc);
+}
+
+/** 判断右侧节点详情抽屉是否展开，展开时需从画布可用宽里扣除抽屉与间距。 */
+function c02HasOpenDrawer(nodes) {
+  const selId = typeof AppState !== 'undefined' ? AppState.nodeTreeSelectedId : '';
+  if (!selId || !Array.isArray(nodes)) return false;
+  return nodes.some(/** 核对选中节点是否在当前图中。 */ (n) => n.id === selId);
+}
+
+/** 读取当前可见区目标宽高：真窗口下铺满滚动容器可见区，沙箱无布局时回退最小画布尺寸。 */
+function c02TargetCanvasBox(nodes) {
+  const rawW = c02ViewportInnerWidth();
+  const availW = rawW > 0 ? Math.floor(rawW - 2 - (c02HasOpenDrawer(nodes) ? 344 : 0)) : 0;
+  const winH = typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 0;
+  const availH = winH > 0 ? Math.max(440, Math.floor(winH - 260)) : 0;
+  return {
+    width: availW > 0 ? availW : C02_TRACK_MIN_WIDTH,
+    height: Math.max(C02_TRACK_MIN_HEIGHT, availH)
+  };
+}
 
 /** 取时间戳的本机日历日 YYYY-MM-DD；解析不出时返回空串，不拿当天顶替。 */
 function c02DayOf(value) {
@@ -94,11 +141,18 @@ function c02TracksOf(nodes, order) {
   return tracks;
 }
 
-/** 给计划列定横坐标：按列的计划步序铺开，列与列之间固定间距。 */
-function c02AssignColumnX(columns) {
+/** 给计划列定横坐标：列数少时按可见宽度拉开列距，列数多时保持最小列距向右侧延展。 */
+function c02AssignColumnX(columns, targetWidth) {
+  const span = Math.max(0, columns.length - 1);
+  const minGap = columns.length <= 3 ? 240 : C02_TRACK_COL_GAP;
+  const naturalW = C02_TRACK_ORIGIN_X + span * minGap + C02_TRACK_RIGHT_MARGIN;
+  const canvasW = Math.max(targetWidth || C02_TRACK_MIN_WIDTH, naturalW);
+  const gap = span > 0
+    ? Math.max(minGap, Math.floor((canvasW - C02_TRACK_ORIGIN_X - C02_TRACK_RIGHT_MARGIN) / span))
+    : C02_TRACK_COL_GAP;
   const xOf = {};
   for (const [index, column] of columns.entries()) {
-    column.x = C02_TRACK_ORIGIN_X + index * C02_TRACK_COL_GAP;
+    column.x = C02_TRACK_ORIGIN_X + index * gap;
     xOf[column.id] = column.x;
   }
   return xOf;
@@ -141,11 +195,32 @@ function c02StageFields(node, index) {
   };
 }
 
-/** 落位：同一角色共享一条横道，道高紧包本角色实际节点，上下留白各不超过 24px，道与道不重叠。 */
-function c02PlaceNodes(nodes, index, columns, order) {
+/** 行数少时把剩余可见高度匀进各角色道，让最下一道底边贴齐画布底边。 */
+function c02StretchTracks(tracks, nodes, targetHeight) {
+  if (!tracks.length) return;
+  const last = tracks[tracks.length - 1];
+  const extra = Math.max(0, (targetHeight || C02_TRACK_MIN_HEIGHT) - (last.y + last.height));
+  if (extra <= 0) return;
+  const perTrack = Math.floor(extra / tracks.length);
   const byId = {};
   for (const node of nodes) byId[node.id] = node;
-  const xOf = c02AssignColumnX(columns);
+  let shift = 0;
+  for (let i = 0; i < tracks.length; i += 1) {
+    const track = tracks[i];
+    const add = i === tracks.length - 1 ? extra - perTrack * (tracks.length - 1) : perTrack;
+    track.y += shift;
+    track.height += add;
+    for (const id of track.nodeIds) if (byId[id]) byId[id].graphPos.y += shift;
+    shift += add;
+  }
+}
+
+/** 落位：同一角色共享一条横道，列少道少时铺满可见区，道与道不重叠。 */
+function c02PlaceNodes(nodes, index, columns, order) {
+  const targetBox = c02TargetCanvasBox(nodes);
+  const byId = {};
+  for (const node of nodes) byId[node.id] = node;
+  const xOf = c02AssignColumnX(columns, targetBox.width);
   const columnIdOf = c02ColumnIdByNode(columns);
   const subs = c02StackCells(nodes, index, columnIdOf);
   const laidOut = [];
@@ -166,7 +241,67 @@ function c02PlaceNodes(nodes, index, columns, order) {
       lineOffsetY: C02_TRACK_TOP_PAD, nodeIds: track.nodeIds.slice() });
     top += height + C02_TRACK_ROW_GAP;
   }
+  c02StretchTracks(tracks, laidOut, targetBox.height);
   return { nodes: laidOut, tracks };
+}
+
+/** 判断两个轴对齐矩形是否相交。 */
+function c02BoxOverlap(a, b) {
+  return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+}
+
+/** 收集圆点、折线包围盒、列标题与角色标签的禁入矩形，供节点文字避让。 */
+function c02FixedObstacles(nodes, lines, columns, tracks) {
+  const boxes = [];
+  for (const node of nodes) {
+    boxes.push({ l: node.graphPos.x - 14, t: node.graphPos.y - 14, r: node.graphPos.x + 14, b: node.graphPos.y + 14 });
+  }
+  for (const line of lines) {
+    boxes.push({
+      l: Math.min(line.from.x, line.to.x) - 2,
+      t: Math.min(line.from.y, line.to.y) - 2,
+      r: Math.max(line.from.x, line.to.x) + 2,
+      b: Math.max(line.from.y, line.to.y) + 2
+    });
+  }
+  for (const col of columns) boxes.push({ l: col.x - 90, t: 6, r: col.x + 90, b: 26 });
+  for (const tr of tracks) {
+    const mid = tr.y + tr.height / 2;
+    boxes.push({ l: 10, t: mid - 10, r: 128, b: mid + 10 });
+  }
+  return boxes;
+}
+
+/** 为单个节点挑出与禁入矩形重叠数最少（优先为 0）的文字坐标与包围盒。 */
+function c02PickCardBox(node, obstacles) {
+  const h = String(node.cardText || '').length > 10 ? 44 : 30;
+  let bestPos = { x: node.graphPos.x, y: node.graphPos.y + 16 };
+  let bestBox = { l: bestPos.x - 60, t: bestPos.y, r: bestPos.x + 60, b: bestPos.y + h };
+  let bestHits = Infinity;
+  for (const off of C02_CARD_OFFSETS) {
+    const cx = node.graphPos.x + off.dx;
+    const cy = node.graphPos.y + off.dy;
+    const box = { l: cx - 60, t: cy, r: cx + 60, b: cy + h };
+    let hits = 0;
+    for (const ob of obstacles) if (c02BoxOverlap(box, ob)) hits += 1;
+    if (hits < bestHits) {
+      bestHits = hits;
+      bestPos = { x: cx, y: cy };
+      bestBox = box;
+      if (hits === 0) break;
+    }
+  }
+  return { pos: bestPos, box: bestBox };
+}
+
+/** 给全部节点分配无框文字坐标：逐个落入圆点旁空白处，同时避开折线、圆点、标签与已落文字。 */
+function c02AssignCardPositions(nodes, lines, columns, tracks) {
+  const obstacles = c02FixedObstacles(nodes, lines, columns, tracks);
+  for (const node of nodes) {
+    const picked = c02PickCardBox(node, obstacles);
+    node.cardPos = picked.pos;
+    obstacles.push(picked.box);
+  }
 }
 
 /** 把节点编号形式的连线换成带坐标的折线；两端都在范围外时记 ghost，由渲染层淡化。 */
@@ -183,14 +318,15 @@ function c02ResolveLines(lines, byId) {
   return resolved;
 }
 
-/** 画布宽高按当前这一集的列、行与节点算；不按全量预留，也不靠显隐遮挡。 */
-function c02CanvasOf(columns, tracks) {
+/** 画布宽高按当前可见区与这一集的列、行共同决定；最下一道底边直达画布底边。 */
+function c02CanvasOf(columns, tracks, nodes) {
+  const targetBox = c02TargetCanvasBox(nodes);
   let maxX = 0;
   let maxY = 0;
   for (const column of columns) maxX = Math.max(maxX, column.x);
   for (const track of tracks) maxY = Math.max(maxY, track.y + track.height);
-  return { width: Math.max(C02_TRACK_MIN_WIDTH, maxX + C02_TRACK_RIGHT_MARGIN),
-    height: Math.max(C02_TRACK_MIN_HEIGHT, maxY + C02_TRACK_BOTTOM_MARGIN) };
+  return { width: Math.max(targetBox.width, maxX + C02_TRACK_RIGHT_MARGIN),
+    height: Math.max(targetBox.height, maxY + C02_TRACK_BOTTOM_MARGIN) };
 }
 
 /** 生成整套布局：计划步序列、角色道、三类连线、提示与画布；入参节点应当已经过时间筛选并带上参照。 */
@@ -206,13 +342,15 @@ function c02StageLayout(nodes, facts, dependencies, primaryIds) {
   const byId = {};
   for (const node of placed.nodes) byId[node.id] = node;
   const dep = c02DependencyLines(dependencies, c02TaskEndpoints(facts), byId);
+  const orderLines = c02ResolveLines(c02StageOrderLines(placed.nodes, index), byId);
+  const revisionLines = c02ResolveLines(c02RevisionLines(placed.nodes, index), byId);
+  const dependencyLines = c02ResolveLines(dep.lines, byId);
+  c02AssignCardPositions(placed.nodes, orderLines.concat(revisionLines, dependencyLines), columns, placed.tracks);
   const contextCount = placed.nodes.filter(/** 数范围外参照。 */ (node) => node.isContext).length;
   return {
     nodes: placed.nodes, columns, tracks: placed.tracks,
-    orderLines: c02ResolveLines(c02StageOrderLines(placed.nodes, index), byId),
-    revisionLines: c02ResolveLines(c02RevisionLines(placed.nodes, index), byId),
-    dependencyLines: c02ResolveLines(dep.lines, byId),
-    notice: c02StageNotice(marked, index), canvas: c02CanvasOf(columns, placed.tracks),
+    orderLines, revisionLines, dependencyLines,
+    notice: c02StageNotice(marked, index), canvas: c02CanvasOf(columns, placed.tracks, marked),
     dependencyTotal: dep.total, dependencyUnconnected: dep.unconnected,
     primaryCount: placed.nodes.length - contextCount, contextCount
   };

@@ -19,15 +19,19 @@ function c02NodeStateClass(statusText) {
   return 'state-future';
 }
 
-/** 格式化卡片标题：短标题单行，长标题在连字符或分隔点处分成两行，不断开完整词汇。 */
+/** 格式化卡片标题：短标题单行，长标题在分隔点或连字符处分成两行，不断开完整词汇。 */
 function c02FormatCardTitle(text) {
   const str = String(text || '');
-  if (str.length <= 16) return escapeHtml(str);
-  const dashIdx = str.indexOf('-');
-  if (dashIdx > 0 && dashIdx < str.length - 1) {
-    return `${escapeHtml(str.slice(0, dashIdx + 1))}<br>${escapeHtml(str.slice(dashIdx + 1))}`;
-  }
+  if (str.length <= 10) return escapeHtml(str);
   const dotIdx = str.lastIndexOf(' · ');
+  if (dotIdx > 0 && dotIdx <= 9) {
+    return `${escapeHtml(str.slice(0, dotIdx + 3))}<br>${escapeHtml(str.slice(dotIdx + 3))}`;
+  }
+  const dashIdx = str.lastIndexOf('-', 10);
+  const splitDash = dashIdx > 0 ? dashIdx : str.indexOf('-');
+  if (splitDash > 0 && splitDash < str.length - 1) {
+    return `${escapeHtml(str.slice(0, splitDash + 1))}<br>${escapeHtml(str.slice(splitDash + 1))}`;
+  }
   if (dotIdx > 0) {
     return `${escapeHtml(str.slice(0, dotIdx + 3))}<br>${escapeHtml(str.slice(dotIdx + 3))}`;
   }

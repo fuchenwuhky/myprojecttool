@@ -56,15 +56,15 @@ const LAYOUT_EXPECT = {
   trackNames: ['总体计划方', '计划方', '后端', '前端', '验收'], trackYs: [56, 254, 366, 478, 590],
   stagePairs: ['be1>be2', 'p1>p2'], revisionPairs: ['g1>g2'],
   depPairs: ['be2>qb1', 'fe1>qf1', 'g2>p1', 'p2>be1', 'p2>fe1'],
-  canvas: [2000, 750], nodeCount: 10, sameColumnPairs: 3,
+  canvas: [2000, 686], nodeCount: 10, sameColumnPairs: 3,
   cards: ['后端开发 · 阶段 1', '后端开发 · 阶段 2', '后端验收 · 阶段 1', '前端开发 · 阶段 1', '前端验收 · 阶段 1',
     '总体计划 · 阶段 1', '总体计划 · 阶段 1', '任务名未提供 · 阶段未提供', '周期计划 · 阶段 1', '周期计划 · 阶段 2']
 };
 
-/** 今天档的期望值：今天只剩后端验收，参照带出后端两阶段，三点按计划步序分三列，阶段线两端在范围外记为 ghost。 */
+/** 今天档的期望值：今天只剩后端验收，参照带出后端两阶段，三点按计划步序分三列并按可见宽拉开，阶段线两端在范围外记为 ghost。 */
 const TODAY_EXPECT = {
   nodeCount: 3, primaryCount: 1, contextCount: 2, canvas: [1000, 328], trackNames: ['后端', '验收'],
-  columnIds: ['plan-step-4', 'plan-step-5', 'plan-step-6'], columnX: [280, 540, 800],
+  columnIds: ['plan-step-4', 'plan-step-5', 'plan-step-6'], columnX: [280, 560, 840],
   contextIds: ['be1', 'be2'], stagePairs: ['be1>be2'], depPairs: ['be2>qb1']
 };
 

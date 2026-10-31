@@ -57,6 +57,8 @@ function layoutProbe(filter) {
     }
     return {
       nodes: layout.nodes.map(function (node) { return { id: node.id, x: node.graphPos.x, y: node.graphPos.y,
+        cardX: node.cardPos ? node.cardPos.x : node.graphPos.x,
+        cardY: node.cardPos ? node.cardPos.y : node.graphPos.y + 16,
         stageId: node.stageId, stageName: node.stageName, stageOrdinal: node.stageOrdinal, cardText: node.cardText,
         roleId: node.role, period: node.period || '', context: Boolean(node.isContext) }; }),
       columns: layout.columns.map(function (column) { return { id: column.id, step: column.step || null,
@@ -148,15 +150,20 @@ function pairIds(line, model) {
   return from && to ? `${from}>${to}` : null;
 }
 
-/** 三类文字块的几何框：角色道标签（左端上下居中）、计划列标签与卡片（216 宽居中）。 */
+/** 三类文字块的几何框：角色道标签（左端上下居中）、计划列标签与无框节点文字（120 宽居中）。 */
 function textBoxes(model) {
   const boxes = [];
   for (const track of model.tracks) {
     const midY = track.y + Math.round((track.height || 96) / 2);
-    boxes.push({ kind: `track:${track.roleName}`, x: 12, y: midY - 11, width: 136, height: 22 });
+    boxes.push({ kind: `track:${track.roleName}`, x: 12, y: midY - 11, width: 116, height: 22 });
   }
-  for (const column of model.columns) boxes.push({ kind: `stage:${column.label}`, x: column.x - 106, y: 10, width: 212, height: 20 });
-  for (const node of model.nodes) boxes.push({ kind: `card:${node.id}`, x: node.x - 108, y: node.y + 14, width: 216, height: 48 });
+  for (const column of model.columns) boxes.push({ kind: `stage:${column.label}`, x: column.x - 88, y: 8, width: 176, height: 20 });
+  for (const node of model.nodes) {
+    const cx = typeof node.cardX === 'number' ? node.cardX : node.x;
+    const cy = typeof node.cardY === 'number' ? node.cardY : node.y + 16;
+    const h = String(node.cardText || '').length > 10 ? 44 : 30;
+    boxes.push({ kind: `card:${node.id}`, x: cx - 60, y: cy, width: 120, height: h });
+  }
   return boxes;
 }
 

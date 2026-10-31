@@ -65,7 +65,7 @@ function allScopeFailures(all) {
   if (JSON.stringify(all.columnIds) !== JSON.stringify(expectCols)) failures.push('scope:allColumns');
   if (JSON.stringify(all.columnX) !== JSON.stringify([280, 540, 800, 1060])) failures.push('scope:allColumnX');
   if (JSON.stringify(all.trackNames) !== JSON.stringify(['后端', '计划方', '验收'])) failures.push('scope:allTracks');
-  if (JSON.stringify(all.canvas) !== JSON.stringify([1220, 440])) failures.push('scope:allCanvas');
+  if (JSON.stringify(all.canvas) !== JSON.stringify([1220, 376])) failures.push('scope:allCanvas');
   if (all.nodeCount !== 4 || all.contextCount !== 0) failures.push('scope:allNodes');
   if (all.depLines !== 1 || all.depTotal !== 1 || all.depUnconnected !== 0) failures.push('scope:allDependency');
   return failures;
@@ -73,7 +73,7 @@ function allScopeFailures(all) {
 
 /** 单日口径的期望值：昨天两个节点为主范围，依赖另一端的两个节点作参照带入，四点按计划步序排四列。 */
 const DAY_EXPECT = {
-  nodeCount: 4, primaryCount: 2, contextCount: 2, tracks: ['后端', '计划方', '验收'], canvas: [1220, 440],
+  nodeCount: 4, primaryCount: 2, contextCount: 2, tracks: ['后端', '计划方', '验收'], canvas: [1220, 376],
   columnIds: ['plan-step-1', 'plan-step-2', 'plan-step-3', 'plan-step-4'],
   labels: [stepLabel(1, '接口设计'), stepLabel(2, '交付'), stepLabel(3, '需求核对'), stepLabel(4, '回顾')]
 };

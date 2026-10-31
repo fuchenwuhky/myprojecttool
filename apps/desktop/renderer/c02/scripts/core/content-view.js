@@ -125,7 +125,7 @@ function renderProcessGraph(proj, selectedNode) {
   </div>${processLineStats(layout)}${processStageNotice(layout)}`;
 }
 
-/** 渲染单个图节点圆点与工序卡片；卡片写「任务名 · 阶段序号」及状态文字，三档状态框线分明。 */
+/** 渲染单个图节点圆点与无框文字；标题写「任务名 · 阶段序号」及状态文字，落在圆点旁空白处。 */
 function renderProcessNode(node, selectedNode, position) {
   const selected = node.id === selectedNode?.id;
   const statusText = getNodeStatusText(node);
@@ -136,12 +136,13 @@ function renderProcessNode(node, selectedNode, position) {
   const cardText = node.cardText || node.title;
   const contextClass = node.isContext ? ' context' : '';
   const scopeNote = node.isContext ? '（范围外参照）' : '';
+  const cardPos = node.cardPos || { x: position.x, y: position.y + 16 };
   return `<button class="line-node-dot ${stateClass}${contextClass}${selected ? ' selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
       style="left:${position.x}px;top:${position.y}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(statusText)}"
       aria-label="查看${escapeHtml(node.title)}${scopeNote}">${dotLabel}</button>
     <button class="line-node-card ${stateClass}${contextClass}${selected ? ' selected' : ''}" id="line-card-${escapeHtml(node.id)}"
-      style="left:${position.x}px;top:${position.y + 14}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      style="left:${cardPos.x}px;top:${cardPos.y}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
       data-status="${escapeHtml(statusText)}"
       title="${escapeHtml(node.title)} · ${label} · ${escapeHtml(cardText)}${scopeNote}">
       <span class="process-node-title">${c02FormatCardTitle(cardText)}</span>
