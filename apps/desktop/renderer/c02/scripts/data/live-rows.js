@@ -74,7 +74,7 @@ const LiveRows = {
       members: { activeRoles: [], history: [] },
       sources: [], scanBatches: [], scanEntries: [], scanBatch: null,
       capabilities: [], capabilityError: '',
-      pendingCount: 0,
+      pendingCount: 0, workbenchSummary: null, pendingItems: [],
       loadedSlices: {}, slicesLoaded: false, slicesLoading: null,
       nodeDetails: {}, planDocs: {}, questionDetails: {},
       settings: {
@@ -197,7 +197,9 @@ const LiveRows = {
     const page = await LiveRows.fetchSlice('records', null, /** 读采集记录列表。 */ async () => c02Unwrap(await bridge.listObservations({ projectId, limit: 100 })));
     row.rawRecords = page ? c02ItemsOf(page).map(c02MapRecord) : [];
     const summary = await LiveRows.fetchSlice('summary', null, /** 读看板待核对计数。 */ async () => c02Unwrap(await bridge.workbenchSummary({ projectId })));
+    row.workbenchSummary = summary || null;
     row.pendingCount = summary ? summary.pending : 0;
+    row.pendingItems = summary && Array.isArray(summary.pendingItems) ? summary.pendingItems : [];
   },
 
   /** 刷新档案馆切片：全部分类文档索引；正文与可编辑性按需读取，换清单即作废旧缓存。 */
