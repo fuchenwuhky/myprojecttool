@@ -31,12 +31,10 @@ function shiftDay(day, offset) {
   return localDayOf(date);
 }
 
-/** 日期列标签的期望文字：MM-DD 加星期，另写一份同样口径的格式，不复用页面函数。 */
-function dayLabel(day) {
-  if (!day) return '日期未提供';
-  const date = new Date(`${day}T12:00:00`);
-  const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
-  return `${day.slice(5)} ${weekday}`;
+/** 计划步序列标签的期望文字：第 N 步 · 阶段名，未匹配列写「阶段未提供」。 */
+function stepLabel(step, stageName) {
+  if (!step) return '阶段未提供';
+  return stageName ? `第 ${step} 步 · ${stageName}` : `第 ${step} 步`;
 }
 
 /** 覆盖节点树与角色清单，其余桥面沿用真实形状夹具。 */
@@ -60,11 +58,11 @@ function layoutProbe(filter) {
     return {
       nodes: layout.nodes.map(function (node) { return { id: node.id, x: node.graphPos.x, y: node.graphPos.y,
         stageId: node.stageId, stageName: node.stageName, stageOrdinal: node.stageOrdinal, cardText: node.cardText,
-        roleId: node.role, context: Boolean(node.isContext) }; }),
-      columns: layout.columns.map(function (column) { return { id: column.id, day: column.day, label: column.label,
-        x: column.x, count: column.nodeIds.length, nodeIds: column.nodeIds }; }),
+        roleId: node.role, period: node.period || '', context: Boolean(node.isContext) }; }),
+      columns: layout.columns.map(function (column) { return { id: column.id, step: column.step || null,
+        day: column.day, label: column.label, x: column.x, count: column.nodeIds.length, nodeIds: column.nodeIds }; }),
       tracks: layout.tracks.map(function (track) { return { roleId: track.roleId, roleName: track.roleName,
-        y: track.y, count: track.nodeIds.length }; }),
+        y: track.y, height: track.height, count: track.nodeIds.length }; }),
       orderLines: layout.orderLines, revisionLines: layout.revisionLines, dependencyLines: layout.dependencyLines,
       notice: layout.notice, canvas: layout.canvas, today: layout.today, nearestDay: layout.nearestDay,
       filterTime: layout.filterTime, depTotal: layout.dependencyTotal, depUnconnected: layout.dependencyUnconnected,
@@ -108,7 +106,7 @@ function patchedProbe(context, run, spec, filter) {
   }
 }
 
-/** 从页面文字里数出日期列标签、角色行标签、三类折线、卡片、图例与统计原文。 */
+/** 从页面文字里数出计划列标签、角色道标签、三类折线、卡片、图例与统计原文。 */
 function pageGraphNumbers(page) {
   const stageLabels = [...page.matchAll(/class="process-stage( is-today)?" style="left:([\d.]+)px[^"]*">([^<]*)</g)]
     .map(/** 取是否今天、横坐标与标签文字。 */ (match) => ({ today: Boolean(match[1]), x: Number(match[2]), text: match[3] }));
@@ -121,7 +119,8 @@ function pageGraphNumbers(page) {
     .map(/** 取线型、是否范围外与两端坐标。 */ (match) => ({ kind: match[5], ghost: Boolean(match[6]),
       from: [Number(match[1]), Number(match[2])], to: [Number(match[3]), Number(match[4])] }));
   const cardIds = [...page.matchAll(/id="line-card-([^"]+)"/g)].map(/** 取卡片编号。 */ (match) => match[1]);
-  const cardTexts = [...page.matchAll(/class="process-node-title">([^<]*)</g)].map(/** 取卡片文字。 */ (match) => match[1]);
+  const cardTexts = [...page.matchAll(/class="process-node-title">([\s\S]*?)<\/span>/g)]
+    .map(/** 取卡片文字并还原折行标记。 */ (match) => match[1].replace(/<br\s*\/?>/g, ''));
   const stats = page.match(/阶段线 (\d+) 条 · 修订自连 (\d+) 条 · 任务依赖线 (\d+) 条（共 (\d+) 条，未连线 (\d+) 条） · 范围外参照 (\d+) 项/);
   return {
     stageLabels, trackLabels, lines,
@@ -149,12 +148,15 @@ function pairIds(line, model) {
   return from && to ? `${from}>${to}` : null;
 }
 
-/** 三类文字块的几何框：角色行标签（左上 150×18）、日期列标签与卡片（236 宽居中）。 */
+/** 三类文字块的几何框：角色道标签（左端上下居中）、计划列标签与卡片（216 宽居中）。 */
 function textBoxes(model) {
   const boxes = [];
-  for (const track of model.tracks) boxes.push({ kind: `track:${track.roleName}`, x: 8, y: track.y - 26, width: 150, height: 18 });
-  for (const column of model.columns) boxes.push({ kind: `stage:${column.label}`, x: column.x - 118, y: 8, width: 236, height: 20 });
-  for (const node of model.nodes) boxes.push({ kind: `card:${node.id}`, x: node.x - 118, y: node.y + 22, width: 236, height: 24 });
+  for (const track of model.tracks) {
+    const midY = track.y + Math.round((track.height || 96) / 2);
+    boxes.push({ kind: `track:${track.roleName}`, x: 12, y: midY - 11, width: 136, height: 22 });
+  }
+  for (const column of model.columns) boxes.push({ kind: `stage:${column.label}`, x: column.x - 106, y: 10, width: 212, height: 20 });
+  for (const node of model.nodes) boxes.push({ kind: `card:${node.id}`, x: node.x - 108, y: node.y + 14, width: 216, height: 48 });
   return boxes;
 }
 
@@ -173,5 +175,5 @@ function overlapPairs(boxes) {
   return hits;
 }
 
-export { RELATION_ROLES, localDayOf, noonIso, shiftDay, dayLabel, stageBridge, layoutModel, patchedProbe,
+export { RELATION_ROLES, localDayOf, noonIso, shiftDay, stepLabel, stageBridge, layoutModel, patchedProbe,
   compareRows, pageGraphNumbers, pairIds, textBoxes, overlapPairs };

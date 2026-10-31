@@ -88,11 +88,11 @@ function renderEmptyProcessGraph(layout) {
   </div>`;
 }
 
-/** 渲染角色行：每行一条底带与左端标签；带子从标签上方延伸到本行最后一格。 */
+/** 渲染角色横道：每道一条白底横带、左端上下居中的角色标签与同高横参考线。 */
 function renderRoleTracks(tracks) {
-  return tracks.map(/** 逐行生成底带与标签。 */ (track, index) =>
-    `<div class="role-track-band${index % 2 === 1 ? ' alt' : ''}" style="top:${track.y - 34}px;height:${track.height + 34}px"
-      ><span class="role-track-label">${escapeHtml(track.roleName)}</span></div>`).join('');
+  return tracks.map(/** 逐道生成底带、标签与横参考线。 */ (track, index) =>
+    `<div class="role-track-band${index % 2 === 1 ? ' alt' : ''}" style="top:${track.y}px;height:${track.height}px"
+      ><span class="role-track-label">${escapeHtml(track.roleName)}</span><span class="role-track-line" style="top:${track.lineOffsetY || 20}px" aria-hidden="true"></span></div>`).join('');
 }
 
 /** 把带坐标的连线生成为折线；线型与范围外淡化都只来自布局给出的字段，不在渲染时改判。 */
@@ -112,8 +112,8 @@ function renderProcessGraph(proj, selectedNode) {
     renderProcessNode(node, selectedNode, node.graphPos));
 
   return `<div class="linegraph-container" id="linegraph-scroll-container" tabindex="0" aria-label="任务流转图，可横向滚动">
-    <div class="linegraph-canvas" style="min-width:${width}px;height:${height}px">
-      ${renderStageLabels(layout.columns, layout.today)}
+    <div class="linegraph-canvas" style="width:${width}px;min-width:${width}px;height:${height}px">
+      ${renderStageLabels(layout.columns)}
       ${renderRoleTracks(layout.tracks)}
       <svg class="linegraph-svg" viewBox="0 0 ${width} ${height}" style="width:${width}px;height:${height}px" aria-hidden="true">${linesHtml}</svg>
       ${nodeElements.join('')}
@@ -125,24 +125,27 @@ function renderProcessGraph(proj, selectedNode) {
   </div>${processLineStats(layout)}${processStageNotice(layout)}`;
 }
 
-/** 渲染单个图节点圆点与工序卡片；卡片写「任务名 · 阶段序号」，坐标与连线同取一份布局。 */
+/** 渲染单个图节点圆点与工序卡片；卡片写「任务名 · 阶段序号」及状态文字，三档状态框线分明。 */
 function renderProcessNode(node, selectedNode, position) {
   const selected = node.id === selectedNode?.id;
+  const statusText = getNodeStatusText(node);
   const label = nodeStatus(node);
+  const stateClass = c02NodeStateClass(statusText);
   // 圆点只放图形符号；状态词未登记时用中性点，避免印成别的状态。
   const dotLabel = /^[✓▶✕?○]/.test(label) ? label.slice(0, 1) : '·';
   const cardText = node.cardText || node.title;
   const contextClass = node.isContext ? ' context' : '';
   const scopeNote = node.isContext ? '（范围外参照）' : '';
-  return `<button class="line-node-dot${contextClass}${selected ? ' selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
+  return `<button class="line-node-dot ${stateClass}${contextClass}${selected ? ' selected' : ''}" id="line-dot-${escapeHtml(node.id)}"
       style="left:${position.x}px;top:${position.y}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
-      data-status="${escapeHtml(node.status || '')}"
+      data-status="${escapeHtml(statusText)}"
       aria-label="查看${escapeHtml(node.title)}${scopeNote}">${dotLabel}</button>
-    <button class="line-node-card${contextClass}${selected ? ' selected' : ''}" id="line-card-${escapeHtml(node.id)}"
-      style="left:${position.x}px;top:${position.y + 22}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
-      data-status="${escapeHtml(node.status || '')}"
+    <button class="line-node-card ${stateClass}${contextClass}${selected ? ' selected' : ''}" id="line-card-${escapeHtml(node.id)}"
+      style="left:${position.x}px;top:${position.y + 14}px" data-view-action="select-node" data-id="${escapeHtml(node.id)}"
+      data-status="${escapeHtml(statusText)}"
       title="${escapeHtml(node.title)} · ${label} · ${escapeHtml(cardText)}${scopeNote}">
-      <span class="process-node-title">${escapeHtml(cardText)}</span>
+      <span class="process-node-title">${c02FormatCardTitle(cardText)}</span>
+      <span class="process-node-status">${escapeHtml(statusText)}</span>
     </button>`;
 }
 

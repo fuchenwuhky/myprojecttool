@@ -1,12 +1,12 @@
 /**
- * 工序图的日期列 × 角色行与三类流水线连线核对：用真实形状的读模型跑页面同一条布局链，
- * 逐值记录列、行、阶段线、修订自连、任务依赖、范围外参照与画布；同时给出「全量」与「今天」两组数。
+ * 工序图的计划步序列 × 角色横道与三类流水线连线核对：用真实形状的读模型跑页面同一条布局链，
+ * 逐值记录计划列、角色道、阶段线、修订自连、任务依赖、范围外参照与画布；同时给出「全量」与「今天」两组数。
  */
 
-import { noonIso, shiftDay, dayLabel, stageBridge, layoutModel, compareRows, pageGraphNumbers, pairIds, textBoxes,
+import { noonIso, shiftDay, stepLabel, stageBridge, layoutModel, compareRows, pageGraphNumbers, pairIds, textBoxes,
   overlapPairs } from './stage-model.mjs';
 
-/** 工序节点：名称、角色、日期写全；日期为空的节点落在「日期未提供」列。 */
+/** 工序节点：名称、角色、日期写全；日期不参与分列，只用于时间范围筛选。 */
 function nodeOf(id, name, role, day) {
   return { id, name, ownerRoleId: role, status: 'pending', updatedAt: day ? noonIso(day) : '' };
 }
@@ -18,7 +18,7 @@ function stageFactsOf({ task, name, rev, version, nodes }) {
       name: `阶段 ${ordinal} · ${stageName}` }));
 }
 
-/** 流水线用例：总体计划两版自连、周期计划两阶段、后端两阶段、前端并发、两个验收分两天；另有一个无阶段节点。 */
+/** 流水线用例：总体计划两版自连、周期计划两阶段、后端两阶段、前端与后端并发（不同日期同列）、两个验收分两天、另有一个无阶段节点。 */
 function pipelineTree(today) {
   const day1 = shiftDay(today, -4);
   const day2 = shiftDay(today, -3);
@@ -28,7 +28,7 @@ function pipelineTree(today) {
     nodes: [nodeOf('g1', '总体计划 · 编写', 'role-global', day1), nodeOf('g2', '总体计划 · 修订', 'role-global', day2),
       nodeOf('p1', '周期计划 · 编写', 'role-pm', day2), nodeOf('p2', '周期计划 · 下发', 'role-pm', day3),
       nodeOf('be1', '后端开发', 'role-be', day3), nodeOf('be2', '后端自测', 'role-be', day3),
-      nodeOf('fe1', '前端开发', 'role-fe', day3), nodeOf('qf1', '前端验收', 'role-qa', day4),
+      nodeOf('fe1', '前端开发', 'role-fe', day4), nodeOf('qf1', '前端验收', 'role-qa', day4),
       nodeOf('qb1', '后端验收', 'role-qa', today), nodeOf('u1', '无阶段登记节点', 'role-qa', '')],
     stages: [
       ...stageFactsOf({ task: 'task-G', name: '总体计划', rev: 'rev-G1', version: 1, nodes: [['g1', 1, '编写']] }),
@@ -47,24 +47,28 @@ function pipelineTree(today) {
   } };
 }
 
-/** 全量口径的期望值：日期列、角色行、三类线、画布、参照与文字；逐值比对，不做包含式断言。 */
+/** 全量口径的期望值：计划步序列、角色横道、三类线、画布、参照与文字；逐值比对，不做包含式断言。 */
 const LAYOUT_EXPECT = {
-  counts: [1, 2, 4, 1, 1, 1], xs: [280, 540, 800, 1060, 1320, 1580],
-  trackNames: ['总体计划方', '计划方', '后端', '前端', '验收'], trackYs: [132, 228, 324, 498, 594],
+  columnIds: ['plan-step-1', 'plan-step-2', 'plan-step-3', 'plan-step-4', 'plan-step-5', 'plan-step-6', 'stage-unmatched'],
+  labels: [stepLabel(1, '编写'), stepLabel(2, '编写'), stepLabel(3, '下发'), stepLabel(4, '开发'),
+    stepLabel(5, '验收'), stepLabel(6, '验收'), stepLabel(null)],
+  counts: [2, 1, 1, 2, 2, 1, 1], xs: [280, 540, 800, 1060, 1320, 1580, 1840],
+  trackNames: ['总体计划方', '计划方', '后端', '前端', '验收'], trackYs: [56, 254, 366, 478, 590],
   stagePairs: ['be1>be2', 'p1>p2'], revisionPairs: ['g1>g2'],
   depPairs: ['be2>qb1', 'fe1>qf1', 'g2>p1', 'p2>be1', 'p2>fe1'],
-  canvas: [1740, 778], nodeCount: 10, sameColumnPairs: 7,
+  canvas: [2000, 750], nodeCount: 10, sameColumnPairs: 3,
   cards: ['后端开发 · 阶段 1', '后端开发 · 阶段 2', '后端验收 · 阶段 1', '前端开发 · 阶段 1', '前端验收 · 阶段 1',
     '总体计划 · 阶段 1', '总体计划 · 阶段 1', '任务名未提供 · 阶段未提供', '周期计划 · 阶段 1', '周期计划 · 阶段 2']
 };
 
-/** 今天档的期望值：今天只剩后端验收，参照带出后端两阶段；阶段线两端都在范围外，记为 ghost。 */
+/** 今天档的期望值：今天只剩后端验收，参照带出后端两阶段，三点按计划步序分三列，阶段线两端在范围外记为 ghost。 */
 const TODAY_EXPECT = {
-  nodeCount: 3, primaryCount: 1, contextCount: 2, canvas: [1000, 490], trackNames: ['后端', '验收'],
+  nodeCount: 3, primaryCount: 1, contextCount: 2, canvas: [1000, 328], trackNames: ['后端', '验收'],
+  columnIds: ['plan-step-4', 'plan-step-5', 'plan-step-6'], columnX: [280, 540, 800],
   contextIds: ['be1', 'be2'], stagePairs: ['be1>be2'], depPairs: ['be2>qb1']
 };
 
-/** 各列跨任务的两两节点对数：错误的「同一天就连」规则会画出的总条数。 */
+/** 各列内两两节点对数。 */
 function sameColumnPairCount(model) {
   let pairs = 0;
   for (const column of model.columns) pairs += (column.nodeIds.length * (column.nodeIds.length - 1)) / 2;
@@ -88,10 +92,10 @@ function layoutNumbers(model) {
   const points = new Set(model.nodes.map(/** 收集坐标。 */ (node) => `${node.x},${node.y}`));
   return {
     nodeCount: model.nodes.length, primaryCount: model.primaryCount, contextCount: model.contextCount,
-    columns: model.columns.map(/** 取日期、列名、成员数与横坐标。 */ (column) =>
-      ({ day: column.day, label: column.label, count: column.count, x: column.x })),
+    columns: model.columns.map(/** 取列编号、列名、成员数与横坐标。 */ (column) =>
+      ({ id: column.id, day: column.day, label: column.label, count: column.count, x: column.x, nodeIds: column.nodeIds })),
     tracks: model.tracks.map(/** 取角色名、纵坐标与成员数。 */ (track) =>
-      ({ name: track.roleName, y: track.y, count: track.count })),
+      ({ name: track.roleName, y: track.y, height: track.height, count: track.count })),
     uniquePoints: points.size,
     stagePairs: model.orderLines.map(/** 换回节点编号。 */ (line) => pairIds(line, model)).sort(),
     revisionPairs: model.revisionLines.map(/** 换回节点编号。 */ (line) => pairIds(line, model)).sort(),
@@ -105,13 +109,14 @@ function layoutNumbers(model) {
   };
 }
 
-/** 日期列、角色行与画布的逐值核对。 */
+/** 计划步序列、并发同列与先后分列的逐值核对。 */
 function layoutShapeFailures(numbers, expect) {
   const failures = [];
-  if (JSON.stringify(numbers.columns.map(/** 取日期。 */ (column) => column.day)) !== JSON.stringify(expect.days)) failures.push('layout:days');
+  if (JSON.stringify(numbers.columns.map(/** 取列编号。 */ (column) => column.id)) !== JSON.stringify(expect.columnIds)) failures.push('layout:columnIds');
   if (JSON.stringify(numbers.columns.map(/** 取列名。 */ (column) => column.label)) !== JSON.stringify(expect.labels)) failures.push('layout:labels');
   if (JSON.stringify(numbers.columns.map(/** 取成员数。 */ (column) => column.count)) !== JSON.stringify(expect.counts)) failures.push('layout:counts');
   if (JSON.stringify(numbers.columns.map(/** 取横坐标。 */ (column) => column.x)) !== JSON.stringify(expect.xs)) failures.push('layout:columnX');
+  if (JSON.stringify(numbers.columns[3]?.nodeIds) !== JSON.stringify(['be1', 'fe1'])) failures.push('layout:concurrentSameCol');
   return failures;
 }
 
@@ -160,13 +165,12 @@ function layoutTextFailures(numbers) {
   ]);
 }
 
-/** 全量页面的文字侧核对：日期列、行标签、三类折线、卡片、图例与统计。 */
+/** 全量页面的文字侧核对：计划列、角色道标签、三类折线、卡片、图例与统计。 */
 function layoutPageFailures(page, numbers, expect) {
   const pageNumbers = pageGraphNumbers(page);
   const byKind = /** 取某一线型。 */ (kind) => pageNumbers.lines.filter(/** 按线型筛。 */ (line) => line.kind === kind);
   return compareRows([
     { name: 'layout:pageStages', value: pageNumbers.stageLabels.map(/** 取列标签。 */ (item) => item.text), expect: expect.labels },
-    { name: 'layout:pageTodayMark', value: pageNumbers.stageLabels.filter(/** 数今天标记。 */ (item) => item.today).length, expect: 1 },
     { name: 'layout:pageTracks', value: pageNumbers.trackLabels.map(/** 取行标签。 */ (item) => item.name), expect: expect.trackNames },
     { name: 'layout:pageLines', value: [byKind('stage').length, byKind('revision').length, byKind('dependency').length], expect: [2, 1, 5] },
     { name: 'layout:pageGhosts', value: pageNumbers.lines.filter(/** 数范围外线。 */ (line) => line.ghost).length, expect: 0 },
@@ -190,8 +194,8 @@ function todayChecks(today, page) {
     { name: 'layout:todayNodes', value: today.nodeCount, expect: TODAY_EXPECT.nodeCount },
     { name: 'layout:todayContext', value: [today.primaryCount, today.contextCount, today.contextIds],
       expect: [TODAY_EXPECT.primaryCount, TODAY_EXPECT.contextCount, TODAY_EXPECT.contextIds] },
-    { name: 'layout:todayColumns', value: today.columns.map(/** 取日期。 */ (column) => column.day).length, expect: 2 },
-    { name: 'layout:todayColumnX', value: today.columns.map(/** 取横坐标。 */ (column) => column.x), expect: [280, 540] },
+    { name: 'layout:todayColumns', value: today.columns.map(/** 取列编号。 */ (column) => column.id), expect: TODAY_EXPECT.columnIds },
+    { name: 'layout:todayColumnX', value: today.columns.map(/** 取横坐标。 */ (column) => column.x), expect: TODAY_EXPECT.columnX },
     { name: 'layout:todayCanvas', value: today.canvas, expect: TODAY_EXPECT.canvas },
     { name: 'layout:todayTracks', value: today.tracks.map(/** 取角色名。 */ (track) => track.name), expect: TODAY_EXPECT.trackNames },
     { name: 'layout:todayStage', value: today.stagePairs, expect: TODAY_EXPECT.stagePairs },
@@ -203,7 +207,7 @@ function todayChecks(today, page) {
       expect: [1, 0, 1, 5, 4, 2] },
     { name: 'layout:todayLegend', value: [pageNumbers.legendStage, pageNumbers.legendRevision, pageNumbers.legendDependency,
       pageNumbers.legendContext], expect: [true, false, true, true] },
-    { name: 'layout:todayPageStages', value: pageNumbers.stageLabels.length, expect: 2 },
+    { name: 'layout:todayPageStages', value: pageNumbers.stageLabels.length, expect: 3 },
     { name: 'layout:todayNoNotice', value: page.includes('库内没有对应阶段'), expect: false }
   ]);
 }
@@ -221,9 +225,7 @@ async function layoutEvidence(tools) {
   const todayPage = await tools.capturePage(harness, 'nodetree');
   const all = layoutNumbers(allModel);
   const today = layoutNumbers(todayModel);
-  const expect = { ...LAYOUT_EXPECT, days: [days.day1, days.day2, days.day3, days.day4, tools.today, ''],
-    labels: [dayLabel(days.day1), dayLabel(days.day2), dayLabel(days.day3), dayLabel(days.day4), dayLabel(tools.today),
-      dayLabel('')] };
+  const expect = { ...LAYOUT_EXPECT };
   const failures = [];
   if (defaultTime !== 'today') failures.push('layout:defaultToday');
   if (all.error) failures.push('layout:model');

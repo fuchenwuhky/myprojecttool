@@ -1,20 +1,21 @@
 /**
- * 工序图的几何层：日期列横坐标、角色行纵坐标、格内位次、画布尺寸与默认当天口径。
- * 列是时间次序（有数据的一天一列），行是角色；纯布局，只读节点与库内事实，
- * 筛选后重算，不先画全量再靠显隐遮挡。
+ * 工序图的几何层：计划步序列横坐标、角色道纵坐标、格内位次、画布尺寸与默认当天口径。
+ * 列按工作计划的开始安排与阶段先后（含跨任务依赖）生成，行按当前范围内真实角色生成；
+ * 纯布局，只读节点与库内事实，筛选后重算，不先画全量再靠显隐遮挡。
  */
 
-/** 列距、格内纵向间距、行间留白与画布留白；行高按该行最深一格再加一段标签位。 */
+/** 列距、格内纵向间距、道内上下留白（均 <= 24px）、道间留白与画布留白。 */
 const C02_TRACK_COL_GAP = 260;
-const C02_TRACK_SUB_GAP = 78;
-const C02_TRACK_ROW_PAD = 64;
-const C02_TRACK_ROW_GAP = 32;
-const C02_TRACK_FIRST_TOP = 132;
+const C02_TRACK_SUB_GAP = 86;
+const C02_TRACK_TOP_PAD = 20;
+const C02_TRACK_BOTTOM_PAD = 76;
+const C02_TRACK_ROW_GAP = 16;
+const C02_TRACK_FIRST_TOP = 56;
 const C02_TRACK_ORIGIN_X = 280;
 const C02_TRACK_RIGHT_MARGIN = 160;
-const C02_TRACK_BOTTOM_MARGIN = 120;
+const C02_TRACK_BOTTOM_MARGIN = 64;
 const C02_TRACK_MIN_WIDTH = 1000;
-const C02_TRACK_MIN_HEIGHT = 360;
+const C02_TRACK_MIN_HEIGHT = 280;
 
 /** 取时间戳的本机日历日 YYYY-MM-DD；解析不出时返回空串，不拿当天顶替。 */
 function c02DayOf(value) {
@@ -52,33 +53,29 @@ function c02NearestDay(nodes, today) {
   return best;
 }
 
-/** 角色行的比较：未分配角色排最后，再按最早有节点的日期，最后按角色编号。 */
+/** 角色道的比较：未分配角色排最后，再按该角色最早计划步序升序，最后按角色编号。 */
 function c02CompareRoles(a, b) {
   const aUnassigned = a.roleId === 'unassigned';
   const bUnassigned = b.roleId === 'unassigned';
   if (aUnassigned !== bUnassigned) return aUnassigned ? 1 : -1;
-  if (a.firstDay !== b.firstDay) {
-    if (!a.firstDay) return 1;
-    if (!b.firstDay) return -1;
-    return a.firstDay < b.firstDay ? -1 : 1;
-  }
+  if (a.firstStep !== b.firstStep) return a.firstStep - b.firstStep;
   return a.roleId < b.roleId ? -1 : a.roleId > b.roleId ? 1 : 0;
 }
 
-/** 角色的出场顺序：先按该角色最早有节点的日期升序，未分配角色排最后；同一天按角色编号定序。 */
-function c02RoleOrderOf(nodes) {
+/** 角色的出场顺序：按该角色在工作计划中的最早步序升序，未分配角色排最后；同步序按角色编号定序。 */
+function c02RoleOrderOf(nodes, stepOf) {
   const roles = new Map();
   for (const node of nodes) {
     const roleId = node.role || 'unassigned';
-    const day = String(node.period || '');
-    if (!roles.has(roleId)) roles.set(roleId, { roleId, roleName: node.roleName || '未分配', firstDay: day });
+    const step = stepOf && stepOf[node.id] ? stepOf[node.id] : Infinity;
+    if (!roles.has(roleId)) roles.set(roleId, { roleId, roleName: node.roleName || '未分配', firstStep: step });
     const row = roles.get(roleId);
-    if (day && (!row.firstDay || day < row.firstDay)) row.firstDay = day;
+    if (step < row.firstStep) row.firstStep = step;
   }
   return [...roles.values()].sort(c02CompareRoles);
 }
 
-/** 按角色归并行：顺序取角色出场顺序，节点按输入顺序收进各自一行。 */
+/** 按角色归并横道：顺序取角色出场顺序，节点按输入顺序收进各自一道。 */
 function c02TracksOf(nodes, order) {
   const roles = new Map();
   for (const node of nodes) {
@@ -97,7 +94,7 @@ function c02TracksOf(nodes, order) {
   return tracks;
 }
 
-/** 给日期列定横坐标：按列的时间次序铺开，列与列之间固定间距，空日不补列。 */
+/** 给计划列定横坐标：按列的计划步序铺开，列与列之间固定间距。 */
 function c02AssignColumnX(columns) {
   const xOf = {};
   for (const [index, column] of columns.entries()) {
@@ -107,16 +104,21 @@ function c02AssignColumnX(columns) {
   return xOf;
 }
 
-/** 节点所属日期列编号：有日期进当天那列，没有日期进「日期未提供」列。 */
-function c02NodeColumnId(node) {
-  return c02DayColumnIdOf(String(node.period || ''));
+/** 从已生成的列反查每个节点所属的列编号。 */
+function c02ColumnIdByNode(columns) {
+  const map = {};
+  for (const column of columns) {
+    for (const id of column.nodeIds || []) map[id] = column.id;
+  }
+  return map;
 }
 
-/** 同列同格的确定性子位：格内按任务名、版本、阶段序号排序，位次即纵向微偏移量。 */
-function c02StackCells(nodes, index) {
+/** 同列同格的确定性子位：格内按进行中优先、任务名、版本、阶段序号排序，位次即纵向微偏移量。 */
+function c02StackCells(nodes, index, columnIdOf) {
   const cells = new Map();
   for (const node of nodes) {
-    const key = c02NodeColumnId(node) + '|' + (node.role || 'unassigned');
+    const colId = (columnIdOf && columnIdOf[node.id]) || C02_STAGE_UNMATCHED.id;
+    const key = colId + '|' + (node.role || 'unassigned');
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(node);
   }
@@ -139,25 +141,29 @@ function c02StageFields(node, index) {
   };
 }
 
-/** 落位：同一角色共享一行，行内按格内位次向下排；行高取该行最深一格加标签位，行与行不重叠。 */
+/** 落位：同一角色共享一条横道，道高紧包本角色实际节点，上下留白各不超过 24px，道与道不重叠。 */
 function c02PlaceNodes(nodes, index, columns, order) {
   const byId = {};
   for (const node of nodes) byId[node.id] = node;
   const xOf = c02AssignColumnX(columns);
-  const subs = c02StackCells(nodes, index);
+  const columnIdOf = c02ColumnIdByNode(columns);
+  const subs = c02StackCells(nodes, index, columnIdOf);
   const laidOut = [];
   const tracks = [];
   let top = C02_TRACK_FIRST_TOP;
   for (const track of c02TracksOf(nodes, order)) {
     let maxSub = 0;
     for (const id of track.nodeIds) maxSub = Math.max(maxSub, subs[id]);
+    const firstY = top + C02_TRACK_TOP_PAD;
     for (const id of track.nodeIds) {
       const node = byId[id];
-      laidOut.push({ ...node, graphPos: { x: xOf[c02NodeColumnId(node)], y: top + subs[id] * C02_TRACK_SUB_GAP },
+      const colId = columnIdOf[id] || C02_STAGE_UNMATCHED.id;
+      laidOut.push({ ...node, graphPos: { x: xOf[colId], y: firstY + subs[id] * C02_TRACK_SUB_GAP },
         ...c02StageFields(node, index) });
     }
-    const height = maxSub * C02_TRACK_SUB_GAP + C02_TRACK_ROW_PAD;
-    tracks.push({ roleId: track.roleId, roleName: track.roleName, y: top, height, nodeIds: track.nodeIds.slice() });
+    const height = C02_TRACK_TOP_PAD + maxSub * C02_TRACK_SUB_GAP + C02_TRACK_BOTTOM_PAD;
+    tracks.push({ roleId: track.roleId, roleName: track.roleName, y: top, height,
+      lineOffsetY: C02_TRACK_TOP_PAD, nodeIds: track.nodeIds.slice() });
     top += height + C02_TRACK_ROW_GAP;
   }
   return { nodes: laidOut, tracks };
@@ -187,15 +193,16 @@ function c02CanvasOf(columns, tracks) {
     height: Math.max(C02_TRACK_MIN_HEIGHT, maxY + C02_TRACK_BOTTOM_MARGIN) };
 }
 
-/** 生成整套布局：日期列、角色行、三类连线、提示与画布；入参节点应当已经过时间筛选并带上参照。 */
+/** 生成整套布局：计划步序列、角色道、三类连线、提示与画布；入参节点应当已经过时间筛选并带上参照。 */
 function c02StageLayout(nodes, facts, dependencies, primaryIds) {
   const index = c02StageFactIndex(facts);
+  const stepOf = c02PlanStepMap(facts, dependencies);
   const marked = [];
   for (const node of nodes) {
     marked.push(primaryIds && !primaryIds.has(node.id) ? { ...node, isContext: true } : node);
   }
-  const columns = c02DayColumns(marked, index);
-  const placed = c02PlaceNodes(marked, index, columns, c02RoleOrderOf(marked));
+  const columns = c02PlanColumns(marked, index, stepOf);
+  const placed = c02PlaceNodes(marked, index, columns, c02RoleOrderOf(marked, stepOf));
   const byId = {};
   for (const node of placed.nodes) byId[node.id] = node;
   const dep = c02DependencyLines(dependencies, c02TaskEndpoints(facts), byId);

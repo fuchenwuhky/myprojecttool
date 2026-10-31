@@ -1,17 +1,20 @@
 /**
- * 负向对照：把本轮修掉的五条旧规则（按阶段序号分列、只留三条角色行、不画修订自连、
+ * 负向对照：把本轮修掉的五条旧规则（按日历日分列、只留三条角色行、不画修订自连、
  * 不画任务依赖、不带范围外参照）逐条写回沙箱，再跑同一套期望值，证明这些断言不是空跑。
  * 每条对照要求两件事：写回旧规则时取到的值确实与真值不同；恢复后同一段取值回到真值。
  */
 
-import { shiftDay, dayLabel, stageBridge, patchedProbe } from './stage-model.mjs';
+import { shiftDay, stageBridge, patchedProbe } from './stage-model.mjs';
 import { pipelineTree, layoutNumbers, LAYOUT_EXPECT } from './process-layout.mjs';
 import { scopeTree, scopeNumbers } from './process-scope.mjs';
 
-/** 旧分列：按阶段序号成列（旧布局），而不是按有数据的那一天成列。 */
-const OLD_DAY_COLUMN_PATCH = 'function (nodes, index) { const columns = c02StageColumns(nodes, index);'
-  + ' const unmatched = nodes.filter(function (node) { return !index[node.id]; });'
-  + ' if (unmatched.length > 0) columns.push(c02StageUnmatchedColumn(unmatched)); return columns; }';
+/** 旧分列：按节点登记日历日成列，而不是按工作计划的开始安排与阶段先后成列。 */
+const OLD_DATE_COLUMN_PATCH = 'function (nodes) { const groups = new Map();'
+  + ' for (const node of nodes) { const day = String(node.period || "");'
+  + ' const id = day ? "day-" + day : "day-undated";'
+  + ' if (!groups.has(id)) groups.set(id, { id: id, day: day, label: id, nodeIds: [] });'
+  + ' groups.get(id).nodeIds.push(node.id); }'
+  + ' return Array.from(groups.values()); }';
 
 /** 旧行：只按角色首次出现取前三条，后面的角色上的节点没有行可落。 */
 const FIXED_TRACKS_PATCH = 'function (nodes) { const roles = new Map();'
@@ -30,9 +33,9 @@ const NO_DEPENDENCY_PATCH = 'function (dependencies) {'
 /** 旧口径：窄时间窗只画范围内的节点，不把前后相邻节点带出来接流水线。 */
 const NO_CONTEXT_PATCH = 'function () { return []; }';
 
-/** 取各列显示名。 */
-function columnLabels(model) {
-  return layoutNumbers(model).columns.map(/** 取一列显示名。 */ (column) => column.label);
+/** 取各列编号。 */
+function columnIds(model) {
+  return layoutNumbers(model).columns.map(/** 取一列编号。 */ (column) => column.id);
 }
 
 /** 取行标签。 */
@@ -55,12 +58,11 @@ function dayContextCount(model) {
   return scopeNumbers(model).contextCount;
 }
 
-/** 五条旧规则：各自影响的取值、真值与它应当打破的断言名；日期列名按测试机日历另算。 */
-function controlsOf(today) {
-  const days = [-4, -3, -2, -1].map(/** 逐天往前推。 */ (offset) => shiftDay(today, offset)).concat([today, '']);
+/** 五条旧规则：各自影响的取值、真值与它应当打破的断言名。 */
+function controlsOf() {
   return [
-    { id: 'oldStageColumns', fn: 'c02DayColumns', scope: 'layout', patch: OLD_DAY_COLUMN_PATCH, breaking: 'layout:labels',
-      pick: columnLabels, expect: days.map(dayLabel) },
+    { id: 'oldDateColumns', fn: 'c02PlanColumns', scope: 'layout', patch: OLD_DATE_COLUMN_PATCH, breaking: 'layout:columnIds',
+      pick: columnIds, expect: LAYOUT_EXPECT.columnIds },
     { id: 'fixedThreeTracks', fn: 'c02TracksOf', scope: 'layout', patch: FIXED_TRACKS_PATCH, breaking: 'layout:trackNames',
       pick: trackNames, expect: LAYOUT_EXPECT.trackNames },
     { id: 'noRevisionLines', fn: 'c02RevisionLines', scope: 'layout', patch: NO_REVISION_PATCH,

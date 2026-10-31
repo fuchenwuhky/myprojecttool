@@ -1,23 +1,45 @@
 /**
- * 工序折线图的日期列标签、图例条目、连线计数与阶段提示；只读当前布局生成 HTML 片段，
- * 不写回记录、不重复读库。从 content-view.js 拆出，保持单文件行数与函数职责边界。
+ * 工序折线图的计划步序列标签、卡片双行断词、状态分档、图例条目、连线计数与阶段提示；
+ * 只读当前布局生成 HTML 片段，不写回记录、不重复读库。
  */
 
-/** 渲染日期列标签：标签居中压在列的横坐标上，今天那列另加标记。 */
-function renderStageLabels(columns, today) {
+/** 渲染计划步序列标签：标签居中压在列的横坐标上。 */
+function renderStageLabels(columns) {
   const labels = [];
   for (const column of columns) {
-    const todayClass = column.day && column.day === today ? ' is-today' : '';
-    labels.push(`<div class="process-stage${todayClass}" style="left:${column.x}px;transform:translateX(-50%)">${escapeHtml(column.label)}</div>`);
+    labels.push(`<div class="process-stage" style="left:${column.x}px;transform:translateX(-50%)">${escapeHtml(column.label)}</div>`);
   }
   return labels.join('');
+}
+
+/** 按节点中文状态文案映射过往、当前、未来三档外观类名。 */
+function c02NodeStateClass(statusText) {
+  if (statusText === '进行中' || statusText === '受阻' || statusText === '待确认') return 'state-current';
+  if (statusText === '已验收' || statusText === '完成待验收' || statusText === '已完成') return 'state-past';
+  return 'state-future';
+}
+
+/** 格式化卡片标题：短标题单行，长标题在连字符或分隔点处分成两行，不断开完整词汇。 */
+function c02FormatCardTitle(text) {
+  const str = String(text || '');
+  if (str.length <= 16) return escapeHtml(str);
+  const dashIdx = str.indexOf('-');
+  if (dashIdx > 0 && dashIdx < str.length - 1) {
+    return `${escapeHtml(str.slice(0, dashIdx + 1))}<br>${escapeHtml(str.slice(dashIdx + 1))}`;
+  }
+  const dotIdx = str.lastIndexOf(' · ');
+  if (dotIdx > 0) {
+    return `${escapeHtml(str.slice(0, dotIdx + 3))}<br>${escapeHtml(str.slice(dotIdx + 3))}`;
+  }
+  const mid = Math.ceil(str.length / 2);
+  return `${escapeHtml(str.slice(0, mid))}<br>${escapeHtml(str.slice(mid))}`;
 }
 
 /** 图例条目只列图中真实出现的线型：阶段顺序、修订自连与任务依赖各一条。 */
 function processLegendItems(layout) {
   const items = [];
   if (layout.orderLines.length > 0) {
-    items.push('<span><i class="process-legend-line" aria-hidden="true"></i>同一计划版本内相邻阶段</span>');
+    items.push('<span><i class="process-legend-line" aria-hidden="true"></i>同一计划版本内相邻阶段（阶段顺序，非依赖关系）</span>');
   }
   if (layout.revisionLines.length > 0) {
     items.push('<span><i class="process-legend-line revision" aria-hidden="true"></i>同阶段的上一版 → 这一版</span>');
@@ -40,5 +62,5 @@ function processLineStats(layout) {
 function processStageNotice(layout) {
   const notice = layout.notice || { unmatched: 0 };
   if (!notice.unmatched) return '';
-  return `<p class="secondary-text linegraph-stage-notice" style="margin:6px 0 0;">${escapeHtml(`${notice.unmatched} 个节点在库内没有对应阶段，照常按日期与角色落位，不参与连线。`)}</p>`;
+  return `<p class="secondary-text linegraph-stage-notice" style="margin:6px 0 0;">${escapeHtml(`${notice.unmatched} 个节点在库内没有对应阶段，已归入「阶段未提供」列，不参与连线。`)}</p>`;
 }

@@ -318,20 +318,43 @@ function getViewRenderer(page) {
   return map[page] || window.renderProjectSelectView || defaultViewRenderer;
 }
 
-/** 若处于折线图模式，横向平滑滚入正在进行的或选中的工序节点。 */
+/** 挑选折线图首屏优先定位的圆点：选中项优先，其次取最靠上的「进行中」主范围节点。 */
+function pickLineGraphTargetDot(container) {
+  const selected = container.querySelector('.line-node-dot.selected');
+  if (selected) return selected;
+  const selector = '.line-node-dot[data-status="进行中"]:not(.context), .line-node-dot[data-status="in_progress"]:not(.context)';
+  let list = [...container.querySelectorAll(selector)];
+  if (list.length === 0) {
+    list = [...container.querySelectorAll('.line-node-dot[data-status="进行中"], .line-node-dot[data-status="in_progress"]')];
+  }
+  if (list.length === 0) return null;
+  list.sort(/** 最靠上、最靠左优先。 */ (a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft);
+  return list[0];
+}
+
+/** 若处于折线图模式，滚入正在进行的或选中的工序节点，确保 1280×720 首屏可见。 */
 function scrollLineGraphIntoView() {
   const container = document.getElementById('linegraph-scroll-container');
   if (!container) return;
-  const targetDot = container.querySelector('.line-node-dot.selected')
-    || container.querySelector('.line-node-dot[data-status="in_progress"]');
+  const targetDot = pickLineGraphTargetDot(container);
   if (!targetDot) return;
+  const zoom = Number(AppState.graphZoom) || 1;
   const maxScroll = container.scrollWidth - container.clientWidth;
-  if (maxScroll <= 0) { container.scrollLeft = 0; return; }
   const width = container.clientWidth;
-  const targetLeft = targetDot.offsetLeft;
-  if (targetLeft + 95 <= width - 20) { container.scrollLeft = 0; return; }
-  const desired = Math.max(0, targetLeft - Math.round(width * 0.72));
-  container.scrollLeft = Math.min(maxScroll, desired);
+  const targetLeft = targetDot.offsetLeft * zoom;
+  if (maxScroll <= 0 || targetLeft + 110 * zoom <= width - 16) {
+    container.scrollLeft = 0;
+  } else {
+    const desired = Math.max(0, Math.round(targetLeft - width * 0.5));
+    container.scrollLeft = Math.min(maxScroll, desired);
+  }
+  const viewport = document.getElementById('viewport-container');
+  if (viewport && typeof targetDot.getBoundingClientRect === 'function') {
+    const rect = targetDot.getBoundingClientRect();
+    if (rect.bottom + 64 > window.innerHeight) {
+      viewport.scrollTop += Math.max(0, Math.round(rect.bottom + 72 - window.innerHeight));
+    }
+  }
 }
 
 /** 若处于节点树视图且选中了特定工序节点，平滑滚入居中可视范围。 */
