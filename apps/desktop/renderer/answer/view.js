@@ -51,29 +51,88 @@ function buildField(label, value) {
   return row;
 }
 
-/** 建带标签的输入区，返回表单控件容器。 */
-function buildInput(labelText, control, hint) {
+/** 预制模板配置。 */
+const BASIS_PRESETS = [
+  { label: '选择预制依据（可自定义）...', value: '' },
+  { label: '已核对当前工序交付物与技术规范', value: '已核对当前工序交付物与技术规范' },
+  { label: '经技术负责人评审与独立复核确认', value: '经技术负责人评审与独立复核确认' },
+  { label: '依照当前周期总体计划与协作约定规范', value: '依照当前周期总体计划与协作约定规范' },
+  { label: '现场事实记录核验无误，符合准入条件', value: '现场事实记录核验无误，符合准入条件' },
+  { label: '清空依据（自定义）', value: '__custom__' }
+];
+
+const SCOPE_PRESETS = [
+  { label: '选择预制范围（可自定义）...', value: '' },
+  { label: '本问题关联的工序节点与任务子项', value: '本问题关联的工序节点与任务子项' },
+  { label: '当前周期开发与验收各阶段', value: '当前周期开发与验收各阶段' },
+  { label: '全项目范围同类规范与接口', value: '全项目范围同类规范与接口' },
+  { label: '清空范围（自定义）', value: '__custom__' }
+];
+
+/** 获取正文预制模板列表。 */
+function contentPresetsOf(sug) {
+  const list = [{ label: '选择预制答复方案...', value: '' }];
+  if (sug) list.push({ label: `同意建议方案：${sug}`, value: `同意建议方案：${sug}` });
+  list.push(
+    { label: '同意按现有规范推进，准予实施。', value: '同意按现有规范推进，准予实施。' },
+    { label: '已核对交付成果，验收通过，继续下一步。', value: '已核对交付成果，验收通过，继续下一步。' },
+    { label: '规范或产物不满足要求，退回原节点返工。', value: '规范或产物不满足要求，退回原节点返工。' },
+    { label: '清空正文（自定义）', value: '__custom__' }
+  );
+  return list;
+}
+
+/** 建预制选项下拉选择器。 */
+function createPresetSelect(presets, targetControl, onInput) {
+  const select = node('select', 'preset-select');
+  for (const p of presets) {
+    const opt = node('option', '', p.label);
+    opt.value = p.value;
+    select.append(opt);
+  }
+  select.addEventListener('change', /** 切换预制选项并写入目标输入框。 */ () => {
+    const v = select.value;
+    if (v === '__custom__') targetControl.value = '';
+    else if (v) targetControl.value = v;
+    if (onInput) onInput();
+    select.selectedIndex = 0;
+  });
+  return select;
+}
+
+/** 建带标签与预制选项的输入区，返回表单控件容器。 */
+function buildInput(labelText, control, hint, presetSelect) {
   const wrapper = node('div', 'form-field');
-  wrapper.append(node('span', 'form-label', labelText));
+  const header = node('div', 'form-field-header');
+  header.append(node('span', 'form-label', labelText));
+  if (presetSelect) header.append(presetSelect);
+  wrapper.append(header);
   wrapper.append(control);
   if (hint) wrapper.append(node('span', 'form-hint', hint));
   return wrapper;
 }
 
-/** 建四段正文与期限控件；动作默认带出问题里的待决定动作。 */
+/** 建四段正文与期限控件；默认智能带入动作、建议、范围与常用依据。 */
 function createControls(question) {
   const content = node('textarea');
-  content.rows = 5;
-  content.placeholder = '写清楚你的决定与边界。';
+  content.rows = 4;
+  content.placeholder = '写清楚你的决定与边界，或从右上角选择预制方案。';
+  content.value = question.suggestion ? `同意建议方案：${question.suggestion}` : '同意按现有规范推进，准予实施。';
+
   const scope = node('input', '');
   scope.type = 'text';
-  scope.placeholder = '这项决定影响哪些范围，例如：本问题相关子项';
+  scope.placeholder = '这项决定影响哪些范围，可从右上角选择预制范围。';
+  scope.value = question.nodeId ? `本问题及关联节点（${question.nodeId}）` : '本问题关联的工序节点与任务子项';
+
   const action = node('input', '');
   action.type = 'text';
-  action.value = textOf(question.action, '');
+  action.value = textOf(question.action, '确认批准');
+
   const basis = node('textarea');
   basis.rows = 2;
-  basis.placeholder = '依据或已核对的事实；不要写口令、令牌或隐私正文。';
+  basis.placeholder = '依据或已核对的事实；可从右上角选择常用依据。';
+  basis.value = '已核对当前工序交付物与技术规范';
+
   const deadline = node('input', '');
   deadline.type = 'datetime-local';
   content.dataset.answerField = 'content';
@@ -85,23 +144,27 @@ function createControls(question) {
 }
 
 /** 拼出表单：字段、字节计数、错误槽与冲突时的补救区；控件变化时回报调用方。 */
-function assembleForm(controls, limits, onInput) {
+function assembleForm(controls, limits, onInput, question) {
   const form = node('div');
-  const counter = node('span', 'form-hint', `0 / ${limits.contentBytes} 字节`);
+  const counter = node('span', 'form-hint', `${answerByteLength(controls.content.value)} / ${limits.contentBytes} 字节`);
   const errorSlot = node('p', 'form-error');
   const recovery = node('div', 'form-recovery');
   errorSlot.hidden = true;
   recovery.hidden = true;
-  for (const control of Object.values(controls)) {
-    control.addEventListener('input', /** 输入时更新字节计数并记住草稿。 */ () => {
-      counter.textContent = `${answerByteLength(controls.content.value)} / ${limits.contentBytes} 字节`;
-      if (onInput) onInput();
-    });
-  }
-  form.append(buildInput('答复正文（必填）', controls.content, '按 UTF-8 字节计，超过上限整次拒绝。'));
-  form.append(buildInput('适用范围（必填）', controls.scope));
+  const notify = /** 响应字段输入并更新字节计数与草稿。 */ () => {
+    counter.textContent = `${answerByteLength(controls.content.value)} / ${limits.contentBytes} 字节`;
+    if (onInput) onInput();
+  };
+  for (const control of Object.values(controls)) control.addEventListener('input', notify);
+
+  const contentSel = createPresetSelect(contentPresetsOf(question.suggestion), controls.content, notify);
+  const scopeSel = createPresetSelect(SCOPE_PRESETS, controls.scope, notify);
+  const basisSel = createPresetSelect(BASIS_PRESETS, controls.basis, notify);
+
+  form.append(buildInput('答复正文（必填）', controls.content, '按 UTF-8 字节计，超过上限整次拒绝。', contentSel));
+  form.append(buildInput('适用范围（必填）', controls.scope, null, scopeSel));
   form.append(buildInput('待决定动作（必填）', controls.action));
-  form.append(buildInput('依据（必填）', controls.basis));
+  form.append(buildInput('依据（必填）', controls.basis, null, basisSel));
   form.append(buildInput('答复期限（可选）', controls.deadline, '留空表示不设期限；非空时按本地时间换算为 UTC。'));
   form.append(counter, errorSlot, recovery);
   return { element: form, counter, errorSlot, recovery, ...controls };
@@ -109,7 +172,7 @@ function assembleForm(controls, limits, onInput) {
 
 /** 建答复表单：把主进程下发的上限与本地草稿一并带上，返回各控件供控制器读写。 */
 function buildAnswerForm(options) {
-  const form = assembleForm(createControls(options.question), options.limits, options.onInput);
+  const form = assembleForm(createControls(options.question), options.limits, options.onInput, options.question);
   if (options.draft) {
     C02AnswerForm.applyDraft(form, options.draft);
     form.counter.textContent = `${C02AnswerForm.byteLength(form.content.value)} / ${options.limits.contentBytes} 字节`;
