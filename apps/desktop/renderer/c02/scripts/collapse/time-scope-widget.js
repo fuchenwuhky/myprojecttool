@@ -113,11 +113,25 @@ function changeRawRecordsPage(pageNum) {
 }
 window.changeRawRecordsPage = changeRawRecordsPage;
 
-/** 跳转查看当前范围外的待核对原始记录。 */
+/** 计算日期对应的周或月偏移量。 */
+function calcDateOffset(dStr, mode) {
+  if (mode === 'month') {
+    const s = String(dStr).slice(0, 7);
+    return (Number(s.slice(0, 4)) - Number(BASE_TODAY.slice(0, 4))) * 12 + (Number(s.slice(5, 7)) - Number(BASE_TODAY.slice(5, 7)));
+  }
+  const t = new Date(String(dStr).slice(0, 10) + 'T00:00:00'), b = new Date(BASE_TODAY + 'T00:00:00');
+  const tMon = new Date(t), bMon = new Date(b);
+  tMon.setDate(t.getDate() + ((t.getDay() === 0 ? -6 : 1) - t.getDay()));
+  bMon.setDate(b.getDate() + ((b.getDay() === 0 ? -6 : 1) - b.getDay()));
+  return Math.round((tMon.getTime() - bMon.getTime()) / 604800000);
+}
+
+/** 跳转查看待核对原始记录（保留当前时间范围模式，定位到对应周/月）。 */
 function jumpToPendingRecordDate(dateStr) {
   const state = getTimeScopeState();
   state.rawRecordsTab = 'pending';
-  state.rawRecordsScope = 'all';
+  if (state.rawRecordsScope === 'week') state.rawRecordsWeekOffset = calcDateOffset(dateStr, 'week');
+  else if (state.rawRecordsScope === 'month') state.rawRecordsMonthOffset = calcDateOffset(dateStr, 'month');
   state.rawRecordsPage = 1;
   renderCurrentView();
 }
@@ -146,32 +160,27 @@ function renderRawRecordsRangeSubtitle(state) {
   return '';
 }
 
-/** 检索当前时间范围外的待核对记录与计数。 */
-function findOutsidePendingRecord(rawRecords, scope, offsets) {
-  let count = 0;
-  let first = null;
-  for (const r of rawRecords || []) {
-    const isPending = r.status === 'pending';
-    const isInside = isPending && checkDateInScope(r.occurredAt, scope, offsets);
-    if (isPending && !isInside) {
-      count += 1;
-      if (!first) first = r;
-    }
+/** 统计当前范围内与范围外的待核实记录。 */
+function summarizePendingRecords(records, scope, offsets) {
+  let inCount = 0, outCount = 0, firstOut = null;
+  for (const r of records || []) {
+    if (r.status !== 'pending') continue;
+    if (checkDateInScope(r.occurredAt, scope, offsets)) inCount += 1;
+    else { outCount += 1; if (!firstOut) firstOut = r; }
   }
-  return { count, first };
+  return { inCount, outCount, firstOut };
 }
 
-/** 渲染范围外待核对记录提示条。 */
+/** 渲染待核实提示条：无论当前范围是否有记录均做提示，范围外支持跳转。 */
 function renderOutsidePendingNotice(proj, state) {
   const offsets = { week: state.rawRecordsWeekOffset, month: state.rawRecordsMonthOffset };
-  const { count, first } = findOutsidePendingRecord(proj.rawRecords, state.rawRecordsScope, offsets);
-  if (count === 0 || !first) return '';
-
-  const dStr = String(first.occurredAt || '').slice(0, 10);
-  return `<div class="outside-pending-bar">
-    <span>当前范围外还有 ${count} 条待核对记录（${dStr}）</span>
-    <button type="button" class="text-link" onclick="jumpToPendingRecordDate('${dStr}')">点击查看 →</button>
-  </div>`;
+  const { inCount, outCount, firstOut } = summarizePendingRecords(proj.rawRecords, state.rawRecordsScope, offsets);
+  if (inCount === 0 && outCount === 0) return '';
+  const dStr = firstOut ? String(firstOut.occurredAt || '').slice(0, 10) : '';
+  const inMsg = inCount > 0 ? `当前时间范围内有 ${inCount} 条待核实记录` : '当前范围暂无待核实记录';
+  const inAction = inCount > 0 && state.rawRecordsTab !== 'pending' ? ` <button type="button" class="text-link" onclick="setRawRecordsTab('pending')">查看待核实 →</button>` : '';
+  const outMsg = outCount > 0 ? `（另有范围外 ${outCount} 条，发生于 ${dStr} <button type="button" class="text-link" onclick="jumpToPendingRecordDate('${dStr}')">跳转查看 →</button>）` : '';
+  return `<div class="outside-pending-bar"><span>${inMsg}</span>${inAction}${outMsg}</div>`;
 }
 
 /** 渲染通用分页控制栏。 */
@@ -195,6 +204,7 @@ function collectScopedRawRecords(proj, state, query) {
   const matched = [];
   for (const r of proj.rawRecords || []) {
     if (state.rawRecordsTab === 'pending' && r.status !== 'pending') continue;
+    if ((state.rawRecordsTab === 'verified' || state.rawRecordsTab === 'all') && r.status === 'pending') continue;
     if (!checkDateInScope(r.occurredAt, state.rawRecordsScope, offsets)) continue;
     if (isRecordMatched(r, query)) matched.push(r);
   }
@@ -242,7 +252,7 @@ function countPendingRawRecords(records) {
 function renderRawScopeOptions(currentScope) {
   const rawScopes = [
     { val: 'today', label: '今天' }, { val: 'week', label: '本周' },
-    { val: 'month', label: '本月' }, { val: 'all', label: '全部' }
+    { val: 'month', label: '本月' }, { val: 'all', label: '全部时间' }
   ];
   const opts = [];
   for (const o of rawScopes) {
@@ -270,7 +280,8 @@ function renderRawRecordsViewEnhanced() {
     </div>`;
   }
 
-  const isAll = state.rawRecordsTab === 'all';
+  const isVerified = state.rawRecordsTab !== 'pending';
+  const loadedVerified = loadedCount - loadedPending;
   const scopeOptsHtml = renderRawScopeOptions(state.rawRecordsScope);
   const subtitleHtml = renderRawRecordsRangeSubtitle(state);
   const outsideNotice = renderOutsidePendingNotice(proj, state);
@@ -286,8 +297,8 @@ function renderRawRecordsViewEnhanced() {
       </div>
     </div>
     <div class="raw-records-tabs">
-      <button class="raw-tab-btn ${isAll ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('all')">全部记录 (已载入 ${loadedCount})</button>
-      <button class="raw-tab-btn ${!isAll ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核对归属 (已载入 ${loadedPending})</button>
+      <button class="raw-tab-btn ${isVerified ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('verified')">已核实 (已载入 ${loadedVerified})</button>
+      <button class="raw-tab-btn ${!isVerified ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核实 (已载入 ${loadedPending})</button>
     </div>
     ${windowNote}
     ${subtitleHtml}

@@ -232,7 +232,7 @@ function buildBridge(overrides = {}) {
       startsAt: `${today}T08:00:00Z`, endedAt: null, endsAt: null, actor: { displayName: '真实成员甲', model: '模型未取得可核验标识' } }]),
     listObservations: /** 采集记录。 */ async () => page([{ id: 'obs-real-1', kind: 'file.write', summary: '真实采集到写入计划书',
       sourceId: 'dsh', sessionRef: 'sess-real', occurredAt: `${today}T09:00:00Z`, receivedAt: `${today}T09:00:01Z`,
-      pendingReview: true, attributedTaskId: 'node-1' }]),
+      pendingReview: false, attributedTaskId: 'node-1' }]),
     workbenchSummary: /** 看板聚合。 */ async () => ok({ pending: 1 }),
     listPlanDocs: /** 文档索引。 */ async () => page([{ path: 'docs/PLN-20261020-001-真实计划-v1.0.md', title: '真实计划书',
       bytes: 2048, updatedAt: `${today}T08:00:00Z`, version: { revision: 1, status: 'draft' } }]),

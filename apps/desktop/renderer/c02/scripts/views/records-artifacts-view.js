@@ -325,8 +325,8 @@ function renderRawRecordsView() {
       </div>
     </div>
     <div class="raw-records-tabs">
-      <button class="raw-tab-btn ${isAll ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('all')">全部记录 (${proj.rawRecords.length})</button>
-      <button class="raw-tab-btn ${!isAll ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核对归属 (${pendingCount})</button>
+      <button class="raw-tab-btn ${isAll ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('verified')">已核实 (${proj.rawRecords.length - pendingCount})</button>
+      <button class="raw-tab-btn ${!isAll ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核实 (${pendingCount})</button>
     </div>
     <div id="raw-records-table-area">${renderRawRecordsTableContent(proj)}</div>
   </div>`;
@@ -348,6 +348,7 @@ function renderRawRecordsTableContent(proj) {
   const query = AppState.rawRecordsSearch.toLowerCase().trim();
   for (const r of proj.rawRecords) {
     if (AppState.rawRecordsTab === 'pending' && r.status !== 'pending') continue;
+    if (AppState.rawRecordsTab === 'verified' && r.status === 'pending') continue;
     if (isRecordMatched(r, query)) records.push(r);
   }
   const rows = [];
@@ -370,17 +371,23 @@ function updateRawRecordsTable() {
   if (tableArea) tableArea.innerHTML = renderRawRecordsTableContent(proj);
   const tabAll = document.getElementById('tab-btn-all');
   const tabPending = document.getElementById('tab-btn-pending');
-  if (tabAll) tabAll.textContent = `全部记录 (${proj.rawRecords.length})`;
-  if (tabPending) tabPending.textContent = `待核对归属 (${proj.pendingCount ?? 0})`;
+  const vCount = proj.rawRecords.length - (proj.pendingCount ?? 0);
+  if (tabAll) tabAll.textContent = `已核实 (${vCount})`;
+  if (tabPending) tabPending.textContent = `待核实 (${proj.pendingCount ?? 0})`;
   updateTopBar();
 }
 
 /** 切换原始事实记录页签（全部记录或待核对归属）。 */
 function setRawRecordsTab(tab) {
   AppState.rawRecordsTab = tab;
+  AppState.rawRecordsPage = 1;
+  if (typeof renderCurrentView === 'function') {
+    renderCurrentView();
+    return;
+  }
   const tabAll = document.getElementById('tab-btn-all');
   const tabPending = document.getElementById('tab-btn-pending');
-  if (tabAll) tabAll.classList.toggle('active', tab === 'all');
+  if (tabAll) tabAll.classList.toggle('active', tab !== 'pending');
   if (tabPending) tabPending.classList.toggle('active', tab === 'pending');
   updateRawRecordsTable();
 }
