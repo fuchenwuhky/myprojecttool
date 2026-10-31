@@ -4,15 +4,22 @@
  *  并附首页、工序树、详情共用的同源状态；数字全部来自库内真实数据，缺项目时由调用方先校验项目存在。
  */
 import type { CompletionStatus } from "../../contracts/report/status.js";
+import type { ObservationSummary } from "../../contracts/observation/observation.js";
 import { completionStatus } from "../review/status.js";
+import { countPendingObservations, listPendingObservations } from "../observations/observation.js";
 import type { ServiceDatabase } from "../storage/database.js";
 import { readSyncStatus } from "./sync.js";
+
+/** 工作台“等你确认”预览最多返回几条；不允许把全部待核对塞进聚合。 */
+const PENDING_PREVIEW_LIMIT = 5;
 
 /** 看板聚合结果；字段与 DES v1.1 P02 的看板一一对应，status 为同源状态查询结果。 */
 export interface WorkbenchSummary {
   readonly projects: number;
   readonly records: number;
   readonly pending: number;
+  /** 待核对前几条；形状与 observation.list 摘要相同，排序与 pendingOnly 第一页一致。 */
+  readonly pendingItems: readonly ObservationSummary[];
   readonly sourcesEnabled: number;
   readonly todayRecords: number;
   readonly lastRecordAt: string | null;
@@ -40,7 +47,8 @@ export function workbenchSummary(database: ServiceDatabase, projectId: string,
   return {
     projects: countOf(database, "SELECT COUNT(*) AS n FROM project", []),
     records: countOf(database, "SELECT COUNT(*) AS n FROM observation WHERE project_id = ?", [projectId]),
-    pending: countOf(database, "SELECT COUNT(*) AS n FROM observation WHERE project_id = ? AND pending_review = 1", [projectId]),
+    pending: countPendingObservations(database, projectId),
+    pendingItems: listPendingObservations(database, projectId, PENDING_PREVIEW_LIMIT),
     sourcesEnabled: countOf(database, "SELECT COUNT(*) AS n FROM source WHERE project_id = ? AND enabled = 1", [projectId]),
     todayRecords: countOf(database,
       "SELECT COUNT(*) AS n FROM observation WHERE project_id = ? AND received_at >= ?", [projectId, startOfToday(now)]),

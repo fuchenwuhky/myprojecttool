@@ -62,6 +62,9 @@ const observationQuery = `SELECT o.*, a.task_id AS attr_task_id, a.stage_name AS
   FROM observation o LEFT JOIN observation_attribution a ON a.id = (
     SELECT id FROM observation_attribution WHERE observation_id = o.id ORDER BY created_at DESC LIMIT 1)`;
 
+/** 待核对唯一口径：仍标记待核对且没有归属账本；列表、计数与前几条共用。 */
+const PENDING_REVIEW_CONDITION = "o.pending_review = 1 AND a.id IS NULL";
+
 /** 计算内容键：优先使用调用方给的原始行摘要，否则用已最小化字段。 */
 function contentKeyOf(input: ObservationInput): string {
   if (typeof input.contentKey === "string" && input.contentKey.length > 0) return input.contentKey;
@@ -96,11 +99,11 @@ export function listObservations(database: ServiceDatabase, request: RequestEnve
   if (cursor !== null && keys === null) fail("INVALID_INPUT");
   const filter = "WHERE o.project_id = ? AND (? IS NULL OR o.task_id = ?) AND (? IS NULL OR o.run_id = ?)"
     + " AND (? IS NULL OR o.source_id = ?) AND (? IS NULL OR o.kind = ?) AND (? IS NULL OR o.session_ref = ?)"
-    + " AND (? = 0 OR (o.pending_review = 1 AND a.id IS NULL)) AND (? IS NULL OR o.received_at >= ?)";
+    + (filters.pendingOnly ? ` AND ${PENDING_REVIEW_CONDITION}` : "")
+    + " AND (? IS NULL OR o.received_at >= ?)";
   const args = [projectId, filters.taskId, filters.taskId, filters.runId, filters.runId,
     filters.sourceId, filters.sourceId, filters.kind, filters.kind,
-    filters.sessionRef, filters.sessionRef,
-    filters.pendingOnly ? 1 : 0, filters.since, filters.since];
+    filters.sessionRef, filters.sessionRef, filters.since, filters.since];
   const rows = keys === null
     ? database.all<ObservationRow & AttributionColumns>(`${observationQuery} ${filter} ORDER BY o.received_at DESC, o.id DESC LIMIT ?`,
       [...args, limit + 1])
@@ -109,6 +112,24 @@ export function listObservations(database: ServiceDatabase, request: RequestEnve
   const last = rows.length > limit ? rows[limit - 1] : undefined;
   return { items: rows.slice(0, limit).map(toSummary),
     nextCursor: last === undefined ? null : encodeCursor([last.received_at, last.id]) };
+}
+
+/** 统计待核对观察条数；与 observation.list 的 pendingOnly 使用同一条件。 */
+export function countPendingObservations(database: ServiceDatabase, projectId: string): number {
+  const row = database.get<{ n: number }>(`SELECT COUNT(*) AS n FROM observation o
+    LEFT JOIN observation_attribution a ON a.id = (
+      SELECT id FROM observation_attribution WHERE observation_id = o.id ORDER BY created_at DESC LIMIT 1)
+    WHERE o.project_id = ? AND ${PENDING_REVIEW_CONDITION}`, [projectId]);
+  return row?.n ?? 0;
+}
+
+/** 读取待核对前几条；排序与 pendingOnly 第一页一致（接收时间倒序、编号倒序）。 */
+export function listPendingObservations(database: ServiceDatabase, projectId: string,
+  limit: number): readonly ObservationSummary[] {
+  const rows = database.all<ObservationRow & AttributionColumns>(
+    `${observationQuery} WHERE o.project_id = ? AND ${PENDING_REVIEW_CONDITION}
+      ORDER BY o.received_at DESC, o.id DESC LIMIT ?`, [projectId, limit]);
+  return rows.map(toSummary);
 }
 
 /** 按事件类型统计项目观察数量，供记录页筛选下拉使用。 */
