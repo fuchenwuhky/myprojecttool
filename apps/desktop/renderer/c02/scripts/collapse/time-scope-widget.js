@@ -334,11 +334,18 @@ function renderProcessGraphWithZoom(proj, selectedNode) {
   const zoomBar = renderGraphZoomControls();
   const state = getTimeScopeState();
   let inner = window._origRenderProcessGraph(proj, selectedNode);
-  if (state.graphZoom !== 1) {
+  if (state.graphZoom !== 1 && inner.includes('class="linegraph-canvas"')) {
+    // 写进画布已有的 style 属性内部：另起一个 style 属性会作废布局宽高，画布高度会塌成 0。
+    const heightMatch = inner.match(/class="linegraph-canvas" style="[^"]*height:(\d+)px/);
     inner = inner.replace(
-      'class="linegraph-canvas"',
-      `class="linegraph-canvas" style="transform:scale(${state.graphZoom}); transform-origin:0 0;"`
+      'class="linegraph-canvas" style="',
+      `class="linegraph-canvas" style="transform:scale(${state.graphZoom});transform-origin:0 0;`
     );
+    // 缩放只改变视觉尺寸、不改变布局高度，滚动容器按缩放后的高度撑开，避免底部行被裁掉。
+    if (heightMatch) {
+      inner = inner.replace('class="linegraph-container"',
+        `class="linegraph-container" style="height:${Math.ceil(Number(heightMatch[1]) * state.graphZoom)}px"`);
+    }
   }
   return `<div class="linegraph-zoom-wrapper" style="position:relative;">
     <div style="position:absolute; right:12px; top:8px; z-index:10;">${zoomBar}</div>

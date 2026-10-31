@@ -115,7 +115,7 @@ function renderProcessGraph(proj, selectedNode) {
     <div class="linegraph-canvas" style="min-width:${width}px;height:${height}px">
       ${renderStageLabels(layout.columns, layout.today)}
       ${renderRoleTracks(layout.tracks)}
-      <svg class="linegraph-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${linesHtml}</svg>
+      <svg class="linegraph-svg" viewBox="0 0 ${width} ${height}" style="width:${width}px;height:${height}px" aria-hidden="true">${linesHtml}</svg>
       ${nodeElements.join('')}
     </div>
   </div>
