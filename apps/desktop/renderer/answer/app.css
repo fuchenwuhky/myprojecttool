@@ -325,6 +325,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent-weak); border-colo
 
 [hidden] { display: none !important; }
 
+#context-line { display: none !important; }
+
 .form-field-header {
   display: flex;
   justify-content: space-between;
