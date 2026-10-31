@@ -86,7 +86,7 @@ function c02StageUnmatchedColumn(nodes) {
   const members = nodes.slice().sort(/** 按节点编号稳定排序。 */ (a, b) => a.id.localeCompare(b.id));
   return {
     id: C02_STAGE_UNMATCHED.id, step: null, ordinal: null, day: '', name: C02_STAGE_UNMATCHED.name,
-    label: C02_STAGE_UNMATCHED.name, cycle: '', cycleId: 'cycle-current',
+    label: '', cycle: '', cycleId: 'cycle-current',
     period: `共 ${members.length} 项`, status: inProgress ? 'in_progress' : 'pending',
     statusLabel: inProgress ? '进行中' : '未开始',
     nodeIds: members.map(/** 取节点编号。 */ (node) => node.id), variant: null
@@ -158,7 +158,7 @@ function c02PlanStepMap(facts, dependencies) {
   return stepOf;
 }
 
-/** 把同一计划步序的一组节点写成工序图列：列名写出步序与高频阶段名，成员按格内顺序排。 */
+/** 把同一计划分组的一组节点写成工序图列：列名写出高频阶段名，成员按格内顺序排。 */
 function c02PlanColumnOf(group, index) {
   const names = [...group.names.entries()].sort(/** 条数降序、名称升序。 */ (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const members = group.nodes.slice().sort(/** 格内稳定排序。 */ (a, b) =>
@@ -168,7 +168,7 @@ function c02PlanColumnOf(group, index) {
   return {
     id: 'plan-step-' + group.step, step: group.step, ordinal: group.step, day: '',
     name: names.length > 0 ? names[0][0] : '',
-    label: stageName ? `第 ${group.step} 步 · ${stageName}` : `第 ${group.step} 步`,
+    label: '',
     cycle: '', cycleId: 'cycle-current', period: `共 ${members.length} 项`,
     status: inProgress ? 'in_progress' : 'pending', statusLabel: inProgress ? '进行中' : '未开始',
     nodeIds: members.map(/** 取节点编号。 */ (node) => node.id),

@@ -170,7 +170,7 @@ function layoutPageFailures(page, numbers, expect) {
   const pageNumbers = pageGraphNumbers(page);
   const byKind = /** 取某一线型。 */ (kind) => pageNumbers.lines.filter(/** 按线型筛。 */ (line) => line.kind === kind);
   return compareRows([
-    { name: 'layout:pageStages', value: pageNumbers.stageLabels.map(/** 取列标签。 */ (item) => item.text), expect: expect.labels },
+    { name: 'layout:pageStages', value: pageNumbers.stageLabels.map(/** 取列标签。 */ (item) => item.text), expect: [] },
     { name: 'layout:pageTracks', value: pageNumbers.trackLabels.map(/** 取行标签。 */ (item) => item.name), expect: expect.trackNames },
     { name: 'layout:pageLines', value: [byKind('stage').length, byKind('revision').length, byKind('dependency').length], expect: [2, 1, 5] },
     { name: 'layout:pageGhosts', value: pageNumbers.lines.filter(/** 数范围外线。 */ (line) => line.ghost).length, expect: 0 },
@@ -207,7 +207,7 @@ function todayChecks(today, page) {
       expect: [1, 0, 1, 5, 4, 2] },
     { name: 'layout:todayLegend', value: [pageNumbers.legendStage, pageNumbers.legendRevision, pageNumbers.legendDependency,
       pageNumbers.legendContext], expect: [true, false, true, true] },
-    { name: 'layout:todayPageStages', value: pageNumbers.stageLabels.length, expect: 3 },
+    { name: 'layout:todayPageStages', value: pageNumbers.stageLabels.length, expect: 0 },
     { name: 'layout:todayNoNotice', value: page.includes('库内没有对应阶段'), expect: false }
   ]);
 }

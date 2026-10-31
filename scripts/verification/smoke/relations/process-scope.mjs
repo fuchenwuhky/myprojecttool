@@ -86,12 +86,12 @@ function dayScopeFailures(day, page) {
       expect: [DAY_EXPECT.nodeCount, DAY_EXPECT.primaryCount, DAY_EXPECT.contextCount] },
     { name: 'scope:dayColumns', value: day.columnIds, expect: DAY_EXPECT.columnIds },
     { name: 'scope:dayLabels', value: pageGraphNumbers(page).stageLabels.map(/** 取列标签。 */ (item) => item.text),
-      expect: DAY_EXPECT.labels },
+      expect: [] },
     { name: 'scope:dayColumnX', value: day.columnX, expect: [280, 540, 800, 1060] },
     { name: 'scope:dayTracks', value: day.trackNames, expect: DAY_EXPECT.tracks },
     { name: 'scope:dayCanvas', value: day.canvas, expect: DAY_EXPECT.canvas },
     { name: 'scope:dayDependency', value: [day.depLines, day.depTotal, day.depUnconnected], expect: [1, 1, 0] },
-    { name: 'scope:dayPageStages', value: pageGraphNumbers(page).stageLabels.length, expect: 4 }
+    { name: 'scope:dayPageStages', value: pageGraphNumbers(page).stageLabels.length, expect: 0 }
   ]);
 }
 

@@ -3,11 +3,13 @@
  * 只读当前布局生成 HTML 片段，不写回记录、不重复读库。
  */
 
-/** 渲染计划步序列标签：标签居中压在列的横坐标上。 */
+/** 渲染计划列标签：无列标时不渲染任何 DOM，避免空标签占位。 */
 function renderStageLabels(columns) {
   const labels = [];
   for (const column of columns) {
-    labels.push(`<div class="process-stage" style="left:${column.x}px;transform:translateX(-50%)">${escapeHtml(column.label)}</div>`);
+    if (column.label) {
+      labels.push(`<div class="process-stage" style="left:${column.x}px;transform:translateX(-50%)">${escapeHtml(column.label)}</div>`);
+    }
   }
   return labels.join('');
 }

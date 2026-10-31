@@ -266,7 +266,7 @@ function c02FixedObstacles(nodes, lines, columns, tracks) {
       b: Math.max(line.from.y, line.to.y) + 2
     });
   }
-  for (const col of columns) boxes.push({ l: col.x - 90, t: 6, r: col.x + 90, b: 26 });
+  for (const col of columns) if (col.label) boxes.push({ l: col.x - 90, t: 6, r: col.x + 90, b: 26 });
   for (const tr of tracks) {
     const mid = tr.y + tr.height / 2;
     boxes.push({ l: 10, t: mid - 10, r: 128, b: mid + 10 });

@@ -31,10 +31,9 @@ function shiftDay(day, offset) {
   return localDayOf(date);
 }
 
-/** 计划步序列标签的期望文字：第 N 步 · 阶段名，未匹配列写「阶段未提供」。 */
-function stepLabel(step, stageName) {
-  if (!step) return '阶段未提供';
-  return stageName ? `第 ${step} 步 · ${stageName}` : `第 ${step} 步`;
+/** 计划列标签的期望文字：列标不标，返回空串。 */
+function stepLabel() {
+  return '';
 }
 
 /** 覆盖节点树与角色清单，其余桥面沿用真实形状夹具。 */
@@ -157,7 +156,9 @@ function textBoxes(model) {
     const midY = track.y + Math.round((track.height || 96) / 2);
     boxes.push({ kind: `track:${track.roleName}`, x: 12, y: midY - 11, width: 116, height: 22 });
   }
-  for (const column of model.columns) boxes.push({ kind: `stage:${column.label}`, x: column.x - 88, y: 8, width: 176, height: 20 });
+  for (const column of model.columns) {
+    if (column.label) boxes.push({ kind: `stage:${column.label}`, x: column.x - 88, y: 8, width: 176, height: 20 });
+  }
   for (const node of model.nodes) {
     const cx = typeof node.cardX === 'number' ? node.cardX : node.x;
     const cy = typeof node.cardY === 'number' ? node.cardY : node.y + 16;
