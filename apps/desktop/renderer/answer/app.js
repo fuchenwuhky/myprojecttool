@@ -6,7 +6,7 @@
  */
 
 /** 底部提示条的默认说明；读取成功后回到这句，不把上一次的冲突或错误留在画面上。 */
-const DEFAULT_NOTICE = '答复由主进程可信入口写入；本窗口只读取真实服务记录。';
+const DEFAULT_NOTICE = '';
 
 /** 页面状态：上下文、列表分页、当前详情、进行中标记与按问题编号保存的本地草稿。 */
 const surface = { context: null, items: [], nextCursor: null, detail: null, selectedId: null, submitting: false,
@@ -352,7 +352,7 @@ function applySubmitResult(result, form) {
 function contextLine(context) {
   const name = context && context.projectName ? context.projectName : '项目名未能读取';
   const id = context && context.projectId ? context.projectId : '无项目编号';
-  return `${name} · ${id} · 由主进程可信入口写入`;
+  return `${name} · ${id}`;
 }
 
 /** 启动页面：先取主进程写入的上下文，再读待答复列表；任一步失败都不假装接通。 */
@@ -380,7 +380,7 @@ async function boot() {
 async function reloadWindow() {
   surface.detail = null;
   const ok = await boot();
-  notice(ok ? '已重新读取：列表与详情都以服务当前记录为准。' : '重新读取没有完成，请先看详情区的说明。', ok ? 'ok' : 'error');
+  notice(ok ? '已重新读取' : '重新读取未完成', ok ? 'ok' : 'error');
 }
 
 /** 绑定固定按钮：重新读取、关闭窗口与加载更多。 */

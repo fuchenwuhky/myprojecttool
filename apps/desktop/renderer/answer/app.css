@@ -313,6 +313,10 @@ input:focus, textarea:focus { outline: 2px solid var(--accent-weak); border-colo
   background: var(--bg-card);
 }
 
+.surface-foot:has(.notice:empty) {
+  display: none;
+}
+
 .notice { font-size: 12px; color: var(--text-muted); }
 
 .notice.ok { color: var(--ok); }

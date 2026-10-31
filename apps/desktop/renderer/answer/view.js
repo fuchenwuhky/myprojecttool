@@ -51,21 +51,38 @@ function buildField(label, value) {
   return row;
 }
 
-/** 预制模板配置。 */
+/** 动作预制模板。 */
+const ACTION_PRESETS = [
+  { label: '选择预制动作（可自定义）...', value: '' },
+  { label: '确认批准推进', value: '确认批准推进' },
+  { label: '验收通过，准予转交', value: '验收通过，准予转交' },
+  { label: '准予实施与接线', value: '准予实施与接线' },
+  { label: '退回原节点原范围返工', value: '退回原节点原范围返工' },
+  { label: '暂缓决定（等待前置就绪）', value: '暂缓决定（等待前置就绪）' },
+  { label: '补充证据与测试材料', value: '补充证据与测试材料' },
+  { label: '清空动作（自定义）', value: '__custom__' }
+];
+
+/** 依据预制模板。 */
 const BASIS_PRESETS = [
   { label: '选择预制依据（可自定义）...', value: '' },
   { label: '已核对当前工序交付物与技术规范', value: '已核对当前工序交付物与技术规范' },
   { label: '经技术负责人评审与独立复核确认', value: '经技术负责人评审与独立复核确认' },
   { label: '依照当前周期总体计划与协作约定规范', value: '依照当前周期总体计划与协作约定规范' },
-  { label: '现场事实记录核验无误，符合准入条件', value: '现场事实记录核验无误，符合准入条件' },
+  { label: '现场事实记录与冒烟用例核验无误，符合准入条件', value: '现场事实记录与冒烟用例核验无误，符合准入条件' },
+  { label: '依据独立复核验收报告与代码静态检查结果', value: '依据独立复核验收报告与代码静态检查结果' },
+  { label: '依据既定系统架构设计与接口变更决定', value: '依据既定系统架构设计与接口变更决定' },
   { label: '清空依据（自定义）', value: '__custom__' }
 ];
 
+/** 适用范围预制模板。 */
 const SCOPE_PRESETS = [
   { label: '选择预制范围（可自定义）...', value: '' },
   { label: '本问题关联的工序节点与任务子项', value: '本问题关联的工序节点与任务子项' },
-  { label: '当前周期开发与验收各阶段', value: '当前周期开发与验收各阶段' },
-  { label: '全项目范围同类规范与接口', value: '全项目范围同类规范与接口' },
+  { label: '当前工序节点及下游直接依赖节点', value: '当前工序节点及下游直接依赖节点' },
+  { label: '当前周期开发、测试与验收各阶段', value: '当前周期开发、测试与验收各阶段' },
+  { label: '全周期前后端衔接与接口规范', value: '全周期前后端衔接与接口规范' },
+  { label: '全项目范围同类规范与交付物', value: '全项目范围同类规范与交付物' },
   { label: '清空范围（自定义）', value: '__custom__' }
 ];
 
@@ -74,9 +91,13 @@ function contentPresetsOf(sug) {
   const list = [{ label: '选择预制答复方案...', value: '' }];
   if (sug) list.push({ label: `同意建议方案：${sug}`, value: `同意建议方案：${sug}` });
   list.push(
-    { label: '同意按现有规范推进，准予实施。', value: '同意按现有规范推进，准予实施。' },
-    { label: '已核对交付成果，验收通过，继续下一步。', value: '已核对交付成果，验收通过，继续下一步。' },
-    { label: '规范或产物不满足要求，退回原节点返工。', value: '规范或产物不满足要求，退回原节点返工。' },
+    { label: '同意建议并准予实施，按既定技术方案推进。', value: '同意建议并准予实施，按既定技术方案推进。' },
+    { label: '经核对交付物与技术规范，符合准入条件，验收通过，继续下一步。', value: '经核对交付物与技术规范，符合准入条件，验收通过，继续下一步。' },
+    { label: '同意当前工序实施方案，后续变更需按流程报批。', value: '同意当前工序实施方案，后续变更需按流程报批。' },
+    { label: '成果或规范不满足要求，退回原节点原范围返工。', value: '成果或规范不满足要求，退回原节点原范围返工。' },
+    { label: '交付存在缺项或测试未通过，暂缓准入，请补充材料后重新提请。', value: '交付存在缺项或测试未通过，暂缓准入，请补充材料后重新提请。' },
+    { label: '原则同意，但需在进入下一阶段前补齐测试用例与复核报告。', value: '原则同意，但需在进入下一阶段前补齐测试用例与复核报告。' },
+    { label: '暂缓决定，等待关联前置节点完成独立复核后再行处置。', value: '暂缓决定，等待关联前置节点完成独立复核后再行处置。' },
     { label: '清空正文（自定义）', value: '__custom__' }
   );
   return list;
@@ -116,21 +137,22 @@ function buildInput(labelText, control, hint, presetSelect) {
 function createControls(question) {
   const content = node('textarea');
   content.rows = 4;
-  content.placeholder = '写清楚你的决定与边界，或从右上角选择预制方案。';
-  content.value = question.suggestion ? `同意建议方案：${question.suggestion}` : '同意按现有规范推进，准予实施。';
+  content.placeholder = '填写答复决定，或选择右上角预制方案';
+  content.value = question.suggestion ? `同意建议方案：${question.suggestion}` : '同意建议并准予实施，按既定技术方案推进。';
 
   const scope = node('input', '');
   scope.type = 'text';
-  scope.placeholder = '这项决定影响哪些范围，可从右上角选择预制范围。';
+  scope.placeholder = '填写适用范围，或选择右上角预制范围';
   scope.value = question.nodeId ? `本问题及关联节点（${question.nodeId}）` : '本问题关联的工序节点与任务子项';
 
   const action = node('input', '');
   action.type = 'text';
-  action.value = textOf(question.action, '确认批准');
+  action.placeholder = '填写待决定动作，或选择右上角预制动作';
+  action.value = textOf(question.action, '确认批准推进');
 
   const basis = node('textarea');
   basis.rows = 2;
-  basis.placeholder = '依据或已核对的事实；可从右上角选择常用依据。';
+  basis.placeholder = '填写依据或核验事实，或选择右上角常用依据';
   basis.value = '已核对当前工序交付物与技术规范';
 
   const deadline = node('input', '');
@@ -159,13 +181,14 @@ function assembleForm(controls, limits, onInput, question) {
 
   const contentSel = createPresetSelect(contentPresetsOf(question.suggestion), controls.content, notify);
   const scopeSel = createPresetSelect(SCOPE_PRESETS, controls.scope, notify);
+  const actionSel = createPresetSelect(ACTION_PRESETS, controls.action, notify);
   const basisSel = createPresetSelect(BASIS_PRESETS, controls.basis, notify);
 
-  form.append(buildInput('答复正文（必填）', controls.content, '按 UTF-8 字节计，超过上限整次拒绝。', contentSel));
+  form.append(buildInput('答复正文（必填）', controls.content, null, contentSel));
   form.append(buildInput('适用范围（必填）', controls.scope, null, scopeSel));
-  form.append(buildInput('待决定动作（必填）', controls.action));
+  form.append(buildInput('待决定动作（必填）', controls.action, null, actionSel));
   form.append(buildInput('依据（必填）', controls.basis, null, basisSel));
-  form.append(buildInput('答复期限（可选）', controls.deadline, '留空表示不设期限；非空时按本地时间换算为 UTC。'));
+  form.append(buildInput('答复期限（可选）', controls.deadline, null));
   form.append(counter, errorSlot, recovery);
   return { element: form, counter, errorSlot, recovery, ...controls };
 }
@@ -199,7 +222,7 @@ function buildFormActions(form, handlers) {
 
 /** 渲染答复记录：正文、范围、动作、依据、期限与生效状态都只认服务返回。 */
 function buildDecisionBlock(decision) {
-  if (!decision) return node('p', 'state-detail', '服务里这条问题没有答复记录。');
+  if (!decision) return node('p', 'state-detail', '暂无答复记录');
   const card = node('div', 'decision-card');
   card.append(buildField('答复正文', decision.content));
   card.append(buildField('适用范围', decision.scope));
@@ -208,7 +231,7 @@ function buildDecisionBlock(decision) {
   card.append(buildField('答复期限', decision.deadline ? timeText(decision.deadline) : '未设期限'));
   card.append(buildField('答复入口', decision.decidedBy));
   card.append(buildField('答复时间', timeText(decision.createdAt)));
-  card.append(buildField('当前是否生效', decision.effective === false ? '已过期或不再生效' : '生效'));
+  card.append(buildField('当前状态', decision.effective === false ? '已失效' : '生效中'));
   return card;
 }
 
@@ -245,12 +268,12 @@ function buildDetailBackground(question) {
   return background;
 }
 
-/** 建本地草稿卡：写明草稿基于哪一版、服务当前是哪一版，并给出放弃入口。 */
+/** 建本地草稿卡：显示草稿版本与服务当前版本，并给出放弃入口。 */
 function buildDraftCard(draft, question, onDiscard) {
   const card = node('div', 'draft-card');
   card.append(node('span', 'draft-title', '本地草稿（未保存）'));
   card.append(node('p', 'form-hint',
-    `这份草稿基于第 ${String(draft.revision)} 版；服务当前为第 ${String(question.revision)} 版，不会自动写入。`));
+    `草稿版本：第 ${String(draft.revision)} 版（当前服务版本：第 ${String(question.revision)} 版）`));
   card.append(buildField('答复正文', draft.content));
   card.append(buildField('适用范围', draft.scope));
   card.append(buildField('待决定动作', draft.action));
