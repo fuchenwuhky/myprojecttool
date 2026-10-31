@@ -169,6 +169,7 @@ function createControls(question) {
 function assembleForm(controls, limits, onInput, question) {
   const form = node('div');
   const counter = node('span', 'form-hint', `${answerByteLength(controls.content.value)} / ${limits.contentBytes} 字节`);
+  counter.hidden = true;
   const errorSlot = node('p', 'form-error');
   const recovery = node('div', 'form-recovery');
   errorSlot.hidden = true;
