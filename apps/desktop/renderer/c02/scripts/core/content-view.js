@@ -92,7 +92,7 @@ function renderEmptyProcessGraph(layout) {
 function renderRoleTracks(tracks) {
   return tracks.map(/** 逐道生成底带、标签与横参考线。 */ (track, index) =>
     `<div class="role-track-band${index % 2 === 1 ? ' alt' : ''}" style="top:${track.y}px;height:${track.height}px"
-      ><span class="role-track-label">${escapeHtml(track.roleName)}</span><span class="role-track-line" style="top:${track.lineOffsetY || 20}px" aria-hidden="true"></span></div>`).join('');
+      ><span class="role-track-label" style="top:${track.lineOffsetY || 20}px">${escapeHtml(track.roleName)}</span><span class="role-track-line" style="top:${track.lineOffsetY || 20}px" aria-hidden="true"></span></div>`).join('');
 }
 
 /** 把带坐标的连线生成为折线；线型与范围外淡化都只来自布局给出的字段，不在渲染时改判。 */

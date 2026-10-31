@@ -112,7 +112,7 @@ function pageGraphNumbers(page) {
   const stageLabels = [...page.matchAll(/class="process-stage( is-today)?" style="left:([\d.]+)px[^"]*">([^<]*)</g)]
     .map(/** 取是否今天、横坐标与标签文字。 */ (match) => ({ today: Boolean(match[1]), x: Number(match[2]), text: match[3] }));
   const trackLabels = [...page.matchAll(
-    /class="role-track-band( alt)?" style="top:([-\d.]+)px;height:([\d.]+)px"\s*><span class="role-track-label">([^<]*)</g)]
+    /class="role-track-band( alt)?" style="top:([-\d.]+)px;height:([\d.]+)px"\s*><span class="role-track-label"[^>]*>([^<]*)</g)]
     .map(/** 取是否隔行、纵坐标、行高与角色名。 */ (match) =>
       ({ alt: Boolean(match[1]), y: Number(match[2]), height: Number(match[3]), name: match[4] }));
   const lines = [...page.matchAll(
@@ -153,7 +153,7 @@ function pairIds(line, model) {
 function textBoxes(model) {
   const boxes = [];
   for (const track of model.tracks) {
-    const midY = track.y + Math.round((track.height || 96) / 2);
+    const midY = track.y + (track.lineOffsetY || 20);
     boxes.push({ kind: `track:${track.roleName}`, x: 12, y: midY - 11, width: 116, height: 22 });
   }
   for (const column of model.columns) {

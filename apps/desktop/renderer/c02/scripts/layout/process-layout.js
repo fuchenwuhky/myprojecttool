@@ -210,9 +210,11 @@ function c02StretchTracks(tracks, nodes, targetHeight) {
   for (let i = 0; i < tracks.length; i += 1) {
     const track = tracks[i];
     const add = i === tracks.length - 1 ? extra - perTrack * (tracks.length - 1) : perTrack;
+    const innerShift = Math.floor(add / 3);
     track.y += shift;
     track.height += add;
-    for (const id of track.nodeIds) if (byId[id]) byId[id].graphPos.y += shift;
+    track.lineOffsetY = (track.lineOffsetY || C02_TRACK_TOP_PAD) + innerShift;
+    for (const id of track.nodeIds) if (byId[id]) byId[id].graphPos.y += (shift + innerShift);
     shift += add;
   }
 }
@@ -268,7 +270,7 @@ function c02FixedObstacles(nodes, lines, columns, tracks) {
   }
   for (const col of columns) if (col.label) boxes.push({ l: col.x - 90, t: 6, r: col.x + 90, b: 26 });
   for (const tr of tracks) {
-    const mid = tr.y + tr.height / 2;
+    const mid = tr.y + (tr.lineOffsetY || C02_TRACK_TOP_PAD);
     boxes.push({ l: 10, t: mid - 10, r: 128, b: mid + 10 });
   }
   return boxes;
