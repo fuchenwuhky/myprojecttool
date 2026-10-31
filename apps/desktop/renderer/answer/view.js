@@ -103,6 +103,63 @@ function contentPresetsOf(sug) {
   return list;
 }
 
+/** 格式化本地日期时间为 datetime-local 格式 (YYYY-MM-DDTHH:mm)。 */
+function formatDatetimeLocal(date) {
+  const pad = /** 补齐双位数字。 */ (n) => String(n).padStart(2, '0');
+  const y = date.getFullYear();
+  const m = pad(date.getMonth() + 1);
+  const d = pad(date.getDate());
+  const hh = pad(date.getHours());
+  const mm = pad(date.getMinutes());
+  return `${y}-${m}-${d}T${hh}:${mm}`;
+}
+
+/** 期限快捷计算。 */
+function deadlinePresets() {
+  const now = new Date();
+  const today18 = new Date();
+  today18.setHours(18, 0, 0, 0);
+  if (today18.getTime() <= now.getTime()) today18.setDate(today18.getDate() + 1);
+  return [
+    { label: '选择预制期限（可自定义）...', value: '' },
+    { label: '当前时间（精确到分）', value: formatDatetimeLocal(now) },
+    { label: '1 小时后', value: formatDatetimeLocal(new Date(now.getTime() + 3600000)) },
+    { label: '今日 18:00（下班前）', value: formatDatetimeLocal(today18) },
+    { label: '24 小时后（明日此时）', value: formatDatetimeLocal(new Date(now.getTime() + 86400000)) },
+    { label: '3 天后', value: formatDatetimeLocal(new Date(now.getTime() + 3 * 86400000)) },
+    { label: '1 周后', value: formatDatetimeLocal(new Date(now.getTime() + 7 * 86400000)) },
+    { label: '清空期限（不设限）', value: '__custom__' }
+  ];
+}
+
+/** 建期限控件快捷行：输入框 + 快捷时间设置按钮。 */
+function buildDeadlineRow(deadline, onInput) {
+  const row = node('div', 'deadline-row');
+  row.append(deadline);
+  const makeBtn = /** 建快捷期限按钮。 */ (text, compute) => {
+    const btn = node('button', 'btn-compact', text);
+    btn.type = 'button';
+    btn.addEventListener('click', /** 设置快捷期限。 */ () => {
+      deadline.value = compute();
+      if (onInput) onInput();
+    });
+    return btn;
+  };
+  row.append(
+    makeBtn('当前时间', /** 获取当前精确时间。 */ () => formatDatetimeLocal(new Date())),
+    makeBtn('+24小时', /** 延后24小时。 */ () => formatDatetimeLocal(new Date(Date.now() + 86400000))),
+    makeBtn('+3天', /** 延后3天。 */ () => formatDatetimeLocal(new Date(Date.now() + 3 * 86400000))),
+    makeBtn('清空', /** 清空期限。 */ () => '')
+  );
+  deadline.addEventListener('focus', /** 未填时聚焦默认预填当前精确时间。 */ () => {
+    if (!deadline.value) {
+      deadline.value = formatDatetimeLocal(new Date());
+      if (onInput) onInput();
+    }
+  });
+  return row;
+}
+
 /** 建预制选项下拉选择器。 */
 function createPresetSelect(presets, targetControl, onInput) {
   const select = node('select', 'preset-select');
@@ -184,12 +241,13 @@ function assembleForm(controls, limits, onInput, question) {
   const scopeSel = createPresetSelect(SCOPE_PRESETS, controls.scope, notify);
   const actionSel = createPresetSelect(ACTION_PRESETS, controls.action, notify);
   const basisSel = createPresetSelect(BASIS_PRESETS, controls.basis, notify);
+  const deadlineSel = createPresetSelect(deadlinePresets(), controls.deadline, notify);
 
   form.append(buildInput('答复正文（必填）', controls.content, null, contentSel));
   form.append(buildInput('适用范围（必填）', controls.scope, null, scopeSel));
   form.append(buildInput('待决定动作（必填）', controls.action, null, actionSel));
   form.append(buildInput('依据（必填）', controls.basis, null, basisSel));
-  form.append(buildInput('答复期限（可选）', controls.deadline, null));
+  form.append(buildInput('答复期限（可选）', buildDeadlineRow(controls.deadline, notify), null, deadlineSel));
   form.append(counter, errorSlot, recovery);
   return { element: form, counter, errorSlot, recovery, ...controls };
 }
