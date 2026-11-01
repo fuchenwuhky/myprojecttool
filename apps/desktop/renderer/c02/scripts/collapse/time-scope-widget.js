@@ -310,7 +310,7 @@ function renderRawRecordsViewEnhanced() {
 
 /** 改变工序折线图与关系图的缩放比例。 */
 function applyGraphZoomStep(dir) {
-  const levels = [0.5, 0.75, 1, 1.5];
+  const levels = [0.5, 0.75, 1, 1.25, 1.5];
   const state = getTimeScopeState();
   let idx = levels.indexOf(state.graphZoom);
   if (idx === -1) idx = 2;
@@ -425,8 +425,8 @@ function renderGitViewWithScope() {
 
   if (state.graphZoom !== 1 && AppState.gitViewMode === 'graph') {
     html = html.replace(
-      'class="git-graph-canvas"',
-      `class="git-graph-canvas" style="transform:scale(${state.graphZoom}); transform-origin:0 0;"`
+      'class="git-graph-canvas" style="',
+      `class="git-graph-canvas" style="transform:scale(${state.graphZoom}); transform-origin:0 0; `
     );
   }
   return html.replace(/加载更多（剩余\s*(\d+)\s*条）/g, '还有 $1 条');
