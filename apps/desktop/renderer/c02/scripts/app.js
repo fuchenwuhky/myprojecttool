@@ -43,6 +43,7 @@ const PAGE_TITLES = {
   'nodetree': '工序节点树',
   'node-detail': '节点详情',
   'plans': '档案馆',
+  'archive': '档案馆',
   'artifacts': '成品与证据',
   'git': 'Git 提交记录',
   'raw-records': '原始事实记录',
@@ -181,7 +182,8 @@ function switchProject(projectId) {
 function updateSidebarSelection() {
   for (const el of document.querySelectorAll('.nav-item')) {
     const page = el.getAttribute('data-page');
-    if (page === AppState.currentPage) el.classList.add('active');
+    const isArchive = page === 'plans' && AppState.currentPage === 'archive';
+    if (page === AppState.currentPage || isArchive) el.classList.add('active');
     else el.classList.remove('active');
   }
 }
@@ -308,6 +310,7 @@ function getViewRenderer(page) {
     'nodetree': window.renderNodeTreeView,
     'node-detail': window.renderNodeDetailView,
     'plans': window.renderPlansView,
+    'archive': window.renderPlansView,
     'artifacts': window.renderArtifactsView,
     'git': window.renderGitView,
     'raw-records': window.renderRawRecordsView,
