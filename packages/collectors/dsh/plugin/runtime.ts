@@ -182,22 +182,18 @@ export function registerCleanup(runtime: PluginRuntime, cleanup: () => void): vo
 
 /** 触发一次后台配置刷新：同一时刻最多一轮；force 只越过成功缓存、绝不越过失败退避。
  *  退避或限频期间一律把下一次尝试落到定时器上，保证刷新不会因为没有新事件而停住。 */
-export function requestRefresh(runtime: PluginRuntime, options?: { readonly force?: boolean }): void {
+export function requestRefresh(runtime: PluginRuntime,
+  options?: { readonly force?: boolean; readonly throttle?: boolean }): void {
   if (runtime.disposed) return;
-  if (runtime.refreshing !== null) {
-    scheduleRetryAt(runtime, runtime.clock() + 200);
-    return;
-  }
+  if (runtime.refreshing !== null) { scheduleRetryAt(runtime, runtime.clock() + 200); return; }
   const now = runtime.clock();
-  if (now < runtime.nextAttemptAt) {
-    scheduleRetryAt(runtime, runtime.nextAttemptAt);
-    return;
-  }
-  const earliest = runtime.lastAttemptStartedAt === 0 ? 0
-    : runtime.lastAttemptStartedAt + runtime.limits.failureBackoffMs;
-  if (now < earliest) {
-    scheduleRetryAt(runtime, earliest);
-    return;
+  if (now < runtime.nextAttemptAt) { scheduleRetryAt(runtime, runtime.nextAttemptAt); return; }
+  // 只有「未确认会话事件」这类高频触发才按最小间隔限频；其它 force（配置刚被重写、重试定时器）
+  // 仍可立即刷新，保持 force 的既有语义。
+  if (options?.throttle === true) {
+    const earliest = runtime.lastAttemptStartedAt === 0 ? 0
+      : runtime.lastAttemptStartedAt + runtime.limits.failureBackoffMs;
+    if (now < earliest) { scheduleRetryAt(runtime, earliest); return; }
   }
   const fresh = runtime.snapshot !== null && now - runtime.snapshotAt < runtime.limits.successTtlMs;
   if (fresh && options?.force !== true) return;

@@ -199,7 +199,7 @@ function handleSessionEvent(runtime: PluginRuntime, queue: ObservationQueue, ses
     // 未确认会话仍记 not-confirmed；同时按最小间隔触发一次有界刷新：配置补上该会话后，
     // 后续事件才可能入队。刷新只越过成功缓存，仍受失败退避与限频约束，不补发已丢掉的条目。
     noteEvent(runtime, "dropped", "not-confirmed");
-    requestRefresh(runtime, { force: true });
+    requestRefresh(runtime, { force: true, throttle: true });
     return;
   }
   const item = prepareObservation(runtime, config, facts, event);

@@ -14,7 +14,7 @@ export function clearRetry(runtime: PluginRuntime): void {
 export function scheduleRetryAt(runtime: PluginRuntime, at: number): void {
   if (runtime.disposed || runtime.retryTimer !== null) return;
   const delay = Math.max(1, Math.round(at - runtime.clock()));
-  runtime.retryTimer = setTimeout(/** 到点清空自身并在无在途刷新时再试一次。 */ () => {
+  const timer = setTimeout(/** 到点清空自身并在无在途刷新时再试一次。 */ () => {
     runtime.retryTimer = null;
     if (runtime.disposed) return;
     if (runtime.refreshing !== null) {
@@ -23,4 +23,7 @@ export function scheduleRetryAt(runtime: PluginRuntime, at: number): void {
     }
     requestRefresh(runtime, { force: true });
   }, delay);
+  // 重试定时器不得单独撑住进程退出：宿主长期存活，测试与命令行进程可正常结束。
+  (timer as { unref?: () => void }).unref?.();
+  runtime.retryTimer = timer;
 }
