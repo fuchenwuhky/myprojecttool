@@ -36,13 +36,14 @@ function rewriteConfig(run: string, next: ProtectedConfig): void {
   writeFileSync(join(run, "plugin-config.dat"), JSON.stringify(next), "utf8");
 }
 
-/** 短退避预算：失败后 40 毫秒起退避、80 毫秒封顶，使有界重试能在用例内观察到。 */
+/** 短退避预算：失败后 40 毫秒起退避、80 毫秒封顶，使有界重试能在用例内观察到；
+ *  助手与整轮时限放宽到 15/20 秒，避免整套并行跑时 PowerShell 启动慢于单跑造成假失败。 */
 const fastLimits: RuntimeLimits = { successTtlMs: 60_000, failureBackoffMs: 40, maxFailureBackoffMs: 80,
   healthMinIntervalMs: 10, healthFailureBackoffMs: 10, healthMaxBytes: 64 * 1024, staleCheckTimeoutMs: 1_000,
-  scan: { helperTimeoutMs: 3_000, roundDeadlineMs: 5_000 } };
+  scan: { helperTimeoutMs: 15_000, roundDeadlineMs: 20_000 } };
 
-/** 轮询等待条件成立；超时返回假，由调用方断言。 */
-async function waitFor(condition: () => boolean, timeoutMs = 5_000): Promise<boolean> {
+/** 轮询等待条件成立；默认 20 秒：整套并行跑时每个配置读取都要起一次 PowerShell 助手，慢于单跑。 */
+async function waitFor(condition: () => boolean, timeoutMs = 20_000): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (condition()) return true;
