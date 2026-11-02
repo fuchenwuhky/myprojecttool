@@ -33,12 +33,12 @@ export interface CursorReadResult {
 }
 
 /** 行内容键：同一行重复读取得到同键，行号变化不影响去重。 */
-function contentKeyOf(line: string): string {
+export function lineKeyOf(line: string): string {
   return createHash("sha256").update(line).digest("hex").slice(0, 32);
 }
 
 /** 文本内容键：同一句重复出现即同键；角色参与计算，避免问答同文互吞。 */
-function textKeyOf(role: string, text: string): string {
+export function textKeyOf(role: string, text: string): string {
   return createHash("sha256").update(`${role}\u0000${text}`).digest("hex").slice(0, 32);
 }
 
@@ -73,21 +73,21 @@ function itemEvents(role: "user" | "assistant", record: Record<string, unknown>,
 /** 解析一行：返回该行的可见发言、问题项或空；一条 assistant 行可能有多段文字。 */
 function parseLine(line: string, lineNo: number): (CursorEvent | CursorProblem)[] | undefined {
   if (line === OVERSIZE_MARKER) {
-    return [{ lineNo, contentKey: contentKeyOf(line), category: "failed", reason: "OVERSIZE_LINE" }];
+    return [{ lineNo, contentKey: lineKeyOf(line), category: "failed", reason: "OVERSIZE_LINE" }];
   }
   if (line.trim().length === 0) return undefined;
   let record: unknown;
   try {
     record = JSON.parse(line);
   } catch {
-    return [{ lineNo, contentKey: contentKeyOf(line), category: "failed", reason: "PARSE_FAILED" }];
+    return [{ lineNo, contentKey: lineKeyOf(line), category: "failed", reason: "PARSE_FAILED" }];
   }
   if (!isRow(record)) {
-    return [{ lineNo, contentKey: contentKeyOf(line), category: "rejected", reason: "UNSUPPORTED_FORMAT" }];
+    return [{ lineNo, contentKey: lineKeyOf(line), category: "rejected", reason: "UNSUPPORTED_FORMAT" }];
   }
   const role = record.role;
   if (role !== "user" && role !== "assistant") {
-    return [{ lineNo, contentKey: contentKeyOf(line), category: "rejected", reason: "UNSUPPORTED_ROLE" }];
+    return [{ lineNo, contentKey: lineKeyOf(line), category: "rejected", reason: "UNSUPPORTED_ROLE" }];
   }
   const events = itemEvents(role, record, lineNo);
   return events.length > 0 ? events : undefined;

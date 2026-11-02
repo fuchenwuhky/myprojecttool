@@ -24,7 +24,7 @@ export interface ToolDefinition {
   readonly capabilities: ToolCapabilities;
 }
 
-export const TOOL_AGENTS = ["qoder", "codex", "gemini", "cursor", "dsh"] as const;
+export const TOOL_AGENTS = ["qoder", "codex", "gemini", "cursor", "claude", "dsh"] as const;
 export type ToolAgent = typeof TOOL_AGENTS[number];
 
 const UNVERIFIED: ToolCapabilities = { eventIdentity: "unverified", stageRecognition: "unverified",
@@ -38,6 +38,8 @@ export const TOOL_REGISTRY: readonly ToolDefinition[] = [
   { agent: "gemini", displayName: "Gemini / Antigravity", format: "antigravity-brain-json-v1",
     license: "未取得许可文本（只读本机消息文件，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
   { agent: "cursor", displayName: "Cursor", format: "cursor-agent-transcript-jsonl-v1",
+    license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
+  { agent: "claude", displayName: "Claude Code", format: "claude-code-transcript-jsonl-v1",
     license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
   { agent: "dsh", displayName: "DeepSeek Harness（本项目插件）", format: "c01-plugin-observation-v1",
     license: "本项目自有", licenseStatus: "declared", capabilities: UNVERIFIED }
@@ -55,6 +57,7 @@ export function findToolByToolName(toolName: string): ToolDefinition | null {
   if (name.includes("codex")) return findTool("codex");
   if (name.includes("gemini") || name.includes("antigravity")) return findTool("gemini");
   if (name.includes("cursor")) return findTool("cursor");
+  if (name.includes("claude")) return findTool("claude");
   if (name.includes("deepseek") || name.includes("dsh") || name.includes("harness")) return findTool("dsh");
   return null;
 }
