@@ -1,4 +1,4 @@
-﻿import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { app, Menu, nativeImage, Tray } from 'electron';
 import { join } from 'node:path';
 import { ServiceClient } from './service-client.js';
@@ -43,13 +43,9 @@ async function trayImage(): Promise<ReturnType<typeof nativeImage.createFromData
   return nativeImage.createFromDataURL(embeddedTrayIcon);
 }
 
-/** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
-async function ready(): Promise<void> {
-  if (process.platform === 'win32') app.setAppUserModelId('com.myprojecttool.c01.internal');
-  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
-  installBridge(service);
-  const icon = await trayImage();
-  tray = new Tray(icon);
+/** 建立托盘、提示与右键菜单；诊断写入失败不影响托盘，退出项统一走 quit 收尾。 */
+async function setupTray(): Promise<void> {
+  tray = new Tray(await trayImage());
   tray.setToolTip('MyProjectTool C01 内部验证：关窗后后台仍运行');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '打开内部诊断', click: showWindow },
@@ -59,6 +55,14 @@ async function ready(): Promise<void> {
     writeFileSync(join(app.getPath('temp'), 'c01-tray-created.txt'), 'tray-created', 'utf8');
   } catch { /* 诊断写入失败不影响托盘 */ }
   tray.on('double-click', showWindow);
+}
+
+/** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
+async function ready(): Promise<void> {
+  if (process.platform === 'win32') app.setAppUserModelId('com.myprojecttool.c01.internal');
+  service = new ServiceClient(join(app.getPath('userData'), 'C01 数据验证'), helperScriptPath(), scaleArgs());
+  installBridge(service);
+  await setupTray();
   const window = createWindow();
   const verified = await verifyInstalled(window, service);
   const reportPath = scaleReportPath();

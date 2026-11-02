@@ -131,6 +131,10 @@ test("没有发现窗口时候选被拒绝", /** 验证未登记窗口的来源�
   try {
     const { projectId } = prepareProject(harness.deps, harness.workspace);
     const prepared = prepareDiscoveringSource(harness, projectId, null);
+    // d8bf786 起「启用来源即默认开 120 秒窗」，登记时不给 seconds 也会开窗；本用例要测的仍是
+    // 「没有窗口时候选被拒绝」，因此显式清掉窗口字段，判据不变（只改前置，不放宽断言）。
+    harness.deps.database.run("UPDATE source SET discovery_started_at = NULL, discovery_expires_at = NULL WHERE id = ?",
+      [prepared.sourceId]);
     const source = expectSuccess<SourceReadResult>(call(harness.deps, "source.read", { projectId, sourceId: prepared.sourceId }));
     assert.equal(source.discovery.windowExpiresAt, null);
     ingress = await startIngress(harness.deps.database);
