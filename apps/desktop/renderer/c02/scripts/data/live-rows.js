@@ -204,6 +204,8 @@ const LiveRows = {
     row.recordsError = resolveSliceRecordsError();
     row.rawRecords = mapSliceRecords(page);
     row.pendingRecords = mapSliceRecords(pendingPage);
+    const sessionsPage = (bridge && typeof bridge.observationSessions === 'function') ? await LiveRows.fetchSlice('sessions', null, /** 读会话列表。 */ async () => c02Unwrap(await bridge.observationSessions({ projectId }))) : null;
+    row.observationSessions = sessionsPage ? c02ItemsOf(sessionsPage) : [];
     row.workbenchSummary = summary || null;
     row.pendingCount = resolveSlicePendingCount(summary, pendingPage, row.pendingRecords, row.recordsError);
     row.pendingItems = (summary && Array.isArray(summary.pendingItems)) ? summary.pendingItems : [];
@@ -373,14 +375,9 @@ const LiveRows = {
 
   /** 把答复写回问题行：正文、动作、是否生效与来源信息全取服务值，缺项留空。 */
   applyDecision(item, decision) {
-    const pick = /** 取答复字段；缺项给空串，不补默认文字。 */ (value) => c02TextOf(value, '');
-    item.replyBody = c02ReplyBodyOf(decision);
-    item.decision = c02DecisionActionOf(decision);
-    item.decisionEffective = c02DecisionEffectiveOf(decision);
-    item.decisionScope = pick(decision && decision.scope);
-    item.decisionBasis = pick(decision && decision.basis);
-    item.decidedBy = pick(decision && decision.decidedBy);
-    item.decidedAt = pick(decision && decision.createdAt);
+    item.replyBody = c02ReplyBodyOf(decision); item.decision = c02DecisionActionOf(decision); item.decisionEffective = c02DecisionEffectiveOf(decision);
+    item.decisionScope = c02TextOf(decision && decision.scope, ''); item.decisionBasis = c02TextOf(decision && decision.basis, '');
+    item.decidedBy = c02TextOf(decision && decision.decidedBy, ''); item.decidedAt = c02TextOf(decision && decision.createdAt, '');
   },
 
   /** 把服务返回的问答详情写回问题行：状态、答复与回传只认服务结果。 */

@@ -91,6 +91,7 @@ function c02MapRecord(item) {
     displaySummary: c02TextOf(item.summary, ''),
     tool: c02TextOf(item.sourceId, '未提供来源'),
     session: c02TextOf(item.sessionRef, '未提供会话'),
+    sessionRef: c02TextOf(item.sessionRef, ''),
     occurredAt: c02TextOf(item.occurredAt, ''),
     receivedAt: c02TextOf(item.receivedAt, ''),
     status: status,

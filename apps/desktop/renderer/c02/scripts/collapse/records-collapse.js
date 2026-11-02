@@ -67,6 +67,7 @@ function renderRecordTaskLink(node, pending) {
 
 /** 查找原始记录关联的工序节点对象。 */
 function findRecordNode(nodes, targetId) {
+  if (!Array.isArray(nodes)) return null;
   for (const n of nodes) {
     if (n.id === targetId) return n;
   }
@@ -213,8 +214,245 @@ function renderTeamViewUnified() {
   return raw.replace(/<summary>过往任职\s*·\s*(\d+)\s*条<\/summary>/g, '<summary>任职历史 · $1 条</summary>');
 }
 
+
+/** 比较两个会话的展示先后顺序：优先按最近时间，无时间排后，再按条数。 */
+function compareSessions(a, b) {
+  if (a.lastAt && b.lastAt) return b.lastAt.localeCompare(a.lastAt);
+  if (a.lastAt) return -1;
+  if (b.lastAt) return 1;
+  return b.count - a.count;
+}
+
+/** 检查记录列表中是否已存在指定编号的记录。 */
+function hasRecordId(records, id) {
+  for (const r of records) if (r.id === id) return true;
+  return false;
+}
+
+/** 检查会话记录中是否全为已核实状态。 */
+function isSessionAllVerified(records) {
+  for (const r of records) if (r.status === 'pending') return false;
+  return true;
+}
+
+/** 初始化服务返回的会话字典。 */
+function initServerSessionsMap(serverSessions) {
+  const map = new Map();
+  for (const s of serverSessions) {
+    if (s && s.sessionRef) {
+      map.set(s.sessionRef, {
+        sessionRef: s.sessionRef, source: '', count: Number(s.count) || 0,
+        lastAt: s.lastAt || '', lastSummary: '', pendingCount: 0, records: []
+      });
+    }
+  }
+  return map;
+}
+
+/** 更新会话的最新发生时间与摘要。 */
+function updateSessionLatest(sess, occurredAt, content) {
+  if (!occurredAt) return;
+  if (!sess.lastAt || occurredAt > sess.lastAt) {
+    sess.lastAt = occurredAt;
+    if (content) sess.lastSummary = content;
+  }
+}
+
+/** 将单条事实记录合并到会话统计对象中。 */
+function mergeRecordIntoSession(sess, r, hasServerSessions) {
+  if (hasRecordId(sess.records, r.id)) return;
+  sess.records.push(r);
+  if (!hasServerSessions) sess.count += 1;
+  if (r.status === 'pending') sess.pendingCount += 1;
+  if (!sess.source) sess.source = r.tool || '';
+  if (!sess.lastSummary) sess.lastSummary = r.content || '';
+  updateSessionLatest(sess, r.occurredAt, r.content);
+}
+
+/** 整理项目原始事实记录为会话聚合模型。 */
+function c02DeriveProjectSessions(proj) {
+  const serverSessions = proj.observationSessions || [];
+  const map = initServerSessionsMap(serverSessions);
+  const allRecords = (proj.rawRecords || []).concat(proj.pendingRecords || []);
+  const hasServer = serverSessions.length > 0;
+
+  for (const r of allRecords) {
+    const sRef = r.sessionRef || r.session || '未命名会话';
+    let sess = map.get(sRef);
+    if (!sess) {
+      sess = { sessionRef: sRef, source: '', count: 0, lastAt: '', lastSummary: '', pendingCount: 0, records: [] };
+      map.set(sRef, sess);
+    }
+    mergeRecordIntoSession(sess, r, hasServer);
+  }
+
+  const result = Array.from(map.values());
+  result.sort(compareSessions);
+  return result;
+}
+
+/** 判断单条会话是否匹配当前搜索关键字。 */
+function isSessionMatched(s, q) {
+  if (!q) return true;
+  if (s.sessionRef.toLowerCase().includes(q)) return true;
+  if (humanizeSource(s.source).toLowerCase().includes(q)) return true;
+  if (cleanMachineNames(s.lastSummary).toLowerCase().includes(q)) return true;
+  return false;
+}
+
+/** 检查会话时间是否落在指定时间范围中；无时间的会话始终视为在范围内。 */
+function isSessionInTimeScope(s, scope, offsets) {
+  if (!s.lastAt || scope === 'all') return true;
+  return checkDateInScope(s.lastAt, scope, offsets);
+}
+
+/** 检查会话在待核实页签下是否应予跳过。 */
+function shouldSkipPendingSession(s, isPendingTab) {
+  if (!isPendingTab) return false;
+  return s.pendingCount === 0 && isSessionAllVerified(s.records);
+}
+
+/** 筛选时间范围与搜索关键词的会话列表；无时间的会话始终展示。 */
+function filterScopedSessions(sessions, state, query) {
+  const matched = [];
+  const q = (query || '').toLowerCase().trim();
+  const offsets = { week: state.rawRecordsWeekOffset, month: state.rawRecordsMonthOffset };
+  const isPendingTab = (state.rawRecordsTab || AppState.rawRecordsTab) === 'pending';
+
+  for (const s of sessions) {
+    if (shouldSkipPendingSession(s, isPendingTab)) continue;
+    if (!isSessionInTimeScope(s, state.rawRecordsScope, offsets)) continue;
+    if (isSessionMatched(s, q)) matched.push(s);
+  }
+  return matched;
+}
+
+/** 渲染原始记录会话模式下的列表表格。 */
+function renderSessionListTable(sessions, proj) {
+  if (sessions.length === 0) {
+    return `<div class="table-responsive records-table-wrap">
+      <table class="data-table records-table">
+        <colgroup><col style="width:25%"><col style="width:15%"><col style="width:12%"><col style="width:18%"><col style="width:20%"><col style="width:10%"></colgroup>
+        <thead><tr><th>会话</th><th>来源</th><th>条数</th><th>最近活动</th><th>最新概要</th><th>操作</th></tr></thead>
+        <tbody><tr><td colspan="6" class="table-empty">当前范围暂无会话记录</td></tr></tbody>
+      </table>
+    </div>`;
+  }
+  const rows = [];
+  for (const s of sessions) {
+    const src = humanizeSource(s.source);
+    const timeText = s.lastAt ? escapeHtml(s.lastAt.replace('T', ' ').slice(0, 19)) : '<span style="color:var(--text-muted);">时间未记录</span>';
+    const cleanSum = cleanMachineNames(s.lastSummary || '工具活动');
+    const pendingPill = s.pendingCount > 0 ? ` <span class="badge badge-warning" style="font-size:11px;">待核实 ${s.pendingCount}</span>` : '';
+    rows.push(`<tr>
+      <td><strong>${escapeHtml(s.sessionRef)}</strong>${pendingPill}</td>
+      <td>${escapeHtml(src)}</td>
+      <td>${s.count} 条</td>
+      <td>${timeText}</td>
+      <td title="${escapeHtml(cleanSum)}">${escapeHtml(cleanSum)}</td>
+      <td><button type="button" class="btn-subtle" onclick="openSessionDetail('${escapeHtml(s.sessionRef)}')">查看记录 ▶</button></td>
+    </tr>`);
+  }
+  return `<div class="table-responsive records-table-wrap">
+    <table class="data-table records-table">
+      <colgroup><col style="width:25%"><col style="width:15%"><col style="width:12%"><col style="width:18%"><col style="width:20%"><col style="width:10%"></colgroup>
+      <thead><tr><th>会话</th><th>来源</th><th>条数</th><th>最近活动</th><th>最新概要</th><th>操作</th></tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+/** 收集指定会话内的过滤后记录集合。 */
+function collectSessionDetailRecords(proj, sessionRef, isPending, q) {
+  const records = [];
+  const all = (isPending && proj.pendingRecords && proj.pendingRecords.length > 0)
+    ? proj.pendingRecords : (proj.rawRecords || []);
+  for (const r of all) {
+    const match = (r.sessionRef === sessionRef || r.session === sessionRef);
+    if (match && isRecordMatched(r, q)) records.push(r);
+  }
+  return records;
+}
+
+/** 渲染点进某会话后的会话记录详情视图。 */
+function renderSessionDetailView(proj, sessionRef) {
+  const isPending = (AppState.rawRecordsTab === 'pending');
+  const q = (AppState.rawRecordsSearch || '').toLowerCase().trim();
+  const records = collectSessionDetailRecords(proj, sessionRef, isPending, q);
+
+  const state = getTimeScopeState();
+  const pageSize = 20, total = records.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (state.rawRecordsPage > totalPages) state.rawRecordsPage = totalPages;
+  const startIdx = (state.rawRecordsPage - 1) * pageSize;
+  const pageItems = records.slice(startIdx, startIdx + pageSize);
+
+  const rows = [];
+  for (const rec of pageItems) rows.push(renderRecordRow(rec, proj));
+  const tbodyHtml = rows.length ? rows.join('') : '<tr><td colspan="5" class="table-empty">当前会话暂无匹配记录</td></tr>';
+
+  const tableHtml = `<div class="table-responsive records-table-wrap">
+    <table class="data-table records-table">
+      <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
+      <thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead>
+      <tbody>${tbodyHtml}</tbody>
+    </table>
+  </div>`;
+
+  const paginationHtml = renderPaginationBar(total, pageSize, state.rawRecordsPage, 'changeRawRecordsPage');
+
+  return `<div style="display:flex; flex-direction:column; gap:8px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0 8px 0; border-bottom:1px solid var(--border-subtle,#e1e4e8);">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" class="btn-subtle" onclick="closeSessionDetail()">◀ 返回会话列表</button>
+        <span style="font-weight:600;">会话：${escapeHtml(sessionRef)}</span>
+        <span style="font-size:12px; color:var(--text-muted);">(当前会话共 ${records.length} 条记录)</span>
+      </div>
+    </div>
+    ${tableHtml}
+    ${paginationHtml}
+  </div>`;
+}
+
+/** 渲染会话聚合主视图（带分页与时间过滤）。 */
+function renderSessionListView(proj) {
+  const state = getTimeScopeState();
+  const allSessions = c02DeriveProjectSessions(proj);
+  const q = (AppState.rawRecordsSearch || '').toLowerCase().trim();
+  const filtered = filterScopedSessions(allSessions, state, q);
+
+  const pageSize = 20, total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (state.rawRecordsPage > totalPages) state.rawRecordsPage = totalPages;
+  const startIdx = (state.rawRecordsPage - 1) * pageSize;
+  const pageItems = filtered.slice(startIdx, startIdx + pageSize);
+
+  const tableHtml = renderSessionListTable(pageItems, proj);
+  const paging = renderPaginationBar(total, pageSize, state.rawRecordsPage, 'changeRawRecordsPage');
+  return `${tableHtml}${paging}`;
+}
+
+/** 打开特定会话的记录详情。 */
+function openSessionDetail(sessionRef) {
+  AppState.currentSessionRef = sessionRef;
+  AppState.rawRecordsPage = 1;
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+}
+window.openSessionDetail = openSessionDetail;
+
+/** 关闭当前会话详情并返回会话列表。 */
+function closeSessionDetail() {
+  AppState.currentSessionRef = null;
+  AppState.rawRecordsPage = 1;
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+}
+window.closeSessionDetail = closeSessionDetail;
+
 if (typeof window !== 'undefined') {
   window.renderRecordRow = renderRecordRow;
+  window.renderSessionListView = renderSessionListView;
+  window.renderSessionDetailView = renderSessionDetailView;
+  window.c02DeriveProjectSessions = c02DeriveProjectSessions;
   window.renderRawRecordsTableContent = renderRawRecordsTableContent;
 
   window._origRenderGitView = window.renderGitView;

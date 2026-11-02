@@ -204,21 +204,15 @@ function collectScopedRawRecords(proj, state, query) {
   return matched;
 }
 
-/** 渲染原始记录完整表格区域。 */
+/** 渲染原始记录表格区域：优先呈现会话聚合列表，点击会话后呈现句子详情。 */
 function renderRawRecordsWithScopeAndPaging(proj) {
-  const state = getTimeScopeState();
-  const q = (AppState.rawRecordsSearch || '').toLowerCase().trim();
-  const matched = collectScopedRawRecords(proj, state, q);
-  const pageSize = 20, total = matched.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  if (state.rawRecordsPage > totalPages) state.rawRecordsPage = totalPages;
-  const startIdx = (state.rawRecordsPage - 1) * pageSize;
-  const pageItems = matched.slice(startIdx, startIdx + pageSize);
-  const rows = [];
-  for (const rec of pageItems) rows.push(renderRecordRow(rec, proj));
-  const tbodyHtml = rows.length ? rows.join('') : '<tr><td colspan="5" class="table-empty">当前范围暂无匹配记录</td></tr>';
-  const tableHtml = `<div class="table-responsive records-table-wrap"><table class="data-table records-table"><colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup><thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody>${tbodyHtml}</tbody></table></div>`;
-  return `${tableHtml}${renderPaginationBar(total, pageSize, state.rawRecordsPage, 'changeRawRecordsPage')}`;
+  if (AppState.currentSessionRef && typeof renderSessionDetailView === 'function') {
+    return renderSessionDetailView(proj, AppState.currentSessionRef);
+  }
+  if (typeof renderSessionListView === 'function') {
+    return renderSessionListView(proj);
+  }
+  return '<div class="table-empty">会话视图不可用</div>';
 }
 
 /** 渲染原始记录时间范围下拉选项 HTML。 */
