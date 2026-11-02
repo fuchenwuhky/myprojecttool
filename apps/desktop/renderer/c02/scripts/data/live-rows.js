@@ -13,26 +13,18 @@ function c02QuestionLabel(status) {
 }
 
 /** 取答复正文；没有答复内容返回空串，不补默认文字。 */
-function c02ReplyBodyOf(decision) {
-  return decision && decision.content ? decision.content : '';
-}
+function c02ReplyBodyOf(decision) { return (decision && decision.content) ? decision.content : ''; }
 
 /** 取答复动作；没有动作返回空串。 */
-function c02DecisionActionOf(decision) {
-  return decision && decision.action ? decision.action : '';
-}
+function c02DecisionActionOf(decision) { return (decision && decision.action) ? decision.action : ''; }
 
 /** 取答复是否生效；没有答复返回 null，不把未答复写成已生效。 */
-function c02DecisionEffectiveOf(decision) {
-  return decision ? decision.effective !== false : null;
-}
+function c02DecisionEffectiveOf(decision) { return decision ? decision.effective !== false : null; }
 
 /** 状态只认服务返回值：没返回状态就不改，返回了原样映射，不猜中间态。 */
 function c02ApplyQuestionStatus(item, question) {
   if (!question.status) return;
-  item.serviceStatus = question.status;
-  item.status = question.status === 'open' ? 'pending' : 'closed';
-  item.statusLabel = c02QuestionLabel(question.status);
+  item.serviceStatus = question.status; item.status = question.status === 'open' ? 'pending' : 'closed'; item.statusLabel = c02QuestionLabel(question.status);
 }
 
 /** 各页面渲染要读的切片组；不在这张表里的页只读卡片字段，进页不再等全部切片。 */
@@ -54,6 +46,24 @@ function c02PageSlices(page) {
   return C02_PAGE_SLICES[page] || [];
 }
 
+/** 解析切片中的记录错误信息。 */
+function resolveSliceRecordsError() {
+  const errs = window.__c02SliceErrors;
+  return errs ? (errs.records || errs.summary || '') : '';
+}
+
+/** 映射分页项为视图数据条目。 */
+function mapSliceRecords(page) {
+  return page ? c02ItemsOf(page).map(c02MapRecord) : [];
+}
+
+/** 解析待核实切片与看板汇总的统一计数。 */
+function resolveSlicePendingCount(summary, pendingPage, pendingRecords, recordsError) {
+  if (summary && typeof summary.pending === 'number') return summary.pending;
+  if (pendingPage) return pendingRecords.length;
+  return recordsError ? null : 0;
+}
+
 /** 项目行存储与切片刷新入口。 */
 const LiveRows = {
 
@@ -70,12 +80,9 @@ const LiveRows = {
       directoryCompliance: { status: 'unknown', scannedPaths: 0, validPaths: 0, pendingPaths: 0, noticeMessage: '尚未扫描' },
       cycles: [], stages: [], nodes: [], stageFacts: [], dependencies: [], tracks: [],
       plans: [], artifacts: [], gitCommits: [], gitBranches: [], gitCurrent: '', gitIsRepo: null,
-      gitNextCursor: null, gitBranch: null, rawRecords: [],
-      members: { activeRoles: [], history: [] },
-      sources: [], scanBatches: [], scanEntries: [], scanBatch: null,
-      capabilities: [], capabilityError: '',
-      pendingCount: 0, workbenchSummary: null, pendingItems: [],
-      loadedSlices: {}, slicesLoaded: false, slicesLoading: null,
+      gitNextCursor: null, gitBranch: null, rawRecords: [], members: { activeRoles: [], history: [] },
+      sources: [], scanBatches: [], scanEntries: [], scanBatch: null, capabilities: [], capabilityError: '',
+      pendingCount: 0, workbenchSummary: null, pendingItems: [], loadedSlices: {}, slicesLoaded: false, slicesLoading: null,
       nodeDetails: {}, planDocs: {}, questionDetails: {},
       settings: {
         project: { name, directory: item.rootPath || '', gitRepo: '', currentCycle: '未登记周期', cycleStructure: '' },
@@ -138,15 +145,11 @@ const LiveRows = {
     const snapshot = await LiveRows.fetchSlice('snapshot', null, /** 读项目快照以取周期。 */ async () => c02Unwrap(await bridge.readProject()));
     if (snapshot && snapshot.cycles && snapshot.cycles.length > 0) {
       const label = snapshot.cycles[snapshot.cycles.length - 1].label;
-      row.currentCycle = label;
-      row.settings.project.currentCycle = label;
-      row.settings.project.cycleStructure = label;
+      row.currentCycle = label; row.settings.project.currentCycle = label; row.settings.project.cycleStructure = label;
     }
     const status = await LiveRows.fetchSlice('status', null, /** 读服务运行状态。 */ async () => c02Unwrap(await bridge.getStatus()));
     if (status) {
-      row.collectorStatus.connected = true;
-      row.collectorStatus.lastHeartbeat = status.receivedAt || '';
-      row.settings.collector.serverPid = status.servicePid || 0;
+      row.collectorStatus.connected = true; row.collectorStatus.lastHeartbeat = status.receivedAt || ''; row.settings.collector.serverPid = status.servicePid || 0;
     }
   },
 
@@ -188,18 +191,22 @@ const LiveRows = {
     row.nodeDetails = {};
   },
 
-  /** 刷新记录切片：观察列表与待核对计数分开取，计数以看板为准。 */
+  /** 刷新记录切片：常规与待核实专线拉取，三处统一待核对计数。 */
   async refreshRecords() {
     const projectId = AppState.currentProjectId;
     const row = LiveRows.rowOf(projectId);
     if (!row) return;
     const bridge = c02Bridge();
+    if (!bridge) { row.recordsError = '未连接服务桥接'; row.pendingCount = null; return; }
     const page = await LiveRows.fetchSlice('records', null, /** 读采集记录列表。 */ async () => c02Unwrap(await bridge.listObservations({ projectId, limit: 100 })));
-    row.rawRecords = page ? c02ItemsOf(page).map(c02MapRecord) : [];
+    const pendingPage = await LiveRows.fetchSlice('pendingRecords', null, /** 读待核实专线列表。 */ async () => c02Unwrap(await bridge.listObservations({ projectId, pendingOnly: true, limit: 100 })));
     const summary = await LiveRows.fetchSlice('summary', null, /** 读看板待核对计数。 */ async () => c02Unwrap(await bridge.workbenchSummary({ projectId })));
+    row.recordsError = resolveSliceRecordsError();
+    row.rawRecords = mapSliceRecords(page);
+    row.pendingRecords = mapSliceRecords(pendingPage);
     row.workbenchSummary = summary || null;
-    row.pendingCount = summary ? summary.pending : 0;
-    row.pendingItems = summary && Array.isArray(summary.pendingItems) ? summary.pendingItems : [];
+    row.pendingCount = resolveSlicePendingCount(summary, pendingPage, row.pendingRecords, row.recordsError);
+    row.pendingItems = (summary && Array.isArray(summary.pendingItems)) ? summary.pendingItems : [];
   },
 
   /** 刷新档案馆切片：全部分类文档索引；正文与可编辑性按需读取，换清单即作废旧缓存。 */
@@ -462,9 +469,7 @@ const LiveRows = {
     if (!row) return;
     const bridge = c02Bridge();
     if (!bridge || typeof bridge.getCapabilities !== 'function') {
-      row.capabilities = [];
-      row.capabilityError = '预加载层没有提供 system.capabilities';
-      return;
+      row.capabilities = []; row.capabilityError = '预加载层没有提供 system.capabilities'; return;
     }
     const data = await LiveRows.fetchSlice('capabilities', null, /** 读能力清单。 */ async () => c02Unwrap(await bridge.getCapabilities()));
     row.capabilities = data ? data.capabilities || [] : [];

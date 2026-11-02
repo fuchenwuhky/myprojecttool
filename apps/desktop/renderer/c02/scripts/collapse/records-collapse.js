@@ -3,11 +3,55 @@
  * 承载 P08 原始事实记录、P06 成品与证据以及 Git/Team 视图的分段扩展。
  */
 
+const RECORD_KIND_MAP = {
+  shell: '命令', command: '命令', run_command: '命令', bash: '命令', exec: '命令',
+  read: '阅读', read_file: '阅读', view: '阅读', cat: '阅读',
+  file: '修改', edit_file: '修改', write_file: '修改', modify: '修改', write: '修改',
+  search: '搜索', find: '搜索', grep: '搜索', search_web: '搜索', glob: '搜索',
+  session_start: '会话开始', start: '会话开始', init: '会话开始',
+  usage: '用量', token: '用量', cost: '用量'
+};
+
+/** 将内部采集类别英文代码转为人话对照。 */
+function humanizeRecordKind(kind) {
+  const k = String(kind || '').toLowerCase().trim();
+  return RECORD_KIND_MAP[k] || '工具活动';
+}
+
+/** 清理文本中的机内前缀与机内名，使之符合人话呈现。 */
+function cleanMachineNames(text) {
+  let str = String(text || '');
+  str = str.replace(/^(event_msg|response_item|tool_activity)\s*[·•\-_:]\s*/i, '');
+  str = str.replace(/类别\s*shell\b/gi, '命令');
+  str = str.replace(/类别\s*read\b/gi, '阅读');
+  str = str.replace(/类别\s*file\b/gi, '修改');
+  str = str.replace(/类别\s*search\b/gi, '搜索');
+  str = str.replace(/类别\s*session_start\b/gi, '会话开始');
+  str = str.replace(/类别\s*usage\b/gi, '用量');
+  str = str.replace(/\btool_activity\b/gi, '工具活动');
+  return str.trim();
+}
+
+/** 格式化来源展示，不把裸 UUID 当作唯一可见名。 */
+function humanizeSource(tool) {
+  const raw = String(tool || '').replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, '').trim();
+  if (!raw) return '未知来源';
+  const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  const hex32Regex = /^[0-9a-fA-F]{32,}$/;
+  if (uuidRegex.test(raw) || hex32Regex.test(raw)) {
+    return `采集探针 (${raw.slice(0, 8)})`;
+  }
+  return raw;
+}
+
 /** 渲染原始记录详情展开折叠块；只展示采集事实，不提供页面改状态入口。 */
 function renderRecordDetails(rec) {
-  return `<details class="record-details"><summary>${escapeHtml(rec.type)} · 查看原文</summary>
-    <p>${escapeHtml(rec.content)}</p>
-    <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(rec.tool)}</dd>
+  const kindLabel = humanizeRecordKind(rec.type);
+  const cleanContent = cleanMachineNames(rec.content);
+  const cleanTool = humanizeSource(rec.tool);
+  return `<details class="record-details"><summary>${escapeHtml(kindLabel)} · 查看原文</summary>
+    <p>${escapeHtml(cleanContent)}</p>
+    <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(cleanTool)}</dd>
       <dt>会话</dt><dd>${escapeHtml(rec.session)}</dd><dt>发生时间</dt><dd>${escapeHtml(rec.occurredAt)}</dd>
       <dt>接收时间</dt><dd>${escapeHtml(rec.receivedAt)}</dd><dt>归属</dt><dd>${escapeHtml(rec.associatedNode)}</dd></dl>
   </details>`;
@@ -38,15 +82,17 @@ function renderRecordRow(rec, proj) {
   const dateSecondary = dateParts[1]
     ? `<span class="record-secondary">${escapeHtml(dateParts[1])}</span>`
     : '';
-  const cleanTool = rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, '');
+  const cleanTool = humanizeSource(rec.tool);
   const taskHtml = renderRecordTaskLink(node, pending);
   const statusLabel = pending ? '待核对' : '已确认';
   const actionLabel = pending ? '确认归属' : '修改归属';
   const actionAction = pending ? 'confirm-record' : 'reassign-record';
 
+  const cleanSummary = cleanMachineNames(recordSummary(rec));
+
   return `<tr data-record-id="${escapeHtml(rec.id)}">
     <td class="record-time"><span class="record-primary">${escapeHtml(dateParts[0])}</span>${dateSecondary}</td>
-    <td><strong class="record-summary record-primary" title="${escapeHtml(recordSummary(rec))}">${escapeHtml(recordSummary(rec))}</strong>
+    <td><strong class="record-summary record-primary" title="${escapeHtml(cleanSummary)}">${escapeHtml(cleanSummary)}</strong>
       ${renderRecordDetails(rec)}
     </td>
     <td>${escapeHtml(cleanTool)}</td>
@@ -55,19 +101,22 @@ function renderRecordRow(rec, proj) {
   </tr>`;
 }
 
-/** 过滤待核对或全部原始记录。 */
-function getRecordsByTab(records, tab) {
-  if (tab !== 'pending') return records;
-  const list = [];
-  for (const r of records) {
-    if (r.status === 'pending') list.push(r);
+/** 过滤待核对或全部原始记录，待核对列表优先取 pendingOnly 专线拉取的数据。 */
+function getRecordsByTab(proj, tab) {
+  if (tab === 'pending') {
+    if (proj.pendingRecords && proj.pendingRecords.length > 0) return proj.pendingRecords;
+    const list = [];
+    for (const r of (proj.rawRecords || [])) if (r.status === 'pending') list.push(r);
+    return list;
   }
+  const list = [];
+  for (const r of (proj.rawRecords || [])) if (r.status !== 'pending') list.push(r);
   return list;
 }
 
 /** 过滤原始事实记录条目。 */
-function filterRawRecordsList(records, tab, q) {
-  const list = getRecordsByTab(records, tab);
+function filterRawRecordsList(proj, tab, q) {
+  const list = getRecordsByTab(proj, tab);
   if (!q) return list;
   const result = [];
   for (const r of list) {
@@ -127,7 +176,7 @@ function renderRawEarlierRecordsBlock(earlierRecords, showEarlier, proj) {
 /** 渲染原始事实记录表格主体。 */
 function renderRawRecordsTableContent(proj) {
   const q = (AppState.rawRecordsSearch || '').toLowerCase().trim();
-  const recordsToShow = filterRawRecordsList(proj.rawRecords, AppState.rawRecordsTab, q);
+  const recordsToShow = filterRawRecordsList(proj, AppState.rawRecordsTab, q);
   if (recordsToShow.length === 0) {
     return '<div class="table-responsive records-table-wrap"><table class="data-table records-table"><thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">暂无匹配的原始记录</td></tr></tbody></table></div>';
   }

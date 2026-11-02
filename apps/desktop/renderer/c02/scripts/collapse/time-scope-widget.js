@@ -141,22 +141,12 @@ window.jumpToPendingRecordDate = jumpToPendingRecordDate;
 /** 渲染原始记录时间范围周月副标题栏。 */
 function renderRawRecordsRangeSubtitle(state) {
   if (state.rawRecordsScope === 'week') {
-    const range = getCalculatedWeekRange(state.rawRecordsWeekOffset);
-    const canNext = state.rawRecordsWeekOffset < 0;
-    return `<div class="raw-range-subtitle">
-      <button type="button" class="btn-subtle" onclick="changeRawRecordsWeek(-1)">◀ 上一周</button>
-      <span class="range-text">${range.start} 至 ${range.end}</span>
-      <button type="button" class="btn-subtle" onclick="changeRawRecordsWeek(1)" ${canNext ? '' : 'disabled'}>下一周 ▶</button>
-    </div>`;
+    const r = getCalculatedWeekRange(state.rawRecordsWeekOffset), next = state.rawRecordsWeekOffset < 0;
+    return `<div class="raw-range-subtitle"><button type="button" class="btn-subtle" onclick="changeRawRecordsWeek(-1)">◀ 上一周</button><span class="range-text">${r.start} 至 ${r.end}</span><button type="button" class="btn-subtle" onclick="changeRawRecordsWeek(1)" ${next ? '' : 'disabled'}>下一周 ▶</button></div>`;
   }
   if (state.rawRecordsScope === 'month') {
-    const range = getCalculatedMonthRange(state.rawRecordsMonthOffset);
-    const canNext = state.rawRecordsMonthOffset < 0;
-    return `<div class="raw-range-subtitle">
-      <button type="button" class="btn-subtle" onclick="changeRawRecordsMonth(-1)">◀ 上一月</button>
-      <span class="range-text">${range.label}</span>
-      <button type="button" class="btn-subtle" onclick="changeRawRecordsMonth(1)" ${canNext ? '' : 'disabled'}>下一月 ▶</button>
-    </div>`;
+    const r = getCalculatedMonthRange(state.rawRecordsMonthOffset), next = state.rawRecordsMonthOffset < 0;
+    return `<div class="raw-range-subtitle"><button type="button" class="btn-subtle" onclick="changeRawRecordsMonth(-1)">◀ 上一月</button><span class="range-text">${r.label}</span><button type="button" class="btn-subtle" onclick="changeRawRecordsMonth(1)" ${next ? '' : 'disabled'}>下一月 ▶</button></div>`;
   }
   return '';
 }
@@ -188,65 +178,47 @@ function renderOutsidePendingNotice(proj, state) {
 function renderPaginationBar(total, pageSize, currentPage, changeFunc) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (totalPages <= 1) return '';
-
-  const canPrev = currentPage > 1;
-  const canNext = currentPage < totalPages;
-
-  return `<div class="pagination-bar" role="navigation" aria-label="分页导航">
-    <button type="button" class="btn-subtle pagination-btn" onclick="${changeFunc}(${currentPage - 1})" ${canPrev ? '' : 'disabled'}>上一页</button>
-    <span class="pagination-info">第 ${currentPage} / ${totalPages} 页 (共 ${total} 条)</span>
-    <button type="button" class="btn-subtle pagination-btn" onclick="${changeFunc}(${currentPage + 1})" ${canNext ? '' : 'disabled'}>下一页</button>
-  </div>`;
+  const canPrev = currentPage > 1, canNext = currentPage < totalPages;
+  return `<div class="pagination-bar" role="navigation" aria-label="分页导航"><button type="button" class="btn-subtle pagination-btn" onclick="${changeFunc}(${currentPage - 1})" ${canPrev ? '' : 'disabled'}>上一页</button><span class="pagination-info">第 ${currentPage} / ${totalPages} 页 (共 ${total} 条)</span><button type="button" class="btn-subtle pagination-btn" onclick="${changeFunc}(${currentPage + 1})" ${canNext ? '' : 'disabled'}>下一页</button></div>`;
 }
 
-/** 收集符合时间范围与关键字筛选的原始事实记录集合。 */
+/** 获取待处理的原始记录数据源。 */
+function getRawRecordsSource(proj, isPending) {
+  if (isPending && proj.pendingRecords && proj.pendingRecords.length > 0) return proj.pendingRecords;
+  const list = [];
+  for (const r of (proj.rawRecords || [])) {
+    if (isPending ? (r.status === 'pending') : (r.status !== 'pending')) list.push(r);
+  }
+  return list;
+}
+
+/** 收集时间范围与查询匹配的记录条目。 */
 function collectScopedRawRecords(proj, state, query) {
   const offsets = { week: state.rawRecordsWeekOffset, month: state.rawRecordsMonthOffset };
   const matched = [];
-  for (const r of proj.rawRecords || []) {
-    if (state.rawRecordsTab === 'pending' && r.status !== 'pending') continue;
-    if ((state.rawRecordsTab === 'verified' || state.rawRecordsTab === 'all') && r.status === 'pending') continue;
-    if (!checkDateInScope(r.occurredAt, state.rawRecordsScope, offsets)) continue;
-    if (isRecordMatched(r, query)) matched.push(r);
+  const isPending = (state.rawRecordsTab || AppState.rawRecordsTab) === 'pending';
+  const records = getRawRecordsSource(proj, isPending);
+  for (const r of records) {
+    if (checkDateInScope(r.occurredAt, state.rawRecordsScope, offsets) && isRecordMatched(r, query)) matched.push(r);
   }
   return matched;
 }
 
-/** 渲染原始记录完整表格区域（含范围过滤、分页与跨天跳转）。 */
+/** 渲染原始记录完整表格区域。 */
 function renderRawRecordsWithScopeAndPaging(proj) {
   const state = getTimeScopeState();
   const q = (AppState.rawRecordsSearch || '').toLowerCase().trim();
   const matched = collectScopedRawRecords(proj, state, q);
-
-  const pageSize = 20;
-  const total = matched.length;
+  const pageSize = 20, total = matched.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (state.rawRecordsPage > totalPages) state.rawRecordsPage = totalPages;
-
   const startIdx = (state.rawRecordsPage - 1) * pageSize;
   const pageItems = matched.slice(startIdx, startIdx + pageSize);
-
   const rows = [];
   for (const rec of pageItems) rows.push(renderRecordRow(rec, proj));
   const tbodyHtml = rows.length ? rows.join('') : '<tr><td colspan="5" class="table-empty">当前范围暂无匹配记录</td></tr>';
-
-  const tableHtml = `<div class="table-responsive records-table-wrap">
-    <table class="data-table records-table">
-      <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
-      <thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead>
-      <tbody>${tbodyHtml}</tbody>
-    </table>
-  </div>`;
-
-  const paginationHtml = renderPaginationBar(total, pageSize, state.rawRecordsPage, 'changeRawRecordsPage');
-  return `${tableHtml}${paginationHtml}`;
-}
-
-/** 统计待核对原始记录总数。 */
-function countPendingRawRecords(records) {
-  let count = 0;
-  for (const r of records || []) if (r.status === 'pending') count += 1;
-  return count;
+  const tableHtml = `<div class="table-responsive records-table-wrap"><table class="data-table records-table"><colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup><thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody>${tbodyHtml}</tbody></table></div>`;
+  return `${tableHtml}${renderPaginationBar(total, pageSize, state.rawRecordsPage, 'changeRawRecordsPage')}`;
 }
 
 /** 渲染原始记录时间范围下拉选项 HTML。 */
@@ -255,38 +227,61 @@ function renderRawScopeOptions(currentScope) {
     { val: 'today', label: '今天' }, { val: 'week', label: '本周' },
     { val: 'month', label: '本月' }, { val: 'all', label: '全部时间' }
   ];
-  const opts = [];
-  for (const o of rawScopes) {
-    const sel = currentScope === o.val ? 'selected' : '';
-    opts.push(`<option value="${o.val}" ${sel}>${o.label}</option>`);
+  let res = '';
+  for (const o of rawScopes) res += `<option value="${o.val}" ${currentScope === o.val ? 'selected' : ''}>${o.label}</option>`;
+  return res;
+}
+
+/** 获取原始记录切片错误信息。 */
+function getRecordsErrorMessage(proj) {
+  if (proj.recordsError) return proj.recordsError;
+  const s = window.__c02SliceErrors;
+  return s ? (s.records || s.summary || '') : '';
+}
+
+/** 渲染原始记录异常状态卡片（未连接、失败或空态）。 */
+function renderRawRecordsStateCard(proj, bridge) {
+  if (!bridge) {
+    return `<div class="empty-state-card" style="border-left:4px solid var(--status-error,#cf222e);"><h2>服务未连接</h2><p>未连接到本机采集服务，无法读取原始事实记录。</p></div>`;
   }
-  return opts.join('');
+  const errMsg = getRecordsErrorMessage(proj);
+  if (errMsg) {
+    return `<div class="empty-state-card" style="border-left:4px solid var(--status-error,#cf222e);"><h2>读取原始记录失败</h2><p style="color:var(--status-error,#cf222e); font-family:monospace;">${escapeHtml(errMsg)}</p></div>`;
+  }
+  const loadedCount = (proj.rawRecords || []).length, pendingLen = (proj.pendingRecords || []).length;
+  if (AppState.scenario === 'empty' || (loadedCount === 0 && pendingLen === 0)) {
+    return `<div class="empty-state-card"><h2>暂无原始事实记录</h2><p>当前项目尚未检测到任何事实条目。</p></div>`;
+  }
+  return null;
+}
+
+/** 统计原始记录的待核实与已核实数量。 */
+function countRecordsStats(proj) {
+  let pending = 0;
+  if (typeof proj.pendingCount === 'number') pending = proj.pendingCount;
+  else if (proj.pendingRecords) pending = proj.pendingRecords.length;
+  let verified = 0;
+  for (const r of (proj.rawRecords || [])) if (r.status !== 'pending') verified += 1;
+  return { pending, verified };
 }
 
 /** 覆盖重写原始事实记录主视图以对齐下拉与副标题要求。 */
 function renderRawRecordsViewEnhanced() {
   const proj = getProject();
   const state = getTimeScopeState();
-  const loadedCount = (proj.rawRecords || []).length;
-  const loadedPending = countPendingRawRecords(proj.rawRecords);
-  const totalPending = typeof proj.pendingCount === 'number' ? proj.pendingCount : loadedPending;
-  const windowNote = totalPending > loadedPending
-    ? `<div style="font-size:12px; color:var(--text-muted);">列表按最近接收载入 ${loadedCount} 条；库内待核对归属共 ${totalPending} 条。</div>`
-    : '';
-
-  if (AppState.scenario === 'empty' || (proj.rawRecords || []).length === 0) {
-    return `<div style="display:flex; flex-direction:column; gap:16px;">
-      <div class="page-title-row"><div><h1 class="page-title">原始事实记录</h1></div></div>
-      <div class="empty-state-card"><h2>暂无原始事实记录</h2><p>当前项目尚未检测到任何事实条目。</p></div>
-    </div>`;
+  const bridge = typeof c02Bridge === 'function' ? c02Bridge() : null;
+  const stateCard = renderRawRecordsStateCard(proj, bridge);
+  if (stateCard) {
+    return `<div style="display:flex; flex-direction:column; gap:16px;"><div class="page-title-row"><div><h1 class="page-title">原始事实记录</h1></div></div>${stateCard}</div>`;
   }
-
-  const isVerified = state.rawRecordsTab !== 'pending';
-  const loadedVerified = loadedCount - loadedPending;
+  const stats = countRecordsStats(proj);
+  const isPending = (state.rawRecordsTab || AppState.rawRecordsTab) === 'pending';
   const scopeOptsHtml = renderRawScopeOptions(state.rawRecordsScope);
   const subtitleHtml = renderRawRecordsRangeSubtitle(state);
   const outsideNotice = renderOutsidePendingNotice(proj, state);
   const tableAreaHtml = renderRawRecordsWithScopeAndPaging(proj);
+  const footnote = stats.pending > 0
+    ? `<div class="raw-records-footnote" style="font-size:12px; color:var(--text-muted);">库内待核对归属共 ${stats.pending} 条。</div>` : '';
 
   return `<div style="display:flex; flex-direction:column; gap:12px;">
     <div class="page-title-row raw-records-toolbar">
@@ -298,10 +293,10 @@ function renderRawRecordsViewEnhanced() {
       </div>
     </div>
     <div class="raw-records-tabs">
-      <button class="raw-tab-btn ${isVerified ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('verified')">已核实 (已载入 ${loadedVerified})</button>
-      <button class="raw-tab-btn ${!isVerified ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核实 (已载入 ${loadedPending})</button>
+      <button class="raw-tab-btn ${!isPending ? 'active' : ''}" id="tab-btn-all" onclick="setRawRecordsTab('verified')">已核实 (${stats.verified})</button>
+      <button class="raw-tab-btn ${isPending ? 'active' : ''}" id="tab-btn-pending" onclick="setRawRecordsTab('pending')">待核实 (${stats.pending})</button>
     </div>
-    ${windowNote}
+    ${footnote}
     ${subtitleHtml}
     ${outsideNotice}
     <div id="raw-records-table-area">${tableAreaHtml}</div>
@@ -314,17 +309,14 @@ function applyGraphZoomStep(dir) {
   const state = getTimeScopeState();
   let idx = levels.indexOf(state.graphZoom);
   if (idx === -1) idx = 2;
-  idx = Math.max(0, Math.min(levels.length - 1, idx + dir));
-  state.graphZoom = levels[idx];
+  state.graphZoom = levels[Math.max(0, Math.min(levels.length - 1, idx + dir))];
   renderCurrentView();
 }
 window.applyGraphZoomStep = applyGraphZoomStep;
 
 /** 恢复图形缩放为 1 原大。 */
 function resetGraphZoomFit() {
-  const state = getTimeScopeState();
-  state.graphZoom = 1;
-  renderCurrentView();
+  getTimeScopeState().graphZoom = 1; renderCurrentView();
 }
 window.resetGraphZoomFit = resetGraphZoomFit;
 

@@ -173,7 +173,7 @@ function renderRecordRow(rec, proj) {
   const dateSecondary = dateParts[1]
     ? `<span class="record-secondary">${escapeHtml(dateParts[1])}</span>`
     : '';
-  const toolName = rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, '');
+  const toolName = typeof humanizeSource === 'function' ? humanizeSource(rec.tool) : rec.tool.replace(/\s*v\d[\d.]*/g, '').replace(/\s*[（(].*?[）)]/g, '');
   const assignmentHtml = renderRecordAssignment(matchedNode, pending);
 
   return `<tr data-record-id="${escapeHtml(rec.id)}">

@@ -218,20 +218,32 @@ function updateCollectorPill(collectorPillEl, proj) {
   collectorPillEl.textContent = isConnected ? '采集正常' : '采集未连接';
 }
 
+/** 解析当前待核对角标数值。 */
+function resolvePendingBadgeCount(proj) {
+  const sliceErr = window.__c02SliceErrors;
+  const hasError = Boolean(proj.recordsError || (sliceErr && (sliceErr.records || sliceErr.summary)));
+  return (hasError || typeof proj.pendingCount !== 'number') ? null : proj.pendingCount;
+}
+
+/** 刷新侧边栏待核对数量角标。 */
+function updateSidebarPendingBadge(el, proj) {
+  if (!el) return;
+  const count = resolvePendingBadgeCount(proj);
+  if (count !== null && count > 0) {
+    el.textContent = count;
+    el.style.display = 'inline-block';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
 /** 刷新顶部面包屑、侧边栏待核对数量角标以及采集服务连通状态药丸。 */
 function updateTopBar() {
   const proj = getProject();
   const breadcrumbEl = document.getElementById('app-breadcrumb');
   if (breadcrumbEl) breadcrumbEl.innerHTML = renderBreadcrumbHtml(proj);
 
-  const pendingCountEl = document.getElementById('sidebar-pending-count');
-  if (pendingCountEl) {
-    const pendingCount = typeof proj.pendingCount === 'number'
-      ? proj.pendingCount
-      : proj.rawRecords.filter(/** 数待核对行。 */ (r) => r.status === 'pending').length;
-    pendingCountEl.textContent = pendingCount;
-    pendingCountEl.style.display = pendingCount > 0 ? 'inline-block' : 'none';
-  }
+  updateSidebarPendingBadge(document.getElementById('sidebar-pending-count'), proj);
 
   const questionCountEl = document.getElementById('sidebar-question-count');
   if (questionCountEl) {
