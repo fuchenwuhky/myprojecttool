@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { readCurrentRunPointerStateAsync, type CurrentRunPointer,
   type ProtectedConfig } from "../../windows/config-store.js";
 import { loadCurrentConfig, type ConfigLoadResult, type ConfigScanLimits } from "../config/read.js";
+import { clearRetry, scheduleRetryAt } from "./retry.js";
 
 /** 运行时预算。间隔类（成功缓存、退避、诊断限频）按**单调时钟**衡量；
  *  配置自身的绝对到期时间仍按墙上时钟核验，二者不混用。 */
@@ -46,6 +47,9 @@ export interface PluginRuntime {
   failures: number;
   consecutiveFailures: number;
   nextAttemptAt: number;
+  /** 有界重试定时器与最近刷新开始时刻：前者保证退避到点自动再试，后者限制强制刷新最小间隔。 */
+  retryTimer: ReturnType<typeof setTimeout> | null;
+  lastAttemptStartedAt: number;
   lastAttemptPointerKey: string | null;
   lastSuccessAt: string | null;
   lastError: string | null;
@@ -97,7 +101,8 @@ export function createRuntime(helperScript: string, configRef: string, limits: R
   clock: () => number = /** 默认使用单调时钟，不受系统时间调整影响。 */ () => performance.now()): PluginRuntime {
   return { limits, helperScript, configRef, clock, snapshot: null, snapshotRun: null, snapshotPointerMtimeMs: null,
     snapshotAt: 0, generation: 0, refreshing: null, controller: null, attempts: 0, failures: 0,
-    consecutiveFailures: 0, nextAttemptAt: 0, lastAttemptPointerKey: null, lastSuccessAt: null, lastError: null,
+    consecutiveFailures: 0, nextAttemptAt: 0, retryTimer: null, lastAttemptStartedAt: 0, lastAttemptPointerKey: null,
+    lastSuccessAt: null, lastError: null,
     lastErrorAt: null, counters: { seen: 0, dropped: 0, sent: 0, failed: 0, queued: 0, byReason: {} }, health: {},
     healthDirty: false, healthTimer: null, healthWrittenAt: 0, healthNextAttemptAt: 0, healthAttempts: 0,
     healthWriting: false, healthSequence: 0, healthSavedSequence: 0, healthFailures: 0, healthOversized: false,
@@ -175,14 +180,28 @@ export function registerCleanup(runtime: PluginRuntime, cleanup: () => void): vo
   runtime.cleanups.push(cleanup);
 }
 
-/** 触发一次后台配置刷新：同一时刻最多一轮；成功缓存与失败退避都按单调时钟，force 只越过成功缓存，
- *  绝不越过失败退避（普通会话创建与发送重试因此不会反复重试）。 */
+/** 触发一次后台配置刷新：同一时刻最多一轮；force 只越过成功缓存、绝不越过失败退避。
+ *  退避或限频期间一律把下一次尝试落到定时器上，保证刷新不会因为没有新事件而停住。 */
 export function requestRefresh(runtime: PluginRuntime, options?: { readonly force?: boolean }): void {
-  if (runtime.disposed || runtime.refreshing !== null) return;
+  if (runtime.disposed) return;
+  if (runtime.refreshing !== null) {
+    scheduleRetryAt(runtime, runtime.clock() + 200);
+    return;
+  }
   const now = runtime.clock();
-  if (now < runtime.nextAttemptAt) return;
+  if (now < runtime.nextAttemptAt) {
+    scheduleRetryAt(runtime, runtime.nextAttemptAt);
+    return;
+  }
+  const earliest = runtime.lastAttemptStartedAt === 0 ? 0
+    : runtime.lastAttemptStartedAt + runtime.limits.failureBackoffMs;
+  if (now < earliest) {
+    scheduleRetryAt(runtime, earliest);
+    return;
+  }
   const fresh = runtime.snapshot !== null && now - runtime.snapshotAt < runtime.limits.successTtlMs;
   if (fresh && options?.force !== true) return;
+  runtime.lastAttemptStartedAt = now;
   runtime.attempts += 1;
   runtime.generation += 1;
   const generation = runtime.generation;
@@ -253,8 +272,12 @@ function applyRound(runtime: PluginRuntime, read: RoundRead): void {
     runtime.consecutiveFailures = 0;
     runtime.nextAttemptAt = 0;
     runtime.lastSuccessAt = new Date().toISOString();
+    // 成功读到可用配置后清掉过期的失败原因，健康文件不得继续显示旧的 IDENTITY_MISSING。
+    runtime.lastError = null;
+    runtime.lastErrorAt = null;
+    clearRetry(runtime);
     noteHealth(runtime, { configState: "readable", sourceId: read.result.config.sourceId,
-      confirmedSessions: read.result.config.confirmedSessions.length, lastError: runtime.lastError });
+      confirmedSessions: read.result.config.confirmedSessions.length, lastError: null, lastErrorAt: null });
   } else {
     runtime.snapshot = null;
     runtime.snapshotRun = null;
@@ -266,6 +289,8 @@ function applyRound(runtime: PluginRuntime, read: RoundRead): void {
     runtime.nextAttemptAt = now + backoffMs(runtime);
     noteHealth(runtime, { configState: "unavailable", lastError: runtime.lastError,
       lastErrorAt: runtime.lastErrorAt });
+    // 失败后把下一次尝试落到定时器上：即使没有新事件，也会在退避到点后再试。
+    scheduleRetryAt(runtime, runtime.nextAttemptAt);
   }
   scheduleHealthFlush(runtime);
 }
@@ -321,6 +346,8 @@ function settleExpiredRound(runtime: PluginRuntime, generation: number): void {
   runtime.lastErrorAt = new Date().toISOString();
   runtime.nextAttemptAt = now + backoffMs(runtime);
   noteHealth(runtime, { configState: "unavailable", lastError: runtime.lastError });
+  // 整轮超时同样安排下一次有界尝试，避免只有新事件才会再刷新。
+  scheduleRetryAt(runtime, runtime.nextAttemptAt);
 }
 
 /** 失败退避：按连续失败次数翻倍并封顶；计时用单调时钟。 */
@@ -410,6 +437,7 @@ export function disposeRuntime(runtime: PluginRuntime): void {
   runtime.controller?.abort();
   runtime.controller = null;
   for (const cleanup of runtime.cleanups.splice(0)) cleanup();
+  clearRetry(runtime);
   if (runtime.healthTimer !== null) {
     clearTimeout(runtime.healthTimer);
     runtime.healthTimer = null;

@@ -195,7 +195,13 @@ function handleSessionEvent(runtime: PluginRuntime, queue: ObservationQueue, ses
   if (facts === null) return dropEvent(runtime, "facts", true);
   const config = currentConfig(runtime);
   if (config === null) return dropEvent(runtime, "config", true);
-  if (!config.confirmedSessions.includes(facts.id)) return dropEvent(runtime, "not-confirmed", false);
+  if (!config.confirmedSessions.includes(facts.id)) {
+    // 未确认会话仍记 not-confirmed；同时按最小间隔触发一次有界刷新：配置补上该会话后，
+    // 后续事件才可能入队。刷新只越过成功缓存，仍受失败退避与限频约束，不补发已丢掉的条目。
+    noteEvent(runtime, "dropped", "not-confirmed");
+    requestRefresh(runtime, { force: true });
+    return;
+  }
   const item = prepareObservation(runtime, config, facts, event);
   if (item === null) return;
   const accepted = queue.enqueue(item);
@@ -229,14 +235,20 @@ async function handleSessionCreated(runtime: PluginRuntime, session: unknown): P
   noteEvent(runtime, outcome === "sent" ? "sent" : "failed", outcome === "sent" ? undefined : `candidate-${outcome}`);
 }
 
+/** 隔离测试可覆盖的运行时参数：宿主不传，生产路径始终使用固定预算与随包助手。 */
+export interface ApplyOptions {
+  readonly limits?: RuntimeLimits;
+  readonly helperScript?: string;
+}
+
 /**
  * 安装采集插件：订阅会话创建与事件，只用内存快照校验并交给有界队列异步发送。
  * 返回运行时句柄供隔离测试与受控复验读取刷新计数与快照状态；宿主忽略该返回值。
  */
-export function apply(ctx: PluginContext, config: CollectorPluginConfig): PluginRuntime {
-  const helperScript = join(dirname(fileURLToPath(import.meta.url)), "protect.ps1");
+export function apply(ctx: PluginContext, config: CollectorPluginConfig, options?: ApplyOptions): PluginRuntime {
+  const helperScript = options?.helperScript ?? join(dirname(fileURLToPath(import.meta.url)), "protect.ps1");
   const configRef = typeof config?.configRef === "string" ? config.configRef : "";
-  const runtime = createRuntime(helperScript, configRef, runtimeLimits);
+  const runtime = createRuntime(helperScript, configRef, options?.limits ?? runtimeLimits);
   noteHealth(runtime, { activated: true, name, inject, configRefLength: configRef.length });
   void stat(helperScript).then(/** 助手存在性异步记录；失败按不存在处理，不影响采集。 */ () => {
     noteHealth(runtime, { helperExists: true });
