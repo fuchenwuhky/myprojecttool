@@ -381,9 +381,15 @@ function updateRawRecordsTable() {
 }
 
 /** 切换原始事实记录页签（全部记录或待核对归属）。 */
-function setRawRecordsTab(tab) {
+async function setRawRecordsTab(tab) {
   AppState.rawRecordsTab = tab;
   AppState.rawRecordsPage = 1;
+  AppState.sessionCursorStack = [];
+  AppState.currentSessionCursor = null;
+  AppState.sessionPageNum = 1;
+  if (AppState.currentSessionRef && typeof fetchSessionObservations === 'function') {
+    await fetchSessionObservations(AppState.currentSessionRef, { pendingOnly: tab === 'pending' });
+  }
   if (typeof renderCurrentView === 'function') {
     renderCurrentView();
     return;

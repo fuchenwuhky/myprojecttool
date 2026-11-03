@@ -86,10 +86,10 @@ function c02MapRecord(item) {
   const status = item.pendingReview ? 'pending' : 'confirmed';
   return {
     id: item.id,
-    type: c02TextOf(item.kind, 'record'),
-    content: c02TextOf(item.summary, ''),
+    type: c02TextOf(item.kind || item.type, 'record'),
+    content: c02TextOf(item.summary || item.content, ''),
     displaySummary: c02TextOf(item.summary, ''),
-    tool: c02TextOf(item.sourceId, '未提供来源'),
+    tool: c02TextOf(item.sourceId || item.tool, '未提供来源'),
     session: c02TextOf(item.sessionRef, '未提供会话'),
     sessionRef: c02TextOf(item.sessionRef, ''),
     occurredAt: c02TextOf(item.occurredAt, ''),

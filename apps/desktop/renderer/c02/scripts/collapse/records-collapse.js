@@ -51,9 +51,7 @@ function renderRecordDetails(rec) {
   const cleanTool = humanizeSource(rec.tool);
   return `<details class="record-details"><summary>${escapeHtml(kindLabel)} · 查看原文</summary>
     <p>${escapeHtml(cleanContent)}</p>
-    <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(cleanTool)}</dd>
-      <dt>会话</dt><dd>${escapeHtml(rec.session)}</dd><dt>发生时间</dt><dd>${escapeHtml(rec.occurredAt)}</dd>
-      <dt>接收时间</dt><dd>${escapeHtml(rec.receivedAt)}</dd><dt>归属</dt><dd>${escapeHtml(rec.associatedNode)}</dd></dl>
+    <dl><dt>记录编号</dt><dd>${escapeHtml(rec.id)}</dd><dt>来源</dt><dd>${escapeHtml(cleanTool)}</dd><dt>会话</dt><dd>${escapeHtml(rec.session)}</dd><dt>发生时间</dt><dd>${escapeHtml(rec.occurredAt)}</dd><dt>接收时间</dt><dd>${escapeHtml(rec.receivedAt)}</dd><dt>归属</dt><dd>${escapeHtml(rec.associatedNode)}</dd></dl>
   </details>`;
 }
 
@@ -68,9 +66,7 @@ function renderRecordTaskLink(node, pending) {
 /** 查找原始记录关联的工序节点对象。 */
 function findRecordNode(nodes, targetId) {
   if (!Array.isArray(nodes)) return null;
-  for (const n of nodes) {
-    if (n.id === targetId) return n;
-  }
+  for (const n of nodes) if (n.id === targetId) return n;
   return null;
 }
 
@@ -115,112 +111,64 @@ function getRecordsByTab(proj, tab) {
   return list;
 }
 
+/** 拆分当前周期与历史周期原始记录。 */
+function splitRawRecordsByCycle(records) {
+  const current = [], earlier = [];
+  for (const r of records) (r.isEarlierCycle ? earlier : current).push(r);
+  return { currentRecords: current, earlierRecords: earlier };
+}
+
 /** 过滤原始事实记录条目。 */
 function filterRawRecordsList(proj, tab, q) {
   const list = getRecordsByTab(proj, tab);
   if (!q) return list;
   const result = [];
   for (const r of list) {
-    const matched = r.content.toLowerCase().includes(q)
-      || recordSummary(r).toLowerCase().includes(q)
-      || r.id.toLowerCase().includes(q)
-      || r.tool.toLowerCase().includes(q);
+    const matched = r.content.toLowerCase().includes(q) || recordSummary(r).toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || r.tool.toLowerCase().includes(q);
     if (matched) result.push(r);
   }
   return result;
 }
 
-/** 拆分当前周期与历史周期原始记录。 */
-function splitRawRecordsByCycle(records) {
-  const current = [];
-  const earlier = [];
-  for (const r of records) {
-    if (r.isEarlierCycle) earlier.push(r);
-    else current.push(r);
-  }
-  return { currentRecords: current, earlierRecords: earlier };
-}
-
 /** 渲染原始记录表格行集合。 */
 function renderRecordsTableRows(records, proj) {
   const rows = [];
-  for (const rec of records) {
-    rows.push(renderRecordRow(rec, proj));
-  }
+  for (const rec of records) rows.push(renderRecordRow(rec, proj));
   return rows.join('');
-}
-
-/** 渲染原始记录历史折叠区分块。 */
-function renderRawEarlierRecordsBlock(earlierRecords, showEarlier, proj) {
-  if (!earlierRecords.length) return '';
-  const earLimit = window.getChunkLimit('raw-earlier');
-  const earVisible = earlierRecords.slice(0, earLimit);
-  const earRemain = earlierRecords.length - earVisible.length;
-  const earRows = renderRecordsTableRows(earVisible, proj);
-  const moreBtn = earRemain > 0 ? `<button type="button" class="more-items-bar" onclick="loadMoreListChunk('raw-earlier')">还有 ${earRemain} 项</button>` : '';
-
-  return `<button type="button" class="collapse-group-bar" onclick="toggleCollapseGroup('rawEarlier')">
-      <span>${showEarlier ? '▼' : '▶'} 更早的记录 · ${earlierRecords.length} 条</span>
-      <span class="secondary-text">${showEarlier ? '收起' : '展开'}</span>
-    </button>
-    ${showEarlier ? `
-      <div class="table-responsive records-table-wrap" style="margin-top:8px;">
-        <table class="data-table records-table">
-          <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
-          <tbody>${earRows}</tbody>
-        </table>
-      </div>
-      ${moreBtn}
-    ` : ''}`;
 }
 
 /** 渲染原始事实记录表格主体。 */
 function renderRawRecordsTableContent(proj) {
   const q = (AppState.rawRecordsSearch || '').toLowerCase().trim();
-  const recordsToShow = filterRawRecordsList(proj, AppState.rawRecordsTab, q);
-  if (recordsToShow.length === 0) {
+  const records = filterRawRecordsList(proj, AppState.rawRecordsTab, q);
+  if (!records.length) {
     return '<div class="table-responsive records-table-wrap"><table class="data-table records-table"><thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">暂无匹配的原始记录</td></tr></tbody></table></div>';
   }
-  const { currentRecords, earlierRecords } = splitRawRecordsByCycle(recordsToShow);
-  const showEarlier = Boolean(q && earlierRecords.length > 0) || Boolean(AppState.collapseState?.rawEarlier);
-  const curVisible = currentRecords.slice(0, window.getChunkLimit('raw-current'));
-  const curRemain = currentRecords.length - curVisible.length;
-
-  const curRows = renderRecordsTableRows(curVisible, proj);
-  const curTbody = curVisible.length ? curRows : '<tr><td colspan="5" class="table-empty">当前周期暂无匹配记录</td></tr>';
-  const curMoreBtn = curRemain > 0 ? `<button type="button" class="more-items-bar" onclick="loadMoreListChunk('raw-current')">还有 ${curRemain} 项</button>` : '';
-  const earlierBlock = renderRawEarlierRecordsBlock(earlierRecords, showEarlier, proj);
-
+  const rows = renderRecordsTableRows(records.slice(0, 50), proj);
   return `<div class="table-responsive records-table-wrap">
-      <table class="data-table records-table">
-        <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
-        <thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead>
-        <tbody>${curTbody}</tbody>
-      </table>
-    </div>
-    ${curMoreBtn}
-    ${earlierBlock}`;
+    <table class="data-table records-table">
+      <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
+      <thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
 }
 
 /** 重写 Git 视图加载按钮文案为统一口径。 */
 function renderGitViewUnified() {
-  const raw = window._origRenderGitView ? window._origRenderGitView() : '';
-  return raw.replace(/加载更多（剩余\s*(\d+)\s*条）/g, '还有 $1 条');
+  return (window._origRenderGitView ? window._origRenderGitView() : '').replace(/加载更多（剩余\s*(\d+)\s*条）/g, '还有 $1 条');
 }
 
 /** 重写成员与分工任职历史文案为统一口径。 */
 function renderTeamViewUnified() {
-  const raw = window._origRenderTeamView ? window._origRenderTeamView() : '';
-  return raw.replace(/<summary>过往任职\s*·\s*(\d+)\s*条<\/summary>/g, '<summary>任职历史 · $1 条</summary>');
+  return (window._origRenderTeamView ? window._origRenderTeamView() : '').replace(/<summary>过往任职\s*·\s*(\d+)\s*条<\/summary>/g, '<summary>任职历史 · $1 条</summary>');
 }
 
 
 /** 比较两个会话的展示先后顺序：优先按最近时间，无时间排后，再按条数。 */
 function compareSessions(a, b) {
   if (a.lastAt && b.lastAt) return b.lastAt.localeCompare(a.lastAt);
-  if (a.lastAt) return -1;
-  if (b.lastAt) return 1;
-  return b.count - a.count;
+  return a.lastAt ? -1 : (b.lastAt ? 1 : b.count - a.count);
 }
 
 /** 检查记录列表中是否已存在指定编号的记录。 */
@@ -240,10 +188,7 @@ function initServerSessionsMap(serverSessions) {
   const map = new Map();
   for (const s of serverSessions) {
     if (s && s.sessionRef) {
-      map.set(s.sessionRef, {
-        sessionRef: s.sessionRef, source: '', count: Number(s.count) || 0,
-        lastAt: s.lastAt || '', lastSummary: '', pendingCount: 0, records: []
-      });
+      map.set(s.sessionRef, { sessionRef: s.sessionRef, source: '', count: Number(s.count) || 0, lastAt: s.lastAt || '', lastSummary: '', pendingCount: 0, records: [] });
     }
   }
   return map;
@@ -294,22 +239,17 @@ function c02DeriveProjectSessions(proj) {
 /** 判断单条会话是否匹配当前搜索关键字。 */
 function isSessionMatched(s, q) {
   if (!q) return true;
-  if (s.sessionRef.toLowerCase().includes(q)) return true;
-  if (humanizeSource(s.source).toLowerCase().includes(q)) return true;
-  if (cleanMachineNames(s.lastSummary).toLowerCase().includes(q)) return true;
-  return false;
+  return s.sessionRef.toLowerCase().includes(q) || humanizeSource(s.source).toLowerCase().includes(q) || cleanMachineNames(s.lastSummary).toLowerCase().includes(q);
 }
 
 /** 检查会话时间是否落在指定时间范围中；无时间的会话始终视为在范围内。 */
 function isSessionInTimeScope(s, scope, offsets) {
-  if (!s.lastAt || scope === 'all') return true;
-  return checkDateInScope(s.lastAt, scope, offsets);
+  return (!s.lastAt || scope === 'all') ? true : checkDateInScope(s.lastAt, scope, offsets);
 }
 
 /** 检查会话在待核实页签下是否应予跳过。 */
 function shouldSkipPendingSession(s, isPendingTab) {
-  if (!isPendingTab) return false;
-  return s.pendingCount === 0 && isSessionAllVerified(s.records);
+  return isPendingTab ? (s.pendingCount === 0 && isSessionAllVerified(s.records)) : false;
 }
 
 /** 筛选时间范围与搜索关键词的会话列表；无时间的会话始终展示。 */
@@ -330,13 +270,7 @@ function filterScopedSessions(sessions, state, query) {
 /** 渲染原始记录会话模式下的列表表格。 */
 function renderSessionListTable(sessions, proj) {
   if (sessions.length === 0) {
-    return `<div class="table-responsive records-table-wrap">
-      <table class="data-table records-table">
-        <colgroup><col style="width:25%"><col style="width:15%"><col style="width:12%"><col style="width:18%"><col style="width:20%"><col style="width:10%"></colgroup>
-        <thead><tr><th>会话</th><th>来源</th><th>条数</th><th>最近活动</th><th>最新概要</th><th>操作</th></tr></thead>
-        <tbody><tr><td colspan="6" class="table-empty">当前范围暂无会话记录</td></tr></tbody>
-      </table>
-    </div>`;
+    return '<div class="table-responsive records-table-wrap"><table class="data-table records-table"><colgroup><col style="width:25%"><col style="width:15%"><col style="width:12%"><col style="width:18%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>会话</th><th>来源</th><th>条数</th><th>最近活动</th><th>最新概要</th><th>操作</th></tr></thead><tbody><tr><td colspan="6" class="table-empty">当前范围暂无会话记录</td></tr></tbody></table></div>';
   }
   const rows = [];
   for (const s of sessions) {
@@ -344,63 +278,122 @@ function renderSessionListTable(sessions, proj) {
     const timeText = s.lastAt ? escapeHtml(s.lastAt.replace('T', ' ').slice(0, 19)) : '<span style="color:var(--text-muted);">时间未记录</span>';
     const cleanSum = cleanMachineNames(s.lastSummary || '工具活动');
     const pendingPill = s.pendingCount > 0 ? ` <span class="badge badge-warning" style="font-size:11px;">待核实 ${s.pendingCount}</span>` : '';
-    rows.push(`<tr>
-      <td><strong>${escapeHtml(s.sessionRef)}</strong>${pendingPill}</td>
-      <td>${escapeHtml(src)}</td>
-      <td>${s.count} 条</td>
-      <td>${timeText}</td>
-      <td title="${escapeHtml(cleanSum)}">${escapeHtml(cleanSum)}</td>
-      <td><button type="button" class="btn-subtle" onclick="openSessionDetail('${escapeHtml(s.sessionRef)}')">查看记录 ▶</button></td>
-    </tr>`);
+    rows.push(`<tr><td><strong>${escapeHtml(s.sessionRef)}</strong>${pendingPill}</td><td>${escapeHtml(src)}</td><td>${s.count} 条</td><td>${timeText}</td><td title="${escapeHtml(cleanSum)}">${escapeHtml(cleanSum)}</td><td><button type="button" class="btn-subtle" onclick="openSessionDetail('${escapeHtml(s.sessionRef)}')">查看记录 ▶</button></td></tr>`);
   }
-  return `<div class="table-responsive records-table-wrap">
-    <table class="data-table records-table">
-      <colgroup><col style="width:25%"><col style="width:15%"><col style="width:12%"><col style="width:18%"><col style="width:20%"><col style="width:10%"></colgroup>
-      <thead><tr><th>会话</th><th>来源</th><th>条数</th><th>最近活动</th><th>最新概要</th><th>操作</th></tr></thead>
-      <tbody>${rows.join('')}</tbody>
-    </table>
+  return `<div class="table-responsive records-table-wrap"><table class="data-table records-table"><colgroup><col style="width:25%"><col style="width:15%"><col style="width:12%"><col style="width:18%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>会话</th><th>来源</th><th>条数</th><th>最近活动</th><th>最新概要</th><th>操作</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+
+/** 将服务端分页结果映射为记录条目数组。 */
+function parseSessionObservationItems(page) {
+  if (!page || !Array.isArray(page.items)) return [];
+  return page.items.map(c02MapRecord);
+}
+
+/** 组装会话观察记录读取参数。 */
+function buildSessionQuery(sessionRef, options) {
+  const opts = options || {};
+  return {
+    projectId: AppState.currentProjectId || '',
+    sessionRef,
+    pendingOnly: opts.pendingOnly === true,
+    cursor: opts.cursor || undefined,
+    limit: 20
+  };
+}
+
+/** 执行观察记录服务调用并解包。 */
+async function callListObservations(bridge, params) {
+  const res = await bridge.listObservations(params);
+  return c02Unwrap(res);
+}
+
+/** 读取指定会话记录；按 sessionRef 独立拉页，支持游标与待核实。 */
+async function fetchSessionObservations(sessionRef, options) {
+  const bridge = typeof c02Bridge === 'function' ? c02Bridge() : null;
+  const proj = typeof getProject === 'function' ? getProject() : null;
+  if (!proj || !bridge) return null;
+  const query = buildSessionQuery(sessionRef, options);
+  try {
+    const page = await callListObservations(bridge, query);
+    const items = parseSessionObservationItems(page);
+    proj.sessionDetail = { sessionRef, pendingOnly: query.pendingOnly, items, nextCursor: page.nextCursor || null, error: null };
+  } catch (err) {
+    proj.sessionDetail = { sessionRef, pendingOnly: query.pendingOnly, items: [], nextCursor: null, error: String(err.message || err) };
+  }
+  return proj.sessionDetail;
+}
+
+/** 过滤会话记录列表中匹配关键字的条目。 */
+function filterSessionDetailItems(items, q) {
+  const list = [];
+  for (const r of items) if (isRecordMatched(r, q)) list.push(r);
+  return list;
+}
+
+/** 从本地已有记录中过滤会话记录备选集合。 */
+function collectFallbackSessionRecords(proj, sessionRef, isPending, q) {
+  const all = (isPending && proj.pendingRecords && proj.pendingRecords.length > 0)
+    ? proj.pendingRecords : (proj.rawRecords || []);
+  const records = [];
+  for (const r of all) {
+    if ((r.sessionRef === sessionRef || r.session === sessionRef) && isRecordMatched(r, q)) {
+      records.push(r);
+    }
+  }
+  return records;
+}
+
+/** 收集指定会话内的过滤后记录集合；优先取独立拉取的会话明细。 */
+function collectSessionDetailRecords(proj, sessionRef, isPending, q) {
+  const detail = proj.sessionDetail;
+  if (detail && detail.sessionRef === sessionRef && detail.pendingOnly === isPending) {
+    return filterSessionDetailItems(detail.items, q);
+  }
+  return collectFallbackSessionRecords(proj, sessionRef, isPending, q);
+}
+
+/** 渲染会话记录专属游标分页栏。 */
+function renderSessionCursorPagination(proj) {
+  const detail = proj.sessionDetail;
+  const hasPrev = Boolean(AppState.sessionCursorStack && AppState.sessionCursorStack.length > 0);
+  const hasNext = Boolean(detail && detail.nextCursor);
+  const pageNum = AppState.sessionPageNum || 1;
+  if (!hasPrev && !hasNext && pageNum === 1) return '';
+  return `<div class="pagination-bar" style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:8px;">
+    <button type="button" class="btn-subtle" ${hasPrev ? '' : 'disabled'} onclick="navigateSessionDetail('prev')">上一页</button>
+    <span style="font-size:12px; color:var(--text-muted);">第 ${pageNum} 页</span>
+    <button type="button" class="btn-subtle" ${hasNext ? '' : 'disabled'} onclick="navigateSessionDetail('next')">下一页</button>
   </div>`;
 }
 
-/** 收集指定会话内的过滤后记录集合。 */
-function collectSessionDetailRecords(proj, sessionRef, isPending, q) {
-  const records = [];
-  const all = (isPending && proj.pendingRecords && proj.pendingRecords.length > 0)
-    ? proj.pendingRecords : (proj.rawRecords || []);
-  for (const r of all) {
-    const match = (r.sessionRef === sessionRef || r.session === sessionRef);
-    if (match && isRecordMatched(r, q)) records.push(r);
+/** 渲染会话记录详情表格区域。 */
+function renderSessionDetailTable(records, proj) {
+  if (records.length === 0) {
+    return '<div class="table-responsive records-table-wrap"><table class="data-table records-table"><thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">当前会话暂无匹配记录</td></tr></tbody></table></div>';
   }
-  return records;
+  const rows = [];
+  for (const rec of records) rows.push(renderRecordRow(rec, proj));
+  return `<div class="table-responsive records-table-wrap"><table class="data-table records-table"><colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup><thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
 /** 渲染点进某会话后的会话记录详情视图。 */
 function renderSessionDetailView(proj, sessionRef) {
   const isPending = (AppState.rawRecordsTab === 'pending');
   const q = (AppState.rawRecordsSearch || '').toLowerCase().trim();
+  const detail = proj.sessionDetail;
+  const detailErr = (detail && detail.sessionRef === sessionRef) ? detail.error : null;
+  if (detailErr) {
+    return `<div style="display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; padding:4px 0 8px 0; border-bottom:1px solid var(--border-subtle,#e1e4e8);">
+        <button type="button" class="btn-subtle" onclick="closeSessionDetail()">◀ 返回会话列表</button>
+        <span style="font-weight:600;">会话：${escapeHtml(sessionRef)}</span>
+      </div>
+      <div class="empty-state-card" style="border-left:4px solid var(--status-error,#cf222e);"><h2>读取原始记录失败</h2><p style="color:var(--status-error,#cf222e); font-family:monospace;">${escapeHtml(detailErr)}</p></div>
+    </div>`;
+  }
   const records = collectSessionDetailRecords(proj, sessionRef, isPending, q);
-
-  const state = getTimeScopeState();
-  const pageSize = 20, total = records.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  if (state.rawRecordsPage > totalPages) state.rawRecordsPage = totalPages;
-  const startIdx = (state.rawRecordsPage - 1) * pageSize;
-  const pageItems = records.slice(startIdx, startIdx + pageSize);
-
-  const rows = [];
-  for (const rec of pageItems) rows.push(renderRecordRow(rec, proj));
-  const tbodyHtml = rows.length ? rows.join('') : '<tr><td colspan="5" class="table-empty">当前会话暂无匹配记录</td></tr>';
-
-  const tableHtml = `<div class="table-responsive records-table-wrap">
-    <table class="data-table records-table">
-      <colgroup><col style="width:13%"><col style="width:32%"><col style="width:15%"><col style="width:25%"><col style="width:15%"></colgroup>
-      <thead><tr><th>发生时间</th><th>记录</th><th>来源</th><th>所属任务</th><th>操作</th></tr></thead>
-      <tbody>${tbodyHtml}</tbody>
-    </table>
-  </div>`;
-
-  const paginationHtml = renderPaginationBar(total, pageSize, state.rawRecordsPage, 'changeRawRecordsPage');
-
+  const tableHtml = renderSessionDetailTable(records, proj);
+  const pagingHtml = detail ? renderSessionCursorPagination(proj) : renderPaginationBar(records.length, 20, 1, 'changeRawRecordsPage');
   return `<div style="display:flex; flex-direction:column; gap:8px;">
     <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0 8px 0; border-bottom:1px solid var(--border-subtle,#e1e4e8);">
       <div style="display:flex; align-items:center; gap:8px;">
@@ -410,9 +403,39 @@ function renderSessionDetailView(proj, sessionRef) {
       </div>
     </div>
     ${tableHtml}
-    ${paginationHtml}
+    ${pagingHtml}
   </div>`;
 }
+
+/** 计算会话向后翻页的下一页游标。 */
+function stepNextCursor(detail) {
+  if (!detail || !detail.nextCursor) return undefined;
+  AppState.sessionCursorStack = AppState.sessionCursorStack || [];
+  AppState.sessionCursorStack.push(AppState.currentSessionCursor || null);
+  AppState.sessionPageNum = (AppState.sessionPageNum || 1) + 1;
+  return detail.nextCursor;
+}
+
+/** 计算会话向前翻页的上一页游标。 */
+function stepPrevCursor() {
+  if (!AppState.sessionCursorStack || AppState.sessionCursorStack.length === 0) return undefined;
+  AppState.sessionPageNum = Math.max(1, (AppState.sessionPageNum || 1) - 1);
+  return AppState.sessionCursorStack.pop();
+}
+
+/** 会话记录游标翻页切换。 */
+async function navigateSessionDetail(direction) {
+  const sessionRef = AppState.currentSessionRef;
+  const proj = typeof getProject === 'function' ? getProject() : null;
+  if (!sessionRef || !proj) return;
+  const cursor = (direction === 'next') ? stepNextCursor(proj.sessionDetail) : stepPrevCursor();
+  if (cursor === undefined) return;
+  AppState.currentSessionCursor = cursor;
+  const isPending = (AppState.rawRecordsTab === 'pending');
+  await fetchSessionObservations(sessionRef, { pendingOnly: isPending, cursor });
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+}
+window.navigateSessionDetail = navigateSessionDetail;
 
 /** 渲染会话聚合主视图（带分页与时间过滤）。 */
 function renderSessionListView(proj) {
@@ -432,10 +455,18 @@ function renderSessionListView(proj) {
   return `${tableHtml}${paging}`;
 }
 
-/** 打开特定会话的记录详情。 */
-function openSessionDetail(sessionRef) {
+/** 重置当前会话详情的游标分页状态。 */
+function resetSessionCursorState() {
+  AppState.sessionCursorStack = [];
+  AppState.currentSessionCursor = null;
+  AppState.sessionPageNum = 1;
+}
+
+/** 打开特定会话的记录详情并按会话拉取句子。 */
+async function openSessionDetail(sessionRef) {
   AppState.currentSessionRef = sessionRef;
-  AppState.rawRecordsPage = 1;
+  resetSessionCursorState();
+  await fetchSessionObservations(sessionRef, { pendingOnly: (AppState.rawRecordsTab === 'pending') });
   if (typeof renderCurrentView === 'function') renderCurrentView();
 }
 window.openSessionDetail = openSessionDetail;
@@ -443,7 +474,9 @@ window.openSessionDetail = openSessionDetail;
 /** 关闭当前会话详情并返回会话列表。 */
 function closeSessionDetail() {
   AppState.currentSessionRef = null;
-  AppState.rawRecordsPage = 1;
+  resetSessionCursorState();
+  const proj = typeof getProject === 'function' ? getProject() : null;
+  if (proj) delete proj.sessionDetail;
   if (typeof renderCurrentView === 'function') renderCurrentView();
 }
 window.closeSessionDetail = closeSessionDetail;
@@ -453,6 +486,7 @@ if (typeof window !== 'undefined') {
   window.renderSessionListView = renderSessionListView;
   window.renderSessionDetailView = renderSessionDetailView;
   window.c02DeriveProjectSessions = c02DeriveProjectSessions;
+  window.fetchSessionObservations = fetchSessionObservations;
   window.renderRawRecordsTableContent = renderRawRecordsTableContent;
 
   window._origRenderGitView = window.renderGitView;
