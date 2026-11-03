@@ -50,14 +50,20 @@ export function findTool(agent: string): ToolDefinition | null {
   return TOOL_REGISTRY.find(/** 严格按类型匹配。 */ (tool) => tool.agent === agent) ?? null;
 }
 
+/** 工具名别名表：来源登记的文本里出现任一关键词，就认到对应登记项。 */
+const NAME_ALIASES: readonly (readonly [readonly string[], ToolAgent])[] = [
+  [["qoder"], "qoder"],
+  [["codex"], "codex"],
+  [["gemini", "antigravity", "反重力"], "gemini"],
+  [["cursor"], "cursor"],
+  [["claude"], "claude"],
+  [["deepseek", "dsh", "harness"], "dsh"]
+];
+
 /** 按来源登记的工具名称推断登记项；只做名称别名匹配，不据此宣称能力已验证。 */
 export function findToolByToolName(toolName: string): ToolDefinition | null {
   const name = toolName.toLowerCase();
-  if (name.includes("qoder")) return findTool("qoder");
-  if (name.includes("codex")) return findTool("codex");
-  if (name.includes("gemini") || name.includes("antigravity")) return findTool("gemini");
-  if (name.includes("cursor")) return findTool("cursor");
-  if (name.includes("claude")) return findTool("claude");
-  if (name.includes("deepseek") || name.includes("dsh") || name.includes("harness")) return findTool("dsh");
-  return null;
+  const hit = NAME_ALIASES.find(/** 任一关键词命中即算。 */ ([keys]) =>
+    keys.some(/** 子串匹配，大小写不敏感。 */ (key) => name.includes(key)));
+  return hit === undefined ? null : findTool(hit[1]);
 }
