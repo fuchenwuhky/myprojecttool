@@ -1,0 +1,226 @@
+{
+  "beforeSha": "e1e74d3bfc3ad686da2e5caeb7e0abab9ca039735c1aa45efc62c3140172d002",
+  "viewport": "1280x720",
+  "today": {
+    "empty": false,
+    "projectId": "pipeline-demo-0001",
+    "time": "today",
+    "columnIds": [
+      "plan-step-4",
+      "plan-step-5",
+      "plan-step-6"
+    ],
+    "columnLabels": [
+      "第 4 步 · 后端开发 · 实现接口",
+      "第 5 步 · 后端开发 · 自测",
+      "第 6 步 · 后端验收 · 独立复核"
+    ],
+    "dateColumnCount": 0,
+    "trackCount": 3,
+    "roleCount": 3,
+    "nodeCount": 5,
+    "maxMidlineDiff": 0,
+    "bandBg": [
+      "rgb(255, 255, 255)"
+    ],
+    "bandBorder": [
+      "rgb(230, 230, 230)"
+    ],
+    "labelColors": [
+      "rgb(35, 78, 130)",
+      "rgb(22, 106, 69)",
+      "rgb(10, 108, 153)"
+    ],
+    "insideRatio": 1,
+    "pads": [
+      {
+        "name": "后端施工",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      },
+      {
+        "name": "前端施工",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      },
+      {
+        "name": "独立复核",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      }
+    ],
+    "maxTopPad": 20,
+    "maxTopPadToEdge": 7,
+    "maxBottomPad": 14,
+    "inProgressTotal": 2,
+    "inProgressFirst": 2,
+    "inProgressFirstIds": [
+      "node-qf1",
+      "node-qb1"
+    ],
+    "englishOnlySelector": 0,
+    "chineseSelector": 2,
+    "titleClipped": 0,
+    "labelCardOverlap": 0,
+    "stageOverflow": 0,
+    "styleAttrCount": 1,
+    "styleAttr": "width:1000px;min-width:1000px;height:440px",
+    "canvasW": 1000,
+    "canvasH": 440,
+    "layoutW": 1000,
+    "layoutH": 440,
+    "sampleCol": {
+      "be": "plan-step-4",
+      "fe": "plan-step-4",
+      "beId": "node-be1",
+      "feId": "node-fe1"
+    },
+    "hasStatusText": true,
+    "minTitleContrast": 15.52,
+    "minLabelContrast": 5.8
+  },
+  "all": {
+    "empty": false,
+    "projectId": "pipeline-demo-0001",
+    "time": "all",
+    "columnIds": [
+      "plan-step-1",
+      "plan-step-2",
+      "plan-step-3",
+      "plan-step-4",
+      "plan-step-5",
+      "plan-step-6"
+    ],
+    "columnLabels": [
+      "第 1 步 · 总体计划 · 编写",
+      "第 2 步 · 周期计划 · 编写",
+      "第 3 步 · 周期计划 · 下发",
+      "第 4 步 · 后端开发 · 实现接口",
+      "第 5 步 · 后端开发 · 自测",
+      "第 6 步 · 后端验收 · 独立复核"
+    ],
+    "dateColumnCount": 0,
+    "trackCount": 5,
+    "roleCount": 5,
+    "nodeCount": 9,
+    "maxMidlineDiff": 0,
+    "bandBg": [
+      "rgb(255, 255, 255)"
+    ],
+    "bandBorder": [
+      "rgb(230, 230, 230)"
+    ],
+    "labelColors": [
+      "rgb(35, 78, 130)",
+      "rgb(22, 106, 69)",
+      "rgb(10, 108, 153)",
+      "rgb(22, 106, 69)",
+      "rgb(35, 78, 130)"
+    ],
+    "insideRatio": 1,
+    "pads": [
+      {
+        "name": "总体计划方",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      },
+      {
+        "name": "计划方",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      },
+      {
+        "name": "后端施工",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      },
+      {
+        "name": "前端施工",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      },
+      {
+        "name": "独立复核",
+        "topPadToDotCenter": 20,
+        "topPadToDotTop": 7,
+        "bottomPadFromCardBottom": 14
+      }
+    ],
+    "maxTopPad": 20,
+    "maxTopPadToEdge": 7,
+    "maxBottomPad": 14,
+    "inProgressTotal": 2,
+    "inProgressFirst": 2,
+    "inProgressFirstIds": [
+      "node-qf1",
+      "node-qb1"
+    ],
+    "englishOnlySelector": 0,
+    "chineseSelector": 2,
+    "titleClipped": 0,
+    "labelCardOverlap": 0,
+    "stageOverflow": 0,
+    "styleAttrCount": 1,
+    "styleAttr": "width:1740px;min-width:1740px;height:750px",
+    "canvasW": 1740,
+    "canvasH": 750,
+    "layoutW": 1740,
+    "layoutH": 750,
+    "sampleCol": {
+      "be": "plan-step-4",
+      "fe": "plan-step-4",
+      "beId": "node-be1",
+      "feId": "node-fe1"
+    },
+    "hasStatusText": true,
+    "minTitleContrast": 7.49,
+    "minLabelContrast": 5.8
+  },
+  "zooms": [
+    {
+      "zoom": 1,
+      "layoutW": 1740,
+      "layoutH": 750,
+      "expectedW": 1740,
+      "actualW": 1740,
+      "actualH": 750,
+      "styleAttr": "width:1740px;min-width:1740px;height:750px",
+      "styleAttrCount": 1
+    },
+    {
+      "zoom": 1.25,
+      "layoutW": 1740,
+      "layoutH": 750,
+      "expectedW": 2175,
+      "actualW": 2175,
+      "actualH": 937.5,
+      "styleAttr": "transform:scale(1.25);transform-origin:0 0;width:1740px;min-width:1740px;height:750px",
+      "styleAttrCount": 1
+    },
+    {
+      "zoom": 1.5,
+      "layoutW": 1740,
+      "layoutH": 750,
+      "expectedW": 2610,
+      "actualW": 2610,
+      "actualH": 1125,
+      "styleAttr": "transform:scale(1.5);transform-origin:0 0;width:1740px;min-width:1740px;height:750px",
+      "styleAttrCount": 1
+    }
+  ],
+  "emptyToday": {
+    "empty": true,
+    "emptyTitle": "今天没有工序",
+    "emptyNote": "今天（2026-10-31）没有工序节点",
+    "emptyButton": "看最近有数据的一天（2026-10-28）"
+  },
+  "afterSha": "e1e74d3bfc3ad686da2e5caeb7e0abab9ca039735c1aa45efc62c3140172d002",
+  "shaMatchSource": true
+}

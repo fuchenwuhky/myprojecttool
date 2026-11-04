@@ -1,0 +1,13 @@
+{
+  "time": "all",
+  "nodeCount": 9,
+  "factCount": 9,
+  "columnIds": [
+    "plan-step-1",
+    "plan-step-2",
+    "plan-step-3",
+    "plan-step-4",
+    "plan-step-5",
+    "plan-step-6"
+  ]
+}

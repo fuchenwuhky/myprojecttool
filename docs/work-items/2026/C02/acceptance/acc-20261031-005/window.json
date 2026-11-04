@@ -1,0 +1,147 @@
+{
+  "beforeSha": "b7a181502a9b51279756121820e6905debb854fd3249485e7e7230107cfc375f",
+  "m1280": {
+    "empty": false,
+    "dpr": 1.0000000298023224,
+    "sidebarFont": "14px",
+    "page": "nodetree",
+    "time": "today",
+    "graphZoom": 1,
+    "zoomLabel": "100%",
+    "columnIds": [
+      "plan-step-4",
+      "plan-step-5",
+      "plan-step-6"
+    ],
+    "columnXs": [
+      280,
+      534,
+      788
+    ],
+    "colGaps": [
+      254,
+      254
+    ],
+    "trackCount": 3,
+    "bandHeights": [
+      124,
+      124,
+      124
+    ],
+    "canvasW": 949,
+    "canvasH": 460,
+    "scrollerW": 950.67,
+    "scrollerH": 460,
+    "widthFillDiff": 1.67,
+    "lastBandBottomGap": 0,
+    "layoutW": 949,
+    "layoutH": 460,
+    "labelColors": [
+      "rgb(36, 36, 36)",
+      "rgb(36, 36, 36)",
+      "rgb(36, 36, 36)"
+    ],
+    "nonBlackRoles": [],
+    "nonZeroBorders": 0,
+    "nonTransparentBgs": [],
+    "styleAttrCount": 1,
+    "styleAttr": "width:949px;min-width:949px;height:460px",
+    "inProgressFirst": 2,
+    "titles": [
+      "后端开发 · 阶段 1",
+      "后端开发 · 阶段 2",
+      "前端开发 · 阶段 1",
+      "前端验收 · 阶段 1",
+      "后端验收 · 阶段 1"
+    ]
+  },
+  "zoom1280": {
+    "afterWheel": {
+      "graphZoom": 1.5,
+      "zoomLabel": "150%"
+    },
+    "afterZero": {
+      "graphZoom": 1,
+      "zoomLabel": "100%"
+    },
+    "plainWheel": {
+      "before": 1,
+      "after": 1,
+      "defaultPrevented": false,
+      "listenerPrevented": false
+    }
+  },
+  "m1920": {
+    "empty": false,
+    "dpr": 1.0000000298023224,
+    "sidebarFont": "14px",
+    "page": "nodetree",
+    "time": "today",
+    "graphZoom": 1,
+    "zoomLabel": "100%",
+    "columnIds": [
+      "plan-step-4",
+      "plan-step-5",
+      "plan-step-6"
+    ],
+    "columnXs": [
+      280,
+      854,
+      1428
+    ],
+    "colGaps": [
+      574,
+      574
+    ],
+    "trackCount": 3,
+    "bandHeights": [
+      244,
+      244,
+      244
+    ],
+    "canvasW": 1589,
+    "canvasH": 820,
+    "scrollerW": 1590.67,
+    "scrollerH": 820,
+    "widthFillDiff": 1.67,
+    "lastBandBottomGap": 0,
+    "layoutW": 1589,
+    "layoutH": 820,
+    "labelColors": [
+      "rgb(36, 36, 36)",
+      "rgb(36, 36, 36)",
+      "rgb(36, 36, 36)"
+    ],
+    "nonBlackRoles": [],
+    "nonZeroBorders": 0,
+    "nonTransparentBgs": [],
+    "styleAttrCount": 1,
+    "styleAttr": "width:1589px;min-width:1589px;height:820px",
+    "inProgressFirst": 2,
+    "titles": [
+      "后端开发 · 阶段 1",
+      "后端开发 · 阶段 2",
+      "前端开发 · 阶段 1",
+      "前端验收 · 阶段 1",
+      "后端验收 · 阶段 1"
+    ]
+  },
+  "zoom1920": {
+    "afterWheel": {
+      "graphZoom": 1.5,
+      "zoomLabel": "150%"
+    },
+    "afterZero": {
+      "graphZoom": 1,
+      "zoomLabel": "100%"
+    },
+    "plainWheel": {
+      "before": 1,
+      "after": 1,
+      "defaultPrevented": false,
+      "listenerPrevented": false
+    }
+  },
+  "afterSha": "b7a181502a9b51279756121820e6905debb854fd3249485e7e7230107cfc375f",
+  "shaMatchSource": true
+}

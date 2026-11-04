@@ -1,0 +1,41 @@
+[
+  {
+    "id": "e8d160dc-4db5-458f-8e0d-d2264bade5d7",
+    "name": "C02 合成测试项目 · 2026-09-29～2026-10-29",
+    "tasks": 100,
+    "observations": 100000,
+    "questions": 40,
+    "roles": 6,
+    "actors": 4,
+    "assignments": 210,
+    "planRevisions": 130,
+    "scanEntries": 2002,
+    "docVersions": 56
+  },
+  {
+    "id": "a73ce945-886f-4085-b7b3-bb437b43eb3b",
+    "name": "C02 合成测试项目 · 切换核对（2026-10-29）",
+    "tasks": 0,
+    "observations": 0,
+    "questions": 0,
+    "roles": 6,
+    "actors": 0,
+    "assignments": 0,
+    "planRevisions": 0,
+    "scanEntries": 0,
+    "docVersions": 0
+  },
+  {
+    "id": "pipeline-demo-0001",
+    "name": "流水线演示项目 · 总体计划方与前后端并发",
+    "tasks": 6,
+    "observations": 11,
+    "questions": 2,
+    "roles": 5,
+    "actors": 5,
+    "assignments": 6,
+    "planRevisions": 7,
+    "scanEntries": 0,
+    "docVersions": 4
+  }
+]

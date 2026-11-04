@@ -1,0 +1,167 @@
+{
+  "beforeSha": "b9f54a004307ae762154dbc4d126cae171e3a167c7d679d2bdef090edf881aeb",
+  "recordsDefault": {
+    "page": "raw-records",
+    "tab": "all",
+    "scope": "today",
+    "title": "原始事实记录",
+    "tabs": [
+      {
+        "text": "已核实 (已载入 7)",
+        "active": true,
+        "onclick": "setRawRecordsTab('verified')"
+      },
+      {
+        "text": "待核实 (已载入 2)",
+        "active": false,
+        "onclick": "setRawRecordsTab('pending')"
+      }
+    ],
+    "notice": "当前范围暂无待核实记录\n（另有范围外 2 条，发生于 2026-10-31\n跳转查看 →\n）",
+    "rowCount": 1,
+    "emptyCard": "",
+    "hasAllRecordsLabel": false,
+    "hasPendingOld": false,
+    "hasVerified": true,
+    "hasPendingNew": true,
+    "hasDemo": false,
+    "firstRow": "当前范围暂无匹配记录",
+    "scopes": [
+      "今天",
+      "本周",
+      "本月",
+      "全部时间"
+    ]
+  },
+  "recordsPending": {
+    "page": "raw-records",
+    "tab": "pending",
+    "scope": "today",
+    "title": "原始事实记录",
+    "tabs": [
+      {
+        "text": "已核实 (已载入 7)",
+        "active": false,
+        "onclick": "setRawRecordsTab('verified')"
+      },
+      {
+        "text": "待核实 (已载入 2)",
+        "active": true,
+        "onclick": "setRawRecordsTab('pending')"
+      }
+    ],
+    "notice": "当前范围暂无待核实记录\n（另有范围外 2 条，发生于 2026-10-31\n跳转查看 →\n）",
+    "rowCount": 1,
+    "emptyCard": "",
+    "hasAllRecordsLabel": false,
+    "hasPendingOld": false,
+    "hasVerified": true,
+    "hasPendingNew": true,
+    "hasDemo": false,
+    "firstRow": "当前范围暂无匹配记录",
+    "scopes": [
+      "今天",
+      "本周",
+      "本月",
+      "全部时间"
+    ]
+  },
+  "recordsAfterJump": {
+    "page": "raw-records",
+    "tab": "pending",
+    "scope": "today",
+    "title": "原始事实记录",
+    "tabs": [
+      {
+        "text": "已核实 (已载入 7)",
+        "active": false,
+        "onclick": "setRawRecordsTab('verified')"
+      },
+      {
+        "text": "待核实 (已载入 2)",
+        "active": true,
+        "onclick": "setRawRecordsTab('pending')"
+      }
+    ],
+    "notice": "当前范围暂无待核实记录\n（另有范围外 2 条，发生于 2026-10-31\n跳转查看 →\n）",
+    "rowCount": 1,
+    "emptyCard": "",
+    "hasAllRecordsLabel": false,
+    "hasPendingOld": false,
+    "hasVerified": true,
+    "hasPendingNew": true,
+    "hasDemo": false,
+    "firstRow": "当前范围暂无匹配记录",
+    "scopes": [
+      "今天",
+      "本周",
+      "本月",
+      "全部时间"
+    ]
+  },
+  "recordsVerified": {
+    "page": "raw-records",
+    "tab": "verified",
+    "scope": "today",
+    "title": "原始事实记录",
+    "tabs": [
+      {
+        "text": "已核实 (已载入 7)",
+        "active": true,
+        "onclick": "setRawRecordsTab('verified')"
+      },
+      {
+        "text": "待核实 (已载入 2)",
+        "active": false,
+        "onclick": "setRawRecordsTab('pending')"
+      }
+    ],
+    "notice": "当前范围暂无待核实记录\n（另有范围外 2 条，发生于 2026-10-31\n跳转查看 →\n）",
+    "rowCount": 1,
+    "emptyCard": "",
+    "hasAllRecordsLabel": false,
+    "hasPendingOld": false,
+    "hasVerified": true,
+    "hasPendingNew": true,
+    "hasDemo": false,
+    "firstRow": "当前范围暂无匹配记录",
+    "scopes": [
+      "今天",
+      "本周",
+      "本月",
+      "全部时间"
+    ]
+  },
+  "questions": {
+    "default": {
+      "page": "questions",
+      "title": "消息与业务问答",
+      "emptyTitle": "",
+      "pageSlice": "项目工作台\n流水线演示项目 · 总体计划方与前后端并发\n第一周期\n过程监控\n工序节点树\n原始事实记录\n2\n消息与业务问答\n1\n资料与证据\n档案馆\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n消息与业务问答\n待处理 (1)\n已答复:\n今天\n本周\n本月\nf7353535-4596-42fa-945a-0cdf98a6eae2\n待处理\n后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。\nsynthetic-source-pipeline\n节点: node-be2\n已答复 (0)\n当前范围内暂无已答复条目\n计划方已完成周期任务排期，提交项目负责人批准。\nsynthetic-source-pipeline · 节点 node-p2\n背景与诉求\n待决定动作：签署批准\n不决定的影响：阻碍后续施工开工\n建议方案：建议批准\n来源与任务：synthetic-source-pipeline · task-P\n答复记录\n决定类型：\n签署批准\n经审查，总体排期与各角色并发安排合理，予以批准。\n适用范围：本周期计划排期\n依据：DEC-20261031-001\n答复人：项目负责人\n答复时间：2026-10-31 07:15\n进展\n1. 已请求\n2. 待转交\n3. 已送达\n4. 待答复\n5. 已答复\n6. 已回传\n7. 已收到\n8. 已声明",
+      "hasDemoWord": false,
+      "hasYanShi": 1,
+      "hasSaveReply": false,
+      "openButton": null,
+      "openDisabled": null,
+      "textareaCount": 0,
+      "sidebar": "待处理 (1)\n已答复:\n今天\n本周\n本月\nf7353535-4596-42fa-945a-0cdf98a6eae2\n待处理\n后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。\nsynthetic-source-pipeline\n节点: node-be2\n已答复 (0)\n当前范围内暂无已答复条目\n计划方已完成周期任务排期，提交项目负责人批准。\nsynthetic-source-pipeline · 节点 node-p2\n背景与诉求\n待决定动作：签署批准\n不决定的影响：阻碍后续施工开工\n建议方案：建议批准\n来源与任务：synthetic-source-pipeline · t",
+      "reader": "计划方已完成周期任务排期，提交项目负责人批准。\nsynthetic-source-pipeline · 节点 node-p2\n背景与诉求\n待决定动作：签署批准\n不决定的影响：阻碍后续施工开工\n建议方案：建议批准\n来源与任务：synthetic-source-pipeline · task-P\n答复记录\n决定类型：\n签署批准\n经审查，总体排期与各角色并发安排合理，予以批准。\n适用范围：本周期计划排期\n依据：DEC-20261031-001\n答复人：项目负责人\n答复时间：2026-10-31 07:15\n进展\n1. 已请求\n2. 待转交\n3. 已送达\n4. 待答复\n5. 已答复\n6. 已回传\n7. 已收到\n8. 已声明"
+    },
+    "pendingClick": {
+      "page": "questions",
+      "title": "消息与业务问答",
+      "emptyTitle": "",
+      "pageSlice": "项目工作台\n流水线演示项目 · 总体计划方与前后端并发\n第一周期\n过程监控\n工序节点树\n原始事实记录\n2\n消息与业务问答\n1\n资料与证据\n档案馆\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n消息与业务问答\n待处理 (1)\n已答复:\n今天\n本周\n本月\nf7353535-4596-42fa-945a-0cdf98a6eae2\n待处理\n后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。\nsynthetic-source-pipeline\n节点: node-be2\n已答复 (0)\n当前范围内暂无已答复条目\n后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。\nsynthetic-source-pipeline · 节点 node-be2\n背景与诉求\n待决定动作：批准协议\n不决定的影响：影响后续前端集成\n建议方案：建议同意\n来源与任务：synthetic-source-pipeline · task-B\n答复\n当前状态：\n尚未答复\n在主进程窗口答复\n进展\n1. 已请求\n2. 待转交\n3. 已送达\n4. 待答复\n5. 已答复\n6. 已回传\n7. 已收到\n8. 已声明",
+      "hasDemoWord": false,
+      "hasYanShi": 1,
+      "hasSaveReply": false,
+      "openButton": "在主进程窗口答复",
+      "openDisabled": false,
+      "textareaCount": 0,
+      "sidebar": "待处理 (1)\n已答复:\n今天\n本周\n本月\nf7353535-4596-42fa-945a-0cdf98a6eae2\n待处理\n后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。\nsynthetic-source-pipeline\n节点: node-be2\n已答复 (0)\n当前范围内暂无已答复条目\n后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。\nsynthetic-source-pipeline · 节点 node-be2\n背景与诉求\n待决定动作：批准协议\n不决定的影响：影响后续前端集成\n建议方案：建议同意\n来源与任务：synthetic-source",
+      "reader": "后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。\nsynthetic-source-pipeline · 节点 node-be2\n背景与诉求\n待决定动作：批准协议\n不决定的影响：影响后续前端集成\n建议方案：建议同意\n来源与任务：synthetic-source-pipeline · task-B\n答复\n当前状态：\n尚未答复\n在主进程窗口答复\n进展\n1. 已请求\n2. 待转交\n3. 已送达\n4. 待答复\n5. 已答复\n6. 已回传\n7. 已收到\n8. 已声明"
+    }
+  },
+  "afterSha": "b9f54a004307ae762154dbc4d126cae171e3a167c7d679d2bdef090edf881aeb",
+  "shaMatchSource": true
+}

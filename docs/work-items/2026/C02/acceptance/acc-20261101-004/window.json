@@ -1,0 +1,90 @@
+{
+  "beforeSha": "8d912794d7b1460b4bdd14f649e62b7e2ee6f9a59bf970ebf4dbbe670d137708",
+  "git100": {
+    "page": "git",
+    "mode": "graph",
+    "zoom": 1,
+    "open": "<div class=\"git-graph-canvas\" style=\"--git-graph-width:104px;--git-lane-width:104px;--git-row-height:104px\">",
+    "styleCount": 1,
+    "vars": {
+      "width": "104px",
+      "lane": "104px",
+      "row": "104px"
+    },
+    "finite": true,
+    "grid": "104px 846.667px",
+    "gridCols": 2,
+    "gradient": "repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 103px, rgb(238, 238, 238) 103px, rgb(238, 238, 238) 104px)",
+    "hasGradient": true,
+    "zoomBar": []
+  },
+  "git125": {
+    "page": "git",
+    "mode": "graph",
+    "zoom": 1.25,
+    "open": "<div class=\"git-graph-canvas\" style=\"transform:scale(1.25); transform-origin:0 0; --git-graph-width:104px;--git-lane-width:104px;--git-row-height:104px\">",
+    "styleCount": 1,
+    "vars": {
+      "width": "104px",
+      "lane": "104px",
+      "row": "104px"
+    },
+    "finite": true,
+    "grid": "104px 846.667px",
+    "gridCols": 2,
+    "gradient": "repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 103px, rgb(238, 238, 238) 103px, rgb(238, 238, 238) 104px)",
+    "hasGradient": true,
+    "zoomBar": []
+  },
+  "git150": {
+    "page": "git",
+    "mode": "graph",
+    "zoom": 1.5,
+    "open": "<div class=\"git-graph-canvas\" style=\"transform:scale(1.5); transform-origin:0 0; --git-graph-width:104px;--git-lane-width:104px;--git-row-height:104px\">",
+    "styleCount": 1,
+    "vars": {
+      "width": "104px",
+      "lane": "104px",
+      "row": "104px"
+    },
+    "finite": true,
+    "grid": "104px 846.667px",
+    "gridCols": 2,
+    "gradient": "repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 103px, rgb(238, 238, 238) 103px, rgb(238, 238, 238) 104px)",
+    "hasGradient": true,
+    "zoomBar": []
+  },
+  "g3": {
+    "before": {
+      "styleCount": 1,
+      "width": "104px"
+    },
+    "afterOpen": "<div class=\"git-graph-canvas\" style=\"transform:scale(1.5); transform-origin:0 0;\">",
+    "styleCount": 1,
+    "width": "",
+    "lost": true,
+    "failCount": 1
+  },
+  "p03_150": {
+    "page": "nodetree",
+    "zoom": 1.5,
+    "open": "",
+    "styleCount": 0,
+    "canvasW": "",
+    "wrapW": "950.667px",
+    "zoomBars": [],
+    "hasNodetreeZoomBar": false
+  },
+  "p03_100": {
+    "page": "nodetree",
+    "zoom": 1,
+    "open": "",
+    "styleCount": 0,
+    "canvasW": "",
+    "wrapW": "950.667px",
+    "zoomBars": [],
+    "hasNodetreeZoomBar": false
+  },
+  "afterSha": "8d912794d7b1460b4bdd14f649e62b7e2ee6f9a59bf970ebf4dbbe670d137708",
+  "shaMatchSource": true
+}

@@ -1,0 +1,58 @@
+{
+  "summaryOk": true,
+  "pending": 2922,
+  "pendingItemsLen": 5,
+  "pendingItemKeys": [
+    "id",
+    "projectId",
+    "taskId",
+    "runId",
+    "bindingId",
+    "sourceId",
+    "sessionRef",
+    "kind",
+    "eventSequence",
+    "occurredAt",
+    "receivedAt",
+    "summary",
+    "pendingReview",
+    "duplicateCount",
+    "contentRevision",
+    "attributedTaskId",
+    "attributedStageName",
+    "attributedAssignmentId",
+    "attributionReason"
+  ],
+  "firstSummaryId": "d8126c9c-2812-44e6-b549-bb05a1288e8b",
+  "pendingOnlyLen": 100,
+  "firstListId": "d8126c9c-2812-44e6-b549-bb05a1288e8b",
+  "firstListPendingReview": true,
+  "idsMatch": true,
+  "pendingEqualsJoin": true,
+  "dbPendingReview": 2923,
+  "dbAttribution": 1,
+  "dbPendingJoin": 2922,
+  "attributedSample": {
+    "id": "ec11fad5-618f-42e1-bb36-0919554613bc",
+    "pendingReview": false,
+    "attributedTaskId": "a3058af2-17bd-4c23-ba66-d7dd613ff94a"
+  },
+  "treeIssues": [
+    "project.json: project.json 不存在",
+    "roles.json: roles.json 不存在",
+    "nodes.json: nodes.json 未声明 specVersion:2"
+  ],
+  "details": [
+    {
+      "nodeId": "8ddc85d3-0248-4736-a6f3-f7ff3c804325",
+      "ok": true,
+      "issues": []
+    },
+    {
+      "nodeId": "cd855386-b9b9-428c-819a-fbe72afdb697",
+      "ok": true,
+      "issues": []
+    }
+  ],
+  "projectLevelOnBoth": false
+}

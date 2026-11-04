@@ -1,0 +1,790 @@
+{
+  "beforeSha": "8d912794d7b1460b4bdd14f649e62b7e2ee6f9a59bf970ebf4dbbe670d137708",
+  "startup": {
+    "page": "project-select",
+    "projectId": null,
+    "scenario": "loading",
+    "titles": [
+      "正在读取本地项目数据..."
+    ],
+    "empty": "",
+    "text": "正在读取本地项目数据... 连接本地服务并加载项目登记与采集记录，请稍候",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "正在读取本地项目数据...",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r1": {
+    "page": "project-select",
+    "projectId": null,
+    "scenario": "loading",
+    "titles": [
+      "正在读取本地项目数据..."
+    ],
+    "empty": "",
+    "text": "正在读取本地项目数据... 连接本地服务并加载项目登记与采集记录，请稍候",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "正在读取本地项目数据...",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "preSwitch": {
+    "page": "project-select",
+    "projectId": null,
+    "scenario": "loading",
+    "ids": []
+  },
+  "afterSwitch": {
+    "page": "project-select",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal"
+  },
+  "workbench": {
+    "page": "workbench",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "正在读取本地项目数据..."
+    ],
+    "empty": "",
+    "text": "正在读取本地项目数据... 连接本地服务并加载项目登记与采集记录，请稍候",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "正在读取本地项目数据...",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r2": {
+    "page": "node-detail",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "正在读取本地项目数据..."
+    ],
+    "empty": "",
+    "text": "正在读取本地项目数据... 连接本地服务并加载项目登记与采集记录，请稍候",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "正在读取本地项目数据...",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "p03": {
+    "page": "nodetree",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "工序节点树",
+      "今天没有工序"
+    ],
+    "empty": "",
+    "text": "工序节点树 全部角色 计划方 后端 前端 全部状态 未开始 进行中 完成待验收 已验收 受阻 待确认 全部时间 今天 本周 本月 更早工序 折线图 树列表 - 100% + 适应 今天没有工序 今天（2026-11-01）没有工序节点 看最近有数据的一天（2026-10-31）",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": true,
+    "zoomBars": [
+      "nodetree"
+    ],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "工序节点树",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "今天没有工序",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r3": {
+    "page": "plans",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "档案馆",
+      "阶段计划",
+      "阶段计划"
+    ],
+    "empty": "",
+    "text": "档案馆 今天 · 11月1日 长期文档 ▶ POS 产品定位 1 份 ▶ BRD 业务需求 1 份 ▶ GOV 协作约定 1 份 ▶ MPL 总体计划 1 份 按日期 ▶ STA 项目状态 1 份 ▶ RES 调研记录 1 份 ▶ DES 设计方案与页面草案 1 份 ▶ ARC 架构与配合说明 1 份 ▼ PLN 阶段计划 3 份 PLN-9001 未登记版本 阶段计划 版本: 文件名 v1.1 2026-10-31 PLN-20261031-001 未登记版本 阶段计划 版本: 文件名 v1.0 2026-10-31 PLN-20261031-001 未登记版本 阶段计划 版本: 文件名 v1.0 2026-10-31 ▶ RMP 施工路线 1 份 ▶ CHK 施工与验收清单 1 份 ▶ EVD 开发证明索引 1 份 ▶ COD 代码结构与功能说明 1 份 ▶ DEL 开发交付报告 1 份 ▶ ACC 验收报告 1 份 ▶ RWK 返工计划 1 份 ▶ CHG 变更申请 1 份 ▶ ISS 问题记录 1 份 ▶ DEC 决定记录 1 份 ▶ INI 项目初始化记录 1 份 ▶ OTHER 其他文档 1 份 PLN 阶段计划 PLN-9001 未登记版本 阶段计划 编辑 节点跳转 返回工作台 制定人: 未登记 日期: 2026-10-31 状态: 未登记版本 版本: 文件名 v1.1 文件: docs/PLN-9001-阶段计划-v1.1.md 阶段计划 字段 内容 文档编号 PLN-9001 版本 v1.1 流水线第一周期总体阶段安排与工序执行计划。 正文读取自当前项目 docs/ 目录；保存在大弹窗内完成后由本地服务写入并登记版本。",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [
+      {
+        "t": "文档编号",
+        "w": 274,
+        "h": 51,
+        "y": 349
+      },
+      {
+        "t": "PLN-9001",
+        "w": 290,
+        "h": 51,
+        "y": 349
+      },
+      {
+        "t": "版本",
+        "w": 274,
+        "h": 51,
+        "y": 400
+      },
+      {
+        "t": "v1.1",
+        "w": 290,
+        "h": 51,
+        "y": 400
+      }
+    ],
+    "colors": [
+      {
+        "t": "档案馆",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "阶段计划",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "阶段计划",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r4": {
+    "page": "archive",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "项目选择",
+      "C02 合成测试项目 · 2026-09-29～2026-10-29",
+      "C02 合成测试项目 · 切换核对（2026-10-29）",
+      "流水线演示项目 · 总体计划方与前后端并发"
+    ],
+    "empty": "",
+    "text": "项目选择 + 登记新项目 ● 当前项目 C02 合成测试项目 · 2026-09-29～2026-10-29 D:\\\\tmp-c02-synthetic-test-data\\project 第一周期 登记于 2026-10-29 ● 空闲中 C02 合成测试项目 · 切换核对（2026-10-29） D:\\\\tmp-c02-synthetic-test-data\\project-alt 未登记周期 登记于 2026-10-29 ● 空闲中 流水线演示项目 · 总体计划方与前后端并发 D:\\\\tmp-c02-synthetic-test-data/project-pipeline 第一周期 登记于 2026-10-31 登记新项目 模板预演（只读） 只看会创建／跳过哪些文件，不执行初始化",
+    "hasHeCheng": true,
+    "hasYanShi": true,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": true,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "项目选择",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "C02 合成测试项目 · 2026-09-29～2026-10-29",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "C02 合成测试项目 · 切换核对（2026-10-29）",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "流水线演示项目 · 总体计划方与前后端并发",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r5": {
+    "page": "artifacts",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "成品与证据",
+      "test-be1.log"
+    ],
+    "empty": "",
+    "text": "成品与证据 筛选阶段: 所有阶段 路径未标注周期 所属节点: 全部工序节点 总体计划 · 编写 总体计划 · 修订 周期计划 · 编写 周期计划 · 下发 后端开发 · 实现接口 后端开发 · 自测 前端开发 · 页面实现 前端验收 · 独立复核 后端验收 · 独立复核 文件类型: 所有类型 日志 Markdown 文档 今天 · 11月1日 共 4 项 test-be1.log 日志 2026-10-31 102 字节 build-fe1.log 日志 2026-10-31 65 字节 smoke-qb1.log 日志 2026-10-31 62 字节 DEL-20261031-001-后端接口交付-v1.0.md Markdown 文档 2026-10-31 259 字节 test-be1.log 查看所属任务 → 类型：日志（证据） 版本：未关联保存版本 SHA-256：ae4a163d... 完整文件校验值与信息 [PASS] test_service_startup: 1.2ms [PASS] test_interface_contract: 3.5ms [SUMMARY] 2 passed, 0 failed",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "成品与证据",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "test-be1.log",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r6": {
+    "page": "git",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "正在读取本地项目数据..."
+    ],
+    "empty": "",
+    "text": "正在读取本地项目数据... 连接本地服务并加载项目登记与采集记录，请稍候",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "正在读取本地项目数据...",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r7": {
+    "page": "team",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "正在读取本地项目数据..."
+    ],
+    "empty": "",
+    "text": "正在读取本地项目数据... 连接本地服务并加载项目登记与采集记录，请稍候",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "正在读取本地项目数据...",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "r7Modal": {
+    "modalTitle": "",
+    "modalText": "项目工作台\n流水线演示项目 · 总体计划方与前后端并发\n未登记周期\n过程监控\n工序节点树\n原始事实记录\n3\n消息与业务问答\n1\n资料与证据\n档案馆\n成品与证据\nGit 提交记录\n规范与管理\n成员与分工\n系统设置\n正在读取本地项目数据...\n\n连接本地服务并加载项目登记与采集记录，请稍候\n\n登记新任职\n✕\n\n规则说明：不可顶名，不改写历史任职记录。\n\n角色\n请选择角色\n后端施工\n前端视觉设计\n总体计划负责人\n阶段计划编制\n独立验收\n文档治理\n集成与交接\n需求方与最终决定者\n前后端衔接施工\n施工自测\n未知角色\n执行任务\n请选择任务\n总体计划 · 编写\n总体计划 · 修订\n周期计划 · 编写\n周期计划 · 下发\n后端开发 · 实现接口\n后端开发 · 自测\n前端开发 · 页面实现\n前端验收 · 独立复核\n后端验收 · 独立复核\n执行者名称\n工具\n模型\n运行环境\n负责范围\n授权依据\n取消\n提交开工上"
+  },
+  "r8": {
+    "page": "settings",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "系统设置",
+      "当前项目",
+      "采集连接",
+      "采集工具与协议能力",
+      "目录检查"
+    ],
+    "empty": "",
+    "text": "系统设置 当前项目 已载入 项目名称 流水线演示项目 · 总体计划方与前后端并发 当前周期 第一周期 本地目录 D:\\\\tmp-c02-synthetic-test-data/project-pipeline Git 仓库 未登记 采集连接 ● 已连接 宿主插件 未提供 接收端口 未配置 重试策略 未提供 运行模式 未提供 采集工具 已登记 1 个采集源，逐项能力等待验证 采集工具与协议能力 1 个来源 采集工具 / 来源 启用与连接 许可凭证 格式 / 入口 逐工具能力验证 本地采集器（流水线示范） 1.0.0 已停用 · 不可用 未取得许可文本 (未登记) 未登记格式 / cli 身份: 未知 阶段: 未知 回填: 未知 摘要: 未知 目录检查 ✓ 规范正常 ! 存在待核对项 重新扫描并读取 ✓ 正常 ! 待核对 还没有目录检查结果。",
+    "hasHeCheng": false,
+    "hasYanShi": true,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": true,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": true,
+    "hasZongTiFang": true,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [
+      {
+        "t": "本地采集器（流水线示范） 1.0.0",
+        "w": 211,
+        "h": 42,
+        "y": 537
+      },
+      {
+        "t": "已停用 · 不可用",
+        "w": 130,
+        "h": 42,
+        "y": 537
+      },
+      {
+        "t": "未取得许可文本 (未登记)",
+        "w": 164,
+        "h": 42,
+        "y": 537
+      },
+      {
+        "t": "未登记格式 / cli",
+        "w": 113,
+        "h": 42,
+        "y": 537
+      },
+      {
+        "t": "身份: 未知阶段: 未知回填: 未知摘要: 未知",
+        "w": 299,
+        "h": 42,
+        "y": 537
+      }
+    ],
+    "colors": [
+      {
+        "t": "系统设置",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "当前项目",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "采集连接",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "采集工具与协议能力",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "目录检查",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "raw": {
+    "page": "raw-records",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "原始事实记录"
+    ],
+    "empty": "",
+    "text": "原始事实记录 今天 本周 本月 全部时间 已核实 (已载入 8) 待核实 (已载入 3) 当前时间范围内有 1 条待核实记录 查看待核实 → （另有范围外 2 条，发生于 2026-10-31 跳转查看 → ） 发生时间 记录 来源 所属任务 操作 2026-11-01 08:00 后端阶段 2 隔离环境十页数据联调与烟测验证通过 test_run · 查看原文 synthetic-source-pipeline 历史工序 已确认 修改归属",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [
+      {
+        "t": "2026-11-0108:00",
+        "w": 124,
+        "h": 98,
+        "y": 210
+      },
+      {
+        "t": "后端阶段 2 隔离环境十页数据联调与烟测验证通过\n      test_run · 查看原文\n    后端阶段 2 隔离环境十页数据联调与烟测验证通过\n    ",
+        "w": 304,
+        "h": 98,
+        "y": 210
+      },
+      {
+        "t": "synthetic-source-pipeline",
+        "w": 143,
+        "h": 98,
+        "y": 210
+      },
+      {
+        "t": "历史工序",
+        "w": 238,
+        "h": 98,
+        "y": 210
+      },
+      {
+        "t": "已确认修改归属",
+        "w": 143,
+        "h": 98,
+        "y": 210
+      }
+    ],
+    "colors": [
+      {
+        "t": "原始事实记录",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "questions": {
+    "page": "questions",
+    "projectId": "pipeline-demo-0001",
+    "scenario": "normal",
+    "titles": [
+      "消息与业务问答",
+      "计划方已完成周期任务排期，提交项目负责人批准。"
+    ],
+    "empty": "",
+    "text": "消息与业务问答 待处理 (1) 已答复: 今天 本周 本月 f7353535-4596-42fa-945a-0cdf98a6eae2 待处理 后端阶段 2 已完成自测，需确认数据切片接口字段规范是否满足验收要求。 synthetic-source-pipeline 节点: node-be2 已答复 (0) 当前范围内暂无已答复条目 计划方已完成周期任务排期，提交项目负责人批准。 synthetic-source-pipeline · 节点 node-p2 背景与诉求 待决定动作：签署批准 不决定的影响：阻碍后续施工开工 建议方案：建议批准 来源与任务：synthetic-source-pipeline · task-P 答复记录 决定类型： 签署批准 经审查，总体排期与各角色并发安排合理，予以批准。 适用范围：本周期计划排期 依据：DEC-20261031-001 答复人：项目负责人 答复时间：2026-10-31 07:15 进展 1. 已请求 2. 待转交 3. 已送达 4. 待答复 5. 已答复 6. 已回传 7. 已收到 8. 已声明",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "消息与业务问答",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "计划方已完成周期任务排期，提交项目负责人批准。",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "emptyTeam": {
+    "page": "team",
+    "projectId": "a73ce945-886f-4085-b7b3-bb437b43eb3b",
+    "scenario": "normal",
+    "titles": [
+      "成员与分工",
+      "当前在岗人员 / 智能体"
+    ],
+    "empty": "",
+    "text": "成员与分工 + 登记新任职 当前在岗人员 / 智能体 暂无在岗人员或智能体。可点击上方按钮登记首个在岗任职。",
+    "hasHeCheng": false,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": true,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "成员与分工",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "当前在岗人员 / 智能体",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "emptySettings": {
+    "page": "settings",
+    "projectId": "a73ce945-886f-4085-b7b3-bb437b43eb3b",
+    "scenario": "normal",
+    "titles": [
+      "系统设置",
+      "当前项目",
+      "采集连接",
+      "采集工具与协议能力",
+      "目录检查"
+    ],
+    "empty": "",
+    "text": "系统设置 当前项目 已载入 项目名称 C02 合成测试项目 · 切换核对（2026-10-29） 当前周期 第一周期 本地目录 D:\\\\tmp-c02-synthetic-test-data\\project-alt Git 仓库 未登记 采集连接 ● 已连接 宿主插件 未提供 接收端口 未配置 重试策略 未提供 运行模式 未提供 采集工具 已登记 0 个采集源，逐项能力等待验证 采集工具与协议能力 0 个来源 采集工具 / 来源 启用与连接 许可凭证 格式 / 入口 逐工具能力验证 本项目还没有登记来源 目录检查 ✓ 规范正常 ! 存在待核对项 重新扫描并读取 ✓ 正常 ! 待核对 还没有目录检查结果。",
+    "hasHeCheng": true,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": true,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [
+      {
+        "t": "本项目还没有登记来源",
+        "w": 916,
+        "h": 40,
+        "y": 537
+      }
+    ],
+    "colors": [
+      {
+        "t": "系统设置",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "当前项目",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "采集连接",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "采集工具与协议能力",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "目录检查",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "emptyPlans": {
+    "page": "plans",
+    "projectId": "a73ce945-886f-4085-b7b3-bb437b43eb3b",
+    "scenario": "normal",
+    "titles": [
+      "档案馆",
+      "影子项目约定",
+      "影子项目约定"
+    ],
+    "empty": "",
+    "text": "档案馆 今天 · 11月1日 长期文档 ▶ POS 产品定位 0 份 ▶ BRD 业务需求 0 份 ▼ GOV 协作约定 2 份 GOV-0002 未登记版本 影子项目约定 版本: 未登记版本 2026-10-29 GOV-0003 未登记版本 影子项目工作计划 版本: 未登记版本 2026-10-29 ▶ MPL 总体计划 0 份 按日期 ▶ STA 项目状态 0 份 ▶ RES 调研记录 0 份 ▶ DES 设计方案与页面草案 0 份 ▶ ARC 架构与配合说明 0 份 ▶ PLN 阶段计划 0 份 ▶ RMP 施工路线 0 份 ▶ CHK 施工与验收清单 0 份 ▶ EVD 开发证明索引 0 份 ▶ COD 代码结构与功能说明 0 份 ▶ DEL 开发交付报告 0 份 ▶ ACC 验收报告 0 份 ▶ RWK 返工计划 0 份 ▶ CHG 变更申请 0 份 ▶ ISS 问题记录 0 份 ▶ DEC 决定记录 0 份 ▶ INI 项目初始化记录 0 份 ▶ OTHER 其他文档 0 份 GOV 协作约定 GOV-0002 未登记版本 影子项目约定 编辑 节点跳转 返回工作台 制定人: 未登记 日期: 2026-10-29 状态: 未登记版本 版本: 未登记版本 文件: docs/collaboration/GOV-0002-影子项目约定.md 影子项目约定 本文件属于第二个合成测试项目，只用于核对切换后两份数据不会互相顶替。 正文读取自当前项目 docs/ 目录；保存在大弹窗内完成后由本地服务写入并登记版本。",
+    "hasHeCheng": true,
+    "hasYanShi": false,
+    "hasDengJiTitle": false,
+    "hasDengJiPlain": false,
+    "hasWaitUnknown": false,
+    "hasWaitVerify": false,
+    "hasWeiYanZheng": false,
+    "hasWeiZhi": false,
+    "hasZongTiFang": false,
+    "hasZongTiFuZe": false,
+    "hasArchiveBtn": false,
+    "hasPastInline": false,
+    "hasZoomBar": false,
+    "zoomBars": [],
+    "calendarDays": [],
+    "firstCommit": "",
+    "branchLabels": [],
+    "boxes": [],
+    "colors": [
+      {
+        "t": "档案馆",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "影子项目约定",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "t": "影子项目约定",
+        "c": "rgb(36, 36, 36)",
+        "bg": "rgba(0, 0, 0, 0)"
+      }
+    ]
+  },
+  "afterSha": "8d912794d7b1460b4bdd14f649e62b7e2ee6f9a59bf970ebf4dbbe670d137708",
+  "shaMatchSource": true
+}

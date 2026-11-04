@@ -1,0 +1,119 @@
+{
+  "ok": true,
+  "failures": [],
+  "demoHits": [],
+  "loadErrors": [],
+  "control": {
+    "scenario": {
+      "layout": "normal",
+      "day": "normal"
+    },
+    "controls": [
+      {
+        "id": "oldDateColumns",
+        "rule": "c02PlanColumns",
+        "breaking": "layout:columnIds",
+        "expect": [
+          "plan-step-1",
+          "plan-step-2",
+          "plan-step-3",
+          "plan-step-4",
+          "plan-step-5",
+          "plan-step-6",
+          "stage-unmatched"
+        ],
+        "patched": [
+          "day-2026-10-27",
+          "day-2026-10-28",
+          "day-2026-10-29",
+          "day-2026-10-30",
+          "day-2026-10-31",
+          "day-undated"
+        ],
+        "clean": [
+          "plan-step-1",
+          "plan-step-2",
+          "plan-step-3",
+          "plan-step-4",
+          "plan-step-5",
+          "plan-step-6",
+          "stage-unmatched"
+        ],
+        "patchedVacuous": false,
+        "cleanMatches": true
+      },
+      {
+        "id": "fixedThreeTracks",
+        "rule": "c02TracksOf",
+        "breaking": "layout:trackNames",
+        "expect": [
+          "总体计划方",
+          "计划方",
+          "后端",
+          "前端",
+          "验收"
+        ],
+        "patched": [
+          "总体计划方",
+          "计划方",
+          "后端"
+        ],
+        "clean": [
+          "总体计划方",
+          "计划方",
+          "后端",
+          "前端",
+          "验收"
+        ],
+        "patchedVacuous": false,
+        "cleanMatches": true
+      },
+      {
+        "id": "noRevisionLines",
+        "rule": "c02RevisionLines",
+        "breaking": "layout:revisionLines",
+        "expect": [
+          "g1>g2"
+        ],
+        "patched": [],
+        "clean": [
+          "g1>g2"
+        ],
+        "patchedVacuous": false,
+        "cleanMatches": true
+      },
+      {
+        "id": "noDependencyLines",
+        "rule": "c02DependencyLines",
+        "breaking": "layout:dependencyLines",
+        "expect": [
+          "be2>qb1",
+          "fe1>qf1",
+          "g2>p1",
+          "p2>be1",
+          "p2>fe1"
+        ],
+        "patched": [],
+        "clean": [
+          "be2>qb1",
+          "fe1>qf1",
+          "g2>p1",
+          "p2>be1",
+          "p2>fe1"
+        ],
+        "patchedVacuous": false,
+        "cleanMatches": true
+      },
+      {
+        "id": "noContextNodes",
+        "rule": "c02ContextNodes",
+        "breaking": "scope:dayNodes",
+        "expect": 2,
+        "patched": 0,
+        "clean": 2,
+        "patchedVacuous": false,
+        "cleanMatches": true
+      }
+    ]
+  }
+}
