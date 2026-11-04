@@ -1,6 +1,6 @@
 export const ERROR_CODES = ["INVALID_INPUT", "LIMIT_EXCEEDED", "NOT_FOUND", "CONFLICT_VERSION", "CONFLICT_REQUEST",
   "PERMISSION_DENIED", "APPROVAL_REQUIRED", "SCOPE_DENIED", "SOURCE_UNAVAILABLE", "SOURCE_UNVERIFIED", "BINDING_REQUIRED",
-  "STALE_BINDING", "SERVICE_UNAVAILABLE", "STORAGE_UNAVAILABLE", "UNSUPPORTED_VERSION",
+  "STALE_BINDING", "SERVICE_UNAVAILABLE", "STORAGE_UNAVAILABLE", "UNSUPPORTED_VERSION", "ROOT_CONFLICT",
   "UNSUPPORTED_TYPE", "TOO_LARGE", "RESULT_UNKNOWN", "RESOURCE_LIMIT"] as const;
 
 export type ErrorCode = typeof ERROR_CODES[number];
@@ -27,6 +27,7 @@ export const ERROR_FACTS: Readonly<Record<ErrorCode, ErrorFacts>> = {
   SOURCE_UNVERIFIED: { message: "该来源尚未验证，不能当作已接通。", impact: "本次操作没有执行，来源登记保持未验证。", retryable: false, nextStep: "先按已批准流程完成会话核对，再建立绑定。" },
   BINDING_REQUIRED: { message: "缺少唯一的运行、任职、计划版本或阶段绑定。", impact: "事实没有被归入任何阶段，未改动其他任务。", retryable: true, nextStep: "补齐绑定所需对象后重新提交；不要把事件硬分配到当前所选阶段。" },
   STALE_BINDING: { message: "任职、运行或计划绑定已过期或已结束。", impact: "本次操作没有执行，旧历史保持不变。", retryable: false, nextStep: "为当前有效范围建立新的绑定。" },
+  ROOT_CONFLICT: { message: "该目录已被另一套 Codex 采集登记，同一个目录不能同时跑两套。", impact: "本次登记没有执行，既有登记与游标保持不变。", retryable: true, nextStep: "换一个未登记给另一套 Codex 的目录，或先移除旧登记再登记。" },
   SERVICE_UNAVAILABLE: { message: "本机业务进程当前不可用。", impact: "没有取得任何已确认结果。", retryable: true, nextStep: "先查询原请求编号的结果，再决定是否重试。" },
   STORAGE_UNAVAILABLE: { message: "保存不可用或写入未完成。", impact: "没有回复成功，已确认记录可能保持不变。", retryable: true, nextStep: "保留现场，用原请求编号查询结果后再重试；数据目录与数据库文件保持原样，需要时用最近的一致快照恢复，不要删除或重建。" },
   UNSUPPORTED_VERSION: { message: "调用方与后端的协议版本不一致。", impact: "本次操作没有执行。", retryable: false, nextStep: "使用与后端同一版本的界面重新发起。" },

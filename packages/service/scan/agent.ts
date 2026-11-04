@@ -7,13 +7,14 @@ import type { ItemOutcome, ScanCounts } from "../../collectors/adapters/store.js
 import { findTool } from "../../collectors/registry/tools.js";
 import { fail } from "../../contracts/common/result.js";
 import type { ServiceDatabase } from "../storage/database.js";
+import { toolAgentOf, type AgentKind } from "../agents/kinds.js";
 import { appendScanEntry, finishScanBatch, startScanBatch } from "./ledger.js";
 
 /** 一个智能体扫描批次的输入。 */
 export interface AgentScanInput {
   readonly projectId: string;
   readonly sourceId: string;
-  readonly agent: "qoder" | "codex" | "gemini";
+  readonly agent: AgentKind;
   readonly rootDir: string;
 }
 
@@ -34,7 +35,7 @@ function statusOf(counts: ScanCounts): "succeeded" | "partial" | "failed" {
 /** 执行扫描并记账；工具未登记或许可被拒时直接拒绝。 */
 export function recordAgentScan<T extends AgentRootScan>(database: ServiceDatabase,
   input: AgentScanInput, run: () => T): T & { readonly batchId: string } {
-  const tool = findTool(input.agent);
+  const tool = findTool(toolAgentOf(input.agent));
   if (tool === null) fail("INVALID_INPUT");
   if (tool.licenseStatus === "denied") fail("SCOPE_DENIED");
   const batchId = startScanBatch(database, input);
