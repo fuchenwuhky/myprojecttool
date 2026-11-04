@@ -67,13 +67,16 @@ export function prepareConfigRoot(scriptPath: string, baseDirectory: string): Co
   return { base, run };
 }
 
-/** 把当前运行写入指针文件；先写临时文件再改名，读方看到的要么是旧值要么是新值。 */
-export function writeCurrentRunPointer(base: string, run: string): void {
+/** 把当前运行写入指针文件；先写临时文件再改名，读方看到的要么是旧值要么是新值。
+ *  传入 fingerprint 时一并写入，读侧据此判断指针是否属于本实例；不传保持旧格式。 */
+export function writeCurrentRunPointer(base: string, run: string, fingerprint?: string): void {
   const name = basename(run);
   if (!runNamePattern.test(name)) throw new Error("CONFIG_POINTER_INVALID");
   const target = join(base, pointerFile);
   const temporary = `${target}.tmp`;
-  writeFileSync(temporary, JSON.stringify({ run: name, writtenAt: new Date().toISOString() }), { encoding: "utf8" });
+  const payload = fingerprint === undefined ? { run: name, writtenAt: new Date().toISOString() }
+    : { run: name, writtenAt: new Date().toISOString(), dataDirFingerprint: fingerprint };
+  writeFileSync(temporary, JSON.stringify(payload), { encoding: "utf8" });
   renameSync(temporary, target);
 }
 
@@ -105,10 +108,17 @@ export function currentRunPointerMtimeMs(base: string): number | null {
   }
 }
 
-/** 当前运行指针的状态：目标运行目录与指针文件修改时间；两者都可用才返回，否则 null。 */
+/** 当前运行指针的状态：目标运行目录、指针文件修改时间与数据目录指纹；前两者可用才返回，否则 null。 */
 export interface CurrentRunPointer {
   readonly run: string;
   readonly mtimeMs: number;
+  readonly dataDirFingerprint: string | null;
+}
+
+/** 解析指针里的数据目录指纹；旧指针没有该字段时按 null（无法证明是别人的）。 */
+function pointerFingerprint(parsed: { dataDirFingerprint?: unknown }): string | null {
+  return typeof parsed.dataDirFingerprint === "string" && parsed.dataDirFingerprint.length > 0
+    ? parsed.dataDirFingerprint : null;
 }
 
 /** 读取当前运行指针状态；缺失、损坏、目标不安全或时间不可读都返回 null，调用方据此暂停采集。 */
@@ -116,7 +126,14 @@ export function readCurrentRunPointerState(base: string): CurrentRunPointer | nu
   const run = readCurrentRunPointer(base);
   if (run === null) return null;
   const mtimeMs = currentRunPointerMtimeMs(base);
-  return mtimeMs === null ? null : { run, mtimeMs };
+  if (mtimeMs === null) return null;
+  let fingerprint: string | null = null;
+  try {
+    fingerprint = pointerFingerprint(JSON.parse(readFileSync(join(base, pointerFile), "utf8")) as { dataDirFingerprint?: unknown });
+  } catch {
+    return null;
+  }
+  return { run, mtimeMs, dataDirFingerprint: fingerprint };
 }
 
 /** 异步读取当前运行指针状态；供宿主内插件路径使用，等待期间不占用宿主线程。
@@ -132,7 +149,7 @@ export async function readCurrentRunPointerStateAsync(base: string): Promise<Cur
     const run = join(base, parsed.run);
     const runAttributes = await lstat(run);
     if (runAttributes.isSymbolicLink() || !runAttributes.isDirectory()) return null;
-    return { run, mtimeMs: attributes.mtimeMs };
+    return { run, mtimeMs: attributes.mtimeMs, dataDirFingerprint: null };
   } catch {
     return null;
   }

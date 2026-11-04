@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
 import { isRecord, validateEnvelope } from "../../contracts/common/protocol.js";
 import { failure, type OperationResult } from "../../contracts/common/result.js";
 import { prepareConfigRoot } from "../../collectors/windows/config-store.js";
@@ -13,7 +14,7 @@ import { writeStartupProbe } from "../storage/probe.js";
 import { dispatch, type ServiceDeps } from "./dispatch.js";
 import { restoreEnabledSources } from "../sources/source.js";
 import { recordChange } from "../audit/audit.js";
-import { startCollectorWatch } from "../collector/renewal.js";
+import { startCollectorWatch, anyProject } from "../collector/renewal.js";
 
 let deps: ServiceDeps | undefined;
 let ingress: Ingress | undefined;
@@ -32,15 +33,21 @@ function collectorHealthPath(): string | null {
   return join(local, "myprojecttool", "C01", "plugin-health.json");
 }
 
-/** 采集上下文建不起来时留一条可查原因；不写绝对路径、不写身份。 */
+/** 本实例数据目录指纹：写指针时带上，读侧据此拒绝别的实例的指针。 */
+function dataDirectoryFingerprint(directory: string): string {
+  return createHash("sha256").update(resolve(directory)).digest("hex").slice(0, 16);
+}
+
+/** 采集上下文建不起来时留一条可查原因；挂到任一可查项目，空库才留 null。 */
 function recordCollectorFailure(database: ServiceDatabase, reason: string): void {
-  recordChange(database, { projectId: null, entry: "service.startup", action: "collector.prepare",
+  recordChange(database, { projectId: anyProject(database), entry: "service.startup", action: "collector.prepare",
     objectType: "source", objectId: "", fromRevision: null, toRevision: null, result: "failed", reason });
 }
 
 /** 启动受限接收入口并建立本次运行的受保护配置根；失败关闭已启动的入口并只影响采集相关操作。
  *  先建配置根、再启动入口：撤销时需要用同一上下文写不可用配置，端口在监听成功后才回填。 */
-async function prepareCollector(database: ServiceDatabase, helperScript: string | undefined): Promise<CollectorContext | null> {
+async function prepareCollector(database: ServiceDatabase, helperScript: string | undefined,
+  fingerprint: string): Promise<CollectorContext | null> {
   const base = collectorConfigBase();
   if (!helperScript || base === null) {
     recordCollectorFailure(database, "COLLECTOR_CONTEXT_MISSING");
@@ -51,7 +58,7 @@ async function prepareCollector(database: ServiceDatabase, helperScript: string 
   try {
     const roots = prepareConfigRoot(helperScript, base);
     started = await startIngress(database, /** 撤销时读取本次运行的采集上下文。 */ () => current);
-    current = { ingressPort: started.port, helperScript, roots };
+    current = { ingressPort: started.port, helperScript, roots, fingerprint };
     setActiveCollector(current);
     ingress = started;
     return current;
@@ -76,7 +83,7 @@ async function start(): Promise<void> {
     if (!directory || !process.parentPort) throw new Error("RUNTIME_CONTEXT_INVALID");
     const database = openDatabase(directory);
     writeStartupProbe(database);
-    const collector = await prepareCollector(database, process.argv[3]);
+    const collector = await prepareCollector(database, process.argv[3], dataDirectoryFingerprint(directory));
     restoreEnabledSources(database, collector);
     deps = { database, collector, runtime: { servicePid: process.pid, nodeVersion: process.versions.node,
       electronVersion: process.versions.electron ?? "未取得" } };

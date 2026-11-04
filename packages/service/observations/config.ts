@@ -1,4 +1,4 @@
-import { readProtectedConfig, writeProtectedConfig, type ConfigRoots, type ProtectedConfig } from "../../collectors/windows/config-store.js";
+import { readProtectedConfig, writeCurrentRunPointer, writeProtectedConfig, type ConfigRoots, type ProtectedConfig } from "../../collectors/windows/config-store.js";
 import type { RunBindingRow, RunRow, SourceRow } from "../permissions/rows.js";
 import type { ServiceDatabase } from "../storage/database.js";
 
@@ -10,6 +10,8 @@ export interface CollectorContext {
   readonly ingressPort: number;
   readonly helperScript: string;
   readonly roots: ConfigRoots;
+  /** 本实例数据目录指纹；写入指针时带上，读侧据此拒绝别的实例的指针。 */
+  readonly fingerprint?: string;
 }
 
 /** 本次进程内已签发的来源身份与最近写入时刻；只在内存里保留，数据库仍只保存加盐核验表示。 */
@@ -73,6 +75,7 @@ export function writeSourceConfig(context: CollectorContext, database: ServiceDa
     confirmedSessions: confirmedSessions(database, source.id), bindingVersions: bindingVersionsOf(database, source.id),
     issuedAt: issuedAt.toISOString(), expiresAt: new Date(issuedAt.getTime() + CONFIG_VALIDITY_MS).toISOString() };
   writeProtectedConfig(context.helperScript, context.roots, config);
+  if (context.fingerprint !== undefined) writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
   issuedAtBySource.set(source.id, issuedAt.getTime());
   database.run("UPDATE source SET config_invalidated_at = NULL, config_invalidation_failed = 0 WHERE id = ?", [source.id]);
 }
@@ -86,6 +89,7 @@ export function disableSourceConfig(context: CollectorContext, database: Service
     port: context.ingressPort, allowedRoot: target.allowed_root, confirmedSessions: [],
     bindingVersions: bindingVersionsOf(database, target.id), issuedAt: now, expiresAt: now };
   writeProtectedConfig(context.helperScript, context.roots, config);
+  if (context.fingerprint !== undefined) writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
   rememberSecret(target.id, null);
   database.run("UPDATE source SET config_invalidated_at = ?, config_invalidation_failed = 0 WHERE id = ?",
     [now, target.id]);

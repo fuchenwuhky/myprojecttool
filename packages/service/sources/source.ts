@@ -5,6 +5,7 @@ import { optionalText, readLimit, requireBoolean, requireCount, requireText } fr
 import { CAPABILITY_STATES, initialSourceState, type CapabilityState, type Source, type SourceCapabilities,
   type SourceReadResult } from "../../contracts/identity/source.js";
 import { recordChange } from "../audit/audit.js";
+import { anyProject } from "../collector/renewal.js";
 import { discoveryOf, openDiscoveryWindow } from "../observations/discovery.js";
 import { rememberSecret } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
@@ -65,7 +66,7 @@ export function restoreEnabledSources(database: ServiceDatabase, collector: Coll
       reason: "CONFIG_WRITE_FAILED" });
   }
   if (collector === null) {
-    recordChange(database, { projectId: null, entry: "service.restore", action: "collector.unavailable",
+    recordChange(database, { projectId: anyProject(database), entry: "service.restore", action: "collector.unavailable",
       objectType: "source", objectId: "", fromRevision: null, toRevision: null, result: "failed",
       reason: "COLLECTOR_CONTEXT_MISSING" });
     return 0;
