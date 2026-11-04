@@ -1,4 +1,4 @@
-﻿import { join } from "node:path";
+import { join } from "node:path";
 import { isRecord, validateEnvelope } from "../../contracts/common/protocol.js";
 import { failure, type OperationResult } from "../../contracts/common/result.js";
 import { prepareConfigRoot } from "../../collectors/windows/config-store.js";
@@ -12,6 +12,8 @@ import { APPROVED_SCALE, runScaleMeasurement } from "../verification/scale.js";
 import { writeStartupProbe } from "../storage/probe.js";
 import { dispatch, type ServiceDeps } from "./dispatch.js";
 import { restoreEnabledSources } from "../sources/source.js";
+import { recordChange } from "../audit/audit.js";
+import { startCollectorWatch } from "../collector/renewal.js";
 
 let deps: ServiceDeps | undefined;
 let ingress: Ingress | undefined;
@@ -23,11 +25,27 @@ function collectorConfigBase(): string | null {
   return join(local, "myprojecttool", "C01", "collector-config");
 }
 
+/** 插件健康文件路径；与配置根同层，只读汇总，不改写。 */
+function collectorHealthPath(): string | null {
+  const local = process.env.LOCALAPPDATA;
+  if (!local) return null;
+  return join(local, "myprojecttool", "C01", "plugin-health.json");
+}
+
+/** 采集上下文建不起来时留一条可查原因；不写绝对路径、不写身份。 */
+function recordCollectorFailure(database: ServiceDatabase, reason: string): void {
+  recordChange(database, { projectId: null, entry: "service.startup", action: "collector.prepare",
+    objectType: "source", objectId: "", fromRevision: null, toRevision: null, result: "failed", reason });
+}
+
 /** 启动受限接收入口并建立本次运行的受保护配置根；失败关闭已启动的入口并只影响采集相关操作。
  *  先建配置根、再启动入口：撤销时需要用同一上下文写不可用配置，端口在监听成功后才回填。 */
 async function prepareCollector(database: ServiceDatabase, helperScript: string | undefined): Promise<CollectorContext | null> {
   const base = collectorConfigBase();
-  if (!helperScript || base === null) return null;
+  if (!helperScript || base === null) {
+    recordCollectorFailure(database, "COLLECTOR_CONTEXT_MISSING");
+    return null;
+  }
   let current: CollectorContext | null = null;
   let started: Ingress | undefined;
   try {
@@ -39,6 +57,7 @@ async function prepareCollector(database: ServiceDatabase, helperScript: string 
     return current;
   } catch {
     await started?.close();
+    recordCollectorFailure(database, "COLLECTOR_PREPARE_FAILED");
     return null;
   }
 }
@@ -61,6 +80,7 @@ async function start(): Promise<void> {
     restoreEnabledSources(database, collector);
     deps = { database, collector, runtime: { servicePid: process.pid, nodeVersion: process.versions.node,
       electronVersion: process.versions.electron ?? "未取得" } };
+    startCollectorWatch(database, collector, collectorHealthPath());
     process.parentPort.on("message", handleMessage);
     process.parentPort.postMessage({ kind: "ready", ingressPort: collector?.ingressPort ?? 0 });
     if (process.argv[4]) writeScaleReport(deps, directory, process.argv[4]);

@@ -3,7 +3,7 @@ import type { RunBindingRow, RunRow, SourceRow } from "../permissions/rows.js";
 import type { ServiceDatabase } from "../storage/database.js";
 
 /** 受保护配置的有效期；到期后插件按来源不可用处理，不延长也不匿名退化。 */
-const validityMs = 12 * 60 * 60 * 1000;
+export const CONFIG_VALIDITY_MS = 12 * 60 * 60 * 1000;
 
 /** 采集侧运行上下文：接收入口端口、固定助手与本次运行配置根；缺任一项时来源启停不可用。 */
 export interface CollectorContext {
@@ -12,13 +12,28 @@ export interface CollectorContext {
   readonly roots: ConfigRoots;
 }
 
-/** 本次进程内已签发的来源身份；只在内存里保留，数据库仍只保存加盐核验表示。 */
+/** 本次进程内已签发的来源身份与最近写入时刻；只在内存里保留，数据库仍只保存加盐核验表示。 */
 const issuedSecrets = new Map<string, string>();
+const issuedAtBySource = new Map<string, number>();
 
-/** 记住或清除某来源本次进程内签发的身份；停用时清除，避免停用后还能改写配置。 */
+/** 记住或清除某来源本次进程内签发的身份；停用时连同写入时刻一起清除。 */
 export function rememberSecret(sourceId: string, secret: string | null): void {
-  if (secret === null) issuedSecrets.delete(sourceId);
-  else issuedSecrets.set(sourceId, secret);
+  if (secret === null) {
+    issuedSecrets.delete(sourceId);
+    issuedAtBySource.delete(sourceId);
+  } else {
+    issuedSecrets.set(sourceId, secret);
+  }
+}
+
+/** 取本次进程内该来源的身份；没有返回 null，续期失败据此给出稳定原因。 */
+export function secretOf(sourceId: string): string | null {
+  return issuedSecrets.get(sourceId) ?? null;
+}
+
+/** 取本次进程内该来源配置的最近写入时刻（毫秒）；没有写入记录返回 null。 */
+export function lastIssuedAt(sourceId: string): number | null {
+  return issuedAtBySource.get(sourceId) ?? null;
 }
 
 /** 绑定变化后按已签发身份重写受保护配置；没有身份时不改写，避免写出不可用配置。 */
@@ -26,7 +41,7 @@ export function refreshSourceConfig(context: CollectorContext, database: Service
   const secret = issuedSecrets.get(sourceId);
   const source = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
   if (secret === undefined || source === undefined) return;
-  writeSourceConfig(context, database, source, secret);
+  writeSourceConfig(context, database, source, { secret });
 }
 
 /** 读取某来源已确认的会话编号，按登记顺序返回；用于写入受保护配置。 */
@@ -50,13 +65,15 @@ function bindingVersionsOf(database: ServiceDatabase, sourceId: string): Record<
 
 /** 写入受保护配置：端口、来源、有效期、目录许可、已确认会话、绑定版本与加密身份。
  *  写成功后清除“配置已失效／待补做”状态，表示当前配置有效。 */
-export function writeSourceConfig(context: CollectorContext, database: ServiceDatabase, source: SourceRow, secret: string): void {
-  const issuedAt = new Date();
-  const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: secret,
+export function writeSourceConfig(context: CollectorContext, database: ServiceDatabase, source: SourceRow,
+  input: { readonly secret: string; readonly issuedAt?: Date }): void {
+  const issuedAt = input.issuedAt ?? new Date();
+  const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: input.secret,
     port: context.ingressPort, allowedRoot: source.allowed_root,
     confirmedSessions: confirmedSessions(database, source.id), bindingVersions: bindingVersionsOf(database, source.id),
-    issuedAt: issuedAt.toISOString(), expiresAt: new Date(issuedAt.getTime() + validityMs).toISOString() };
+    issuedAt: issuedAt.toISOString(), expiresAt: new Date(issuedAt.getTime() + CONFIG_VALIDITY_MS).toISOString() };
   writeProtectedConfig(context.helperScript, context.roots, config);
+  issuedAtBySource.set(source.id, issuedAt.getTime());
   database.run("UPDATE source SET config_invalidated_at = NULL, config_invalidation_failed = 0 WHERE id = ?", [source.id]);
 }
 
@@ -69,6 +86,7 @@ export function disableSourceConfig(context: CollectorContext, database: Service
     port: context.ingressPort, allowedRoot: target.allowed_root, confirmedSessions: [],
     bindingVersions: bindingVersionsOf(database, target.id), issuedAt: now, expiresAt: now };
   writeProtectedConfig(context.helperScript, context.roots, config);
+  rememberSecret(target.id, null);
   database.run("UPDATE source SET config_invalidated_at = ?, config_invalidation_failed = 0 WHERE id = ?",
     [now, target.id]);
 }
