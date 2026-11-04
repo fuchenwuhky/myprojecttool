@@ -4,20 +4,20 @@
 
 | 目录 | 内容 | 当前入口 |
 |---|---|---|
-| collaboration | 角色、授权、流程、签名、证据与可复用表单 | [GOV v1.8](collaboration/GOV-0001-协作约定-v1.8.md) |
+| collaboration | 角色、授权、流程、签名、证据与可复用表单 | [GOV v1.9](collaboration/GOV-0001-协作约定-v1.9.md) |
 | decisions | 用户决定、对象、范围和历史 | [决定目录](decisions/README.md) |
 | initialization | 本地与远端环境事实、凭证引用 | [初始化记录](initialization/INI-0001-项目初始化记录-v1.0.md) |
 | product | 定位、业务需求与验收标准 | [POS v0.4](product/POS-0001-产品定位-v0.4.md)、[BRD v0.5](product/BRD-0001-业务需求-v0.5.md) |
 | plans | 既有总体计划与分期衔接 | [总体计划入口](plans/README.md) |
 | research | 开源基底、接入方式、风格与素材来源 | [调研目录](research/README.md) |
 | revisions | 文档检查和修订记录 | [修订目录](revisions/README.md) |
-| work-items | 周期计划、交接、交付、验收与返工 | [C02](work-items/2026/C02/README.md)、[C01 交接](work-items/2026/C01/handoff/README.md) |
+| work-items | 周期计划、交接、交付、验收与返工 | [NOW-0001](collaboration/NOW-0001-当前一件.md)、[C03](work-items/2026/C03/README.md)、[C02](work-items/2026/C02/README.md)、[C01 交接](work-items/2026/C01/handoff/README.md) |
 | [文档总台账](IDX-0001-文档总台账-v1.0.md) | 二十类文档的版本、当前有效、批准依据与缺口 | 八轮编目完成，二十类全覆盖 |
 
 ## 有效版本与批准边界
 
-- POS v0.4、BRD v0.5 记录本轮用户回答。当前协作约定是 [GOV v1.8](collaboration/GOV-0001-协作约定-v1.8.md)，v1.7 原文保留。BRD v0.5 显式继承 v0.4 的原需求与验收编号，新增要求和当前优先级以 v0.5 为准。
-- GOV 链上有断档：`-v1.4.md` 文件正文是 v1.6，v1.5 曾无文件。v1.4 与 v1.5 原文已于 2026-10-26 分别从 `7425a86`、`cac02c5` 取回[v1.4 补档](collaboration/GOV-0001-协作约定-v1.4原文-v1.4.md)、[v1.5 补档](collaboration/GOV-0001-协作约定-v1.5原文-v1.5.md)，逐字节一致。v1.7 与 v1.8 **并行有效**：v1.8 只加第 17 节，不是全量替换。各版批准依据见[文档总台账](IDX-0001-文档总台账-v1.0.md)。
+- POS v0.4、BRD v0.5 记录本轮用户回答。当前协作约定是 [GOV v1.9](collaboration/GOV-0001-协作约定-v1.9.md)，须连同 v1.8 第 17 节和 v1.7 全文。BRD v0.5 显式继承 v0.4 的原需求与验收编号，新增要求和当前优先级以 v0.5 为准。
+- GOV 链上有断档：`-v1.4.md` 文件正文是 v1.6，v1.5 曾无文件。v1.4 与 v1.5 原文已于 2026-10-26 分别从 `7425a86`、`cac02c5` 取回[v1.4 补档](collaboration/GOV-0001-协作约定-v1.4原文-v1.4.md)、[v1.5 补档](collaboration/GOV-0001-协作约定-v1.5原文-v1.5.md)，逐字节一致。v1.7、v1.8、v1.9 **并行有效**：v1.8 只加第 17 节，v1.9 只加第 19 节，都不是全量替换。衔接施工另读 [GOV-0005 v0.1](collaboration/GOV-0005-前后端衔接施工通用规则-v0.1.md)。各版批准依据见[文档总台账](IDX-0001-文档总台账-v1.0.md)。
 - 当前任职：本会话Qoder计划方（模型未取得可核验标识）、反重力前端、dsh后端；后端声明模型deepseek-flash但未独立核验，前端按实际登记，不从历史型号推定。开工与交付签名分开保存，施工自验不能代替独立验收。
 - 原总体计划和C02开工批准事实保留；[修订计划包](work-items/2026/C02/plan/README.md)已由[DEC-20261024-002](decisions/DEC-20261024-002-C02修订计划第一次批准与分工确认-v1.0.md)获第一次批准。[固定施工材料](work-items/2026/C02/route/README.md)RMP-20261024-001核心整改v0.1、BE CHK v0.4、UI CHK v0.1已获[DEC-20261024-003](decisions/DEC-20261024-003-C02核心整改开工批准-v1.0.md)第二次批准，七份批准快照字节保持。首阶段签发时的“无回执/无新ACC/无产品测试”仅为此前状态；原STA-001已有COD534回执及COD535/EVD003交付。
 - 当前[后端R0独立复核](work-items/2026/C02/acceptance/ACC-20261024-001-C02-BE-R0独立复核-v1.0.md)不通过（固定b104ea1、本地=远端且干净），R1不准入；按GOV v1.7由dsh执行[原范围返工](work-items/2026/C02/rework/RWK-20261024-001-C02-BE-R0原范围返工-v1.0.md)，不是用户新批准。[STA-004](work-items/2026/C02/handoff/STA-20261024-004-C02-BE-R0返工交接-v1.0.md)仅签发供人工转交，未发送/签收/收到返工开工回执。
