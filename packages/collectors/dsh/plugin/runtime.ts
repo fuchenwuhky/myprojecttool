@@ -1,11 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { readCurrentRunPointerStateAsync, type CurrentRunPointer,
-  type ProtectedConfig } from "../../windows/config-store.js";
+import { readCurrentRunPointerStateAsync, readSourceRunPointerStateAsync, type CurrentRunPointer, type ProtectedConfig } from "../../windows/config-store.js";
 import { loadCurrentConfig, type ConfigLoadResult, type ConfigScanLimits } from "../config/read.js";
 import { clearRetry, scheduleRetryAt } from "./retry.js";
-
-/** 运行时预算。间隔类（成功缓存、退避、诊断限频）按**单调时钟**衡量；
+/** /** 运行时预算。间隔类（成功缓存、退避、诊断限频）按**单调时钟**衡量；
  *  配置自身的绝对到期时间仍按墙上时钟核验，二者不混用。 */
 export interface RuntimeLimits {
   readonly successTtlMs: number;
@@ -34,6 +32,8 @@ export interface PluginRuntime {
   readonly limits: RuntimeLimits;
   readonly helperScript: string;
   readonly configRef: string;
+  /** 激活时带的来源编号；有了它就读该来源自己的配置槽位。测试与旧装可缺省。 */
+  sourceId: string | null;
   /** 单调时钟（毫秒）；默认 performance.now，测试可注入以验证时钟调整行为。 */
   readonly clock: () => number;
   snapshot: ProtectedConfig | null;
@@ -99,7 +99,7 @@ export function healthFilePath(): string {
 /** 建立运行时状态；初始快照为空，首次事件只触发后台刷新而不阻塞。 */
 export function createRuntime(helperScript: string, configRef: string, limits: RuntimeLimits,
   clock: () => number = /** 默认使用单调时钟，不受系统时间调整影响。 */ () => performance.now()): PluginRuntime {
-  return { limits, helperScript, configRef, clock, snapshot: null, snapshotRun: null, snapshotPointerMtimeMs: null,
+  return { limits, helperScript, configRef, sourceId: null, clock, snapshot: null, snapshotRun: null, snapshotPointerMtimeMs: null,
     snapshotAt: 0, generation: 0, refreshing: null, controller: null, attempts: 0, failures: 0,
     consecutiveFailures: 0, nextAttemptAt: 0, retryTimer: null, lastAttemptStartedAt: 0, lastAttemptPointerKey: null,
     lastSuccessAt: null, lastError: null,
@@ -169,6 +169,10 @@ async function readPointer(runtime: PluginRuntime): Promise<CurrentRunPointer | 
   runtime.pointerReadsInFlight += 1;
   try {
     if (runtime.readGate !== null) await runtime.readGate();
+    if (runtime.sourceId !== null) {
+      const slot = await readSourceRunPointerStateAsync(runtime.configRef, runtime.sourceId);
+      if (slot !== null) return slot;
+    }
     return await readCurrentRunPointerStateAsync(runtime.configRef);
   } finally {
     runtime.pointerReadsInFlight -= 1;
@@ -312,7 +316,8 @@ async function readWithHelper(runtime: PluginRuntime, generation: number, deadli
     noteIo(runtime);
     runtime.helpersInFlight += 1;
     runtime.helperTask = loadCurrentConfig(runtime.helperScript, runtime.configRef, new Date(),
-      { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]), deadlineMs })
+      { limits: runtime.limits.scan, signal: AbortSignal.any([controller.signal, runtime.lifecycle.signal]), deadlineMs,
+        ...(runtime.sourceId === null ? {} : { sourceId: runtime.sourceId }) })
       .finally(/** 助手任务真正结束后释放槽位与在途计数。 */ () => {
         runtime.helpersInFlight -= 1;
         runtime.helperTask = null;
@@ -443,8 +448,7 @@ export function disposeRuntime(runtime: PluginRuntime): void {
   runtime.snapshotPointerMtimeMs = null;
   runtime.healthDirty = false;
 }
-
-/** 一次受截止点约束的等待结果：expired 表示到点已结束调用者等待。 */
+/** 一次/** 一次受截止点约束的等待结果：expired 表示到点已结束调用者等待。 */
 type DeadlineWait<T> = { readonly expired: true } | { readonly expired: false; readonly value: T };
 
 /** 在整轮截止点前等待给定任务；到点即返回 expired，调用方据此结算并停止后续步骤。

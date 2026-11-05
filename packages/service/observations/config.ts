@@ -1,4 +1,5 @@
-import { readProtectedConfig, writeCurrentRunPointer, writeProtectedConfig, type ConfigRoots, type ProtectedConfig } from "../../collectors/windows/config-store.js";
+import { readProtectedConfig, prepareConfigRoot, writeCurrentRunPointer, writeProtectedConfig, type ConfigRoots, type ProtectedConfig } from "../../collectors/windows/config-store.js";
+import { join } from "node:path";
 import type { RunBindingRow, RunRow, SourceRow } from "../permissions/rows.js";
 import type { ServiceDatabase } from "../storage/database.js";
 
@@ -65,17 +66,50 @@ function bindingVersionsOf(database: ServiceDatabase, sourceId: string): Record<
   return versions;
 }
 
-/** 写入受保护配置：端口、来源、有效期、目录许可、已确认会话、绑定版本与加密身份。
+/** 每个来源自己的配置槽位根；同一进程内按来源缓存，避免每次续期都新建运行目录。 */
+const slotRootsBySource = new Map<string, ConfigRoots>();
+
+/** 取（或首次建立）某来源的槽位根；槽位目录归属标记与旧运行目录同一套规则。 */
+function slotRootsOf(context: CollectorContext, sourceId: string): ConfigRoots {
+  const key = `${context.roots.base}\u0000${sourceId}`;
+  const cached = slotRootsBySource.get(key);
+  if (cached !== undefined) return cached;
+  const roots = prepareConfigRoot(context.helperScript, join(context.roots.base, "slots", sourceId));
+  slotRootsBySource.set(key, roots);
+  return roots;
+}
+
+/** 主来源编号：首个启用来源；只有它继续写旧单槽位，保证盘上 0.2.8 仍能读到一份可用配置。 */
+function primarySourceId(database: ServiceDatabase): string | null {
+  const row = database.get<{ id: string }>("SELECT id FROM source WHERE enabled = 1 ORDER BY created_at LIMIT 1");
+  return row?.id ?? null;
+}
+
+/** 配置对象：同一份内容写进来源槽位；主来源再额外写一份到旧运行目录。 */
+function configFor(context: CollectorContext, database: ServiceDatabase, source: SourceRow,
+  input: { readonly secret: string; readonly issuedAt: Date }): ProtectedConfig {
+  return { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: input.secret,
+    port: context.ingressPort, allowedRoot: source.allowed_root,
+    confirmedSessions: confirmedSessions(database, source.id), bindingVersions: bindingVersionsOf(database, source.id),
+    issuedAt: input.issuedAt.toISOString(),
+    expiresAt: new Date(input.issuedAt.getTime() + CONFIG_VALIDITY_MS).toISOString(),
+    ...(context.fingerprint === undefined ? {} : { dataDirFingerprint: context.fingerprint }) };
+}
+
+/** 写入受保护配置：先写该来源自己的槽位与槽位指针；仅主来源同时写旧单槽位，其余来源不抢旧指针。
  *  写成功后清除“配置已失效／待补做”状态，表示当前配置有效。 */
 export function writeSourceConfig(context: CollectorContext, database: ServiceDatabase, source: SourceRow,
   input: { readonly secret: string; readonly issuedAt?: Date }): void {
   const issuedAt = input.issuedAt ?? new Date();
-  const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: source.id, sourceIdentity: input.secret,
-    port: context.ingressPort, allowedRoot: source.allowed_root,
-    confirmedSessions: confirmedSessions(database, source.id), bindingVersions: bindingVersionsOf(database, source.id),
-    issuedAt: issuedAt.toISOString(), expiresAt: new Date(issuedAt.getTime() + CONFIG_VALIDITY_MS).toISOString() };
-  writeProtectedConfig(context.helperScript, context.roots, config);
-  if (context.fingerprint !== undefined) writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
+  const config = configFor(context, database, source, { secret: input.secret, issuedAt });
+  const slotRoots = slotRootsOf(context, source.id);
+  // 先写旧单槽位（主来源）：锁文件等写失败必须在这里就抛出，保持 V03／V04／V06 既有语义。
+  if (primarySourceId(database) === source.id) {
+    writeProtectedConfig(context.helperScript, context.roots, config);
+    writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
+  }
+  writeProtectedConfig(context.helperScript, slotRoots, config, { writePointer: false });
+  writeCurrentRunPointer(context.roots.base, slotRoots.run, context.fingerprint, source.id);
   issuedAtBySource.set(source.id, issuedAt.getTime());
   database.run("UPDATE source SET config_invalidated_at = NULL, config_invalidation_failed = 0 WHERE id = ?", [source.id]);
 }
@@ -85,11 +119,19 @@ export function writeSourceConfig(context: CollectorContext, database: ServiceDa
 export function disableSourceConfig(context: CollectorContext, database: ServiceDatabase,
   target: { readonly id: string; readonly allowed_root: string | null }): void {
   const now = new Date().toISOString();
+  const source = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [target.id]);
   const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: target.id, sourceIdentity: "",
     port: context.ingressPort, allowedRoot: target.allowed_root, confirmedSessions: [],
-    bindingVersions: bindingVersionsOf(database, target.id), issuedAt: now, expiresAt: now };
+    bindingVersions: bindingVersionsOf(database, target.id), issuedAt: now, expiresAt: now,
+    ...(context.fingerprint === undefined ? {} : { dataDirFingerprint: context.fingerprint }) };
+  // 旧单槽位照旧必写：锁文件等写失败必须在这里抛出，保持 V03／V04／V06 既有语义。
   writeProtectedConfig(context.helperScript, context.roots, config);
-  if (context.fingerprint !== undefined) writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
+  writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
+  if (source !== undefined) {
+    const slotRoots = slotRootsOf(context, target.id);
+    writeProtectedConfig(context.helperScript, slotRoots, config, { writePointer: false });
+    writeCurrentRunPointer(context.roots.base, slotRoots.run, context.fingerprint, target.id);
+  }
   rememberSecret(target.id, null);
   database.run("UPDATE source SET config_invalidated_at = ?, config_invalidation_failed = 0 WHERE id = ?",
     [now, target.id]);

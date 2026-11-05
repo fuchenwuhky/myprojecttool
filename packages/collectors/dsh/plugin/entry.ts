@@ -241,6 +241,12 @@ export interface ApplyOptions {
   readonly helperScript?: string;
 }
 
+/** 激活配置里的来源编号：只接受有界文本，缺省或类型不符返回 null（旧装仍读旧单槽位）。 */
+function pluginSourceId(config: CollectorPluginConfig | undefined): string | null {
+  const value = config?.sourceId;
+  return typeof value === "string" && value.length > 0 && value.length <= 100 ? value : null;
+}
+
 /**
  * 安装采集插件：订阅会话创建与事件，只用内存快照校验并交给有界队列异步发送。
  * 返回运行时句柄供隔离测试与受控复验读取刷新计数与快照状态；宿主忽略该返回值。
@@ -249,6 +255,7 @@ export function apply(ctx: PluginContext, config: CollectorPluginConfig, options
   const helperScript = options?.helperScript ?? join(dirname(fileURLToPath(import.meta.url)), "protect.ps1");
   const configRef = typeof config?.configRef === "string" ? config.configRef : "";
   const runtime = createRuntime(helperScript, configRef, options?.limits ?? runtimeLimits);
+  runtime.sourceId = pluginSourceId(config);
   noteHealth(runtime, { activated: true, name, inject, configRefLength: configRef.length });
   void stat(helperScript).then(/** 助手存在性异步记录；失败按不存在处理，不影响采集。 */ () => {
     noteHealth(runtime, { helperExists: true });
