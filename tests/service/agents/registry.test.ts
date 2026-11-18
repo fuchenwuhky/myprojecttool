@@ -7,11 +7,12 @@ import { findTool, TOOL_REGISTRY } from "../../../packages/collectors/registry/t
 import { newestSessionDir, newestSessionDirs } from "../../../packages/service/agents/autoconnect.js";
 import { call, closeHarness, expectSuccess, openHarness, prepareProject } from "../harness.js";
 
-test("四个已声明工具各自登记格式与许可，未实证能力保持未验证", /** 验证 R1-01 的工具登记口径。 */ () => {
+test("已声明工具各自登记格式与许可，未实证能力保持未验证", /** 验证工具登记口径（含 Cursor／Claude／Copilot 三家）。 */ () => {
   const agents = TOOL_REGISTRY.map(/** 取工具类型。 */ (tool) => tool.agent);
-  assert.deepEqual(agents, ["qoder", "codex", "gemini", "dsh"]);
+  assert.deepEqual(agents, ["qoder", "codex", "gemini", "cursor", "claude", "copilot", "dsh"]);
   const formats = TOOL_REGISTRY.map(/** 取日志格式。 */ (tool) => tool.format);
   assert.deepEqual(formats, ["qoder-session-jsonl-v1", "codex-rollout-jsonl-v1", "antigravity-brain-json-v1",
+    "cursor-agent-transcript-jsonl-v1", "claude-code-transcript-jsonl-v1", "copilot-chat-jsonl-v1",
     "c01-plugin-observation-v1"]);
   for (const tool of TOOL_REGISTRY) {
     assert.ok(tool.license.length > 0);

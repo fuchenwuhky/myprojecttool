@@ -54,7 +54,7 @@ import { scanQoderRoot } from "../../collectors/adapters/qoder/scan.js";
 import { scanCodexRoot } from "../../collectors/adapters/codex/scan.js";
 import { scanGeminiRoot } from "../../collectors/adapters/gemini/scan.js";
 import { readAgentRoots } from "../agents/autoscan.js";
-import { removeAgentRoot, upsertAgentRoot } from "../agents/roots.js";
+import { AGENT_KINDS, codexRootConflict, removeAgentRoot, upsertAgentRoot, type AgentKind } from "../agents/roots.js";
 import { autoConnectAgents } from "../agents/autoconnect.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -157,7 +157,6 @@ function chooseDirectory(deps: ServiceDeps, request: RequestEnvelope, context: T
   const grant = registerDirectoryGrant(deps.database, purpose, context.nativeDirectoryChoice, context.entry);
   return { objectId: grant.id, revision: null, data: { cancelled: false, grant } };
 }
-
 /** 按项目 id 取根路径并扫描；项目不存在按未找到拒绝。 */
 function projectScan(deps: ServiceDeps, request: RequestEnvelope): unknown {
   const projectId = requireText(request.params.projectId, 64);
@@ -174,7 +173,6 @@ function projectRootOf(deps: ServiceDeps, projectId: string): string {
   if (item === undefined) fail("NOT_FOUND");
   return item.rootPath;
 }
-
 const handlers: Readonly<Record<Method, Handler>> = {
   "system.getStatus": getStatus,
   "system.capabilities": /** 当前入口的可信能力清单；页面只据此决定入口可见性，不写任何记录。 */ (deps, request, context) =>
@@ -198,11 +196,13 @@ const handlers: Readonly<Record<Method, Handler>> = {
     const projectId = requireText(request.params.projectId, 64);
     const sourceId = requireText(request.params.sourceId, 64);
     const agent = requireText(request.params.agent, 16);
+    if (!(AGENT_KINDS as readonly string[]).includes(agent)) fail("INVALID_INPUT");
     const rootDir = requireText(request.params.rootDir, 512);
     const source = deps.database.get<{ project_id: string }>("SELECT project_id FROM source WHERE id = ?", [sourceId]);
     if (!source || source.project_id !== projectId) fail("SCOPE_DENIED");
-    const roots = upsertAgentRoot(deps.dataDirectory, { sourceId, agent: agent as "qoder" | "codex" | "gemini", rootDir });
-    if (roots === null) fail("INVALID_INPUT");
+    const root = { sourceId, agent: agent as AgentKind, rootDir };
+    const roots = upsertAgentRoot(deps.dataDirectory, root);
+    if (roots === null) fail(codexRootConflict(deps.dataDirectory, root) ? "ROOT_CONFLICT" : "INVALID_INPUT");
     return { objectId: sourceId, revision: null, data: { roots } };
   }, "source"),
   "agent.removeRoot": write(/** 移除采集根目录登记。 */ (deps, request) => {

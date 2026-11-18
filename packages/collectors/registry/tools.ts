@@ -24,7 +24,7 @@ export interface ToolDefinition {
   readonly capabilities: ToolCapabilities;
 }
 
-export const TOOL_AGENTS = ["qoder", "codex", "gemini", "dsh"] as const;
+export const TOOL_AGENTS = ["qoder", "codex", "gemini", "cursor", "claude", "copilot", "dsh"] as const;
 export type ToolAgent = typeof TOOL_AGENTS[number];
 
 const UNVERIFIED: ToolCapabilities = { eventIdentity: "unverified", stageRecognition: "unverified",
@@ -37,6 +37,12 @@ export const TOOL_REGISTRY: readonly ToolDefinition[] = [
     license: "未取得许可文本（只读本机日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
   { agent: "gemini", displayName: "Gemini / Antigravity", format: "antigravity-brain-json-v1",
     license: "未取得许可文本（只读本机消息文件，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
+  { agent: "cursor", displayName: "Cursor", format: "cursor-agent-transcript-jsonl-v1",
+    license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
+  { agent: "claude", displayName: "Claude Code", format: "claude-code-transcript-jsonl-v1",
+    license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
+  { agent: "copilot", displayName: "Copilot", format: "copilot-chat-jsonl-v1",
+    license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
   { agent: "dsh", displayName: "DeepSeek Harness（本项目插件）", format: "c01-plugin-observation-v1",
     license: "本项目自有", licenseStatus: "declared", capabilities: UNVERIFIED }
 ];
@@ -46,12 +52,21 @@ export function findTool(agent: string): ToolDefinition | null {
   return TOOL_REGISTRY.find(/** 严格按类型匹配。 */ (tool) => tool.agent === agent) ?? null;
 }
 
+/** 工具名别名表：来源登记的文本里出现任一关键词，就认到对应登记项。 */
+const NAME_ALIASES: readonly (readonly [readonly string[], ToolAgent])[] = [
+  [["qoder"], "qoder"],
+  [["codex"], "codex"],
+  [["gemini", "antigravity", "反重力"], "gemini"],
+  [["cursor"], "cursor"],
+  [["claude"], "claude"],
+  [["copilot"], "copilot"],
+  [["deepseek", "dsh", "harness"], "dsh"]
+];
+
 /** 按来源登记的工具名称推断登记项；只做名称别名匹配，不据此宣称能力已验证。 */
 export function findToolByToolName(toolName: string): ToolDefinition | null {
   const name = toolName.toLowerCase();
-  if (name.includes("qoder")) return findTool("qoder");
-  if (name.includes("codex")) return findTool("codex");
-  if (name.includes("gemini") || name.includes("antigravity")) return findTool("gemini");
-  if (name.includes("deepseek") || name.includes("dsh") || name.includes("harness")) return findTool("dsh");
-  return null;
+  const hit = NAME_ALIASES.find(/** 任一关键词命中即算。 */ ([keys]) =>
+    keys.some(/** 子串匹配，大小写不敏感。 */ (key) => name.includes(key)));
+  return hit === undefined ? null : findTool(hit[1]);
 }
