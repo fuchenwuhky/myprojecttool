@@ -8,6 +8,37 @@ import type { Source } from "../../../packages/contracts/identity/source.js";
 import type { ServiceDeps } from "../../../packages/service/runtime/dispatch.js";
 import { readAgentRoots, runAgentAutoScan } from "../../../packages/service/agents/autoscan.js";
 import { addAgentRoots, codexRootConflict, upsertAgentRoot } from "../../../packages/service/agents/roots.js";
+import { toolAgentOf } from "../../../packages/service/agents/kinds.js";
+
+/** transcripts 形态的一行事件。 */
+function copilotRow(type: string, data: Record<string, unknown>, timestamp: string): string {
+  return JSON.stringify({ type, data, id: "e1", timestamp, parentId: null });
+}
+
+/** 一份 Copilot transcripts 样本：一问一答，另带不应入库的会话行。 */
+function copilotRows(): readonly string[] {
+  return [
+    copilotRow("session.start", { sessionId: "sess-copilot", startTime: "2026-11-18T10:00:00.000Z" },
+      "2026-11-18T10:00:00.000Z"),
+    copilotRow("user.message", { content: "自动链-Copilot 用户句" }, "2026-11-18T10:01:00.000Z"),
+    copilotRow("assistant.message", { messageId: "m1", content: "自动链-Copilot 助手句" }, "2026-11-18T10:02:00.000Z")
+  ];
+}
+
+/** 写一份 Copilot 会话目录并返回其根。 */
+function writeCopilotSession(root: string): string {
+  const dir = join(root, "copilot");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "sess-copilot.jsonl"), `${copilotRows().join("\n")}\n`, "utf8");
+  return dir;
+}
+
+/** 某来源最近一批扫描的重复计数。 */
+function lastDuplicatesOf(deps: ServiceDeps, sourceId: string): number {
+  const row = deps.database.get<{ duplicates: number }>(
+    "SELECT duplicates FROM scan_batch WHERE source_id = ? ORDER BY started_at DESC, id DESC LIMIT 1", [sourceId]);
+  return row?.duplicates ?? 0;
+}
 
 /** 一行 Cursor 可见发言。 */
 function cursorLine(text: string): string {
@@ -215,6 +246,63 @@ test("旧三条路由保持原样：qoder 与旧 codex 仍走旧适配器", /** 
     assert.equal(result.failed.length, 0);
     assert.equal(existsSync(join(harness.dataDirectory, "qoder-offsets", qoder)), true);
     assert.equal(existsSync(join(harness.dataDirectory, "codex-offsets", codex)), true);
+  } finally {
+    closeHarness(harness);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Copilot 接入自动链：首跑入库、二跑去重、偏移独立、停用与坏根隔离", /** 验证 copilot 分派、去重与隔离。 */ () => {
+  const harness = openHarness();
+  const root = mkdtempSync(join(tmpdir(), "c03-autoscan-copilot-"));
+  try {
+    const { projectId } = prepareProject(harness.deps, harness.workspace);
+    const enabled = registerSource(harness.deps, projectId, "Copilot");
+    const off = registerSource(harness.deps, projectId, "Copilot");
+    const bad = registerSource(harness.deps, projectId, "Copilot");
+    const revision = harness.deps.database.get<{ revision: number }>("SELECT revision FROM source WHERE id = ?", [off])?.revision ?? 1;
+    expectSuccess<Source>(call(harness.deps, "source.setEnabled", { projectId, sourceId: off, enabled: false },
+      { expectedRevision: revision }));
+    assert.equal(toolAgentOf("copilot"), "copilot");
+    writeRoots(harness.dataDirectory, [
+      { sourceId: enabled, agent: "copilot", rootDir: writeCopilotSession(root) },
+      { sourceId: off, agent: "copilot", rootDir: writeCopilotSession(join(root, "off")) },
+      { sourceId: bad, agent: "copilot", rootDir: join(root, "missing-root") }
+    ]);
+    const first = runAgentAutoScan(harness.deps.database, harness.dataDirectory);
+    assert.equal(first.roots, 3);
+    assert.equal(first.stored, 2);
+    assert.deepEqual(first.failed, [bad]);
+    assert.equal(countOf(harness.deps, enabled), 2);
+    assert.equal(countOf(harness.deps, off), 0);
+    assert.equal(countOf(harness.deps, bad), 0);
+    assert.equal(existsSync(join(harness.dataDirectory, "copilot-offsets", enabled)), true);
+    assert.equal(existsSync(join(harness.dataDirectory, "cursor-offsets", enabled)), false);
+    const second = runAgentAutoScan(harness.deps.database, harness.dataDirectory);
+    assert.equal(second.stored, 0);
+    assert.equal(countOf(harness.deps, enabled), 2);
+    rmSync(join(harness.dataDirectory, "copilot-offsets", enabled), { recursive: true, force: true });
+    const third = runAgentAutoScan(harness.deps.database, harness.dataDirectory);
+    assert.equal(third.stored, 0);
+    assert.equal(lastDuplicatesOf(harness.deps, enabled), 2);
+    assert.equal(countOf(harness.deps, enabled), 2);
+  } finally {
+    closeHarness(harness);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("agent.setRoot 接受 copilot 并落盘，未知 kind 仍失败", /** 验证分派白名单放行 copilot。 */ () => {
+  const harness = openHarness();
+  const root = mkdtempSync(join(tmpdir(), "c03-autoscan-copilot-root-"));
+  try {
+    const { projectId } = prepareProject(harness.deps, harness.workspace);
+    const sourceId = registerSource(harness.deps, projectId, "Copilot");
+    expectSuccess(call(harness.deps, "agent.setRoot", { projectId, sourceId, agent: "copilot", rootDir: root }));
+    assert.equal(readFileSync(join(harness.dataDirectory, "agent-roots.json"), "utf8").includes('"copilot"'), true);
+    const unknown = call(harness.deps, "agent.setRoot", { projectId, sourceId, agent: "unknown", rootDir: root });
+    assert.equal(unknown.ok, false);
+    assert.equal(unknown.ok === false ? unknown.error : "", "INVALID_INPUT");
   } finally {
     closeHarness(harness);
     rmSync(root, { recursive: true, force: true });

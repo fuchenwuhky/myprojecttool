@@ -14,6 +14,7 @@ import { scanCursorRoot } from "../../collectors/cursor/scan.js";
 import { scanClaudeRoot } from "../../collectors/claude/scan.js";
 import { scanAntigravityRoot } from "../../collectors/antigravity/scan.js";
 import { scanCodexSessions } from "../../collectors/codex/scan.js";
+import { scanCopilotRoot } from "../../collectors/copilot/scan.js";
 import type { ItemOutcome, ScanCounts } from "../../collectors/adapters/store.js";
 import { AGENT_KINDS, type AgentKind } from "./kinds.js";
 
@@ -75,6 +76,7 @@ function runAdapter(database: ServiceDatabase, root: AgentRoot, offsetDir: strin
     case "claude": return scanClaudeRoot(database, options);
     case "antigravity": return scanAntigravityRoot(database, options);
     case "codex-sessions": return scanCodexSessions(database, options);
+    case "copilot": return scanCopilotRoot(database, options);
   }
 }
 

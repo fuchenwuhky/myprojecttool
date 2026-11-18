@@ -1,19 +1,20 @@
 /**
  * @file kinds.ts
  * @description 采集根目录的智能体类型：旧三种（qoder／codex／gemini）加新接入的
- *  cursor／claude／antigravity／codex-sessions；同时给出路径归一口径与 Codex 双跑冲突判断。
+ *  cursor／claude／antigravity／codex-sessions／copilot；同时给出路径归一口径与 Codex 双跑冲突判断。
  *  这里只管类型与判断，不读写登记文件。
  */
 
-/** 允许登记的七种智能体类型。 */
-export const AGENT_KINDS = ["qoder", "codex", "gemini", "cursor", "claude", "antigravity", "codex-sessions"] as const;
+/** 允许登记的八种智能体类型。 */
+export const AGENT_KINDS = ["qoder", "codex", "gemini", "cursor", "claude", "antigravity", "codex-sessions",
+  "copilot"] as const;
 
 export type AgentKind = typeof AGENT_KINDS[number];
 
 /** 登记 kind 到工具登记项的映射；antigravity／codex-sessions 只是登记名，入库仍按旧工具名。 */
 const TOOL_AGENT: Readonly<Record<AgentKind, string>> = {
   qoder: "qoder", codex: "codex", gemini: "gemini",
-  cursor: "cursor", claude: "claude", antigravity: "gemini", "codex-sessions": "codex"
+  cursor: "cursor", claude: "claude", antigravity: "gemini", "codex-sessions": "codex", copilot: "copilot"
 };
 
 /** 取该登记类型对应的工具登记键；未知类型返回 null。 */
