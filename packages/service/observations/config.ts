@@ -1,4 +1,4 @@
-import { readProtectedConfig, prepareConfigRoot, writeCurrentRunPointer, writeProtectedConfig, type ConfigRoots, type ProtectedConfig } from "../../collectors/windows/config-store.js";
+import { readProtectedConfig, prepareConfigRoot, readCurrentRunPointerState, writeCurrentRunPointer, writeProtectedConfig, type ConfigRoots, type ProtectedConfig } from "../../collectors/windows/config-store.js";
 import { join } from "node:path";
 import type { RunBindingRow, RunRow, SourceRow } from "../permissions/rows.js";
 import type { ServiceDatabase } from "../storage/database.js";
@@ -107,6 +107,7 @@ export function writeSourceConfig(context: CollectorContext, database: ServiceDa
   if (primarySourceId(database) === source.id) {
     writeProtectedConfig(context.helperScript, context.roots, config);
     writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
+    legacyOwnerByBase.set(context.roots.base, source.id);
   }
   writeProtectedConfig(context.helperScript, slotRoots, config, { writePointer: false });
   writeCurrentRunPointer(context.roots.base, slotRoots.run, context.fingerprint, source.id);
@@ -114,24 +115,41 @@ export function writeSourceConfig(context: CollectorContext, database: ServiceDa
   database.run("UPDATE source SET config_invalidated_at = NULL, config_invalidation_failed = 0 WHERE id = ?", [source.id]);
 }
 
+/** 每个配置根当前由哪个来源占用旧单槽位；写入时记下，停用时据此决定是否改写旧槽位。 */
+const legacyOwnerByBase = new Map<string, string>();
+
+/** 旧单槽位当前是否就代表这个来源：优先查本进程记录；没有记录时指针或配置无法判定就按“是”处理，
+ *  保持旧行为（写入不可用配置）；能读到配置则按来源编号精确判断，避免误伤别的来源。 */
+function legacyHoldsSource(context: CollectorContext, sourceId: string): boolean {
+  const owner = legacyOwnerByBase.get(context.roots.base);
+  if (owner !== undefined) return owner === sourceId;
+  const pointer = readCurrentRunPointerState(context.roots.base);
+  if (pointer === null) return true;
+  try {
+    return readProtectedConfig(context.helperScript, { base: context.roots.base, run: pointer.run }).sourceId === sourceId;
+  } catch {
+    return true;
+  }
+}
+
 /** 停用来源时写入不可用配置：身份置空且立即到期，插件按来源不可用处理而不匿名退化。
- *  target 只要求编号与目录：来源行已被删除时也要能按配置里记录的来源编号清理。 */
+ *  只有旧单槽位当前正代表这个来源时才改写旧槽位；否则只失效该来源自己的槽位，不误伤主来源。
+ *  target 只要求编号与目录：来源行已被删除时也要能把该来源的槽位写成不可用。 */
 export function disableSourceConfig(context: CollectorContext, database: ServiceDatabase,
   target: { readonly id: string; readonly allowed_root: string | null }): void {
   const now = new Date().toISOString();
-  const source = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [target.id]);
   const config: ProtectedConfig = { protocolVersion: "C01/1", sourceId: target.id, sourceIdentity: "",
     port: context.ingressPort, allowedRoot: target.allowed_root, confirmedSessions: [],
     bindingVersions: bindingVersionsOf(database, target.id), issuedAt: now, expiresAt: now,
     ...(context.fingerprint === undefined ? {} : { dataDirFingerprint: context.fingerprint }) };
-  // 旧单槽位照旧必写：锁文件等写失败必须在这里抛出，保持 V03／V04／V06 既有语义。
-  writeProtectedConfig(context.helperScript, context.roots, config);
-  writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
-  if (source !== undefined) {
-    const slotRoots = slotRootsOf(context, target.id);
-    writeProtectedConfig(context.helperScript, slotRoots, config, { writePointer: false });
-    writeCurrentRunPointer(context.roots.base, slotRoots.run, context.fingerprint, target.id);
+  if (legacyHoldsSource(context, target.id)) {
+    writeProtectedConfig(context.helperScript, context.roots, config);
+    writeCurrentRunPointer(context.roots.base, context.roots.run, context.fingerprint);
+    legacyOwnerByBase.delete(context.roots.base);
   }
+  const slotRoots = slotRootsOf(context, target.id);
+  writeProtectedConfig(context.helperScript, slotRoots, config, { writePointer: false });
+  writeCurrentRunPointer(context.roots.base, slotRoots.run, context.fingerprint, target.id);
   rememberSecret(target.id, null);
   database.run("UPDATE source SET config_invalidated_at = ?, config_invalidation_failed = 0 WHERE id = ?",
     [now, target.id]);
