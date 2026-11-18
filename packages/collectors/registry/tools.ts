@@ -24,7 +24,7 @@ export interface ToolDefinition {
   readonly capabilities: ToolCapabilities;
 }
 
-export const TOOL_AGENTS = ["qoder", "codex", "gemini", "cursor", "claude", "dsh"] as const;
+export const TOOL_AGENTS = ["qoder", "codex", "gemini", "cursor", "claude", "copilot", "dsh"] as const;
 export type ToolAgent = typeof TOOL_AGENTS[number];
 
 const UNVERIFIED: ToolCapabilities = { eventIdentity: "unverified", stageRecognition: "unverified",
@@ -40,6 +40,8 @@ export const TOOL_REGISTRY: readonly ToolDefinition[] = [
   { agent: "cursor", displayName: "Cursor", format: "cursor-agent-transcript-jsonl-v1",
     license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
   { agent: "claude", displayName: "Claude Code", format: "claude-code-transcript-jsonl-v1",
+    license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
+  { agent: "copilot", displayName: "Copilot", format: "copilot-chat-jsonl-v1",
     license: "未取得许可文本（只读本机会话日志，不复制源文件）", licenseStatus: "unknown", capabilities: UNVERIFIED },
   { agent: "dsh", displayName: "DeepSeek Harness（本项目插件）", format: "c01-plugin-observation-v1",
     license: "本项目自有", licenseStatus: "declared", capabilities: UNVERIFIED }
@@ -57,6 +59,7 @@ const NAME_ALIASES: readonly (readonly [readonly string[], ToolAgent])[] = [
   [["gemini", "antigravity", "反重力"], "gemini"],
   [["cursor"], "cursor"],
   [["claude"], "claude"],
+  [["copilot"], "copilot"],
   [["deepseek", "dsh", "harness"], "dsh"]
 ];
 
