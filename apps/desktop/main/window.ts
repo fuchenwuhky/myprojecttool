@@ -12,6 +12,7 @@ let exiting = false;
 const page = app.isPackaged
     ? join(process.resourcesPath, "c02", "index.html")
     : join(app.getAppPath(), "apps", "desktop", "renderer", "c02", "index.html");
+const windowIcon = join(app.getAppPath(), "apps", "desktop", "packaging", "icons", "app.ico");
 
 /** 主窗口当前实例；答复窗口等主进程模块按真实窗口核对来源时使用。 */
 export function mainWindow(): BrowserWindow | undefined {
@@ -36,6 +37,7 @@ async function resolveChoice(parent: BrowserWindow | undefined, request: unknown
 /** 创建只加载包内诊断资源的沙箱窗口，拒绝外部导航、新窗口和网页权限。 */
 export function createWindow(): BrowserWindow {
   window = new BrowserWindow({ width: 1440, height: 900, minWidth: 1180, minHeight: 720, title: "MyProjectTool C02 开发过程面板",
+    icon: windowIcon,
     webPreferences: { preload: join(__dirname, "bridge.cjs"), nodeIntegration: false,
       contextIsolation: true, sandbox: true } });
   ipcMain.handle("c02:notify", /** 渲染层请求桌面通知：只接受本窗口主框架、包内 URL 的可信调用，只取标题与正文。 */ (event, payload: { title?: unknown; body?: unknown }) => {

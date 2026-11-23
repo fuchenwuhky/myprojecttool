@@ -22,6 +22,11 @@ function collectProductionModules() {
 
 const productionModules = collectProductionModules();
 
+/** 判断路径是否属于随包保留的桌面图标资产或其父级遍历目录。 */
+function isIconAssetPath(file) {
+  return '/apps/desktop/packaging/icons'.startsWith(file) || file.startsWith('/apps/desktop/packaging/icons/');
+}
+
 /**
  * 判定一个项目相对路径是否进入安装包。
  * Vite 插件默认只保留 /.vite，会把 node_modules 一起排除，导致包内业务进程
@@ -30,7 +35,7 @@ const productionModules = collectProductionModules();
  */
 function keepInPackage(file) {
   if (file === '/package.json') return true;
-  if (file.startsWith('/.vite')) return true;
+  if (file.startsWith('/.vite') || isIconAssetPath(file)) return true;
   if (file === '/node_modules') return true;
   if (!file.startsWith('/node_modules/') || file.startsWith('/node_modules/.')) return false;
   const parts = file.split('/').filter(Boolean);
@@ -50,6 +55,7 @@ export default {
     // 离线打包：设置 C02_ELECTRON_ZIP 指向本地 electron zip 时不再联网下载。
     ...(process.env.C02_ELECTRON_ZIP ? { electronZipDir: process.env.C02_ELECTRON_ZIP } : {}),
     asar: true,
+    icon: 'apps/desktop/packaging/icons/app',
     executableName: 'MyProjectToolC01Internal',
     appBundleId: 'com.myprojecttool.c01.internal',
     ignore: ignorePath,
