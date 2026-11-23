@@ -309,7 +309,7 @@ function renderSettingsView() {
         <div><dt>接收端口</dt><dd>${escapeHtml(portText)}</dd></div>
         <div><dt>重试策略</dt><dd>${escapeHtml(collector.autoRetry)}</dd></div>
         <div><dt>运行模式</dt><dd>${escapeHtml(collector.mode || '未提供')}</dd></div>
-        <div><dt>采集工具</dt><dd>已登记 ${sources.length} 个，状态均为未验证或已配置</dd></div>
+        <div><dt>采集工具</dt><dd>已登记 ${sources.length} 个，状态均为等待验证或已配置</dd></div>
       </dl>
       ${renderSourceLicenseBlock(sources)}
       ${renderSourceRevocationBlock(sources)}

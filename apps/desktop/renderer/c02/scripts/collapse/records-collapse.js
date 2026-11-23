@@ -76,9 +76,7 @@ function renderRecordRow(rec, proj) {
   const node = findRecordNode(proj.nodes, rec.associatedNode);
   const date = shortDate(rec.occurredAt);
   const dateParts = date.split(' ');
-  const dateSecondary = dateParts[1]
-    ? `<span class="record-secondary">${escapeHtml(dateParts[1])}</span>`
-    : '';
+  const dateSecondary = `<span class="record-secondary">${escapeHtml(dateParts[1] || '发生时间未知')}</span>`;
   const cleanTool = humanizeSource(rec.tool);
   const taskHtml = renderRecordTaskLink(node, pending);
   const statusLabel = pending ? '待核对' : '已确认';

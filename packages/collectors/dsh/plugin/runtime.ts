@@ -1,8 +1,8 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
 import { readCurrentRunPointerStateAsync, readSourceRunPointerStateAsync, type CurrentRunPointer, type ProtectedConfig } from "../../windows/config-store.js";
 import { loadCurrentConfig, type ConfigLoadResult, type ConfigScanLimits } from "../config/read.js";
 import { clearRetry, scheduleRetryAt } from "./retry.js";
+import { healthFilePath, scheduleHealthFlush } from "./health.js";
+export { healthFilePath, scheduleHealthFlush };
 /** /** 运行时预算。间隔类（成功缓存、退避、诊断限频）按**单调时钟**衡量；
  *  配置自身的绝对到期时间仍按墙上时钟核验，二者不混用。 */
 export interface RuntimeLimits {
@@ -89,11 +89,6 @@ export interface PluginRuntime {
   /** 读取闸门：默认为空；测试可注入以扣住底层读取的完成时机。 */
   readGate: (() => Promise<void>) | null;
   disposed: boolean;
-}
-
-/** 健康记录文件路径；只写本机应用目录，不含身份或正文。 */
-export function healthFilePath(): string {
-  return join(process.env.LOCALAPPDATA ?? ".", "myprojecttool", "C01", "plugin-health.json");
 }
 
 /** 建立运行时状态；初始快照为空，首次事件只触发后台刷新而不阻塞。 */
@@ -357,78 +352,6 @@ function backoffMs(runtime: PluginRuntime): number {
   return Math.min(runtime.limits.maxFailureBackoffMs, runtime.limits.failureBackoffMs * 2 ** (factor - 1));
 }
 
-/** 安排一次后台健康写出：同一时刻最多一个定时器，成功与失败都按间隔限频。 */
-export function scheduleHealthFlush(runtime: PluginRuntime): void {
-  if (runtime.disposed || runtime.healthWriting || runtime.healthTimer !== null || !runtime.healthDirty) return;
-  const now = runtime.clock();
-  const earliest = Math.max(runtime.healthWrittenAt + runtime.limits.healthMinIntervalMs,
-    runtime.healthNextAttemptAt);
-  runtime.healthTimer = setTimeout(/** 到点后清空定时器并执行一次受限写出。 */ () => {
-    runtime.healthTimer = null;
-    void flushHealthNow(runtime);
-  }, Math.max(0, earliest - now));
-}
-
-/** 执行一次健康写出：成功与失败都记录尝试时间，失败进入退避；任何异常都不向调用方抛出。 */
-async function flushHealthNow(runtime: PluginRuntime): Promise<void> {
-  if (runtime.disposed || runtime.healthWriting) return;
-  runtime.healthWriting = true;
-  const sequence = runtime.healthSequence;
-  const now = runtime.clock();
-  runtime.healthWrittenAt = now;
-  runtime.healthAttempts += 1;
-  const payload = JSON.stringify({ ...runtime.health, ...snapshotFields(runtime),
-    updatedAt: new Date().toISOString() }, null, 2);
-  if (Buffer.byteLength(payload) > runtime.limits.healthMaxBytes) {
-    runtime.healthOversized = true;
-    runtime.healthDirty = false;
-    runtime.healthWriting = false;
-    return;
-  }
-  try {
-    const file = healthFilePath();
-    noteIo(runtime);
-    await mkdir(dirname(file), { recursive: true });
-    // 闸门（可注入）后统一校验一次：卸载即不启动新步骤，也不记账。
-    if (!(await readyToWrite(runtime))) {
-      runtime.healthWriting = false;
-      return;
-    }
-    await writeFile(file, `${payload}\n`, "utf8");
-    // L02-late：写入完成点核对生命周期；已卸载实例只收尾，不记账、不重排任务。
-    if (runtime.disposed) {
-      runtime.healthWriting = false;
-      return;
-    }
-    runtime.healthSavedSequence = sequence;
-    runtime.healthNextAttemptAt = 0;
-    // 写入期间有新变化时保留待写状态，避免旧结果覆盖新计数。
-    if (runtime.healthSequence === sequence) runtime.healthDirty = false;
-  } catch {
-    // L02-late：失败完成点同样核对生命周期，卸载后的迟到失败不改记账。
-    if (runtime.disposed) {
-      runtime.healthWriting = false;
-      return;
-    }
-    runtime.healthFailures += 1;
-    runtime.healthNextAttemptAt = now + runtime.limits.healthFailureBackoffMs;
-  }
-  runtime.healthWriting = false;
-  if (runtime.healthDirty) scheduleHealthFlush(runtime);
-}
-
-/** 当前快照的可核对字段：状态、来源、会话数、刷新与诊断计数；不含身份材料。 */
-function snapshotFields(runtime: PluginRuntime): Record<string, unknown> {
-  const config = currentConfig(runtime);
-  return { configState: config === null ? "unavailable" : "readable", sourceId: config?.sourceId ?? null,
-    confirmedSessions: config?.confirmedSessions.length ?? 0,
-    snapshotAgeMs: runtime.snapshotAt === 0 ? null : Math.round(runtime.clock() - runtime.snapshotAt),
-    refreshing: runtime.refreshing !== null, refreshAttempts: runtime.attempts, refreshFailures: runtime.failures,
-    nextAttemptInMs: Math.max(0, Math.round(runtime.nextAttemptAt - runtime.clock())),
-    healthAttempts: runtime.healthAttempts, healthFailures: runtime.healthFailures,
-    healthOversized: runtime.healthOversized, counters: runtime.counters };
-}
-
 /** 停用或卸载：递增代次使在途刷新结果失效、取消本插件自己的助手与定时器、清空快照；
  *  重复调用无副作用，不等待队列排空，也不终止宿主。 */
 export function disposeRuntime(runtime: PluginRuntime): void {
@@ -491,10 +414,4 @@ async function sharedPointerRead(runtime: PluginRuntime,
     });
   }
   return awaitWithDeadline(runtime, runtime.pointerRead, deadlineMs);
-}
-
-/** 写入前的统一准入：先过可注入闸门，再核对生命周期；返回假表示不得写入。 */
-async function readyToWrite(runtime: PluginRuntime): Promise<boolean> {
-  if (runtime.writeGate !== null) await runtime.writeGate();
-  return !runtime.disposed;
 }

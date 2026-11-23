@@ -131,15 +131,14 @@ test("没有发现窗口时候选被拒绝", /** 验证未登记窗口的来源�
   try {
     const { projectId } = prepareProject(harness.deps, harness.workspace);
     const prepared = prepareDiscoveringSource(harness, projectId, null);
+    const initial = expectSuccess<SourceReadResult>(call(harness.deps, "source.read", { projectId, sourceId: prepared.sourceId }));
+    assert.notEqual(initial.discovery.windowExpiresAt, null, "启用时按已批准默认值打开发现窗口");
     // d8bf786 起「启用来源即默认开 120 秒窗」，登记时不给 seconds 也会开窗；本用例要测的仍是
-    // 「没有窗口时候选被拒绝」，因此显式清掉窗口字段，判据不变（只改前置，不放宽断言）。
+    // 「没有窗口时候选被拒绝」，因此先校验默认开窗有效，再显式清掉窗口字段，验证无有效窗口时仍拒绝候选。
     harness.deps.database.run("UPDATE source SET discovery_started_at = NULL, discovery_expires_at = NULL WHERE id = ?",
       [prepared.sourceId]);
     const source = expectSuccess<SourceReadResult>(call(harness.deps, "source.read", { projectId, sourceId: prepared.sourceId }));
-    assert.notEqual(source.discovery.windowExpiresAt, null, "启用时按已批准默认值打开发现窗口");
-    // 已批准默认窗口不能让旧用例失效：把本次窗口置为过期，验证无有效窗口时仍拒绝候选。
-    harness.deps.database.run("UPDATE source SET discovery_expires_at = ? WHERE id = ?",
-      ["2020-01-01T00:00:00.000Z", prepared.sourceId]);
+    assert.equal(source.discovery.windowExpiresAt, null);
     ingress = await startIngress(harness.deps.database);
     const response = await fetch(`http://127.0.0.1:${ingress.port}/v1/session-candidate`, { method: "POST",
       headers: { "content-type": "application/json", "x-c01-source-identity": readIdentity(harness) },
