@@ -1,7 +1,7 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { call, closeHarness, expectSuccess, helperScriptPath, openHarness, prepareProject } from "../harness.js";
 import { openDatabase, schemaVersion } from "../../../packages/service/storage/database.js";
@@ -101,15 +101,28 @@ test("业务进程入口在库不可用时只报稳定故障", /** 验证入口�
   const harness = openHarness();
   let child: ChildProcess | undefined;
   try {
-    const marker = join(harness.workspace, "入口消息-不可用.json");
+    // 父目录缺失已不再是失败：prepareDataDirectory 会为 Linux 首启补建父目录。本用例同时校验
+    // 「已存在但没有 OWNER.txt 的无归属目录」与「父级被文件占用」两种不可用场景均只报稳定故障。
+    const marker1 = join(harness.workspace, "入口消息-不可用.json");
+    const unknown = join(harness.workspace, "无归属目录");
+    mkdirSync(unknown);
+    child = spawnEntry(unknown, marker1);
+    await waitForFile(marker1, 60000);
+    const message1 = JSON.parse(readFileSync(marker1, "utf8")) as { kind: string; error?: string };
+    assert.equal(message1.kind, "unavailable");
+    assert.equal(message1.error, "STORAGE_UNAVAILABLE");
+    assert.equal(JSON.stringify(message1).includes("DATA_PARENT_UNSAFE"), false);
+    await killChild(child);
+
+    const marker2 = join(harness.workspace, "入口消息-父级占用.json");
     const blocker = join(harness.workspace, "占用中的父级");
     writeFileSync(blocker, "不是目录", "utf8");
-    child = spawnEntry(join(blocker, "数据"), marker);
-    await waitForFile(marker, 60000);
-    const message = JSON.parse(readFileSync(marker, "utf8")) as { kind: string; error?: string };
-    assert.equal(message.kind, "unavailable");
-    assert.equal(message.error, "STORAGE_UNAVAILABLE");
-    assert.equal(JSON.stringify(message).includes("DATA_PARENT_UNSAFE"), false);
+    child = spawnEntry(join(blocker, "数据"), marker2);
+    await waitForFile(marker2, 60000);
+    const message2 = JSON.parse(readFileSync(marker2, "utf8")) as { kind: string; error?: string };
+    assert.equal(message2.kind, "unavailable");
+    assert.equal(message2.error, "STORAGE_UNAVAILABLE");
+    assert.equal(JSON.stringify(message2).includes("DATA_PARENT_UNSAFE"), false);
   } finally {
     if (child) await killChild(child);
     closeHarness(harness);

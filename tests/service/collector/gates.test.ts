@@ -408,7 +408,9 @@ test("数字事件时间被转成 ISO 并写入 occurred_at", /** 验证宿主 e
   try {
     const opened = await openBoundSource(harness);
     ingress = opened.ingress;
-    const fixed = Date.now() - 1000;
+    // 数字时间用「一分钟前」而不是写死的旧日期：断言仍核「同一时刻的 ISO」与「与取得时间同量级」，
+    // 不随运行日期漂移（旧写法 Date.UTC(2026,9,19) 在 24 小时后必然失败）。
+    const fixed = Date.now() - 60_000;
     opened.events.get("session/event")?.({ header: { id: opened.confirmedSession, cwd: harness.workspace,
       createdAt: new Date().toISOString() } },
       { type: "tool/call", seq: 901, time: fixed, data: { name: "read" } });

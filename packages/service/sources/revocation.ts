@@ -2,7 +2,9 @@ import { recordChange } from "../audit/audit.js";
 import type { SourceRow } from "../permissions/rows.js";
 import { isProjectGrantValid } from "../permissions/scope.js";
 import type { ServiceDatabase } from "../storage/database.js";
-import { readCurrentRunPointerState, readProtectedConfig, type ProtectedConfig } from "../../collectors/windows/config-store.js";
+import { listSourceSlots, readCurrentRunPointerState, readProtectedConfig, readSourceRunPointerState,
+  type ProtectedConfig } from "../../collectors/windows/config-store.js";
+import { join } from "node:path";
 import { disableSourceConfig, rememberSecret, type CollectorContext } from "../observations/config.js";
 import { revokeIdentities } from "../observations/identity.js";
 
@@ -53,15 +55,32 @@ function configStillPermitted(database: ServiceDatabase, sourceId: string): bool
   return source.enabled === 1 && isProjectGrantValid(database, source.project_id);
 }
 
-/** 读取插件实际会用的配置：先按 current-run 指针定位运行目录（V06），指针缺失或损坏才退回本次上下文；
- *  读不到返回 null，由调用方按“未知”处理，不能当成“新目录为空就等于已失效”。 */
-function readPointedConfig(collector: CollectorContext): ProtectedConfig | null {
+/** 本实例自己的来源槽位：只认指纹与本次实例一致的槽位，不按目录名猜最新。 */
+function ownSlotConfig(collector: CollectorContext): ProtectedConfig | null {
+  if (collector.fingerprint === undefined) return null;
+  for (const sourceId of listSourceSlots(collector.roots.base)) {
+    const slot = readSourceRunPointerState(collector.roots.base, sourceId);
+    if (slot === null || slot.dataDirFingerprint !== collector.fingerprint) continue;
+    try {
+      return readProtectedConfig(collector.helperScript, { base: join(collector.roots.base, "slots", sourceId), run: slot.run });
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/** 读取插件实际会用的配置：按旧单槽位（V06）定位；指针缺失、损坏或属于别的实例时退回本次上下文，
+ *  再退到本实例指纹对应的来源槽位；读不到返回 null，由调用方按“未知”处理。 */
+export function readPointedConfig(collector: CollectorContext): ProtectedConfig | null {
   const pointer = readCurrentRunPointerState(collector.roots.base);
-  const run = pointer?.run ?? collector.roots.run;
+  const foreign = pointer?.dataDirFingerprint !== null && pointer?.dataDirFingerprint !== undefined
+    && collector.fingerprint !== undefined && pointer.dataDirFingerprint !== collector.fingerprint;
+  const run = foreign ? collector.roots.run : pointer?.run ?? collector.roots.run;
   try {
     return readProtectedConfig(collector.helperScript, { base: collector.roots.base, run });
   } catch {
-    return null;
+    return ownSlotConfig(collector);
   }
 }
 

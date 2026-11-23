@@ -5,6 +5,7 @@ import { optionalText, readLimit, requireBoolean, requireCount, requireText } fr
 import { CAPABILITY_STATES, initialSourceState, type CapabilityState, type Source, type SourceCapabilities,
   type SourceReadResult } from "../../contracts/identity/source.js";
 import { recordChange } from "../audit/audit.js";
+import { anyProject } from "../collector/renewal.js";
 import { discoveryOf, openDiscoveryWindow } from "../observations/discovery.js";
 import { rememberSecret } from "../observations/config.js";
 import { issueIdentity, revokeIdentities } from "../observations/identity.js";
@@ -75,14 +76,19 @@ export function restoreEnabledSources(database: ServiceDatabase, collector: Coll
       objectType: "source", objectId: "", fromRevision: null, toRevision: null, result: "failed",
       reason: "CONFIG_WRITE_FAILED" });
   }
-  if (collector === null) return 0;
+  if (collector === null) {
+    recordChange(database, { projectId: anyProject(database), entry: "service.restore", action: "collector.unavailable",
+      objectType: "source", objectId: "", fromRevision: null, toRevision: null, result: "failed",
+      reason: "COLLECTOR_CONTEXT_MISSING" });
+    return 0;
+  }
   const rows = database.all<SourceRow>("SELECT * FROM source WHERE enabled = 1 ORDER BY created_at");
   const now = new Date();
   for (const source of rows) {
     revokeIdentities(database, source.id, now.toISOString());
     const secret = issueIdentity(database, source.id, now.toISOString());
     rememberSecret(source.id, secret);
-    writeSourceConfig(collector, database, source, secret);
+    writeSourceConfig(collector, database, source, { secret });
   }
   return rows.length;
 }
@@ -164,7 +170,7 @@ function applyToggle(input: ToggleInput): OperationOutcome<Source> {
   const saved = database.get<SourceRow>("SELECT * FROM source WHERE id = ?", [sourceId]);
   if (!saved) fail("STORAGE_UNAVAILABLE");
   if (secret === null) disableSourceConfig(collector, database, saved);
-  else writeSourceConfig(collector, database, saved, secret);
+  else writeSourceConfig(collector, database, saved, { secret });
   return { objectId: sourceId, revision, data: toSource(saved) };
 }
 

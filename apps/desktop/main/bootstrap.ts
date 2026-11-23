@@ -44,7 +44,6 @@ async function trayImage(): Promise<ReturnType<typeof nativeImage.createFromData
   return nativeImage.createFromDataURL(embeddedTrayIcon);
 }
 
-/** 在实际 Electron 就绪后建立包内服务、托盘与沙箱诊断窗口。 */
 /** 建立托盘并写入诊断标记；失败只影响提示，不影响采集。 */
 async function createTray(): Promise<Tray> {
   const created = new Tray(await trayImage());
@@ -66,7 +65,7 @@ function markTrayCreated(): void {
 }
 
 /** 会话参数流程：开窗准备后按来源模式退出，其余情况按自检结果决定是否驻留。 */
-async function runSessionFlow(client: ServiceClient, verified: boolean, reportPath: string | null): Promise<void> {
+async function runSessionFlow(client: ServiceClient, _verified: boolean, reportPath: string | null): Promise<void> {
   const session = sessionRequest(process.argv);
   if (session !== null) {
     try {
